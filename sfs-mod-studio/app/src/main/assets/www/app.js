@@ -72,7 +72,7 @@ function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localSto
 function saveNow() { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Sem espaço para salvar.'); } }
 
 function newProject(name) {
-  return { id: uid(), name: name || 'Meu mod', author: '', version: '1.0.0', desc: '', parts: [], planets: [], colors: [], langs: { 'pt-BR': {} }, customKeys: [], created: Date.now(), updated: Date.now() };
+  return { id: uid(), name: name || 'Meu mod', author: '', version: '1.0.0', desc: '', parts: [], planets: [], colors: [], tr: { name: 'Português (custom)', lines: null, edits: {} }, created: Date.now(), updated: Date.now() };
 }
 function touch() { if (cur) cur.updated = Date.now(); save(); }
 
@@ -100,88 +100,35 @@ on('saved', d => { if (d.ok) { log('ZIP salvo: ' + d.msg, 'ok'); toast('ZIP salv
 on('image', d => { if (ui.imageCb) ui.imageCb(d.dataUrl); });
 on('import', d => importFile(d));
 
-// ───────────── validação ─────────────
-function validate(p) {
-  const out = [];
-  const E = (m, w) => out.push({ lvl: 'err', msg: m, w }), W = (m, w) => out.push({ lvl: 'warn', msg: m, w });
-  if (!p.name.trim()) E('O mod precisa de um nome.');
-  if (!slug(p.name)) E('O nome do mod precisa ter letras ou números.');
-  const ids = {};
-  p.parts.forEach((x, i) => {
-    const w = `Peça "${x.name || '?'}"`;
-    if (!x.name.trim()) E('Peça sem nome.', w);
-    if (!slug(x.id)) E('ID inválido.', w);
-    if (ids[slug(x.id)]) E('ID duplicado: ' + x.id, w); ids[slug(x.id)] = 1;
-    if (!(x.mass > 0)) E('Massa deve ser maior que 0.', w);
-    if (!x.sprite) W('Sem sprite (a peça ficará invisível).', w);
-    if (!(x.w > 0 && x.h > 0)) E('Tamanho (largura/altura) deve ser maior que 0.', w);
-    const m = x.modules || {};
-    if (m.engine && !(m.engine.thrust > 0)) E('Motor sem empuxo.', w);
-    if (m.engine && !(m.engine.isp > 0)) E('Motor sem ISP.', w);
-    if (m.fuel && !(m.fuel.capacity > 0)) E('Tanque sem capacidade.', w);
-    if (m.parachute && !(m.parachute.drag > 0)) W('Paraquedas sem arrasto.', w);
-    if (m.engine && !hasFuelSource(p)) W('Há motor, mas nenhuma peça com tanque no mod (ok se usar tanques do jogo).', w);
-    const e = x.ext || {};
-    if (Object.keys(e).length) W('Usa extensões de energia/sinal: só funcionam com suporte no jogo (dados guardados no pacote).', w);
+// ───────────── exportação (formatos reais do jogo) ─────────────
+// Traduções: "Custom Translations/<Nome>.txt", mesmo formato do Example.txt que o jogo cria.
+function parseTemplate(lines) {
+  const items = []; let sec = '';
+  lines.forEach((l, i) => {
+    const m = l.match(/^\[(.+)\]\s*$/); if (m) { sec = m[1]; return; }
+    const k = l.match(/^(\s+)([^=\s#][^=]*)=(.*)$/); if (k) items.push({ i, sec, key: k[2], val: k[3], indent: k[1] });
   });
-  const pids = {};
-  p.planets.forEach(x => {
-    const w = `Planeta "${x.name || '?'}"`;
-    if (!x.name.trim()) E('Planeta sem nome.', w);
-    if (pids[slug(x.id)]) E('ID duplicado: ' + x.id, w); pids[slug(x.id)] = 1;
-    if (!(x.radius > 0)) E('Raio deve ser maior que 0.', w);
-    if (!(x.gravity > 0)) E('Gravidade deve ser maior que 0.', w);
-    if (!(x.orbit.sma > 0)) E('Semieixo maior da órbita deve ser maior que 0.', w);
-    if (x.orbit.ecc < 0 || x.orbit.ecc >= 1) E('Excentricidade deve estar entre 0 e 1.', w);
-    if (x.atmoHeight > 0 && !(x.atmoDensity > 0)) W('Atmosfera com altura mas sem densidade.', w);
-  });
-  if (p.planets.length) W('Sistemas solares customizados exigem o pacote de planetas do jogo.');
-  if (!out.length) out.push({ lvl: 'ok', msg: 'Nenhum problema encontrado.' });
-  return out;
+  return items;
 }
-function hasFuelSource(p) { return p.parts.some(x => x.modules && x.modules.fuel); }
-
-// ───────────── exportação (formato neutro v0) ─────────────
-function b64Of(dataUrl) { return String(dataUrl).split(',')[1] || ''; }
-function buildPack(p) {
+function trItems() {
+  if (!cur || !cur.tr || !cur.tr.lines) return [];
+  if (!ui.trCache || ui.trCache.src !== cur.tr.lines) ui.trCache = { src: cur.tr.lines, items: parseTemplate(cur.tr.lines) };
+  return ui.trCache.items;
+}
+const safeName = s => String(s || '').replace(/[\\/:*?"<>|]/g, '').trim();
+function buildGamePack(p) {
   const files = [];
-  const J = (path, obj) => files.push({ path, text: JSON.stringify(obj, null, 2) });
-  const root = slug(p.name) || 'mod';
-  J('pack.json', { formatName: 'sfs-mod-studio', formatVersion: 0, name: p.name, id: root, author: p.author, version: p.version, description: p.desc, generator: 'SFS Mod Studio 1.0.0',
-    counts: { parts: p.parts.length, planets: p.planets.length, colors: p.colors.length, languages: Object.keys(p.langs).length } });
-  p.parts.forEach(x => {
-    const id = slug(x.id), base = `Parts/${id}/`;
-    J(base + 'part.json', { id, nameKey: `part.${id}.name`, descriptionKey: `part.${id}.desc`, category: x.cat, mass: x.mass, cost: x.cost,
-      size: { width: x.w, height: x.h }, sprite: x.sprite ? 'sprite.png' : null, spriteGrid: x.grid,
-      modules: x.modules || {}, extensions: x.ext || {} });
-    if (x.sprite) files.push({ path: base + 'sprite.png', b64: b64Of(x.sprite) });
-  });
-  p.planets.forEach(x => {
-    const id = slug(x.id);
-    const o = clone(x); o.id = id; delete o.name; o.nameKey = `planet.${id}.name`;
-    J(`Planets/${id}.json`, o);
-  });
-  if (p.colors.length) J('Colors/colors.json', { colors: p.colors.map(c => ({ name: c.name, hex: c.hex })) });
-  const tr = translationTable(p);
-  Object.keys(p.langs).forEach(l => { const o = {}; tr.forEach(r => { const v = p.langs[l][r.key]; if (v) o[r.key] = v; }); J(`Translations/${l}.json`, o); });
-  files.push({ path: 'README.txt', text: `${p.name} v${p.version}\nPor ${p.author || 'desconhecido'}\n\nGerado pelo SFS Mod Studio.\n${p.desc || ''}\n` });
-  return { root, files };
-}
-function packTree(pack) {
-  const lines = [pack.root + '/'];
-  pack.files.slice().sort((a, b) => a.path.localeCompare(b.path)).forEach(f => {
-    const size = f.b64 ? Math.floor(f.b64.length * 0.75) : new Blob([f.text]).size;
-    lines.push('  ' + f.path + '  (' + (size > 1024 ? (size / 1024).toFixed(1) + ' KB' : size + ' B') + ')');
-  });
-  return lines.join('\n');
-}
-
-function translationTable(p) {
-  const rows = [];
-  p.parts.forEach(x => { const id = slug(x.id); rows.push({ key: `part.${id}.name`, base: x.name }); rows.push({ key: `part.${id}.desc`, base: x.desc || '' }); });
-  p.planets.forEach(x => rows.push({ key: `planet.${slug(x.id)}.name`, base: x.name }));
-  p.customKeys.forEach(k => rows.push({ key: k, base: '' }));
-  return rows;
+  const tr = p.tr;
+  if (tr && tr.lines && Object.keys(tr.edits).length) {
+    const out = tr.lines.slice(), name = safeName(tr.name) || 'Custom';
+    trItems().forEach(it => {
+      const e = tr.edits[it.i];
+      if (e !== undefined && e !== '') out[it.i] = it.indent + it.key + '=' + e.replace(/\r?\n/g, ' ');
+      else if (it.key === 'Language_Name') out[it.i] = it.indent + it.key + '=' + name; // nome mostrado na lista de idiomas
+    });
+    files.push({ path: `Custom Translations/${name}.txt`, text: out.join('\n') });
+  }
+  return { root: '', files };
 }
 
 // ───────────── criação de itens ─────────────
@@ -236,7 +183,7 @@ function viewHome() {
 
 function viewProject() {
   const t = ui.tab;
-  const tabs = [['parts', '🛠', 'Peças'], ['planets', '🪐', 'Planetas'], ['colors', '🎨', 'Cores'], ['text', '🌐', 'Textos'], ['export', '📦', 'Exportar']];
+  const tabs = [['parts', '🛠', 'Peças'], ['planets', '🪐', 'Planetas'], ['colors', '🎨', 'Cores'], ['text', '🌐', 'Traduções'], ['export', '📦', 'Exportar']];
   let body = '';
   if (t === 'parts') body = tabParts();
   else if (t === 'planets') body = tabPlanets();
@@ -263,8 +210,9 @@ function sel(path, label, opts, extra = '') {
 
 // — Peças
 function tabParts() {
-  if (!cur.parts.length) return `<div class="empty"><div class="big">🛠</div><p>Nenhuma peça. Toque em ＋ e escolha um modelo pronto (motor, tanque, painel solar, antena…).</p></div>`;
-  return cur.parts.map((x, i) => `<div class="list-item" data-act="edit-part" data-i="${i}">
+  const note = `<div class="banner">Peças do jogo são arquivos <b>.pack</b> criados no Unity (PC). Aqui o projeto serve só para planejar e desenhar sprites; <b>não é exportado</b> para o jogo.</div>`;
+  if (!cur.parts.length) return note + `<div class="empty"><div class="big">🛠</div><p>Nenhuma peça. Toque em ＋ e escolha um modelo pronto (motor, tanque, painel solar, antena…).</p></div>`;
+  return note + cur.parts.map((x, i) => `<div class="list-item" data-act="edit-part" data-i="${i}">
     <div class="thumb" style="background-image:url('${x.sprite || ''}')"></div>
     <div class="meta"><b>${esc(x.name)}</b><small>${esc(catName(x.cat))} · ${fmt(x.mass)} t${Object.keys(x.modules).length + Object.keys(x.ext).length ? ' · ' + [...Object.keys(x.modules), ...Object.keys(x.ext)].map(k => (MODULES[k] || EXT[k]).ic).join('') : ''}</small></div>
     <span>›</span></div>`).join('');
@@ -379,8 +327,9 @@ function floodFill(ctx, n, sx, sy, hex) {
 
 // — Planetas
 function tabPlanets() {
-  if (!cur.planets.length) return `<div class="empty"><div class="big">🪐</div><p>Nenhum planeta. Toque em ＋ e escolha um modelo.</p></div>`;
-  return cur.planets.map((x, i) => `<div class="list-item" data-act="edit-planet" data-i="${i}">
+  const note = `<div class="banner">Planetas: o formato do jogo já é conhecido (<i>Custom Solar Systems/&lt;Nome&gt;/Planet Data</i>), mas este app ainda <b>não os exporta</b>. Exige também o pacote de planetas do jogo.</div>`;
+  if (!cur.planets.length) return note + `<div class="empty"><div class="big">🪐</div><p>Nenhum planeta. Toque em ＋ e escolha um modelo.</p></div>`;
+  return note + cur.planets.map((x, i) => `<div class="list-item" data-act="edit-planet" data-i="${i}">
     <div class="thumb" style="background:radial-gradient(circle at 35% 35%,${x.base},#000 130%)"></div>
     <div class="meta"><b>${esc(x.name)}</b><small>raio ${fmt(x.radius, 0)} km · g ${fmt(x.gravity, 1)} · órbita de ${esc(x.orbit.parent)}</small></div><span>›</span></div>`).join('');
 }
@@ -432,38 +381,46 @@ function hexA(hex, a) { const c = parseInt(String(hex).slice(1), 16) || 0; retur
 
 // — Cores
 function tabColors() {
-  return `<div class="card"><h2>Paleta de cores</h2><p class="hint">Cores usadas para pintar peças (exportadas em Colors/colors.json).</p>
+  return `<div class="banner">Cores: ainda <b>não exportadas</b> para o jogo (formato não confirmado).</div><div class="card"><h2>Paleta de cores</h2><p class="hint">Cores usadas para pintar peças (exportadas em Colors/colors.json).</p>
     ${cur.colors.map((c, i) => `<div class="row" style="margin-bottom:8px"><input type="color" style="width:56px" data-p="colors.${i}.hex" data-t="str" value="${esc(c.hex)}"><input data-p="colors.${i}.name" data-t="str" value="${esc(c.name)}"><button class="btn dng sm" data-act="del-color" data-i="${i}">✕</button></div>`).join('') || '<div class="empty">Nenhuma cor.</div>'}
     <div class="row"><button class="btn grow" data-act="add-color">＋ Cor</button><button class="btn sec grow" data-act="gen-palette">Gerar tons…</button></div></div>`;
 }
 
-// — Textos
+// — Traduções
 function tabText() {
-  const langs = Object.keys(cur.langs), L = ui.lang && cur.langs[ui.lang] ? ui.lang : langs[0], rows = translationTable(cur);
-  const missing = rows.filter(r => !cur.langs[L][r.key]).length;
-  return `<div class="card"><h2>Idiomas</h2>
-    <div class="row"><select data-act="lang-sel">${langs.map(l => `<option ${l === L ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sec sm" data-act="add-lang">＋ Idioma</button></div>
-    <p class="hint">${rows.length} textos · <span class="${missing ? 'warn-t' : 'ok-t'}">${missing} sem tradução</span></p>
-    <div class="row"><button class="btn sec sm grow" data-act="fill-base">Copiar nomes originais</button><button class="btn sec sm grow" data-act="add-key">＋ Chave extra</button></div></div>
-  <div class="card"><table class="tr">${rows.map(r => `<tr><td class="k">${esc(r.key)}${r.base ? `<br><i>${esc(r.base)}</i>` : ''}</td><td><input data-lang="${esc(L)}" data-key="${esc(r.key)}" value="${esc(cur.langs[L][r.key] || '')}" placeholder="${esc(r.base)}"></td></tr>`).join('') || '<tr><td>Crie peças ou planetas para gerar textos.</td></tr>'}</table></div>`;
+  const tr = cur.tr, items = trItems();
+  if (!items.length) return `<div class="card"><h2>Traduções</h2>
+    <p class="hint">O jogo aceita um idioma novo pelo arquivo <b>Custom Translations/&lt;Nome&gt;.txt</b>. O modelo com todos os textos (cerca de mil linhas) é o <b>Example.txt</b> que o próprio jogo cria nessa pasta.</p>
+    <button class="btn" style="width:100%;margin-bottom:8px" data-act="tr-load-game">📥 Carregar modelo do jogo</button>
+    <button class="btn sec" style="width:100%" data-act="tr-load-file">Escolher o Example.txt manualmente</button></div>`;
+  const secs = [...new Set(items.map(x => x.sec))], sec = secs.includes(ui.trSec) ? ui.trSec : secs[0], q = (ui.trQ || '').trim().toLowerCase();
+  const rows = q ? items.filter(x => (x.key + ' ' + x.val + ' ' + (tr.edits[x.i] || '')).toLowerCase().includes(q)).slice(0, 120) : items.filter(x => x.sec === sec);
+  const done = Object.keys(tr.edits).length;
+  return `<div class="card"><h2>Idioma</h2>${inp('tr.name', 'Nome do idioma (aparece na lista do jogo)')}
+    <div class="stat"><span>Linhas traduzidas</span><b>${done} / ${items.length}</b></div>
+    <p class="hint">Linhas que você não editar ficam como no modelo (inglês).</p>
+    <label class="f"><span>Seção</span><select data-act="tr-sec">${secs.map(x => `<option ${x === sec ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+    <label class="f" style="margin:0"><span>Buscar em todas as seções (chave ou texto)</span><input data-act="tr-q" value="${esc(ui.trQ || '')}" placeholder="Digite e confirme"></label></div>
+  <div class="card"><h2>${q ? 'Resultados (até 120)' : esc(sec)}</h2><table class="tr">${rows.map(r => `<tr><td class="k">${esc(r.key)}<br><i>${esc(r.val)}</i></td><td><input data-tri="${r.i}" value="${esc(tr.edits[r.i] || '')}" placeholder="${esc(r.val)}"></td></tr>`).join('') || '<tr><td>Nada encontrado.</td></tr>'}</table></div>`;
 }
 
 // — Exportar
 function tabExport() {
-  const issues = validate(cur), errs = issues.filter(i => i.lvl === 'err').length, pack = buildPack(cur);
-  const info = ui.info;
-  return `<div class="banner">⚠ <b>Formato experimental.</b> A estrutura de pastas e arquivos ainda não foi confirmada com arquivos reais do jogo. Use <b>Analisar pacote existente</b> com um mod que já funcione para conferir e ajustar o exportador.</div>
-  <div class="card"><h2>Projeto</h2>${inp('name', 'Nome do mod')}${inp('author', 'Autor')}${inp('version', 'Versão')}${inp('desc', 'Descrição', 'area')}</div>
-  <div class="card"><h2>Verificação</h2>${issues.map(i => `<div style="margin-bottom:6px"><span class="pill ${i.lvl === 'err' ? 'err' : i.lvl === 'warn' ? 'warn' : 'ok'}">${i.lvl === 'err' ? 'erro' : i.lvl === 'warn' ? 'aviso' : 'ok'}</span>${i.w ? `<b>${esc(i.w)}:</b> ` : ''}${esc(i.msg)}</div>`).join('')}</div>
-  <div class="card"><h2>Exportar para o jogo</h2>
+  const pack = buildGamePack(cur), n = pack.files.length, info = ui.info, ok = !!info.gameFolderOk;
+  const only = (cur.parts.length + cur.planets.length + cur.colors.length);
+  return `<div class="card"><h2>Pasta do jogo</h2>
     <div class="stat"><span>Jogo instalado</span><b>${info.gameInstalled ? 'Sim' : 'Não detectado'}</b></div>
-    <div class="stat"><span>Pasta de destino</span><b>${esc(info.folder || 'não definida')}</b></div>
-    <p class="hint" style="margin-top:10px">Escolha uma vez a pasta do jogo onde os mods ficam. Depois, “Exportar” grava tudo direto lá, sem copiar nada à mão. No Android 11+ o sistema pode bloquear a pasta <i>Android/data</i>; nesse caso use “Salvar ZIP” e extraia na pasta do jogo.</p>
-    <div class="row" style="margin-bottom:8px"><button class="btn sec grow" data-act="pick-folder">📁 Escolher pasta</button>${info.folder ? `<button class="btn sec" data-act="forget-folder" aria-label="Esquecer pasta">✕</button>` : ''}</div>
-    <button class="btn" style="width:100%;margin-bottom:8px" data-act="export" ${errs || ui.busy ? 'disabled' : ''}>${ui.busy ? 'Exportando…' : '🚀 Exportar para o jogo'}</button>
-    <div class="row"><button class="btn sec grow" data-act="save-zip" ${errs ? 'disabled' : ''}>💾 Salvar ZIP</button><button class="btn sec grow" data-act="open-game">▶ Abrir jogo</button></div></div>
-  <div class="card"><h2>Conteúdo do pacote</h2><div class="tree">${esc(packTree(pack))}</div></div>
-  <div class="card"><h2>Ferramentas</h2><div class="row"><button class="btn sec grow" data-act="inspect">🔍 Analisar pacote existente</button><button class="btn sec grow" data-act="export-project">⬆ Backup do projeto</button></div></div>
+    <div class="stat"><span>Pasta escolhida</span><b>${esc(info.folder || 'não definida')}</b></div>
+    <div class="stat"><span>Pasta do jogo reconhecida</span><b class="${info.folder ? (ok ? 'ok-t' : 'err-t') : ''}">${info.folder ? (ok ? '✔ sim' : '✖ não') : '—'}</b></div>
+    <p class="hint" style="margin-top:10px">Escolha a pasta <b>Android/media/com.StefMorojna.SpaceflightSimulator</b> (a que tem <i>Mods</i>, <i>Saving</i> e <i>Custom Translations</i>). Não precisa do Shizuku nem de <i>Android/data</i>. Se não aparecer como reconhecida, você escolheu a pasta errada.</p>
+    <div class="row"><button class="btn sec grow" data-act="pick-folder">📁 Escolher pasta</button>${info.folder ? `<button class="btn sec" data-act="forget-folder" aria-label="Esquecer pasta">✕</button>` : ''}</div></div>
+  <div class="card"><h2>O que será gravado</h2>
+    <div class="tree">${esc(n ? pack.files.map(f => f.path + '  (' + new Blob([f.text]).size + ' B)').join('\n') : 'Nada para exportar ainda. Carregue o modelo na aba Traduções e traduza algumas linhas.')}</div>
+    ${only ? `<p class="hint" style="margin-top:10px">Peças, planetas e cores (${only}) ficam só no projeto: o formato do jogo para eles ainda não é gerado por este app.</p>` : ''}
+    <button class="btn" style="width:100%;margin:10px 0 8px" data-act="export" ${(!n || !ok || ui.busy) ? 'disabled' : ''}>${ui.busy ? 'Exportando…' : '🚀 Exportar para o jogo'}</button>
+    <div class="row"><button class="btn sec grow" data-act="save-zip" ${n ? '' : 'disabled'}>💾 Salvar ZIP</button><button class="btn sec grow" data-act="open-game">▶ Abrir jogo</button></div></div>
+  <div class="card"><h2>Projeto</h2>${inp('name', 'Nome do projeto')}${inp('author', 'Autor')}${inp('version', 'Versão')}
+    <div class="row"><button class="btn sec grow" data-act="inspect">🔍 Analisar ZIP</button><button class="btn sec grow" data-act="export-project">⬆ Backup do projeto</button></div></div>
   <div class="card"><h2>Registro</h2><pre class="log">${ui.log.length ? ui.log.map(l => `[${l.t}] ${esc(l.msg)}`).join('\n') : 'Sem atividade.'}</pre></div>`;
 }
 
@@ -480,6 +437,7 @@ function promptSheet(title, label, value, cb) {
 // ───────────── importação / exportação de arquivos ─────────────
 function b64ToText(b64) { const bin = atob(b64); const bytes = Uint8Array.from(bin, c => c.charCodeAt(0)); return new TextDecoder().decode(bytes); }
 function importFile(d) {
+  if (ui.importMode === 'tr') { ui.importMode = null; try { return setTemplate(b64ToText(d.b64)); } catch (e) { toast('Arquivo inválido'); return; } }
   if (ui.importMode === 'inspect') {
     ui.importMode = null;
     if (!N) { toast('Disponível apenas no aplicativo'); return; }
@@ -503,24 +461,26 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const a = t.dataset.act, i = +t.dataset.i;
   if (a === 'close-sheet' && t.classList.contains('sheet-bg') && e.target !== t) return; // clique dentro da folha não fecha
-  if (a === 'toggle-mod' || a === 'grid-size' || a === 'lang-sel') return; // tratados em 'change'
+  if (a === 'toggle-mod' || a === 'grid-size' || a === 'lang-sel' || a === 'tr-sec' || a === 'tr-q') return; // tratados em 'change'
   act(a, t, i);
 });
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.act === 'toggle-mod') { const x = cur.parts[ui.editing.i], k = t.dataset.k, st = t.dataset.store; if (t.checked) x[st][k] = clone((st === 'modules' ? MODULES : EXT)[k].def); else delete x[st][k]; touch(); ui.keepScroll = true; render(); return; }
   if (t.dataset.act === 'grid-size') { const x = cur.parts[ui.editing.i]; const n = +t.value; if (x.sprite && !confirm('Mudar a resolução redimensiona o sprite. Continuar?')) { t.value = x.grid; return; } resizeSprite(x, n); return; }
-  if (t.dataset.act === 'lang-sel') { ui.lang = t.value; render(); return; }
+  if (t.dataset.act === 'tr-sec') { ui.trSec = t.value; ui.trQ = ''; ui.keepScroll = false; render(); return; }
+  if (t.dataset.act === 'tr-q') { ui.trQ = t.value; ui.keepScroll = false; render(); return; }
   if (t.dataset.p) applyInput(t, true);
-  if (t.dataset.key) { cur.langs[t.dataset.lang][t.dataset.key] = t.value; touch(); }
+  if (t.dataset.tri !== undefined) setEdit(t);
   if (t.id === 'pxcolor') { ui.color = t.value; }
 });
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.p && t.type !== 'checkbox' && t.tagName !== 'SELECT') applyInput(t, false);
-  if (t.dataset.key) { cur.langs[t.dataset.lang][t.dataset.key] = t.value; touch(); }
+  if (t.dataset.tri !== undefined) setEdit(t);
   if (t.id === 'pxcolor') { ui.color = t.value; }
 });
+function setEdit(t) { if (t.value === '') delete cur.tr.edits[t.dataset.tri]; else cur.tr.edits[t.dataset.tri] = t.value; touch(); }
 const RERENDER = /\.(cat)$|^planets\.\d+\.(water|rings)$/;
 function applyInput(t, commit) {
   const type = t.dataset.t; let v;
@@ -555,13 +515,12 @@ function act(a, t, i) {
     case 'add-color': cur.colors.push({ name: 'Cor ' + (cur.colors.length + 1), hex: '#3ddc97' }); touch(); return render();
     case 'del-color': cur.colors.splice(i, 1); touch(); return render();
     case 'gen-palette': return promptSheet('Gerar tons', 'Cor base (hex)', '#3ddc97', v => { const h = /^#[0-9a-f]{6}$/i.test(v) ? v : '#3ddc97', c = parseInt(h.slice(1), 16); [-.6, -.3, 0, .3, .6].forEach(k => { const f = ch => Math.max(0, Math.min(255, Math.round(k < 0 ? ch * (1 + k) : ch + (255 - ch) * k))); const hx = '#' + [c >> 16 & 255, c >> 8 & 255, c & 255].map(f).map(n => n.toString(16).padStart(2, '0')).join(''); cur.colors.push({ name: 'Tom ' + hx, hex: hx }); }); touch(); ui.sheet = null; render(); });
-    case 'add-lang': return promptSheet('Novo idioma', 'Código (ex.: en, es, fr)', 'en', v => { v = v.trim(); if (v && !cur.langs[v]) { cur.langs[v] = {}; ui.lang = v; touch(); } ui.sheet = null; render(); });
-    case 'fill-base': { const L = ui.lang || Object.keys(cur.langs)[0]; translationTable(cur).forEach(r => { if (!cur.langs[L][r.key] && r.base) cur.langs[L][r.key] = r.base; }); touch(); return render(); }
-    case 'add-key': return promptSheet('Chave de texto extra', 'Chave (ex.: ui.titulo)', 'ui.', v => { v = v.trim(); if (v && !cur.customKeys.includes(v)) cur.customKeys.push(v); touch(); ui.sheet = null; render(); });
+    case 'tr-load-game': { if (!N) return toast('Disponível apenas no aplicativo'); let r; try { r = JSON.parse(N.readFile('Custom Translations/Example.txt')); } catch (e) { r = { ok: false, msg: String(e) }; } if (!r.ok) { toast('Não achei o Example.txt na pasta escolhida'); log('Modelo: ' + (r.msg || 'não encontrado') + ' — escolha a pasta do jogo na aba Exportar', 'warn'); return render(); } return setTemplate(r.text); }
+    case 'tr-load-file': if (!N) return toast('Disponível apenas no aplicativo'); ui.importMode = 'tr'; return N.pickImport();
     case 'pick-folder': if (!N) return toast('Disponível apenas no aplicativo'); return N.pickFolder();
     case 'forget-folder': if (N) { N.forgetFolder(); refreshInfo(); render(); } return;
-    case 'export': { if (!N) return toast('Disponível apenas no aplicativo'); if (!ui.info.folder) { toast('Escolha a pasta do jogo primeiro'); return N.pickFolder(); } ui.busy = true; render(); return N.exportToFolder(JSON.stringify(buildPack(cur))); }
-    case 'save-zip': if (!N) return toast('Disponível apenas no aplicativo'); return N.saveZip(JSON.stringify(buildPack(cur)), (slug(cur.name) || 'mod') + '.zip');
+    case 'export': { if (!N) return toast('Disponível apenas no aplicativo'); if (!ui.info.folder) { toast('Escolha a pasta do jogo primeiro'); return N.pickFolder(); } ui.busy = true; render(); return N.exportToFolder(JSON.stringify(buildGamePack(cur))); }
+    case 'save-zip': if (!N) return toast('Disponível apenas no aplicativo'); return N.saveZip(JSON.stringify(buildGamePack(cur)), (slug(cur.name) || 'mod') + '.zip');
     case 'open-game': if (!N || !N.openGame()) toast('Jogo não encontrado'); return;
     case 'inspect': if (!N) return toast('Disponível apenas no aplicativo'); ui.importMode = 'inspect'; return N.pickImport();
     case 'export-project': { if (!N) return toast('Disponível apenas no aplicativo'); const f = { path: (slug(cur.name) || 'projeto') + '.sfsproj.json', text: JSON.stringify({ kind: 'sfs-mod-studio-project', project: cur }) }; return N.saveZip(JSON.stringify({ root: '', files: [f] }), (slug(cur.name) || 'projeto') + '-backup.zip'); }
@@ -577,7 +536,11 @@ function act(a, t, i) {
   }
 }
 
-function openProject(id) { cur = db.projects.find(p => p.id === id); db.settings.lastId = id; ui.screen = 'project'; ui.tab = 'parts'; ui.editing = null; ui.lang = null; refreshInfo(); render(); }
+function setTemplate(text) {
+  cur.tr.lines = text.replace(/\r/g, '').split('\n'); cur.tr.edits = cur.tr.edits || {}; ui.trCache = null; touch();
+  const n = trItems().length; log(`Modelo de tradução carregado: ${n} linhas`, 'ok'); toast(n ? `${n} textos carregados` : 'Arquivo sem textos reconhecidos'); render();
+}
+function openProject(id) { cur = db.projects.find(p => p.id === id); if (!cur.tr) cur.tr = { name: 'Português (custom)', lines: null, edits: {} }; db.settings.lastId = id; ui.screen = 'project'; ui.tab = 'parts'; ui.editing = null; ui.lang = null; refreshInfo(); render(); }
 function editItem(kind, i) { ui.editing = { kind, i }; ui.keepScroll = false; render(); }
 function back() {
   if (ui.sheet) { ui.sheet = null; return render(); }
@@ -592,4 +555,4 @@ function afterRender() { setupPixelEditor(); drawPlanet(); ui.keepScroll = true;
 // ───────────── início ─────────────
 refreshInfo();
 render();
-if (location.search.includes('dev')) window.__dev = { db, ui, buildPack, validate, newPart, newPlanet, openProject, act, render, getCur: () => cur, NEW: (n) => { const p = newProject(n); db.projects.push(p); return p.id; } };
+if (location.search.includes('dev')) window.__dev = { db, ui, buildGamePack, setTemplate, newPart, newPlanet, openProject, act, render, getCur: () => cur, NEW: (n) => { const p = newProject(n); db.projects.push(p); return p.id; } };

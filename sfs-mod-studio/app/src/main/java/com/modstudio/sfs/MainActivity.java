@@ -166,6 +166,17 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    /** Resolve "A/B/C" dentro da árvore escolhida; null se algum trecho não existir. */
+    private Uri resolve(Uri tree, String relPath) throws Exception {
+        Uri cur = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+        if (relPath == null || relPath.isEmpty()) return cur;
+        for (String part : safePath(relPath).split("/")) {
+            cur = findChild(tree, DocumentsContract.getDocumentId(cur), part);
+            if (cur == null) return null;
+        }
+        return cur;
+    }
+
     private Uri ensureDir(Uri tree, Uri parent, String name) throws Exception {
         Uri found = findChild(tree, DocumentsContract.getDocumentId(parent), name);
         if (found != null) return found;
@@ -246,9 +257,28 @@ public class MainActivity extends Activity {
             } catch (Exception e) { try { o.put("gameInstalled", false); } catch (Exception ignored) { } }
             try {
                 String t = prefs.getString("tree", null);
-                if (t != null) o.put("folder", treeLabel(Uri.parse(t)));
+                if (t != null) {
+                    Uri tree = Uri.parse(t);
+                    o.put("folder", treeLabel(tree));
+                    // A pasta do jogo tem "Mods" e "Saving" (ou "Custom Translations")
+                    boolean ok = (resolve(tree, "Saving") != null || resolve(tree, "Mods") != null) && resolve(tree, "Custom Translations") != null;
+                    o.put("gameFolderOk", ok);
+                }
             } catch (Exception ignored) { }
             return o.toString();
+        }
+
+        @JavascriptInterface
+        public String readFile(String relPath) {
+            try {
+                String saved = prefs.getString("tree", null);
+                if (saved == null) return obj("ok", false, "msg", "Nenhuma pasta escolhida").toString();
+                Uri f = resolve(Uri.parse(saved), relPath);
+                if (f == null) return obj("ok", false, "msg", "Arquivo não encontrado: " + relPath).toString();
+                try (InputStream in = getContentResolver().openInputStream(f)) {
+                    return obj("ok", true, "text", new String(readAll(in), "UTF-8")).toString();
+                }
+            } catch (Exception e) { return obj("ok", false, "msg", String.valueOf(e.getMessage())).toString(); }
         }
 
         @JavascriptInterface

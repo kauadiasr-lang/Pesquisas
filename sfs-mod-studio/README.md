@@ -2,25 +2,31 @@
 
 Aplicativo **offline** para criar mods de Spaceflight Simulator direto no celular. Sem permissão de internet.
 
-## O que faz
-- **Projetos** com várias peças, planetas, cores e idiomas; salvamento automático; backup/importação.
-- **Peças:** modelos prontos (motor, tanque, paraquedas, escudo, painel solar, bateria, antena, RTG), 18 categorias do jogo,
-  módulos (motor, tanque, RCS, paraquedas, calor, acoplamento, separador, roda), editor de sprite em pixel art
-  (lápis, borracha, balde, conta-gotas, espelho, desfazer, importar imagem) e ficha com empuxo/peso e Δv estimado.
-- **Extensões de energia e sinal** (solar, bateria, gerador, consumo, antena): gravadas como dados no pacote.
-- **Planetas:** modelos (rochoso, árido, gigante gasoso, lua), atmosfera, oceanos, nuvens, anéis, órbita, prévia ao vivo.
-- **Cores** (paleta, gerar tons) e **Textos** (vários idiomas, chaves automáticas, itens sem tradução).
-- **Exportar:** verificação de erros, gravação direta na pasta escolhida (permissão guardada, depois é um toque),
-  ou ZIP; atalho para abrir o jogo; **Analisar pacote existente** (relatório de estrutura de um mod que funciona).
+## O que faz (v1.1.0)
+- **Traduções (formato real do jogo):** carrega o `Example.txt` da pasta `Custom Translations` do próprio jogo (cerca de 996 textos em 39 seções),
+  você traduz por seção ou busca, e o app grava `Custom Translations/<Nome>.txt` mudando só as linhas editadas
+  (o campo `Language_Name` recebe o nome do idioma). Testado contra o arquivo real.
+- **Exportar para o jogo:** grava direto na pasta `Android/media/com.StefMorojna.SpaceflightSimulator` escolhida uma vez (reconhece se é a pasta certa),
+  ou salva um ZIP. Não precisa de Shizuku nem de `Android/data`.
+- **Projeto:** peças, planetas e cores continuam no projeto (editor de sprite em pixel art, ficha de peça, prévia de planeta),
+  mas **não são exportados** para o jogo.
 
-## Limites importantes
-- **O formato de pacote é experimental.** Ainda não foi confirmado com arquivos reais do jogo. Use "Analisar pacote existente"
-  em um mod que já funcione e ajuste o exportador (`buildPack` em `app.js`).
-- **Exportação automática** depende do Android: no Android 11+ o sistema pode impedir escolher `Android/data`.
-  Nesse caso use "Salvar ZIP" e extraia na pasta do jogo.
-- As **extensões de energia/sinal** só têm efeito se o jogo ou outro mod implementar esses sistemas.
-- Interface apenas em português (BR). APK assinado com chave de **debug** (instalação manual, fontes desconhecidas).
-- Testado: compilação, assinatura, manifesto e a interface em navegador com ponte simulada. **Não testado em aparelho real.**
+## Formatos reais do jogo (vistos na pasta do jogo, v1.7.00.0)
+Pasta: `Android/media/com.StefMorojna.SpaceflightSimulator/`
+| Item | Onde | Formato |
+|---|---|---|
+| Tradução | `Custom Translations/<Nome>.txt` | INI: `[Seção]` e `    Chave=Texto` |
+| Sistema solar | `Custom Solar Systems/<Nome>/Planet Data/<Planeta>.txt` + `Heightmap Data`, `Texture Data`, `Import_Settings.txt`, `Space_Center_Data.txt`, `Version.txt` | JSON em `.txt` |
+| Texturas | `Mods/Custom_Assets/Texture Packs/<Nome>/{Color,Shape,Shadow} Textures/*.txt` | JSON que aponta para `.png` |
+| Peças | `Mods/Custom_Assets/Parts` | `.pack` feitos no Unity (PC); **não dá para gerar no celular** |
+
+## Próximos passos possíveis
+Exportar planetas (formato conhecido, mas o jogo exige o pacote de planetas) e pacotes de textura (falta confirmar onde ficam os `.png`).
+
+## Limites
+- Só mods de assets funcionam no celular; mods de código (DLL) são só para PC.
+- Interface em português (BR). APK com chave de **debug** (instalação manual).
+- Testado: compilação, assinatura, manifesto e a interface em navegador com ponte simulada, usando o `Example.txt` real. **Não testado em aparelho real.**
 
 ## Compilar
 ```
