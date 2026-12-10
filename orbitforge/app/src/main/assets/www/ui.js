@@ -114,17 +114,31 @@
     if (hit >= 0 && (!ui.tool || true) && !(ui.tool && hit < 0)) { ui.sel = hit; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); drawBuild(); return; }
     if (!ui.tool) { ui.sel = -1; drawBuild(); return; }
     const def = partDef(ui.tool); if (!def) return;
-    const gx = cx - Math.floor(def.w / 2), gy = cy;
-    if (gy < 0) return toast('Abaixo do chão não pode');
-    const add = (x0) => {
-      const np = { pid: def.id, x: x0, y: gy, stage: def.stage != null ? def.stage : 99 };
-      const ov = d.parts.some(p => { const q = partDef(p.pid); return q && Math.min(np.x + def.w, p.x + q.w) - Math.max(np.x, p.x) > 0 && Math.min(np.y + def.h, p.y + q.h) - Math.max(np.y, p.y) > 0; });
-      if (ov) return false;
-      if (d.parts.length) { const tc = d.parts.some(p => { const q = partDef(p.pid); if (!q) return false; const ox = Math.min(np.x + def.w, p.x + q.w) - Math.max(np.x, p.x), oy = Math.min(np.y + def.h, p.y + q.h) - Math.max(np.y, p.y); return (ox > 0 && (np.y + def.h === p.y || p.y + q.h === np.y)) || (oy > 0 && (np.x + def.w === p.x || p.x + q.w === np.x)); }); if (!tc) return false; }
-      d.parts.push(np); return true;
+    const overlap = (x0, y0, q, p) => Math.min(x0 + def.w, p.x + q.w) - Math.max(x0, p.x) > 0 && Math.min(y0 + def.h, p.y + q.h) - Math.max(y0, p.y) > 0;
+    const valid = (x0, y0) => {
+      if (y0 < 0) return false; let touch = !d.parts.length;
+      for (const p of d.parts) { const q = partDef(p.pid); if (!q) continue; if (overlap(x0, y0, q, p)) return false; const ox = Math.min(x0 + def.w, p.x + q.w) - Math.max(x0, p.x), oy = Math.min(y0 + def.h, p.y + q.h) - Math.max(y0, p.y); if ((ox > 0 && (y0 + def.h === p.y || p.y + q.h === y0)) || (oy > 0 && (x0 + def.w === p.x || p.x + q.w === x0))) touch = true; }
+      return touch;
     };
-    if (!add(gx)) return toast('Precisa encostar em outra peça, sem sobrepor');
-    const mx = -(gx + def.w); if (ui.mirror && mx !== gx) add(mx);
+    const place = (x0, y0) => { d.parts.push({ pid: def.id, x: x0, y: y0, stage: def.stage != null ? def.stage : 99 }); };
+    // encaixe automático: testa posições coladas em cada peça e escolhe a mais próxima do toque
+    let best = null;
+    if (!d.parts.length) { if (cy >= 0) best = [-Math.floor(def.w / 2), cy]; }
+    else {
+      const tx = cx + 0.5, ty = cy + 0.5, seen = new Set(); let bd = 1e9;
+      const tryc = (x0, y0, pen) => { const k = x0 + ',' + y0; if (seen.has(k)) return; if (!valid(x0, y0)) return; seen.add(k); const dist = pen + Math.hypot(x0 + def.w / 2 - tx, y0 + def.h / 2 - ty); if (dist < bd) { bd = dist; best = [x0, y0]; } };
+      for (const p of d.parts) {
+        const q = partDef(p.pid); if (!q) continue;
+        const xs = [[Math.floor(p.x + (q.w - def.w) / 2), 0], [Math.ceil(p.x + (q.w - def.w) / 2), 0.2], [-Math.floor(def.w / 2), 0.1], [-Math.ceil(def.w / 2), 0.3], [p.x, 0.8], [p.x + q.w - def.w, 0.8], [cx - Math.floor(def.w / 2), 2.5]];
+        const ys = [[p.y, 0.4], [p.y + q.h - def.h, 0.4], [Math.floor(p.y + (q.h - def.h) / 2), 0.2], [Math.ceil(p.y + (q.h - def.h) / 2), 0.3], [cy, 1.2]];
+        for (const [x0, pen] of xs) { tryc(x0, p.y + q.h, pen); tryc(x0, p.y - def.h, pen); }
+        for (const [y0, pen] of ys) { tryc(p.x + q.w, y0, pen); tryc(p.x - def.w, y0, pen); }
+      }
+      if (bd > 9) best = null;
+    }
+    if (!best) return toast('Aproxime de uma peça: ela encaixa sozinha');
+    const [gx, gy] = best; place(gx, gy);
+    const mx = -(gx + def.w); if (ui.mirror && mx !== gx && valid(mx, gy)) place(mx, gy);
     ui.sel = d.parts.length - 1; persist(); drawBuild();
   }
   function stats() {
