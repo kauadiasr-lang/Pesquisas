@@ -35,22 +35,7 @@
 
   // ───────────── desenho de peças (compartilhado) ─────────────
   /** desenha a peça em unidades de metro/célula, origem no canto inferior esquerdo, y para cima */
-  function drawPartShape(c, def, w, h) {
-    const col = def.color || '#aab';
-    c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.04;
-    const img = spriteImg(def);
-    if (img) { c.save(); c.scale(1, -1); c.drawImage(img, 0, -h, w, h); c.restore(); return; }
-    c.beginPath();
-    const sh = def.shape || 'rect';
-    if (sh === 'cone') { c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w * 0.62, h); c.lineTo(w * 0.38, h); }
-    else if (sh === 'trap') { c.moveTo(0, h); c.lineTo(w, h); c.lineTo(w * 0.8, 0); c.lineTo(w * 0.2, 0); }
-    else if (sh === 'poly' && Array.isArray(def.poly) && def.poly.length > 2) def.poly.forEach((p, i) => (i ? c.lineTo(p[0] * w, p[1] * h) : c.moveTo(p[0] * w, p[1] * h)));
-    else { c.rect(0, 0, w, h); }
-    c.closePath(); c.fill(); c.stroke();
-    if (def.type === 'solar') { c.strokeStyle = 'rgba(255,255,255,.35)'; for (let i = 1; i < w; i++) { c.beginPath(); c.moveTo(i, 0.1); c.lineTo(i, h - 0.1); c.stroke(); } }
-    else if (def.type === 'tank' || def.type === 'srb') { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, 0, w * 0.18, h); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(w * 0.7, 0, w * 0.1, h); }
-    else if (def.type === 'pod') { c.fillStyle = 'rgba(90,160,255,.8)'; c.beginPath(); c.arc(w / 2, h * 0.5, Math.min(w, h) * 0.2, 0, 7); c.fill(); }
-  }
+  function drawPartShape(c, def, w, h) { window.OFGfx.drawPart(c, def, w, h, { img: spriteImg(def) }); }
 
   // ───────────── gestos (toque, arrastar, pinça) ─────────────
   function gestures(el, h) {
@@ -151,11 +136,7 @@
   }
   function drawBuild() {
     const cv = $('#bc'); if (!cv) return; const c = cv.getContext('2d'), d = fitCanvas(cv), cell = B.cell * d, W = cv.width, H = cv.height;
-    c.fillStyle = cfg.settings.theme.bg; c.fillRect(0, 0, W, H);
-    c.strokeStyle = 'rgba(120,150,220,.10)'; c.lineWidth = 1; c.beginPath();
-    for (let x = B.ox % cell; x < W; x += cell) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = B.oy % cell; y < H; y += cell) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
-    c.strokeStyle = 'rgba(255,179,71,.35)'; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(B.ox, 0); c.lineTo(B.ox, H); c.stroke(); c.setLineDash([]);
-    c.fillStyle = cfg.settings.theme.ground; c.fillRect(0, B.oy, W, H - B.oy); c.strokeStyle = '#6c9a68'; c.beginPath(); c.moveTo(0, B.oy); c.lineTo(W, B.oy); c.stroke();
+    window.OFGfx.buildBG(c, W, H, { ox: B.ox, oy: B.oy, cell }, cfg.settings.theme, performance.now());
     const dd = design();
     dd.parts.forEach((p, i) => {
       const def = partDef(p.pid); if (!def) { c.fillStyle = '#a00'; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + 1) * cell, cell, cell); return; }
@@ -173,13 +154,13 @@
     if (errs.length) { toast(errs[0]); return false; }
     const w = Sim.makeWorld(clone(cfg)); // congela a configuração durante o voo
     try { Sim.launch(w, design()); } catch (e) { toast(e.message); return false; }
-    F = { w, zoom: 0.08, map: false, mz: 0, focus: null, warpI: 0, input: { rot: 0 }, paused: false, last: 0, hudT: 0, msgs: [], over: null, stars: Array.from({ length: 160 }, (_, i) => [(Math.sin(i * 12.9898) * 43758.5453) % 1, (Math.sin(i * 78.233) * 12345.678) % 1, 0.4 + (i % 5) / 6]) };
+    F = { w, zoom: clamp((((w.active.b ? w.active.b.y1 - w.active.b.y0 : 12) + 6) * 1.25) / Math.max(200, window.innerHeight - 70), 0.02, 2), map: false, mz: 0, focus: null, warpI: 0, input: { rot: 0 }, paused: false, last: 0, hudT: 0, msgs: [], over: null, stars: Array.from({ length: 160 }, (_, i) => [(Math.sin(i * 12.9898) * 43758.5453) % 1, (Math.sin(i * 78.233) * 12345.678) % 1, 0.4 + (i % 5) / 6]) };
     if (w.scripts.length) toast('Scripts de mods ativos: ' + w.scripts.map(s => s.mod).join(', '));
     return true;
   }
   function viewFlight(m) {
     if (!F) { m.innerHTML = '<div class="scroll"><div class="card">Nenhum voo ativo.</div></div>'; return; }
-    m.innerHTML = `<canvas id="fc"></canvas><div class="hud" id="hud"></div>
+    m.innerHTML = `<canvas id="fc"></canvas><div class="hud" id="hud"></div><canvas id="dial" width="176" height="176"></canvas>
       <div class="panel" style="left:8px;bottom:8px;padding:4px;display:flex;gap:8px">
         <button class="btn fbtn" style="position:static" data-hold="-1">⟲</button><button class="btn fbtn" style="position:static" data-hold="1">⟳</button></div>
       <div class="slider" id="thr"><span>GÁS</span><div class="fill" id="thrf"></div></div>
@@ -211,10 +192,12 @@
       if (a && warp > 5 && (Sim.fine(w, a) || a.throttle > 0)) { F.warpI = Math.max(0, warpLevels().findIndex(x => x > 5) - 1); warp = warpLevels()[F.warpI]; toast('Warp alto só no espaço, sem empuxo'); }
       if (warp > 10 && a) { a.throttle = 0; }
       Sim.stepWorld(w, dt * warp, F.input);
+      if (w.active) { const X = gx(now); window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); }
       for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) toast(e.msg); }
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
-    if (F.over && !$('.overlay')) modal(`<h2>💥 ${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
+    if (F.over && !F.overT) F.overT = now;
+    if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>💥 ${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     drawFlight(now);
   }
   function hudUpdate() {
@@ -237,67 +220,11 @@
     const cv = $('#fc'); if (!cv) return; const c = cv.getContext('2d'), d = fitCanvas(cv);
     if (now - F.hudT > 120) { F.hudT = now; hudUpdate(); }
     if (F.map) drawMap(c, cv, d); else drawWorld(c, cv, d, now);
+    const dl = $('#dial'); if (dl && F.w.active) { const S = dl.width; window.OFGfx.dial(dl.getContext('2d'), S, F.w.active); }
   }
-  function drawWorld(c, cv, d, now) {
-    const w = F.w, v = w.active; if (!v) return; const Bd = w.bodies[v.body], W = cv.width, H = cv.height, z = F.zoom / d;
-    const alt = Math.hypot(v.x, v.y) - Bd.radius, ah = Bd.atmo.height || 1, camAng = Math.atan2(v.y, v.x) - Math.PI / 2;
-    const f = clamp(alt / (ah * 0.9), 0, 1), th = cfg.settings.theme;
-    const mix = (a, b, t) => { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); const r = (pa >> 16 & 255) * (1 - t) + (pb >> 16 & 255) * t, g = (pa >> 8 & 255) * (1 - t) + (pb >> 8 & 255) * t, bl = (pa & 255) * (1 - t) + (pb & 255) * t; return `rgb(${r | 0},${g | 0},${bl | 0})`; };
-    c.fillStyle = Bd.atmo.height ? mix(Bd.colors.sky || '#4aa3ff', th.bg, Math.pow(f, 0.6)) : th.bg; c.fillRect(0, 0, W, H);
-    const sa = Bd.atmo.height ? clamp((alt - ah * 0.4) / (ah * 0.6), 0, 1) : 1;
-    if (sa > 0) { c.fillStyle = '#fff'; for (const s of F.stars) { c.globalAlpha = sa * s[2]; c.fillRect(Math.abs(s[0]) * W, Math.abs(s[1]) * H, 1.5 * d, 1.5 * d); } c.globalAlpha = 1; }
-    const cy0 = H * 0.62, toS = (x, y) => { const [rx, ry] = Sim.rot(x - v.x, y - v.y, -camAng); return [W / 2 + rx / z, cy0 - ry / z]; };
-    // chão
-    const diag = Math.hypot(W, H) * z, R = Bd.radius, phi = Math.atan2(v.y, v.x), dl = Math.min(Math.PI, 1.7 * diag / R + 0.002), n = 90, pts = [];
-    for (let i = 0; i <= n; i++) { const a = phi - dl + 2 * dl * i / n; pts.push(toS(R * Math.cos(a), R * Math.sin(a))); }
-    c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
-    if (dl >= Math.PI) c.closePath(); else { const ri = Math.max(0, R - 3 * diag); for (const a of [phi + dl, phi - dl]) { const p = toS(ri * Math.cos(a), ri * Math.sin(a)); c.lineTo(p[0], p[1]); } c.closePath(); }
-    c.fillStyle = Bd.colors.ground || th.ground; c.fill(); c.strokeStyle = Bd.colors.atmo || '#9cf'; c.lineWidth = 2 * d; c.stroke();
-    // outras naves e a ativa
-    for (const q of w.vessels) if (q.body === v.body && !q.dead) drawVessel(c, q, toS, z, camAng, q === v, d);
-    // luzes/efeitos de reentrada
-    if (v.T > 600) { c.fillStyle = `rgba(255,${Math.max(60, 200 - (v.T - 600) / 4) | 0},40,${clamp((v.T - 600) / 1200, 0, 0.5)})`; c.fillRect(0, 0, W, H); }
-  }
-  function drawVessel(c, v, toS, z, camAng, active, d) {
-    const [sx, sy] = toS(v.x, v.y); c.save(); c.translate(sx, sy); c.rotate(-(v.ang - camAng)); c.scale(1 / z, -1 / z);
-    for (const p of v.parts) {
-      if ((p.def.type === 'engine' || p.def.type === 'srb') && p.active && v.thrustN > 0 && (p.fuel > 0 || p.def.type === 'engine')) {
-        const len = 1.2 + 2.2 * (p.def.type === 'srb' ? 1 : v.throttle) * (0.8 + Math.random() * 0.4);
-        c.fillStyle = 'rgba(255,170,60,.95)'; c.beginPath(); c.moveTo(p.lx - p.w * 0.3, p.ly - p.h / 2); c.lineTo(p.lx + p.w * 0.3, p.ly - p.h / 2); c.lineTo(p.lx, p.ly - p.h / 2 - len); c.closePath(); c.fill();
-        c.fillStyle = 'rgba(255,240,180,.9)'; c.beginPath(); c.moveTo(p.lx - p.w * 0.14, p.ly - p.h / 2); c.lineTo(p.lx + p.w * 0.14, p.ly - p.h / 2); c.lineTo(p.lx, p.ly - p.h / 2 - len * 0.55); c.closePath(); c.fill();
-      }
-      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartShape(c, p.def, p.w, p.h); c.restore();
-      if (p.deployed && p.def.type === 'chute') { c.fillStyle = 'rgba(255,140,66,.85)'; c.beginPath(); c.ellipse(p.lx, p.ly + 8, 9, 5, 0, Math.PI, 0); c.fill(); }
-    }
-    c.restore();
-    if (!active && z > 0.5) { c.fillStyle = '#fff'; c.beginPath(); c.arc(sx, sy, 3 * d, 0, 7); c.fill(); }
-  }
-  function drawMap(c, cv, d) {
-    const w = F.w, v = w.active; if (!v) return; const W = cv.width, H = cv.height;
-    const focus = w.bodies[F.focus && w.bodies[F.focus] ? F.focus : v.body];
-    if (!F.mz) F.mz = Math.max(focus.radius * 4, 1) / (Math.min(W, H) / 2) ;
-    const z = F.mz / d; F.pan = F.pan || [0, 0];
-    const ox = W / 2 + F.pan[0], oy = H / 2 + F.pan[1], P = (x, y) => [ox + x / z, oy - y / z];
-    c.fillStyle = cfg.settings.theme.bg; c.fillRect(0, 0, W, H);
-    const th = cfg.settings.theme;
-    const circle = (x, y, r, fill, stroke, dash) => { const p = P(x, y); c.beginPath(); c.arc(p[0], p[1], Math.max(r / z, 0), 0, 7); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.setLineDash(dash || []); c.lineWidth = 1.5 * d; c.stroke(); c.setLineDash([]); } };
-    circle(0, 0, focus.radius, focus.colors.ground, null); if (focus.atmo.height) circle(0, 0, focus.radius + focus.atmo.height, null, focus.colors.atmo, [4, 4]);
-    for (const Cb of w.list) {
-      if (Cb.parent === focus.id) { const s = Sim.bodyRel(w, Cb, w.t); circle(0, 0, Cb.orbit.a, null, 'rgba(150,170,220,.35)'); circle(s.x, s.y, Math.max(Cb.radius, 6 * z), Cb.colors.ground, null); circle(s.x, s.y, Cb.soi, null, 'rgba(255,255,255,.25)', [3, 5]); const p = P(s.x, s.y); c.fillStyle = '#cfd8f0'; c.font = `${11 * d}px system-ui`; c.fillText(Cb.name, p[0] + 8, p[1] - 8); }
-    }
-    if (focus.parent) { const s = Sim.bodyRel(w, focus, w.t); /* o pai fica na direção oposta */ const p = P(-s.x, -s.y); c.fillStyle = '#7da0ff'; c.fillText('↖ ' + w.bodies[focus.parent].name, p[0], p[1]); }
-    // órbita da nave (se ela estiver no corpo em foco)
-    if (v.body === focus.id) {
-      const el = Sim.elements(w, v), s = el.ccw ? 1 : -1; c.strokeStyle = th.trail; c.lineWidth = 2 * d; c.beginPath();
-      const p0 = el.a * (1 - el.e * el.e), nmax = el.bound ? Math.PI : Math.acos(clamp(-1 / el.e, -1, 1)) * 0.98;
-      for (let i = 0; i <= 240; i++) { const nu = -nmax + 2 * nmax * i / 240, r = p0 / (1 + el.e * Math.cos(nu)); if (r < 0 || !isFinite(r)) continue; const ang = el.argPe + s * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); (i ? c.lineTo(pp[0], pp[1]) : c.moveTo(pp[0], pp[1])); }
-      c.stroke();
-      const mark = (nu, label) => { const r = p0 / (1 + el.e * Math.cos(nu)), ang = el.argPe + s * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); c.fillStyle = th.accent; c.beginPath(); c.arc(pp[0], pp[1], 4 * d, 0, 7); c.fill(); c.fillText(label, pp[0] + 6, pp[1] - 6); };
-      if (el.e > 1e-4) { mark(0, 'Pe'); if (el.bound) mark(Math.PI, 'Ap'); }
-    }
-    for (const q of w.vessels) if (!q.dead && q.body === focus.id) { const p = P(q.x, q.y); c.fillStyle = q === v ? '#fff' : '#9ab'; c.beginPath(); c.arc(p[0], p[1], (q === v ? 5 : 3) * d, 0, 7); c.fill(); }
-    c.fillStyle = '#9ab'; c.font = `${12 * d}px system-ui`; c.fillText('Foco: ' + focus.name + ' · toque 🗺 para voltar · arraste/pinça: mover/zoom', 10 * d, H - 10 * d);
-  }
+  function gx(now) { return { F, w: F.w, v: F.w.active, cfg, Sim, now, fmtD, imgFor: spriteImg }; }
+  function drawWorld(c, cv, d, now) { if (F.w.active) window.OFGfx.world(c, cv.width, cv.height, d, gx(now)); }
+  function drawMap(c, cv, d) { if (F.w.active) window.OFGfx.map(c, cv.width, cv.height, d, gx(performance.now())); }
   function fireStage() { const v = F.w.active; if (v && !v.dead) { if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); } }
   window.addEventListener('keydown', e => {
     if (ui.screen !== 'flight' || !F || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; const v = F.w.active; if (!v) return; const k = e.key;

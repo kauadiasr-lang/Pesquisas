@@ -49,3 +49,18 @@ input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#101a30ee;border:1px solid var(--line);padding:8px 14px;border-radius:20px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:90%;text-align:center}
 #toast.show{opacity:1}
 pre.log{background:#070b16;border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre-wrap;font:11px ui-monospace,Menlo,monospace;max-height:220px;overflow:auto;user-select:text}
+/* — acabamento visual — */
+#dial{inset:auto;left:168px;bottom:8px;width:88px;height:88px;pointer-events:none;filter:drop-shadow(0 2px 6px #000a)}
+#nav{background:linear-gradient(180deg,#131c34,#0b1122);box-shadow:0 2px 12px #0008}
+#nav button.on{text-shadow:0 0 10px #4a7bff88}
+.btn{background:linear-gradient(180deg,#1b2742,#111a30);box-shadow:0 1px 0 #ffffff14 inset,0 2px 6px #0006}
+.btn.on{background:linear-gradient(180deg,#27499a,#183066);box-shadow:0 0 10px #4a7bff66}
+.btn.pri{background:linear-gradient(180deg,#3b72ff,#1a46c4);box-shadow:0 0 14px #3b72ff77,0 1px 0 #fff3 inset}
+.btn.dng{background:linear-gradient(180deg,#6a2431,#3f131c)}
+.panel{background:rgba(10,16,32,.72);backdrop-filter:blur(8px);box-shadow:0 4px 18px #0007,0 1px 0 #ffffff12 inset}
+.hud{background:linear-gradient(90deg,rgba(6,10,22,.6),rgba(6,10,22,0));padding:6px 24px 6px 8px;border-radius:10px;left:4px;top:4px}
+.slider{background:linear-gradient(180deg,rgba(10,16,32,.85),rgba(10,16,32,.6));box-shadow:0 0 14px #0008}
+.slider .fill{background:linear-gradient(0deg,#ff5d3a,#ffb347 60%,#fff2b0);box-shadow:0 0 12px #ffb34799}
+.palette{background:linear-gradient(0deg,#0a1020,#111a30)}
+.pitem{background:linear-gradient(180deg,#1a2540,#111a30);box-shadow:0 2px 6px #0006}
+.card{background:linear-gradient(180deg,#101a30,#0c1426);box-shadow:0 4px 16px #0005}
