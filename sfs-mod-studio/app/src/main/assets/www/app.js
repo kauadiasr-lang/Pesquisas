@@ -72,7 +72,7 @@ function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localSto
 function saveNow() { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Sem espaço para salvar.'); } }
 
 function newProject(name) {
-  return { id: uid(), name: name || 'Meu mod', author: '', version: '1.0.0', desc: '', parts: [], planets: [], colors: [], tr: { name: 'Português (custom)', lines: null, edits: {} }, created: Date.now(), updated: Date.now() };
+  return { id: uid(), name: name || 'Meu mod', author: '', version: '1.0.0', desc: '', parts: [], planets: [], colors: [], tr: { name: 'Português (custom)', lines: null, edits: {} }, textures: [], created: Date.now(), updated: Date.now() };
 }
 function touch() { if (cur) cur.updated = Date.now(); save(); }
 
@@ -115,6 +115,7 @@ function trItems() {
   if (!ui.trCache || ui.trCache.src !== cur.tr.lines) ui.trCache = { src: cur.tr.lines, items: parseTemplate(cur.tr.lines) };
   return ui.trCache.items;
 }
+const b64Of = dataUrl => String(dataUrl).split(',')[1] || '';
 const safeName = s => String(s || '').replace(/[\\/:*?"<>|]/g, '').trim();
 function buildGamePack(p) {
   const files = [];
@@ -128,7 +129,30 @@ function buildGamePack(p) {
     });
     files.push({ path: `Custom Translations/${name}.txt`, text: out.join('\n') });
   }
+  const texs = (p.textures || []).filter(t => t.sprite);
+  if (texs.length) {
+    const base = `Mods/Custom_Assets/Texture Packs/${safeName(p.name) || 'Mod'}/`, seen = {};
+    files.push({ path: base + 'pack_info.txt', text: JSON.stringify({ DisplayName: p.name, Version: p.version, Description: p.desc || '', Author: p.author || '', ShowIcon: false, Icon: null, name: '', hideFlags: 0 }, null, 2) });
+    texs.forEach(t => {
+      let id = slug(t.id) || 'textura'; while (seen[id]) id += '_2'; seen[id] = 1;
+      files.push({ path: base + `Textures/${id}.png`, b64: b64Of(t.sprite) });
+      files.push({ path: base + `Color Textures/${id}.txt`, text: JSON.stringify(colorTexConfig(t, id), null, 2) });
+    });
+  }
   return { root: '', files };
+}
+// Mesmo formato do "Color_White.txt" do pacote Example criado pelo jogo.
+function colorTexConfig(t, id) {
+  return {
+    colorTex: {
+      textures: [{ texture: id + '.png', ideal: 0.0, mask: null }],
+      border_Bottom: { uvSize: 0.0, sizeMode: 0, size: 0.5 }, border_Top: { uvSize: 0.0, sizeMode: 0, size: 0.5 },
+      center: { mode: 0, sizeMode: 0, size: 0.5, logoHeightPercent: 0.5, scaleLogoToFit: false },
+      fixedWidth: false, fixedWidthValue: 1.0, flipToLight_X: false, flipToLight_Y: false, metalTexture: false, icon: null
+    },
+    tags: t.tags.length ? t.tags : ['tank', 'cone', 'fairing'], pack_Redstone_Atlas: false, tintable: !!t.tintable, twoTone: false,
+    defaultColorA: '#FFFFFF', defaultColorB: '#404040', multiple: false, segments: [], Tintable: !!t.tintable, name: id, hideFlags: 0
+  };
 }
 
 // ───────────── criação de itens ─────────────
@@ -152,6 +176,7 @@ function render() {
   if (ui.screen === 'home') app.innerHTML = viewHome();
   else if (ui.editing && ui.editing.kind === 'part') app.innerHTML = viewPart();
   else if (ui.editing && ui.editing.kind === 'planet') app.innerHTML = viewPlanet();
+  else if (ui.editing && ui.editing.kind === 'tex') app.innerHTML = viewTexture();
   else app.innerHTML = viewProject();
   if (ui.sheet) app.insertAdjacentHTML('beforeend', ui.sheet);
   const m = $('.main'); if (m && ui.keepScroll !== false) m.scrollTop = scrollTop;
@@ -183,14 +208,15 @@ function viewHome() {
 
 function viewProject() {
   const t = ui.tab;
-  const tabs = [['parts', '🛠', 'Peças'], ['planets', '🪐', 'Planetas'], ['colors', '🎨', 'Cores'], ['text', '🌐', 'Traduções'], ['export', '📦', 'Exportar']];
+  const tabs = [['parts', '🛠', 'Peças'], ['planets', '🪐', 'Planetas'], ['textures', '🖼', 'Texturas'], ['text', '🌐', 'Traduções'], ['export', '📦', 'Exportar']];
   let body = '';
   if (t === 'parts') body = tabParts();
   else if (t === 'planets') body = tabPlanets();
-  else if (t === 'colors') body = tabColors();
+  else if (t === 'textures') body = tabTextures();
   else if (t === 'text') body = tabText();
   else body = tabExport();
-  const fab = (t === 'parts' || t === 'planets') ? `<button class="fab" data-act="${t === 'parts' ? 'add-part' : 'add-planet'}" aria-label="Adicionar">＋</button>` : '';
+  const FAB = { parts: 'add-part', planets: 'add-planet', textures: 'add-texture' };
+  const fab = FAB[t] ? `<button class="fab" data-act="${FAB[t]}" aria-label="Adicionar">＋</button>` : '';
   return `${topBar(cur.name, 'v' + cur.version + (cur.author ? ' · ' + cur.author : ''), true)}
     <div class="main">${body}</div>${fab}
     <div class="nav">${tabs.map(([k, ic, n]) => `<button class="${t === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span class="ic">${ic}</span>${n}</button>`).join('')}</div>`;
@@ -271,7 +297,7 @@ function fieldFor(path, name, def) {
 
 // editor de pixels
 function spriteEditorHtml(x) {
-  return `<div class="row" style="margin-bottom:10px"><label class="f grow" style="margin:0"><span>Resolução</span><select data-act="grid-size">${[16, 32, 64, 128].map(n => `<option ${x.grid === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  return `<div class="row" style="margin-bottom:10px"><label class="f grow" style="margin:0"><span>Resolução</span><select data-act="grid-size">${[16, 32, 64, 128, 256].map(n => `<option ${x.grid === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <button class="btn sec sm" data-act="img-import">🖼 Importar imagem</button></div>
   <div class="pxwrap"><canvas id="px"></canvas></div>
   <div class="tools" style="margin-top:10px">
@@ -286,10 +312,11 @@ function spriteEditorHtml(x) {
 const SWATCH = ['#ffffff', '#c9d1e6', '#8d97b5', '#4a5578', '#1a1f33', '#ff5d6c', '#ff8c42', '#ffb020', '#ffe066', '#3ddc97', '#1fa971', '#5aa9ff', '#2b6cd8', '#a77bff', '#ff7ad9', '#7a4a2b'];
 ui.tool = 'pen'; ui.color = '#ffffff'; ui.mirror = false;
 
+const spriteOwner = () => (ui.editing.kind === 'tex' ? cur.textures : cur.parts)[ui.editing.i];
 let pxCtx = null, pxUndo = [];
 function setupPixelEditor() {
   const cv = $('#px'); if (!cv) { pxCtx = null; return; }
-  const x = cur.parts[ui.editing.i], n = x.grid || 32;
+  const x = spriteOwner(), n = x.grid || 32;
   cv.width = n; cv.height = n; pxCtx = cv.getContext('2d', { willReadFrequently: true }); pxCtx.imageSmoothingEnabled = false;
   pxUndo = [];
   if (x.sprite) { const img = new Image(); img.onload = () => { pxCtx.clearRect(0, 0, n, n); pxCtx.drawImage(img, 0, 0, n, n); }; img.src = x.sprite; }
@@ -379,11 +406,27 @@ function drawPlanet() {
 }
 function hexA(hex, a) { const c = parseInt(String(hex).slice(1), 16) || 0; return `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`; }
 
-// — Cores
-function tabColors() {
-  return `<div class="banner">Cores: ainda <b>não exportadas</b> para o jogo (formato não confirmado).</div><div class="card"><h2>Paleta de cores</h2><p class="hint">Cores usadas para pintar peças (exportadas em Colors/colors.json).</p>
-    ${cur.colors.map((c, i) => `<div class="row" style="margin-bottom:8px"><input type="color" style="width:56px" data-p="colors.${i}.hex" data-t="str" value="${esc(c.hex)}"><input data-p="colors.${i}.name" data-t="str" value="${esc(c.name)}"><button class="btn dng sm" data-act="del-color" data-i="${i}">✕</button></div>`).join('') || '<div class="empty">Nenhuma cor.</div>'}
-    <div class="row"><button class="btn grow" data-act="add-color">＋ Cor</button><button class="btn sec grow" data-act="gen-palette">Gerar tons…</button></div></div>`;
+// — Texturas (pacotes de textura do jogo: Mods/Custom_Assets/Texture Packs/<Nome>/)
+const TEX_TAGS = [['tank', 'Tanques'], ['cone', 'Cones'], ['fairing', 'Carenagens']];
+function tabTextures() {
+  const note = `<div class="banner info">Texturas de cor são imagens aplicadas em <b>peças do jogo</b> (tanques, cones e carenagens). O app grava o pacote no formato do exemplo que o próprio jogo cria. Pelo guia, no celular pode ser preciso a versão 1.6+ e as expansões do jogo. Depois de exportar, ative o pacote em <b>Carregador de Mods</b>.</div>`;
+  if (!cur.textures.length) return note + `<div class="empty"><div class="big">🖼</div><p>Nenhuma textura. Toque em ＋ e desenhe a sua.</p></div>`;
+  return note + cur.textures.map((x, i) => `<div class="list-item" data-act="edit-texture" data-i="${i}">
+    <div class="thumb" style="background-image:url('${x.sprite || ''}')"></div>
+    <div class="meta"><b>${esc(x.name)}</b><small>${x.tags.map(t => (TEX_TAGS.find(k => k[0] === t) || [0, t])[1]).join(', ') || 'sem tipo'}${x.sprite ? '' : ' · sem imagem'}</small></div><span>›</span></div>`).join('');
+}
+function newTexture() { const id = 'textura_' + uid().slice(0, 3); return { id, name: 'Nova textura', tags: ['tank', 'cone', 'fairing'], tintable: false, grid: 64, sprite: '' }; }
+function viewTexture() {
+  const i = ui.editing.i, x = cur.textures[i], P = `textures.${i}`;
+  return `${topBar(x.name || 'Textura', 'Textura de cor', true)}
+  <div class="main">
+    <div class="card"><h2>Básico</h2>${inp(`${P}.name`, 'Nome')}${inp(`${P}.id`, 'ID (nome interno no jogo)')}
+      <p class="hint">Aplicável em:</p>
+      <div class="row" style="flex-wrap:wrap;gap:14px;margin-bottom:10px">${TEX_TAGS.map(([k, n]) => `<label class="row" style="gap:8px"><input type="checkbox" data-act="toggle-tag" data-k="${k}" ${x.tags.includes(k) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
+      ${inp(`${P}.tintable`, 'Pode ser colorida pelo jogador', 'check')}</div>
+    <div class="card"><h2>Imagem</h2>${spriteEditorHtml(x)}<p class="hint">Qualquer tamanho serve. O jogo recomenda até 1024 px e estica a imagem para a peça.</p></div>
+    <div class="row"><button class="btn sec grow" data-act="dup-texture">⧉ Duplicar</button><button class="btn dng grow" data-act="del-texture">🗑 Excluir</button></div>
+  </div>`;
 }
 
 // — Traduções
@@ -407,7 +450,8 @@ function tabText() {
 // — Exportar
 function tabExport() {
   const pack = buildGamePack(cur), n = pack.files.length, info = ui.info, ok = !!info.gameFolderOk;
-  const only = (cur.parts.length + cur.planets.length + cur.colors.length);
+  const only = cur.parts.length + cur.planets.length;
+  const why = !n ? 'Nada para exportar: crie uma textura com imagem (aba Texturas) ou traduza linhas (aba Traduções).' : !info.folder ? 'Escolha a pasta do jogo acima.' : !ok ? 'A pasta escolhida não é a do jogo (precisa ter Mods, Saving e Custom Translations).' : '';
   return `<div class="card"><h2>Pasta do jogo</h2>
     <div class="stat"><span>Jogo instalado</span><b>${info.gameInstalled ? 'Sim' : 'Não detectado'}</b></div>
     <div class="stat"><span>Pasta escolhida</span><b>${esc(info.folder || 'não definida')}</b></div>
@@ -415,8 +459,9 @@ function tabExport() {
     <p class="hint" style="margin-top:10px">Escolha a pasta <b>Android/media/com.StefMorojna.SpaceflightSimulator</b> (a que tem <i>Mods</i>, <i>Saving</i> e <i>Custom Translations</i>). Não precisa do Shizuku nem de <i>Android/data</i>. Se não aparecer como reconhecida, você escolheu a pasta errada.</p>
     <div class="row"><button class="btn sec grow" data-act="pick-folder">📁 Escolher pasta</button>${info.folder ? `<button class="btn sec" data-act="forget-folder" aria-label="Esquecer pasta">✕</button>` : ''}</div></div>
   <div class="card"><h2>O que será gravado</h2>
-    <div class="tree">${esc(n ? pack.files.map(f => f.path + '  (' + new Blob([f.text]).size + ' B)').join('\n') : 'Nada para exportar ainda. Carregue o modelo na aba Traduções e traduza algumas linhas.')}</div>
-    ${only ? `<p class="hint" style="margin-top:10px">Peças, planetas e cores (${only}) ficam só no projeto: o formato do jogo para eles ainda não é gerado por este app.</p>` : ''}
+    <div class="tree">${esc(n ? pack.files.map(f => f.path + '  (' + new Blob([f.text]).size + ' B)').join('\n') : 'Nada para exportar ainda.')}</div>
+    ${only ? `<p class="hint" style="margin-top:10px">Peças e planetas (${only}) ficam só no projeto: este app ainda não os exporta para o jogo.</p>` : ''}
+    ${why ? `<p class="hint warn-t" style="margin-top:10px">${esc(why)}</p>` : ''}
     <button class="btn" style="width:100%;margin:10px 0 8px" data-act="export" ${(!n || !ok || ui.busy) ? 'disabled' : ''}>${ui.busy ? 'Exportando…' : '🚀 Exportar para o jogo'}</button>
     <div class="row"><button class="btn sec grow" data-act="save-zip" ${n ? '' : 'disabled'}>💾 Salvar ZIP</button><button class="btn sec grow" data-act="open-game">▶ Abrir jogo</button></div></div>
   <div class="card"><h2>Projeto</h2>${inp('name', 'Nome do projeto')}${inp('author', 'Autor')}${inp('version', 'Versão')}
@@ -467,7 +512,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.act === 'toggle-mod') { const x = cur.parts[ui.editing.i], k = t.dataset.k, st = t.dataset.store; if (t.checked) x[st][k] = clone((st === 'modules' ? MODULES : EXT)[k].def); else delete x[st][k]; touch(); ui.keepScroll = true; render(); return; }
-  if (t.dataset.act === 'grid-size') { const x = cur.parts[ui.editing.i]; const n = +t.value; if (x.sprite && !confirm('Mudar a resolução redimensiona o sprite. Continuar?')) { t.value = x.grid; return; } resizeSprite(x, n); return; }
+  if (t.dataset.act === 'grid-size') { const x = spriteOwner(); const n = +t.value; if (x.sprite && !confirm('Mudar a resolução redimensiona o sprite. Continuar?')) { t.value = x.grid; return; } resizeSprite(x, n); return; }
   if (t.dataset.act === 'tr-sec') { ui.trSec = t.value; ui.trQ = ''; ui.keepScroll = false; render(); return; }
   if (t.dataset.act === 'tr-q') { ui.trQ = t.value; ui.keepScroll = false; render(); return; }
   if (t.dataset.p) applyInput(t, true);
@@ -507,14 +552,16 @@ function act(a, t, i) {
     case 'edit-part': return editItem('part', i);
     case 'dup-part': { const x = clone(cur.parts[ui.editing.i]); x.id += '_copia'; x.name += ' (cópia)'; cur.parts.push(x); touch(); toast('Duplicada'); return editItem('part', cur.parts.length - 1); }
     case 'del-part': if (confirm('Excluir esta peça?')) { cur.parts.splice(ui.editing.i, 1); touch(); ui.editing = null; render(); } return;
+    case 'add-texture': { cur.textures.push(newTexture()); touch(); return editItem('tex', cur.textures.length - 1); }
+    case 'edit-texture': return editItem('tex', i);
+    case 'dup-texture': { const x = clone(cur.textures[ui.editing.i]); x.id += '_copia'; x.name += ' (cópia)'; cur.textures.push(x); touch(); toast('Duplicada'); return editItem('tex', cur.textures.length - 1); }
+    case 'del-texture': if (confirm('Excluir esta textura?')) { cur.textures.splice(ui.editing.i, 1); touch(); ui.editing = null; render(); } return;
+    case 'toggle-tag': { const x = cur.textures[ui.editing.i], k = t.dataset.k; x.tags = t.checked ? [...new Set([...x.tags, k])] : x.tags.filter(v => v !== k); touch(); return; }
     case 'add-planet': return sheet(`<h3>Novo planeta</h3><div class="grid2">${Object.keys(PLANET_PRESETS).map(n => `<button class="btn sec" data-act="make-planet" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`);
     case 'make-planet': { ui.sheet = null; cur.planets.push(newPlanet(t.dataset.n)); touch(); return editItem('planet', cur.planets.length - 1); }
     case 'edit-planet': return editItem('planet', i);
     case 'dup-planet': { const x = clone(cur.planets[ui.editing.i]); x.id += '_copia'; x.name += ' (cópia)'; cur.planets.push(x); touch(); toast('Duplicado'); return editItem('planet', cur.planets.length - 1); }
     case 'del-planet': if (confirm('Excluir este planeta?')) { cur.planets.splice(ui.editing.i, 1); touch(); ui.editing = null; render(); } return;
-    case 'add-color': cur.colors.push({ name: 'Cor ' + (cur.colors.length + 1), hex: '#3ddc97' }); touch(); return render();
-    case 'del-color': cur.colors.splice(i, 1); touch(); return render();
-    case 'gen-palette': return promptSheet('Gerar tons', 'Cor base (hex)', '#3ddc97', v => { const h = /^#[0-9a-f]{6}$/i.test(v) ? v : '#3ddc97', c = parseInt(h.slice(1), 16); [-.6, -.3, 0, .3, .6].forEach(k => { const f = ch => Math.max(0, Math.min(255, Math.round(k < 0 ? ch * (1 + k) : ch + (255 - ch) * k))); const hx = '#' + [c >> 16 & 255, c >> 8 & 255, c & 255].map(f).map(n => n.toString(16).padStart(2, '0')).join(''); cur.colors.push({ name: 'Tom ' + hx, hex: hx }); }); touch(); ui.sheet = null; render(); });
     case 'tr-load-game': { if (!N) return toast('Disponível apenas no aplicativo'); let r; try { r = JSON.parse(N.readFile('Custom Translations/Example.txt')); } catch (e) { r = { ok: false, msg: String(e) }; } if (!r.ok) { toast('Não achei o Example.txt na pasta escolhida'); log('Modelo: ' + (r.msg || 'não encontrado') + ' — escolha a pasta do jogo na aba Exportar', 'warn'); return render(); } return setTemplate(r.text); }
     case 'tr-load-file': if (!N) return toast('Disponível apenas no aplicativo'); ui.importMode = 'tr'; return N.pickImport();
     case 'pick-folder': if (!N) return toast('Disponível apenas no aplicativo'); return N.pickFolder();
@@ -532,7 +579,7 @@ function act(a, t, i) {
     case 'swatch': ui.color = t.dataset.c; ui.tool = ui.tool === 'eraser' ? 'pen' : ui.tool; return render();
     case 'px-undo': return ui.pxApi && ui.pxApi.undo();
     case 'px-clear': return ui.pxApi && confirm('Limpar o sprite?') && ui.pxApi.clear();
-    case 'img-import': if (!N) return toast('Disponível apenas no aplicativo'); ui.imageCb = dataUrl => { const x = cur.parts[ui.editing.i], n = x.grid || 32, img = new Image(); img.onload = () => { ui.pxApi.snap(); const c = $('#px').getContext('2d'); c.clearRect(0, 0, n, n); const s = Math.min(n / img.width, n / img.height); const w = img.width * s, h = img.height * s; c.imageSmoothingEnabled = n >= 64; c.drawImage(img, (n - w) / 2, (n - h) / 2, w, h); ui.pxApi.commit(); render(); toast('Imagem importada'); }; img.src = dataUrl; }; return N.pickImage();
+    case 'img-import': if (!N) return toast('Disponível apenas no aplicativo'); ui.imageCb = dataUrl => { const x = spriteOwner(), n = x.grid || 32, img = new Image(); img.onload = () => { ui.pxApi.snap(); const c = $('#px').getContext('2d'); c.clearRect(0, 0, n, n); const s = Math.min(n / img.width, n / img.height); const w = img.width * s, h = img.height * s; c.imageSmoothingEnabled = n >= 64; c.drawImage(img, (n - w) / 2, (n - h) / 2, w, h); ui.pxApi.commit(); render(); toast('Imagem importada'); }; img.src = dataUrl; }; return N.pickImage();
   }
 }
 
@@ -540,7 +587,7 @@ function setTemplate(text) {
   cur.tr.lines = text.replace(/\r/g, '').split('\n'); cur.tr.edits = cur.tr.edits || {}; ui.trCache = null; touch();
   const n = trItems().length; log(`Modelo de tradução carregado: ${n} linhas`, 'ok'); toast(n ? `${n} textos carregados` : 'Arquivo sem textos reconhecidos'); render();
 }
-function openProject(id) { cur = db.projects.find(p => p.id === id); if (!cur.tr) cur.tr = { name: 'Português (custom)', lines: null, edits: {} }; db.settings.lastId = id; ui.screen = 'project'; ui.tab = 'parts'; ui.editing = null; ui.lang = null; refreshInfo(); render(); }
+function openProject(id) { cur = db.projects.find(p => p.id === id); if (!cur.tr) cur.tr = { name: 'Português (custom)', lines: null, edits: {} }; if (!cur.textures) cur.textures = []; db.settings.lastId = id; ui.screen = 'project'; ui.tab = 'parts'; ui.editing = null; ui.lang = null; refreshInfo(); render(); }
 function editItem(kind, i) { ui.editing = { kind, i }; ui.keepScroll = false; render(); }
 function back() {
   if (ui.sheet) { ui.sheet = null; return render(); }
@@ -555,4 +602,4 @@ function afterRender() { setupPixelEditor(); drawPlanet(); ui.keepScroll = true;
 // ───────────── início ─────────────
 refreshInfo();
 render();
-if (location.search.includes('dev')) window.__dev = { db, ui, buildGamePack, setTemplate, newPart, newPlanet, openProject, act, render, getCur: () => cur, NEW: (n) => { const p = newProject(n); db.projects.push(p); return p.id; } };
+if (location.search.includes('dev')) window.__dev = { db, ui, buildGamePack, setTemplate, newTexture, newPart, newPlanet, openProject, act, render, getCur: () => cur, NEW: (n) => { const p = newProject(n); db.projects.push(p); return p.id; } };

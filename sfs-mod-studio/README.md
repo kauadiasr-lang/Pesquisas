@@ -2,14 +2,17 @@
 
 Aplicativo **offline** para criar mods de Spaceflight Simulator direto no celular. Sem permissão de internet.
 
-## O que faz (v1.1.0)
+## O que faz (v1.2.0)
 - **Traduções (formato real do jogo):** carrega o `Example.txt` da pasta `Custom Translations` do próprio jogo (cerca de 996 textos em 39 seções),
   você traduz por seção ou busca, e o app grava `Custom Translations/<Nome>.txt` mudando só as linhas editadas
   (o campo `Language_Name` recebe o nome do idioma). Testado contra o arquivo real.
 - **Exportar para o jogo:** grava direto na pasta `Android/media/com.StefMorojna.SpaceflightSimulator` escolhida uma vez (reconhece se é a pasta certa),
   ou salva um ZIP. Não precisa de Shizuku nem de `Android/data`.
-- **Projeto:** peças, planetas e cores continuam no projeto (editor de sprite em pixel art, ficha de peça, prévia de planeta),
-  mas **não são exportados** para o jogo.
+- **Texturas (pacote de textura do jogo):** desenhe no editor de pixels (ou importe uma imagem) e o app grava
+  `Mods/Custom_Assets/Texture Packs/<Projeto>/{pack_info.txt, Textures/*.png, Color Textures/*.txt}`.
+  A estrutura gerada é idêntica à do pacote `Example` que o próprio jogo cria (testada contra os arquivos reais).
+  Depois ative o pacote em Carregador de Mods. Pelo guia, no celular pode exigir a versão 1.6+ e as expansões.
+- **Projeto:** peças e planetas continuam só no projeto (editor de sprite, ficha de peça, prévia de planeta), **não exportados**.
 
 ## Formatos reais do jogo (vistos na pasta do jogo, v1.7.00.0)
 Pasta: `Android/media/com.StefMorojna.SpaceflightSimulator/`
@@ -21,7 +24,7 @@ Pasta: `Android/media/com.StefMorojna.SpaceflightSimulator/`
 | Peças | `Mods/Custom_Assets/Parts` | `.pack` feitos no Unity (PC); **não dá para gerar no celular** |
 
 ## Próximos passos possíveis
-Exportar planetas (formato conhecido, mas o jogo exige o pacote de planetas) e pacotes de textura (falta confirmar onde ficam os `.png`).
+Exportar planetas (formato conhecido, mas o jogo exige o pacote de planetas) e texturas de forma (`Shape Textures`) e sombra, cujos campos não estão documentados.
 
 ## Limites
 - Só mods de assets funcionam no celular; mods de código (DLL) são só para PC.
