@@ -18,12 +18,12 @@
       maxVessels: 12,
       fuelOrder: 'bottom',   // 'bottom' esvazia tanques de baixo primeiro; 'top' o contrário
       cellPx: 26,             // tamanho de uma célula no editor (px)
-      theme: { bg: '#04060e', ui: '#8fb8ff', accent: '#ffb347', good: '#5be37d', bad: '#ff5d6c', ground: '#3b5a3a', trail: '#7fb2ff' }
+      theme: { bg: '#05070b', ui: '#9db2ca', accent: '#d9a441', good: '#6fbf73', bad: '#d9534f', ground: '#4d5638', trail: '#d9a441' }
     },
     bodies: [
       { id: 'terra', name: 'Terra', parent: null, radius: 600000, surfaceG: 9.8, rotPeriod: 21600,
         atmo: { height: 45000, density0: 1.2, scaleHeight: 7000 },
-        colors: { ground: '#3d6b3a', ground2: '#2d4f2c', sky: '#4aa3ff', atmo: '#7ec8ff' }, soi: 0, orbit: null },
+        colors: { ground: '#566040', ground2: '#353b26', sky: '#3c6a9c', atmo: '#8fb0d4' }, soi: 0, orbit: null },
       { id: 'luna', name: 'Luna', parent: 'terra', radius: 170000, surfaceG: 1.62, rotPeriod: 0,
         atmo: { height: 0, density0: 0, scaleHeight: 1 },
         colors: { ground: '#8d8d93', ground2: '#6f6f76', sky: '#000000', atmo: '#000000' },

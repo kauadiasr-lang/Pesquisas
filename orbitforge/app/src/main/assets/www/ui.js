@@ -55,7 +55,7 @@
 
   // ───────────── navegação ─────────────
   function renderNav() {
-    const items = [['build', '🛠 Montar'], ['flight', '🚀 Voar'], ['shop', '⚙ Oficina'], ['help', '❓ Ajuda']];
+    const items = [['build', 'MONTAR'], ['flight', 'VOAR'], ['shop', 'OFICINA'], ['help', 'AJUDA']];
     $('#nav').innerHTML = items.map(([k, n]) => `<button data-go="${k}" class="${ui.screen === k ? 'on' : ''}">${n}</button>`).join('');
   }
   function go(s) {
@@ -78,17 +78,17 @@
     m.innerHTML = `<canvas id="bc"></canvas>
       <div class="toolbar">
         <select id="dsel" style="width:auto;max-width:46%">${save.designs.map((x, i) => `<option value="${i}" ${i === save.cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <button class="btn" data-act="dnew">＋</button><button class="btn" data-act="ddup">⧉</button><button class="btn" data-act="drename">✎</button><button class="btn dng" data-act="ddel">🗑</button>
-        <button class="btn" data-act="dcopy">📋 Copiar</button><button class="btn" data-act="dpaste">📥 Colar</button>
+        <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="ddup">Duplicar</button><button class="btn" data-act="drename">Nome</button><button class="btn dng" data-act="ddel">Excluir</button>
+        <button class="btn" data-act="dcopy">Copiar</button><button class="btn" data-act="dpaste">Colar</button>
       </div>
-      <div class="panel" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
+      <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
       <div class="panel" style="right:6px;top:50px;bottom:98px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
-        <button class="btn ${ui.mirror ? 'on' : ''}" data-act="mirror">⇋ Espelho</button>
-        <button class="btn" data-act="zoom+">🔍＋</button><button class="btn" data-act="zoom-">🔍－</button>
-        <button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est ＋</button>
-        <button class="btn dng" data-act="pdel">✖ Peça</button>
+        <button class="btn ${ui.mirror ? 'on' : ''}" data-act="mirror">Espelho</button>
+        <button class="btn" data-act="zoom+">Zoom +</button><button class="btn" data-act="zoom-">Zoom −</button>
+        <button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est +</button>
+        <button class="btn dng" data-act="pdel">Remover</button>
       </div>
-      <button class="btn pri" style="position:absolute;left:8px;bottom:104px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>🚀 Lançar</button>
+      <button class="btn pri" style="position:absolute;left:8px;bottom:104px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
       <div class="palette" id="pal"></div>`;
     const pal = $('#pal');
     cfg.parts.forEach(p => {
@@ -159,7 +159,7 @@
       if (p.stage < 99) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + def.w / 2) * cell, by = B.oy - (p.y + def.h / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
     });
     const s = stats(), errs = Sim.validateDesign(bw, dd), info = $('#binfo');
-    if (info) info.innerHTML = `<b>${esc(dd.name)}</b><br>Massa ${(s.m / 1000).toFixed(2)} t · Comb. ${(s.fuel / 1000).toFixed(2)} t<br>Empuxo ${(s.F0 / 1000).toFixed(0)} kN · TWR ${s.twr.toFixed(2)}<br>Δv (1 queima, vácuo) ≈ ${s.dv.toFixed(0)} m/s<br>Bateria ${s.bat} Wh · Solar ${s.sol} W · Custo ${s.cost}` + (ui.sel >= 0 && dd.parts[ui.sel] ? `<br><span style="color:var(--acc)">▶ ${esc((partDef(dd.parts[ui.sel].pid) || {}).name)} · estágio ${dd.parts[ui.sel].stage >= 99 ? '—' : dd.parts[ui.sel].stage}</span>` : '') + (errs.length ? `<br><span class="err">${esc(errs[0])}</span>` : '<br><span class="ok">✔ pronto para lançar</span>');
+    if (info) info.innerHTML = `<b>${esc(dd.name)}</b><br>Massa ${(s.m / 1000).toFixed(2)} t · Comb. ${(s.fuel / 1000).toFixed(2)} t<br>Empuxo ${(s.F0 / 1000).toFixed(0)} kN · TWR ${s.twr.toFixed(2)}<br>Δv (1 queima, vácuo) ≈ ${s.dv.toFixed(0)} m/s<br>Bateria ${s.bat} Wh · Solar ${s.sol} W · Custo ${s.cost}` + (ui.sel >= 0 && dd.parts[ui.sel] ? `<br><span style="color:var(--acc)">${esc((partDef(dd.parts[ui.sel].pid) || {}).name)} · estágio ${dd.parts[ui.sel].stage >= 99 ? '—' : dd.parts[ui.sel].stage}</span>` : '') + (errs.length ? `<br><span class="err">${esc(errs[0])}</span>` : '<br><span class="ok">Pronto para lançar</span>');
   }
 
   // ═════════════════════════ VOO ═════════════════════════
@@ -176,12 +176,12 @@
     if (!F) { m.innerHTML = '<div class="scroll"><div class="card">Nenhum voo ativo.</div></div>'; return; }
     m.innerHTML = `<canvas id="fc"></canvas><div class="hud" id="hud"></div><canvas id="dial" width="176" height="176"></canvas>
       <div class="panel" style="left:8px;bottom:8px;padding:4px;display:flex;gap:8px">
-        <button class="btn fbtn" style="position:static" data-hold="-1">⟲</button><button class="btn fbtn" style="position:static" data-hold="1">⟳</button></div>
+        <button class="btn fbtn" style="position:static" data-hold="-1"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button><button class="btn fbtn" style="position:static" data-hold="1"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg></button></div>
       <div class="slider" id="thr"><span>GÁS</span><div class="fill" id="thrf"></div></div>
-      <div class="panel" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:62%">
-        <button class="btn" data-act="map" id="bmap">🗺 Mapa</button><button class="btn" data-act="sas" id="bsas">SAS</button>
-        <button class="btn" data-act="wdn">⏪</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">⏩</button>
-        <button class="btn" data-act="fz+">＋</button><button class="btn" data-act="fz-">－</button><button class="btn" data-act="ves">🛰</button></div>
+      <div class="panel" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
+        <button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="sas" id="bsas">SAS</button>
+        <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
+        <button class="btn" data-act="fz+">Zoom +</button><button class="btn" data-act="fz-">Zoom −</button><button class="btn" data-act="ves">Nave</button></div>
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
       <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>`;
     const cv = $('#fc');
@@ -194,7 +194,7 @@
     m.querySelectorAll('[data-hold]').forEach(b => { const v = +b.dataset.hold; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); F.input.rot = v; }; b.onpointerup = b.onpointercancel = () => { F.input.rot = 0; }; });
     F.last = performance.now(); raf = requestAnimationFrame(loop);
   }
-  const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'off'], SASN = { hold: 'Manter', pro: 'Prógrado', retro: 'Retrógrado', radial: 'Radial ↑', antiradial: 'Radial ↓', off: 'SAS off' };
+  const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'off'], SASN = { hold: 'MANTER', pro: 'PRÓGRADO', retro: 'RETRÓGRADO', radial: 'RADIAL +', antiradial: 'RADIAL −', off: 'DESLIGADO' };
   function warpLevels() { return cfg.settings.warp || [1]; }
   function loop(now) {
     raf = requestAnimationFrame(loop);
@@ -211,24 +211,26 @@
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
     if (F.over && !F.overT) F.overT = now;
-    if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>💥 ${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
+    if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     drawFlight(now);
   }
   function hudUpdate() {
     const w = F.w, v = w.active, h = $('#hud'); if (!v || !h) return;
-    const B0 = w.bodies[v.body], el = Sim.elements(w, v), alt = el.alt, thrOn = v.parts.some(p => p.active && p.fuel > 0 || p.active && p.def.type === 'engine');
+    const B0 = w.bodies[v.body], el = Sim.elements(w, v), alt = el.alt;
     const liquid = v.parts.filter(p => p.def.type === 'tank').reduce((s, p) => s + p.fuel, 0), cap = v.tankCap || 1;
-    const orb = v.landed ? '🟢 Pousado' : el.stable ? '🟢 Órbita estável' : el.bound ? (el.peAlt < 0 ? '🟠 Suborbital' : '🟡 Órbita baixa') : '🔵 Fuga';
-    const vs = (v.vx * v.x + v.vy * v.y) / Math.max(1, el.r);
-    const warp = warpLevels()[F.warpI] || 1;
-    const stg = v.stageIdx >= 99 ? '—' : v.stageIdx;
-    h.innerHTML = `<b>${esc(v.name)}</b> · ${esc(B0.name)}<br>Alt <b>${fmtD(alt)}</b> · V <b>${Sim.surfaceSpeed(w, v).toFixed(0)} m/s</b> · Vert ${vs.toFixed(0)}<br>` +
-      `Ap <b>${el.bound ? fmtD(el.apAlt) : '∞'}</b> · Pe <b>${fmtD(el.peAlt)}</b><br>${orb}<br>` +
-      `Comb ${(liquid / cap * 100).toFixed(0)}% · Bat ${v.batCap ? (v.charge / v.batCap * 100).toFixed(0) : 0}% ${v.powerW >= 0 ? '<span class="good">+' : '<span class="bad">'}${(v.powerW || 0).toFixed(0)}W</span><br>` +
-      `Gás ${(v.throttle * 100).toFixed(0)}% · Est ${stg} · SAS ${SASN[v.sas]}<br>T ${v.T.toFixed(0)}/${v.heatTol.toFixed(0)}K · t ${fmtT(v.age)}${warp > 1 ? ' · <b>x' + warp + '</b>' : ''}${F.paused ? ' · ⏸' : ''}` +
-      (F.msgs.length ? '<br><span style="color:var(--acc)">' + F.msgs.slice(-3).map(m => esc(m.text)).join('<br>') + '</span>' : '');
+    const orb = v.landed ? ['POUSADO', 'g'] : el.stable ? ['ÓRBITA', 'g'] : el.bound ? (el.peAlt < 0 ? ['SUBORBITAL', 'a'] : ['ÓRBITA BAIXA', 'a']) : ['FUGA', 'a'];
+    const vs = (v.vx * v.x + v.vy * v.y) / Math.max(1, el.r), warp = warpLevels()[F.warpI] || 1, stg = v.stageIdx >= 99 ? '—' : v.stageIdx;
+    const fp = liquid / cap * 100, bp = v.batCap ? v.charge / v.batCap * 100 : 0, hot = v.T / v.heatTol > 0.8;
+    const r = (k, val, c) => `<span>${k}</span><b class="${c || ''}">${val}</b>`;
+    h.innerHTML = `<div class="tl"><div class="ttl">${esc(B0.name)} · ${esc(v.name)}</div>` +
+      r('ALTITUDE', fmtD(alt)) + r('VEL. SUP.', Sim.surfaceSpeed(w, v).toFixed(0) + ' m/s') + r('VEL. VERT.', vs.toFixed(0) + ' m/s') +
+      r('APOASTRO', el.bound ? fmtD(el.apAlt) : '—') + r('PERIASTRO', fmtD(el.peAlt)) + r('ESTADO', orb[0], orb[1]) + '</div>' +
+      `<div class="tl tl4">` + r('COMB.', fp.toFixed(0) + '%', fp < 10 ? 'r' : '') + r('BAT.', bp.toFixed(0) + '%', bp < 10 && v.batCap ? 'r' : '') +
+      r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') +
+      r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
+      (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map);
-    $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 6}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
+    $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
   }
   function drawFlight(now) {
     const cv = $('#fc'); if (!cv) return; const c = cv.getContext('2d'), d = fitCanvas(cv);
@@ -280,17 +282,17 @@
         const item = list.find(x => x.id === ui.edit.id);
         if (!item) ui.edit = null;
         else body = `<div class="card"><h2>${esc(item.name || item.id)} <small style="color:var(--mut)">(${esc(item.id)})</small></h2>${fieldsHtml(item, '', ['id'])}
-          <div class="row" style="margin-top:10px"><button class="btn" data-act="addfield">＋ Campo</button><button class="btn" data-act="restore">↺ Restaurar padrão</button><button class="btn pri" data-act="edone">Voltar</button></div>
-          <p class="hint">As alterações são salvas na hora e valem no próximo voo. Qualquer campo numérico pode ser alterado; use "＋ Campo" para criar campos novos (ex.: <code>genW</code>, <code>cdMul</code>, <code>torque</code>).</p></div>`;
+          <div class="row" style="margin-top:10px"><button class="btn" data-act="addfield">+ Campo</button><button class="btn" data-act="restore">Restaurar padrão</button><button class="btn pri" data-act="edone">Voltar</button></div>
+          <p class="hint">As alterações são salvas na hora e valem no próximo voo. Qualquer campo numérico pode ser alterado; use "+ Campo" para criar campos novos (ex.: <code>genW</code>, <code>cdMul</code>, <code>torque</code>).</p></div>`;
       }
       if (!body) body = `<div class="card"><h2>${kind === 'parts' ? 'Peças' : 'Corpos celestes'}</h2>` + list.map(it => `<div class="item" data-act="eopen" data-id="${esc(it.id)}"><div class="sw" style="background:${esc(it.color || (it.colors && it.colors.ground) || '#667')}"></div><div class="meta"><b>${esc(it.name || it.id)}</b><small>${esc(it.id)} · ${kind === 'parts' ? esc(it.type) + ' · ' + (it.w + '×' + it.h) : 'raio ' + fmtD(it.radius) + ' · g ' + it.surfaceG}</small></div><span>›</span></div>`).join('') +
-        `<div class="row" style="margin-top:8px"><button class="btn pri" data-act="enew">＋ Novo (copia o último)</button></div></div>`;
+        `<div class="row" style="margin-top:8px"><button class="btn pri" data-act="enew">+ Novo (copia o último)</button></div></div>`;
     } else if (ui.shop === 'physics') {
-      body = `<div class="card"><h2>Física e regras</h2>${fieldsHtml(cfg.settings, '')}<div class="row" style="margin-top:8px"><button class="btn" data-act="resetphys">↺ Restaurar padrão</button></div></div>`;
+      body = `<div class="card"><h2>Física e regras</h2>${fieldsHtml(cfg.settings, '')}<div class="row" style="margin-top:8px"><button class="btn" data-act="resetphys">Restaurar padrão</button></div></div>`;
     } else if (ui.shop === 'mods') {
       body = `<div class="card"><h2>Mods instalados</h2>` + save.mods.map((md, i) => `<div class="item"><div class="meta"><b>${esc(md.name || md.id)}</b><small>${(md.parts || []).length} peças · ${(md.bodies || []).length} corpos${md.script ? ' · script' : ''}</small></div>
-        <input type="checkbox" data-mod="${i}" ${md.enabled !== false ? 'checked' : ''} ${md.id === 'user' ? '' : ''}><button class="btn" data-act="mcopy" data-i="${i}">📋</button>${md.id === 'user' ? '' : `<button class="btn dng" data-act="mdel" data-i="${i}">🗑</button>`}</div>`).join('') +
-        `<div class="row" style="margin-top:8px"><button class="btn pri" data-act="mimport">📥 Importar mod (colar JSON)</button></div>
+        <input type="checkbox" data-mod="${i}" ${md.enabled !== false ? 'checked' : ''} ${md.id === 'user' ? '' : ''}><button class="btn" data-act="mcopy" data-i="${i}">Copiar</button>${md.id === 'user' ? '' : `<button class="btn dng" data-act="mdel" data-i="${i}">🗑</button>`}</div>`).join('') +
+        `<div class="row" style="margin-top:8px"><button class="btn pri" data-act="mimport">Importar mod (colar JSON)</button></div>
         <p class="hint">Um mod é um JSON: <code>{"name":"…","settings":{…},"parts":[…],"bodies":[…],"script":"…"}</code>. Partes e corpos com o mesmo <code>id</code> substituem/mesclam os do jogo; <code>"remove":true</code> apaga um item.</p></div>`;
     } else {
       const u = userMod();
@@ -314,7 +316,7 @@
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><h2>Como jogar</h2><p><b>Montar:</b> escolha uma peça na barra de baixo e toque na grade (a célula tocada é o centro da base). Peças precisam se tocar. "Espelho" cria o par simétrico. Selecione uma peça e use <i>Est −/＋</i> para definir em que estágio ela ativa (motores acendem, desacopladores soltam, paraquedas armam). Estágio “—” = nunca.</p>
-    <p><b>Voar:</b> arraste a barra GÁS, use ⟲ ⟳ para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial. 🗺 abre o mapa (órbita, Ap, Pe). ⏩ acelera o tempo (acima de x5 só no espaço, sem motor). 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
+    <p><b>Voar:</b> arraste a barra GÁS, use as setas circulares para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial. Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor). 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
     <p>Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de ${'45'} km.</p></div>
     <div class="card"><h2>Personalização</h2><p>Na <b>Oficina</b> cada peça tem dezenas de campos (massa, empuxo, ISP, formato, cor, bateria, painéis, paraquedas…), cada planeta tem raio, gravidade, atmosfera, rotação, órbita e cores, e a <b>Física</b> tem multiplicadores para quase tudo. Crie peças e corpos novos (copiando outros), importe/exporte mods em JSON e escreva scripts que rodam durante o voo.</p>
     <p class="hint">Formato do mod e dos campos: veja <code>README.md</code> do projeto. Tudo é salvo no aparelho.</p></div></div>`;
