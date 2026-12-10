@@ -140,7 +140,11 @@ function buildGamePack(p) {
     });
   }
   (p.pparts || []).forEach(pp => {
-    try { files.push({ path: `Mods/Custom_Assets/${p.packDir === 'parts' ? 'Parts/' : ''}${asciiId(p.name) || "Mod"}__${asciiId(pp.id) || "peca"}.pack`, text: ppackText(p, pp) }); }
+    try {
+      const txt = ppackText(p, pp), nm = `${asciiId(p.name) || "Mod"}__${asciiId(pp.id) || "peca"}.pack`;
+      const dirs = p.packDir === 'parts' ? ['Mods/Custom_Assets/Parts/'] : p.packDir === 'root' ? ['Mods/Custom_Assets/'] : ['Mods/Custom_Assets/', 'Mods/Custom_Assets/Parts/', 'Mods/'];
+      dirs.forEach(d => files.push({ path: d + nm, text: txt }));
+    }
     catch (e) { log('Falha ao gerar ' + pp.name + ': ' + e.message, 'err'); }
   });
   return { root: '', files };
@@ -546,7 +550,7 @@ function tabExport() {
     <div class="row"><button class="btn sec grow" data-act="inspect">🔍 Analisar ZIP</button><button class="btn sec grow" data-act="export-project">⬆ Backup do projeto</button></div></div>
   <div class="card"><h2>Diagnóstico do jogo</h2>
     <p class="hint">Depois de exportar e abrir o jogo uma vez, toque aqui: o app lê o log do próprio jogo e mostra o que ele disse sobre os mods.</p>
-    ${sel('packDir', 'Onde gravar os .pack', [['root', 'Mods/Custom_Assets (padrão)'], ['parts', 'Mods/Custom_Assets/Parts']])}
+    ${sel('packDir', 'Onde gravar os .pack', [['all', 'Todas as pastas candidatas (padrão)'], ['root', 'Só Mods/Custom_Assets'], ['parts', 'Só Mods/Custom_Assets/Parts']])}
     <button class="btn sec" style="width:100%" data-act="diag" ${ok ? '' : 'disabled'}>🔎 Ler log e pastas do jogo</button>
     ${ui.diag ? `<pre class="log" style="margin-top:10px">${esc(ui.diag)}</pre>` : ''}</div>
   <div class="card"><h2>Registro</h2><pre class="log">${ui.log.length ? ui.log.map(l => `[${l.t}] ${esc(l.msg)}`).join('\n') : 'Sem atividade.'}</pre></div>`;
