@@ -36,3 +36,17 @@ Exportar planetas (formato conhecido, mas o jogo exige o pacote de planetas) e t
 export ANDROID_HOME=/opt/android-sdk   # SDK com platform 34 e build-tools 34.0.0
 gradle assembleDebug                   # saída: app/build/outputs/apk/debug/app-debug.apk
 ```
+
+## 1.3.0 — peças reais (.pack) geradas no celular, sem Unity
+
+O jogo carrega peças de arquivos `.pack`: um JSON `{MacBuild, WindowsBuild, AndroidBuild, IOS_Build, CodeAssembly}` cujos
+campos são Unity AssetBundles em base64 (o jogo só lê o da plataforma atual). O app agora monta esse arquivo sozinho:
+
+- `tools/make_template.py` + `tools/locate.py` (dev, Python/UnityPy): recortam de um pacote real a prefab mínima de um
+  tanque (+ dependências), trocam os campos editáveis por marcadores e registram onde cada um está (`packtpl.js`).
+- `app/src/main/assets/www/packgen.js` (runtime, JS no WebView): preenche os campos (nome, descrição, massa, % seca, preço,
+  cores, IDs únicos), reescreve o arquivo serializado, envolve num UnityFS 6000.1 sem compressão e gera o `.pack`.
+- Exporta para `Mods/Custom_Assets/Parts/<projeto>__<id>.pack`.
+
+Verificado: o arquivo gerado reabre no UnityPy com todos os valores e sem referências quebradas. **Não verificado no jogo**
+(sem acesso a um aparelho): se o jogo recusar o pacote, a mensagem aparece em Mods.

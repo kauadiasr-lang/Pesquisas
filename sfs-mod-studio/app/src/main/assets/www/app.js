@@ -72,7 +72,7 @@ function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localSto
 function saveNow() { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Sem espaço para salvar.'); } }
 
 function newProject(name) {
-  return { id: uid(), name: name || 'Meu mod', author: '', version: '1.0.0', desc: '', parts: [], planets: [], colors: [], tr: { name: 'Português (custom)', lines: null, edits: {} }, textures: [], created: Date.now(), updated: Date.now() };
+  return { id: uid(), name: name || 'Meu mod', author: '', version: '1.0.0', desc: '', parts: [], pparts: [], planets: [], colors: [], tr: { name: 'Português (custom)', lines: null, edits: {} }, textures: [], created: Date.now(), updated: Date.now() };
 }
 function touch() { if (cur) cur.updated = Date.now(); save(); }
 
@@ -139,7 +139,39 @@ function buildGamePack(p) {
       files.push({ path: base + `Color Textures/${id}.txt`, text: JSON.stringify(colorTexConfig(t, id), null, 2) });
     });
   }
+  (p.pparts || []).forEach(pp => {
+    try { files.push({ path: `Mods/Custom_Assets/Parts/${asciiId(p.name) || "Mod"}__${asciiId(pp.id) || "peca"}.pack`, text: ppackText(p, pp) }); }
+    catch (e) { log('Falha ao gerar ' + pp.name + ': ' + e.message, 'err'); }
+  });
   return { root: '', files };
+}
+// ───────────── peças reais do jogo (.pack gerado aqui, sem Unity) ─────────────
+const hexToRgb = h => { const c = parseInt(String(h || '#ffffff').slice(1), 16) || 0; return [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255]; };
+const asciiId = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+const ppCache = {};
+function ppackValues(p, pp) {
+  const pid = (asciiId(p.name) + '_' + asciiId(pp.id)).toLowerCase().slice(0, 60) || 'pack';
+  const wet = Math.max(0.01, num(pp.wet, 4)), dry = Math.min(0.95, Math.max(0.01, num(pp.dryPct, 10) / 100)), cost = Math.max(0, num(pp.cost, 0));
+  const A = hexToRgb(pp.colA), B = hexToRgb(pp.colB);
+  return {
+    part_name: pp.name || 'Tanque', part_desc: pp.desc || '', part_id: pid,
+    pack_name: p.name || 'Mod', pack_version: p.version || '1.0.0', pack_desc: p.desc || 'Criado no SFS Mod Studio', pack_author: p.author || '', pack_id: 'sfsms_' + pid,
+    cost0: cost, cost1: cost, cost2: cost,
+    colorA_r: A[0], colorA_g: A[1], colorA_b: A[2], colorA_a: 1, colorB_r: B[0], colorB_g: B[1], colorB_b: B[2], colorB_a: 1,
+    var_wetmass: wet, var_dry_mass_percent: dry, var_resource_percent: 1
+  };
+}
+function ppackText(p, pp) {
+  const v = ppackValues(p, pp), key = JSON.stringify(v);
+  if (ppCache[pp.id] && ppCache[pp.id].key === key) return ppCache[pp.id].text;
+  const T = window.PACK_TPL.tank, tpl = PackGen.b64ToBytes(T.b64);
+  const sf = PackGen.fillTemplate(T.meta, tpl, v);
+  const text = PackGen.makePackJson(PackGen.wrapUnityFS(sf, T.meta.unity, 'CAB-' + PackGen.hex32(v.pack_id)));
+  ppCache[pp.id] = { key, text };
+  return text;
+}
+function newPPart() {
+  return { id: 'tanque_' + uid().slice(0, 3), name: 'Tanque personalizado', desc: 'Tanque de combustível criado no SFS Mod Studio.', wet: 4, dryPct: 10, cost: 2000, colA: '#b9bfd0', colB: '#2f4b7a' };
 }
 // Mesmo formato do "Color_White.txt" do pacote Example criado pelo jogo.
 function colorTexConfig(t, id) {
@@ -177,6 +209,7 @@ function render() {
   else if (ui.editing && ui.editing.kind === 'part') app.innerHTML = viewPart();
   else if (ui.editing && ui.editing.kind === 'planet') app.innerHTML = viewPlanet();
   else if (ui.editing && ui.editing.kind === 'tex') app.innerHTML = viewTexture();
+  else if (ui.editing && ui.editing.kind === 'pp') app.innerHTML = viewPPart();
   else app.innerHTML = viewProject();
   if (ui.sheet) app.insertAdjacentHTML('beforeend', ui.sheet);
   const m = $('.main'); if (m && ui.keepScroll !== false) m.scrollTop = scrollTop;
@@ -236,12 +269,37 @@ function sel(path, label, opts, extra = '') {
 
 // — Peças
 function tabParts() {
-  const note = `<div class="banner">Peças do jogo são arquivos <b>.pack</b> criados no Unity (PC). Aqui o projeto serve só para planejar e desenhar sprites; <b>não é exportado</b> para o jogo.</div>`;
+  const pk = `<div class="card"><h2>🧩 Peças para o jogo (.pack)</h2>
+    <p class="hint">Estas são peças <b>reais</b>: o app gera o arquivo <b>.pack</b> direto no celular, sem Unity, e a exportação grava em <i>Mods/Custom_Assets/Parts</i>.</p>
+    ${cur.pparts.map((x, i) => `<div class="list-item" data-act="edit-ppart" data-i="${i}"><div class="thumb" style="background:linear-gradient(90deg,${esc(x.colA)} 50%,${esc(x.colB)} 50%)"></div><div class="meta"><b>${esc(x.name)}</b><small>Tanque · cheia ${fmt(num(x.wet))} t · combustível ${fmt(num(x.wet) * (1 - num(x.dryPct) / 100))} t</small></div><span>›</span></div>`).join('')}
+    <button class="btn" style="width:100%;margin-top:8px" data-act="add-ppart">＋ Novo tanque de combustível</button></div>`;
+  const note = pk + `<div class="banner">Os modelos abaixo (motores, painéis, antenas…) são só planejamento e sprites: <b>não são exportados</b> ainda. Hoje o app só consegue gerar <b>tanques</b> como .pack.</div>`;
   if (!cur.parts.length) return note + `<div class="empty"><div class="big">🛠</div><p>Nenhuma peça. Toque em ＋ e escolha um modelo pronto (motor, tanque, painel solar, antena…).</p></div>`;
   return note + cur.parts.map((x, i) => `<div class="list-item" data-act="edit-part" data-i="${i}">
     <div class="thumb" style="background-image:url('${x.sprite || ''}')"></div>
     <div class="meta"><b>${esc(x.name)}</b><small>${esc(catName(x.cat))} · ${fmt(x.mass)} t${Object.keys(x.modules).length + Object.keys(x.ext).length ? ' · ' + [...Object.keys(x.modules), ...Object.keys(x.ext)].map(k => (MODULES[k] || EXT[k]).ic).join('') : ''}</small></div>
     <span>›</span></div>`).join('');
+}
+function viewPPart() {
+  const i = ui.editing.i, x = cur.pparts[i], P = `pparts.${i}`;
+  const fuel = num(x.wet) * (1 - num(x.dryPct) / 100), dry = num(x.wet) * num(x.dryPct) / 100;
+  return `${topBar(x.name || 'Tanque', 'Peça do jogo (.pack)', true)}
+  <div class="main">
+    <div class="card"><h2>Tanque de combustível</h2>
+      ${inp(`${P}.name`, 'Nome (aparece no jogo)')}
+      ${inp(`${P}.id`, 'ID (letras, números e _)')}
+      ${inp(`${P}.desc`, 'Descrição', 'area')}
+      <div class="grid2">${inp(`${P}.wet`, 'Massa cheia (t)', 'num')}${inp(`${P}.dryPct`, 'Massa seca (%)', 'num')}</div>
+      <div class="grid2">${inp(`${P}.cost`, 'Preço', 'num')}<div></div></div>
+      <div class="grid2">${inp(`${P}.colA`, 'Cor A', 'color')}${inp(`${P}.colB`, 'Cor B (alternativa)', 'color')}</div>
+    </div>
+    <div class="card"><h2>Ficha</h2>
+      <div class="stat"><span>Massa seca</span><b>${fmt(dry)} t</b></div>
+      <div class="stat"><span>Combustível</span><b>${fmt(fuel)} t</b></div>
+      <div class="stat"><span>Recurso</span><b>Liquid Fuel</b></div>
+      <p class="hint" style="margin-top:8px">Forma e tamanho seguem o modelo de tanque do jogo (1 × 1). A peça aparece no menu de construção; troque entre as cores A e B pelo botão <i>Cor</i> da peça.</p></div>
+    <div class="row"><button class="btn sec grow" data-act="dup-ppart">⧉ Duplicar</button><button class="btn dng grow" data-act="del-ppart">🗑 Excluir</button></div>
+  </div>`;
 }
 function partStats(x) {
   const m = x.modules, rows = [];
@@ -451,7 +509,7 @@ function tabText() {
 function tabExport() {
   const pack = buildGamePack(cur), n = pack.files.length, info = ui.info, ok = !!info.gameFolderOk;
   const only = cur.parts.length + cur.planets.length;
-  const why = !n ? 'Nada para exportar: crie uma textura com imagem (aba Texturas) ou traduza linhas (aba Traduções).' : !info.folder ? 'Escolha a pasta do jogo acima.' : !ok ? 'A pasta escolhida não é a do jogo (precisa ter Mods, Saving e Custom Translations).' : '';
+  const why = !n ? 'Nada para exportar: crie um tanque (aba Peças), uma textura com imagem (aba Texturas) ou traduza linhas (aba Traduções).' : !info.folder ? 'Escolha a pasta do jogo acima.' : !ok ? 'A pasta escolhida não é a do jogo (precisa ter Mods, Saving e Custom Translations).' : '';
   return `<div class="card"><h2>Pasta do jogo</h2>
     <div class="stat"><span>Jogo instalado</span><b>${info.gameInstalled ? 'Sim' : 'Não detectado'}</b></div>
     <div class="stat"><span>Pasta escolhida</span><b>${esc(info.folder || 'não definida')}</b></div>
@@ -460,7 +518,7 @@ function tabExport() {
     <div class="row"><button class="btn sec grow" data-act="pick-folder">📁 Escolher pasta</button>${info.folder ? `<button class="btn sec" data-act="forget-folder" aria-label="Esquecer pasta">✕</button>` : ''}</div></div>
   <div class="card"><h2>O que será gravado</h2>
     <div class="tree">${esc(n ? pack.files.map(f => f.path + '  (' + new Blob([f.text]).size + ' B)').join('\n') : 'Nada para exportar ainda.')}</div>
-    ${only ? `<p class="hint" style="margin-top:10px">Peças e planetas (${only}) ficam só no projeto: este app ainda não os exporta para o jogo.</p>` : ''}
+    ${only ? `<p class="hint" style="margin-top:10px">Modelos de peças e planetas (${only}) ficam só no projeto: ainda não são exportados.</p>` : ''}
     ${why ? `<p class="hint warn-t" style="margin-top:10px">${esc(why)}</p>` : ''}
     <button class="btn" style="width:100%;margin:10px 0 8px" data-act="export" ${(!n || !ok || ui.busy) ? 'disabled' : ''}>${ui.busy ? 'Exportando…' : '🚀 Exportar para o jogo'}</button>
     <div class="row"><button class="btn sec grow" data-act="save-zip" ${n ? '' : 'disabled'}>💾 Salvar ZIP</button><button class="btn sec grow" data-act="open-game">▶ Abrir jogo</button></div></div>
@@ -526,7 +584,7 @@ document.addEventListener('input', e => {
   if (t.id === 'pxcolor') { ui.color = t.value; }
 });
 function setEdit(t) { if (t.value === '') delete cur.tr.edits[t.dataset.tri]; else cur.tr.edits[t.dataset.tri] = t.value; touch(); }
-const RERENDER = /\.(cat)$|^planets\.\d+\.(water|rings)$/;
+const RERENDER = /\.(cat)$|^planets\.\d+\.(water|rings)$|^pparts\.\d+\.(name|wet|dryPct)$/;
 function applyInput(t, commit) {
   const type = t.dataset.t; let v;
   if (type === 'bool') v = t.checked; else if (type === 'num') v = t.value === '' ? 0 : num(t.value, 0); else v = t.value;
@@ -549,6 +607,10 @@ function act(a, t, i) {
     case 'tab': ui.tab = t.dataset.tab; ui.keepScroll = false; return render();
     case 'add-part': return sheet(`<h3>Nova peça</h3><p class="hint">Escolha um modelo para começar com valores sensatos.</p><div class="grid2">${PRESETS.map((p, k) => `<button class="btn sec" data-act="make-part" data-i="${k}">${p.ic} ${p.n}</button>`).join('')}<button class="btn sec" data-act="make-part" data-i="-1">✨ Em branco</button></div>`);
     case 'make-part': { ui.sheet = null; const x = newPart(i >= 0 ? PRESETS[i] : null); cur.parts.push(x); touch(); return editItem('part', cur.parts.length - 1); }
+    case 'add-ppart': { cur.pparts.push(newPPart()); touch(); return editItem('pp', cur.pparts.length - 1); }
+    case 'edit-ppart': return editItem('pp', i);
+    case 'dup-ppart': { const x = clone(cur.pparts[ui.editing.i]); x.id = 'tanque_' + uid().slice(0, 3); x.name += ' (cópia)'; cur.pparts.push(x); touch(); toast('Duplicado'); return editItem('pp', cur.pparts.length - 1); }
+    case 'del-ppart': if (confirm('Excluir este tanque?')) { cur.pparts.splice(ui.editing.i, 1); touch(); ui.editing = null; render(); } return;
     case 'edit-part': return editItem('part', i);
     case 'dup-part': { const x = clone(cur.parts[ui.editing.i]); x.id += '_copia'; x.name += ' (cópia)'; cur.parts.push(x); touch(); toast('Duplicada'); return editItem('part', cur.parts.length - 1); }
     case 'del-part': if (confirm('Excluir esta peça?')) { cur.parts.splice(ui.editing.i, 1); touch(); ui.editing = null; render(); } return;
@@ -587,7 +649,7 @@ function setTemplate(text) {
   cur.tr.lines = text.replace(/\r/g, '').split('\n'); cur.tr.edits = cur.tr.edits || {}; ui.trCache = null; touch();
   const n = trItems().length; log(`Modelo de tradução carregado: ${n} linhas`, 'ok'); toast(n ? `${n} textos carregados` : 'Arquivo sem textos reconhecidos'); render();
 }
-function openProject(id) { cur = db.projects.find(p => p.id === id); if (!cur.tr) cur.tr = { name: 'Português (custom)', lines: null, edits: {} }; if (!cur.textures) cur.textures = []; db.settings.lastId = id; ui.screen = 'project'; ui.tab = 'parts'; ui.editing = null; ui.lang = null; refreshInfo(); render(); }
+function openProject(id) { cur = db.projects.find(p => p.id === id); if (!cur.tr) cur.tr = { name: 'Português (custom)', lines: null, edits: {} }; if (!cur.textures) cur.textures = []; if (!cur.pparts) cur.pparts = []; db.settings.lastId = id; ui.screen = 'project'; ui.tab = 'parts'; ui.editing = null; ui.lang = null; refreshInfo(); render(); }
 function editItem(kind, i) { ui.editing = { kind, i }; ui.keepScroll = false; render(); }
 function back() {
   if (ui.sheet) { ui.sheet = null; return render(); }
