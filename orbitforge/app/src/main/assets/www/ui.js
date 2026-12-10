@@ -18,7 +18,7 @@
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.designs) && s.designs.length) return s; } catch (e) { }
     return { designs: clone(D.designs), mods: [], cur: 0 };
   }
-  let save = load(); userMod();
+  let save = load(); userMod(); save.missions = save.missions || {};
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { toast('Sem espaço para salvar'); } }
   let cfg, bw;
   function rebuild() { cfg = Sim.buildConfig(D, save.mods); bw = Sim.makeWorld(cfg); if (cfg.settings.theme) applyTheme(cfg.settings.theme); }
@@ -55,7 +55,7 @@
 
   // ───────────── navegação ─────────────
   function renderNav() {
-    const items = [['build', 'MONTAR'], ['flight', 'VOAR'], ['shop', 'OFICINA'], ['help', 'AJUDA']];
+    const items = [['build', 'MONTAR'], ['flight', 'VOAR'], ['missions', 'MISSÕES'], ['shop', 'OFICINA'], ['help', 'AJUDA']];
     $('#nav').innerHTML = items.map(([k, n]) => `<button data-go="${k}" class="${ui.screen === k ? 'on' : ''}">${n}</button>`).join('');
   }
   function go(s) {
@@ -63,8 +63,8 @@
     ui.screen = s; ui.modal = null; renderNav(); render();
   }
   function render() {
-    const m = $('#main'); stopLoops();
-    if (ui.screen === 'build') viewBuild(m); else if (ui.screen === 'flight') viewFlight(m); else if (ui.screen === 'shop') viewShop(m); else viewHelp(m);
+    const m = $('#main'); stopLoops(); if (window.OFAudio) OFAudio.update({ active: false });
+    if (ui.screen === 'build') viewBuild(m); else if (ui.screen === 'flight') viewFlight(m); else if (ui.screen === 'shop') viewShop(m); else if (ui.screen === 'missions') viewMissions(m); else viewHelp(m);
     if (ui.modal) m.insertAdjacentHTML('beforeend', ui.modal);
   }
   let raf = 0;
@@ -85,7 +85,7 @@
       <div class="panel" style="right:6px;top:50px;bottom:98px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
         <button class="btn ${ui.mirror ? 'on' : ''}" data-act="mirror">Espelho</button>
         <button class="btn" data-act="zoom+">Zoom +</button><button class="btn" data-act="zoom-">Zoom −</button>
-        <button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est +</button>
+        <button class="btn" data-act="undo">Desfazer</button><button class="btn" data-act="redo">Refazer</button><button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est +</button>
         <button class="btn dng" data-act="pdel">Remover</button>
       </div>
       <button class="btn pri" style="position:absolute;left:8px;bottom:104px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
@@ -109,6 +109,10 @@
   function fitDesign(cv) { const d = dpr(); let top = 4; for (const p of design().parts) { const q = partDef(p.pid); if (q) top = Math.max(top, p.y + q.h); } B.cell = clamp((cv.height / d * 0.5) / top, 10, cfg.settings.cellPx || 26); B.ox = cv.width / 2; B.oy = cv.height * 0.68; }
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
   function cellAt(x, y) { const d = dpr(); return [Math.floor((x * d - B.ox) / (B.cell * d)), Math.floor((B.oy - y * d) / (B.cell * d))]; }
+  const hist = new WeakMap();
+  const H = d => { let h = hist.get(d); if (!h) hist.set(d, h = { u: [], r: [] }); return h; };
+  function pushUndo(d) { const h = H(d); h.u.push(JSON.stringify(d.parts)); if (h.u.length > 80) h.u.shift(); h.r.length = 0; }
+  function undoRedo(d, back) { const h = H(d), from = back ? h.u : h.r, to = back ? h.r : h.u; if (!from.length) return false; to.push(JSON.stringify(d.parts)); d.parts = JSON.parse(from.pop()); return true; }
   function buildTap(x, y) {
     const [cx, cy] = cellAt(x, y), d = design(), hit = d.parts.findIndex(p => { const def = partDef(p.pid); return def && cx >= p.x && cx < p.x + def.w && cy >= p.y && cy < p.y + def.h; });
     if (hit >= 0 && (!ui.tool || true) && !(ui.tool && hit < 0)) { ui.sel = hit; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); drawBuild(); return; }
@@ -137,7 +141,7 @@
       if (bd > 9) best = null;
     }
     if (!best) return toast('Aproxime de uma peça: ela encaixa sozinha');
-    const [gx, gy] = best; place(gx, gy);
+    pushUndo(d); const [gx, gy] = best; place(gx, gy);
     const mx = -(gx + def.w); if (ui.mirror && mx !== gx && valid(mx, gy)) place(mx, gy);
     ui.sel = d.parts.length - 1; persist(); drawBuild();
   }
@@ -168,7 +172,7 @@
     if (errs.length) { toast(errs[0]); return false; }
     const w = Sim.makeWorld(clone(cfg)); // congela a configuração durante o voo
     try { Sim.launch(w, design()); } catch (e) { toast(e.message); return false; }
-    F = { w, zoom: clamp((((w.active.b ? w.active.b.y1 - w.active.b.y0 : 12) + 6) * 1.25) / Math.max(200, window.innerHeight - 70), 0.02, 2), map: false, mz: 0, focus: null, warpI: 0, input: { rot: 0 }, paused: false, last: 0, hudT: 0, msgs: [], over: null, stars: Array.from({ length: 160 }, (_, i) => [(Math.sin(i * 12.9898) * 43758.5453) % 1, (Math.sin(i * 78.233) * 12345.678) % 1, 0.4 + (i % 5) / 6]) };
+    F = { w, zoom: clamp((((w.active.b ? w.active.b.y1 - w.active.b.y0 : 12) + 6) * 1.25) / Math.max(200, window.innerHeight - 70), 0.02, 2), map: false, mz: 0, focus: null, showPath: true, S: { maxAlt: 0, stages: 0, orbitedHome: false, landedHome: false, orbited: {}, landedOn: {}, visited: {} }, mT: 0, warpI: 0, input: { rot: 0 }, paused: false, last: 0, hudT: 0, msgs: [], over: null, stars: Array.from({ length: 160 }, (_, i) => [(Math.sin(i * 12.9898) * 43758.5453) % 1, (Math.sin(i * 78.233) * 12345.678) % 1, 0.4 + (i % 5) / 6]) };
     if (w.scripts.length) toast('Scripts de mods ativos: ' + w.scripts.map(s => s.mod).join(', '));
     return true;
   }
@@ -181,7 +185,7 @@
       <div class="panel" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
         <button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="sas" id="bsas">SAS</button>
         <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
-        <button class="btn" data-act="fz+">Zoom +</button><button class="btn" data-act="fz-">Zoom −</button><button class="btn" data-act="ves">Nave</button></div>
+        <button class="btn" data-act="fz+">Zoom +</button><button class="btn" data-act="fz-">Zoom −</button><button class="btn" data-act="ves">Nave</button><button class="btn" data-act="path" id="bpath">Trajetória</button><button class="btn" data-act="snd" id="bsnd">Som</button></div>
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
       <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>`;
     const cv = $('#fc');
@@ -207,11 +211,17 @@
       if (warp > 10 && a) { a.throttle = 0; }
       Sim.stepWorld(w, dt * warp, F.input);
       if (w.active) { const X = gx(now); window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); }
-      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) toast(e.msg); }
+      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; }
+      for (const q of w.vessels) if (q.dead && !q._snd) { q._snd = true; window.OFAudio && OFAudio.sfx('boom'); }
+      trackMissions(now);
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
     if (F.over && !F.overT) F.overT = now;
     if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
+    if (window.OFAudio && w.active) {
+      const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
+      OFAudio.update({ active: !F.paused && !F.over && warp <= 1.5 && !a.dead, thr: a.thrustN > 0 ? a.throttle : 0, air: clamp(rho / 1.2, 0, 1), q: 0.5 * rho * sp * sp });
+    }
     drawFlight(now);
   }
   function hudUpdate() {
@@ -229,7 +239,7 @@
       r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') +
       r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
       (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
-    $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map);
+    $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); $('#bpath').classList.toggle('on', F.showPath !== false); $('#bsnd').textContent = 'Som: ' + (window.OFAudio && OFAudio.isMuted() ? 'off' : 'on');
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
   }
   function drawFlight(now) {
@@ -241,7 +251,7 @@
   function gx(now) { return { F, w: F.w, v: F.w.active, cfg, Sim, now, fmtD, imgFor: spriteImg }; }
   function drawWorld(c, cv, d, now) { if (F.w.active) window.OFGfx.world(c, cv.width, cv.height, d, gx(now)); }
   function drawMap(c, cv, d) { if (F.w.active) window.OFGfx.map(c, cv.width, cv.height, d, gx(performance.now())); }
-  function fireStage() { const v = F.w.active; if (v && !v.dead) { if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); } }
+  function fireStage() { const v = F.w.active; if (v && !v.dead) { if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); else window.OFAudio && OFAudio.sfx('stage'); } }
   window.addEventListener('keydown', e => {
     if (ui.screen !== 'flight' || !F || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; const v = F.w.active; if (!v) return; const k = e.key;
     if (k === 'a' || k === 'ArrowLeft') F.input.rot = 1; else if (k === 'd' || k === 'ArrowRight') F.input.rot = -1;
@@ -251,6 +261,35 @@
     else if (k === '+' || k === '=') F.zoom /= 1.3; else if (k === '-') F.zoom *= 1.3;
   });
   window.addEventListener('keyup', e => { if (F && (e.key === 'a' || e.key === 'd' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) F.input.rot = 0; });
+
+  // ═════════════════════════ MISSÕES ═════════════════════════
+  const atmoH = (w, id) => (w.bodies[id || w.rootId].atmo.height || 0);
+  const MISSIONS = [
+    { id: 'm_alt1', name: 'Decolagem', desc: 'Alcance 1 km de altitude.', chk: S => S.maxAlt >= 1000 },
+    { id: 'm_alt10', name: 'Acima das nuvens', desc: 'Alcance 10 km de altitude.', chk: S => S.maxAlt >= 10000 },
+    { id: 'm_stage3', name: 'Três estágios', desc: 'Acione 3 estágios em um mesmo voo.', chk: S => S.stages >= 3 },
+    { id: 'm_space', name: 'Espaço', desc: 'Ultrapasse o limite da atmosfera.', chk: (S, w) => S.maxAlt >= atmoH(w) && atmoH(w) > 0 },
+    { id: 'm_orbit', name: 'Órbita', desc: 'Entre em órbita estável do planeta de origem.', chk: S => S.orbitedHome },
+    { id: 'm_return', name: 'Retorno seguro', desc: 'Volte do espaço e pouse inteiro no planeta de origem.', chk: S => S.landedHome },
+    { id: 'm_luna_soi', name: 'Rumo à Luna', desc: 'Entre na esfera de influência da Luna.', chk: S => S.visited.luna },
+    { id: 'm_luna_orbit', name: 'Órbita lunar', desc: 'Entre em órbita estável da Luna.', chk: S => S.orbited.luna },
+    { id: 'm_luna_land', name: 'Pouso lunar', desc: 'Pouse na Luna.', chk: S => S.landedOn.luna },
+    { id: 'm_mira_land', name: 'Pouso em Mira', desc: 'Pouse na pequena lua Mira.', chk: S => S.landedOn.mira },
+  ];
+  function trackMissions(now) {
+    if (now - F.mT < 400) return; F.mT = now; const w = F.w, v = w.active; if (!v || v.dead) return;
+    const S = F.S, B0 = w.bodies[v.body], el = Sim.elements(w, v);
+    if (B0.id === w.rootId) { S.maxAlt = Math.max(S.maxAlt, el.alt); if (el.stable && !v.landed) S.orbitedHome = true; if (v.landed && S.maxAlt >= (B0.atmo.height || 0) + 1 && S.maxAlt > 1000) S.landedHome = true; }
+    else if (el.stable && !v.landed) S.orbited[B0.id] = true;
+    S.visited[B0.id] = true; if (v.landed) S.landedOn[B0.id] = true;
+    for (const m of MISSIONS) if (!save.missions[m.id] && m.chk(S, w)) { save.missions[m.id] = Date.now(); persist(); toast('Missão concluída: ' + m.name); window.OFAudio && OFAudio.sfx('chime'); }
+  }
+  function viewMissions(m) {
+    const done = MISSIONS.filter(x => save.missions[x.id]).length;
+    m.innerHTML = `<div class="scroll"><div class="card"><h2>Missões · ${done}/${MISSIONS.length}</h2><div style="height:4px;background:#1b2430;border-radius:2px;margin:4px 0 10px"><div style="height:4px;width:${done / MISSIONS.length * 100}%;background:var(--acc);border-radius:2px"></div></div>` +
+      MISSIONS.map(x => `<div class="item"><div class="sw" style="background:${save.missions[x.id] ? 'var(--good)' : '#1b2430'}"></div><div class="meta"><b>${esc(x.name)}</b><small>${esc(x.desc)}</small></div><span style="color:${save.missions[x.id] ? 'var(--good)' : 'var(--mut)'};font:600 10px system-ui;letter-spacing:.1em">${save.missions[x.id] ? 'CONCLUÍDA' : 'PENDENTE'}</span></div>`).join('') +
+      `<div class="row" style="margin-top:10px"><button class="btn dng" data-act="mreset">Reiniciar progresso</button></div><p class="hint">As missões são concluídas durante o voo e ficam salvas no aparelho.</p></div></div>`;
+  }
 
   // ═════════════════════════ OFICINA ═════════════════════════
   const SHAPES = ['rect', 'cone', 'trap', 'poly'];
@@ -317,6 +356,7 @@
     m.innerHTML = `<div class="scroll"><div class="card"><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><h2>Como jogar</h2><p><b>Montar:</b> escolha uma peça na barra de baixo e toque na grade (a célula tocada é o centro da base). Peças precisam se tocar. "Espelho" cria o par simétrico. Selecione uma peça e use <i>Est −/＋</i> para definir em que estágio ela ativa (motores acendem, desacopladores soltam, paraquedas armam). Estágio “—” = nunca.</p>
     <p><b>Voar:</b> arraste a barra GÁS, use as setas circulares para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial. Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor). 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
+    <p><b>Extras:</b> <i>Desfazer/Refazer</i> na montagem; <i>Trajetória</i> mostra a órbita prevista (sem arrasto) e o ponto de impacto; <i>Som</i> liga/desliga o áudio; <i>Missões</i> acompanha seus objetivos. Pernas de pouso aumentam em 4 m/s a velocidade de pouso suportada, cada.</p>
     <p>Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de ${'45'} km.</p></div>
     <div class="card"><h2>Personalização</h2><p>Na <b>Oficina</b> cada peça tem dezenas de campos (massa, empuxo, ISP, formato, cor, bateria, painéis, paraquedas…), cada planeta tem raio, gravidade, atmosfera, rotação, órbita e cores, e a <b>Física</b> tem multiplicadores para quase tudo. Crie peças e corpos novos (copiando outros), importe/exporte mods em JSON e escreva scripts que rodam durante o voo.</p>
     <p class="hint">Formato do mod e dos campos: veja <code>README.md</code> do projeto. Tudo é salvo no aparelho.</p></div></div>`;
@@ -350,8 +390,11 @@
       case 'mirror': ui.mirror = !ui.mirror; return render();
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
-      case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }
-      case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
+      case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }
+      case 'mreset': if (confirm('Apagar o progresso das missões?')) { save.missions = {}; persist(); render(); } return;
+      case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
+      case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();
+      case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); pushUndo(d); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
       case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); F = null; return go('flight'); }
       // voo
       case 'map': F.map = !F.map; return;
@@ -364,6 +407,8 @@
       case 'stage': return fireStage();
       case 'tmax': if (F.w.active) F.w.active.throttle = 1; return;
       case 'tcut': if (F.w.active) F.w.active.throttle = 0; return;
+      case 'path': F.showPath = F.showPath === false; return;
+      case 'snd': window.OFAudio && OFAudio.setMuted(!OFAudio.isMuted()); return;
       case 'ves': { const live = F.w.vessels.filter(x => !x.dead); if (live.length < 2) return toast('Só há uma nave'); const i = live.indexOf(F.w.active); F.w.active = live[(i + 1) % live.length]; toast('Controlando: ' + F.w.active.name); return; }
       case 'retry': F = null; closeModal(); return go('flight');
       case 'tobuild': F = null; closeModal(); return go('build');

@@ -82,6 +82,11 @@
       c.beginPath(); c.moveTo(0.05, 0); c.lineTo(w - 0.05, 0); c.lineTo(w, h * 0.7); c.quadraticCurveTo(w * 0.5, h * 1.15, 0, h * 0.7); c.closePath();
       c.fillStyle = cyl(c, 0, w, col); c.fill(); c.fillStyle = cylOver(c, 0, w); c.fill(); c.stroke();
       c.fillStyle = '#b8652f'; c.fillRect(0, h * 0.3, w, h * 0.14); line(c, w * 0.5, h * 0.1, w * 0.5, h * 0.95, 'rgba(0,0,0,.35)', 0.03);
+    } else if (t === 'leg') {
+      c.fillStyle = cyl(c, 0, w, shade(col, -0.2)); c.fillRect(0, h * 0.84, w, h * 0.16); c.strokeRect(0, h * 0.84, w, h * 0.16);
+      c.fillStyle = cyl(c, w * 0.3, w * 0.7, col); c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.74); c.strokeRect(w * 0.3, h * 0.12, w * 0.4, h * 0.74);
+      c.fillStyle = cyl(c, w * 0.38, w * 0.62, shade(col, 0.25)); c.fillRect(w * 0.38, h * 0.12, w * 0.24, h * 0.34);
+      c.fillStyle = cyl(c, 0, w, shade(col, -0.35)); c.beginPath(); c.moveTo(w * 0.05, 0); c.lineTo(w * 0.95, 0); c.lineTo(w * 0.8, h * 0.13); c.lineTo(w * 0.2, h * 0.13); c.closePath(); c.fill(); c.stroke();
     } else if (t === 'shield') {
       const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b1613'); g.addColorStop(1, shade(col, -0.1)); c.fillStyle = g; c.fillRect(0, 0, w, h);
       c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 0.03; for (let x = -h; x < w + h; x += 0.4) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + h, h); c.stroke(); } c.restore();
@@ -202,6 +207,29 @@
     if (!active && z > 0.5) { c.fillStyle = '#fff'; c.beginPath(); c.arc(s[0], s[1], 3 * d, 0, 7); c.fill(); }
   }
 
+  // ───────────── trajetória prevista (órbita kepleriana, sem arrasto) ─────────────
+  function pathLine(c, X, toS, d, diag, R, th) {
+    const { w, v, Sim } = X, el = Sim.elements(w, v);
+    if (!isFinite(el.a) || !isFinite(el.e) || Math.abs(el.e - 1) < 1e-4) return;
+    const s = el.ccw ? 1 : -1, p0 = el.a * (1 - el.e * el.e); if (!(p0 > 0)) return;
+    let nu0 = s * (Math.atan2(v.y, v.x) - el.argPe); nu0 = Math.atan2(Math.sin(nu0), Math.cos(nu0));
+    const numax = el.bound ? Infinity : Math.acos(clamp(-1 / el.e, -1, 1)) * 0.995, span = clamp(diag * 1.5 / Math.max(el.r, 1), 0.01, Math.PI);
+    let hit = null;
+    const run = (from, to, n, alpha, dash) => {
+      c.beginPath(); c.setLineDash(dash); c.strokeStyle = rgba(th.accent, alpha); c.lineWidth = 1.6 * d; let st = false, h = null;
+      for (let i = 0; i <= n; i++) {
+        const nu = from + (to - from) * i / n; if (Math.abs(nu) > numax) break; const r = p0 / (1 + el.e * Math.cos(nu)); if (!(r > 0)) break; const a = el.argPe + s * nu;
+        if (r < R) { const q = toS(R * Math.cos(a), R * Math.sin(a)); st ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); h = q; break; }
+        const q = toS(r * Math.cos(a), r * Math.sin(a)); st ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); st = true;
+      }
+      c.stroke(); c.setLineDash([]); return h;
+    };
+    const full = el.bound && span >= Math.PI * 0.98;
+    hit = run(nu0, nu0 + (full ? 2 * Math.PI : span), full ? 420 : 200, 0.8, [9 * d, 7 * d]);
+    if (!full) run(nu0, nu0 - span, 120, 0.2, [3 * d, 8 * d]);
+    if (hit) { c.strokeStyle = th.bad; c.lineWidth = 2 * d; c.beginPath(); c.moveTo(hit[0] - 6 * d, hit[1] - 6 * d); c.lineTo(hit[0] + 6 * d, hit[1] + 6 * d); c.moveTo(hit[0] + 6 * d, hit[1] - 6 * d); c.lineTo(hit[0] - 6 * d, hit[1] + 6 * d); c.stroke(); }
+  }
+
   // ───────────── mundo (voo) ─────────────
   function world(c, W, H, d, X) {
     const { F, w, v, cfg, Sim, now } = X, Bd = w.bodies[v.body], z = F.zoom / d, R = Bd.radius, ah = Bd.atmo.height || 0, th = cfg.settings.theme;
@@ -283,6 +311,7 @@
       line(c, tx + 0.9, th2 - 3, -2.8, th2 - 3, mix('#05070a', '#6c727c', dm), 0.2); line(c, tx + 0.9, 20, -2.8, 20, mix('#05070a', '#6c727c', dm), 0.2); c.fillStyle = Math.sin(now / 400) > 0 ? '#ff3d3d' : '#661a1a'; c.beginPath(); c.arc(tx, th2 + 0.3, 0.4, 0, 7); c.fill();
       c.restore();
     }
+    if (F.showPath !== false && !v.landed && !v.dead) pathLine(c, X, toS, d, diag, R, th);
     // partículas atrás da nave
     fxDraw(c, X, toS, z, d, day);
     // naves

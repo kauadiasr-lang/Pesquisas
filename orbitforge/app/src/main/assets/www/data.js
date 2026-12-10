@@ -27,7 +27,11 @@
       { id: 'luna', name: 'Luna', parent: 'terra', radius: 170000, surfaceG: 1.62, rotPeriod: 0,
         atmo: { height: 0, density0: 0, scaleHeight: 1 },
         colors: { ground: '#8d8d93', ground2: '#6f6f76', sky: '#000000', atmo: '#000000' },
-        orbit: { a: 15000000, phase: 1.2 } }
+        orbit: { a: 15000000, phase: 1.2 } },
+      { id: 'mira', name: 'Mira', parent: 'terra', radius: 90000, surfaceG: 0.9, rotPeriod: 0,
+        atmo: { height: 0, density0: 0, scaleHeight: 1 },
+        colors: { ground: '#8a6a55', ground2: '#5e4536', sky: '#000000', atmo: '#000000' },
+        orbit: { a: 34000000, phase: 3.9 } }
     ],
     parts: [
       { id: 'pod', name: 'Cápsula', type: 'pod', w: 2, h: 2, dryMass: 800, cost: 1500, color: '#d9dfec', shape: 'cone',
@@ -46,6 +50,14 @@
       { id: 'solar', name: 'Painel solar', type: 'solar', w: 3, h: 1, dryMass: 40, cost: 250, color: '#2a4d9b', shape: 'rect', watts: 260, stage: 99 },
       { id: 'battery', name: 'Bateria', type: 'battery', w: 2, h: 1, dryMass: 90, cost: 150, color: '#35c46a', shape: 'rect', battery: 900, stage: 99 },
       { id: 'chute', name: 'Paraquedas', type: 'chute', w: 2, h: 1, dryMass: 70, cost: 200, color: '#ff8c42', shape: 'rect', chuteArea: 160, deployAlt: 6000, stage: 2 },
+      { id: 'tank_xl', name: 'Tanque gigante', type: 'tank', w: 4, h: 6, dryMass: 1000, fuel: 10500, cost: 1800, color: '#e6e8ec', shape: 'rect', stage: 99 },
+      { id: 'eng_big', name: 'Motor Titã', type: 'engine', w: 4, h: 2, dryMass: 1500, thrust: 620000, ispSL: 270, ispVac: 312, cost: 3200,
+        color: '#6f7683', shape: 'trap', throttleable: true, stage: 0, desc: 'Motor pesado para o primeiro estágio.' },
+      { id: 'eng_ion', name: 'Motor Íon', type: 'engine', w: 2, h: 1, dryMass: 150, thrust: 3500, ispSL: 200, ispVac: 3200, cost: 2600,
+        color: '#5a6a80', shape: 'trap', throttleable: true, stage: 1, desc: 'Empuxo mínimo, eficiência enorme. Só no vácuo.' },
+      { id: 'nose', name: 'Ogiva', type: 'aero', w: 1, h: 2, dryMass: 25, cost: 60, color: '#d5d9e0', shape: 'cone', cdMul: 0.4, stage: 99 },
+      { id: 'leg', name: 'Perna de pouso', type: 'leg', w: 1, h: 2, dryMass: 45, cost: 150, color: '#8f969f', shape: 'rect', crashBonus: 4, stage: 99, desc: 'Absorve impacto: +4 m/s de tolerância por perna.' },
+      { id: 'solar_l', name: 'Painel grande', type: 'solar', w: 5, h: 1, dryMass: 70, cost: 420, color: '#243a6e', shape: 'rect', watts: 620, stage: 99 },
       { id: 'shield', name: 'Escudo térmico', type: 'shield', w: 2, h: 1, dryMass: 200, cost: 350, color: '#6b4f3a', shape: 'trap', heatResist: 0.9, stage: 99 }
     ],
     designs: [

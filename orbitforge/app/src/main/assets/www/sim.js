@@ -126,7 +126,7 @@
       m += p.mass; cx += p.mass * p.cx; cy += p.mass * p.cy;
     }
     cx /= m; cy /= m; v.m = m;
-    let I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity;
+    let I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0;
     for (const p of v.parts) {
       p.lx = p.cx - cx; p.ly = p.cy - cy;
       I += p.mass * (p.lx * p.lx + p.ly * p.ly + (p.w * p.w + p.h * p.h) / 12);
@@ -135,11 +135,11 @@
       if (d.type === 'tank') tankCap += (d.fuel || 0) * v.w.S.fuelMul;
       bat += d.battery || 0; torque += d.torque || 0; draw += d.drawW || 0; torqueW += d.torqueW || 0;
       if (d.type === 'solar') solar += d.watts || 0;
-      gen += d.genW || 0; shield += d.heatResist || 0;
+      gen += d.genW || 0; shield += d.heatResist || 0; legs += d.crashBonus || 0;
       if (d.heatTol) htol = Math.min(htol, d.heatTol);
     }
     v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
-    v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500;
+    v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
     v.hasPod = v.parts.some(p => (p.def.torque || 0) > 0);
     const top = v.parts.reduce((a, p) => (!a || p.gy + p.h > a.gy + a.h) ? p : a, null);
     v.cdMul = top && top.def.cdMul ? top.def.cdMul : 1;
@@ -346,7 +346,7 @@
     if (rn + lowest <= B.radius) {
       const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy);
       const tilt = Math.abs(wrap(v.ang - radAng)) * 180 / Math.PI;
-      if (sp > S.crashSpeed || tilt > S.crashTilt) destroy(w, v, 'colidiu a ' + sp.toFixed(1) + ' m/s (inclinação ' + tilt.toFixed(0) + '°)');
+      if (sp > S.crashSpeed + (v.legBonus || 0) || tilt > S.crashTilt + (v.legBonus > 0 ? 12 : 0)) destroy(w, v, 'colidiu a ' + sp.toFixed(1) + ' m/s (inclinação ' + tilt.toFixed(0) + '°)');
       else {
         v.landed = true; v.tilt = wrap(v.ang - radAng); v.surf = Math.atan2(v.y, v.x) - B.omega * w.t; v.throttle = 0;
         placeLanded(w, v, B);

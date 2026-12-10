@@ -26,7 +26,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fbtn{position:absolute;width:58px;height:58px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(10,13,18,.78);border:1px solid #38424f}
 .fbtn svg{width:26px;height:26px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .fbtn:active{background:#1b2430}
-.slider{position:absolute;right:12px;top:62px;bottom:130px;width:34px;background:rgba(10,13,18,.78);border:1px solid #38424f;border-radius:3px;touch-action:none}
+.slider{position:absolute;right:12px;top:128px;bottom:130px;width:34px;background:rgba(10,13,18,.78);border:1px solid #38424f;border-radius:3px;touch-action:none}
 .slider::before{content:"";position:absolute;inset:6px 4px;background:repeating-linear-gradient(0deg,transparent 0 9px,#2b3440 9px 10px);pointer-events:none}
 .slider .fill{position:absolute;left:4px;right:4px;bottom:4px;background:linear-gradient(0deg,#9a6a1c,var(--acc));border-radius:1px;pointer-events:none}
 .slider span{position:absolute;left:0;right:0;top:-17px;text-align:center;font:600 9px system-ui;letter-spacing:.16em;color:var(--mut)}
