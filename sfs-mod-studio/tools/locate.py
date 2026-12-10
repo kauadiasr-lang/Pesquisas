@@ -1,6 +1,7 @@
-import UnityPy,struct,json
-d=open('tank_sf.bin','rb').read()
-raw=json.load(open('slots_raw.json'))
+import UnityPy,struct,json,sys
+FAM=sys.argv[1] if len(sys.argv)>1 else 'tank'
+d=open(FAM+'_sf.bin','rb').read()
+raw=json.load(open(FAM+'_raw.json'))
 env=UnityPy.load(d); sf=env.file
 H=sf.header; dataoff=H.data_offset
 objs=list(env.objects)
@@ -37,5 +38,5 @@ for s in raw['slots']:
     assert offs,s
     slots.append(dict(name=s['name'],kind=s['kind'],obj=oi,offs=offs,**({'sentlen':len(s['sent'])} if s['kind']=='str' else {})))
 out=dict(dataOffset=dataoff,fileSize=len(d),objects=tbl,slots=slots,header=dict(fileSizeOff=24,metaSizeOff=20,dataOffOff=32),unity=raw['unity'],tail=tail)
-json.dump(out,open('tank_tpl.json','w'),separators=(',',':'))
+json.dump(out,open(FAM+'_tpl.json','w'),separators=(',',':'))
 print(len(tbl),"objects",len(slots),"slots", sum(len(s['offs']) for s in slots),"occurrences")

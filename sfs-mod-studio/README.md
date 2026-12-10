@@ -37,7 +37,7 @@ export ANDROID_HOME=/opt/android-sdk   # SDK com platform 34 e build-tools 34.0.
 gradle assembleDebug                   # saída: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## 1.3.0 — peças reais (.pack) geradas no celular, sem Unity
+## 1.3.0–1.4.0 — peças reais (.pack) geradas no celular, sem Unity
 
 O jogo carrega peças de arquivos `.pack`: um JSON `{MacBuild, WindowsBuild, AndroidBuild, IOS_Build, CodeAssembly}` cujos
 campos são Unity AssetBundles em base64 (o jogo só lê o da plataforma atual). O app agora monta esse arquivo sozinho:
@@ -50,3 +50,7 @@ campos são Unity AssetBundles em base64 (o jogo só lê o da plataforma atual).
 
 Verificado: o arquivo gerado reabre no UnityPy com todos os valores e sem referências quebradas. **Não verificado no jogo**
 (sem acesso a um aparelho): se o jogo recusar o pacote, a mensagem aparece em Mods.
+
+1.4.0 acrescenta o **propulsor RCS** (empuxo, ISP, massa, preço) como segunda família de peça. Gerar a família nova:
+`python3 tools/make_template.py <pacote_real>/AndroidBuild.bundle <pasta> <tank|rcs>`, `python3 tools/locate.py <fam>` (na `<pasta>`)
+e `python3 tools/build_assets.py <pasta>`.

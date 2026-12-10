@@ -153,25 +153,30 @@ function ppackValues(p, pp) {
   const pid = (asciiId(p.name) + '_' + asciiId(pp.id)).toLowerCase().slice(0, 60) || 'pack';
   const wet = Math.max(0.01, num(pp.wet, 4)), dry = Math.min(0.95, Math.max(0.01, num(pp.dryPct, 10) / 100)), cost = Math.max(0, num(pp.cost, 0));
   const A = hexToRgb(pp.colA), B = hexToRgb(pp.colB);
-  return {
-    part_name: pp.name || 'Tanque', part_desc: pp.desc || '', part_id: pid,
+  const base = {
+    part_name: pp.name || 'Peça', part_desc: pp.desc || '', part_id: pid,
     pack_name: p.name || 'Mod', pack_version: p.version || '1.0.0', pack_desc: p.desc || 'Criado no SFS Mod Studio', pack_author: p.author || '', pack_id: 'sfsms_' + pid,
-    cost0: cost, cost1: cost, cost2: cost,
+    cost0: cost, cost1: cost, cost2: cost
+  };
+  if (pp.kind === 'rcs') return Object.assign(base, { part_mass: String(Math.max(0.001, num(pp.mass, 0.1))), rcs_thrust: Math.max(0.01, num(pp.thrust, 4.5)), rcs_isp: Math.max(1, num(pp.isp, 120)) });
+  return Object.assign(base, {
     colorA_r: A[0], colorA_g: A[1], colorA_b: A[2], colorA_a: 1, colorB_r: B[0], colorB_g: B[1], colorB_b: B[2], colorB_a: 1,
     var_wetmass: wet, var_dry_mass_percent: dry, var_resource_percent: 1
-  };
+  });
 }
 function ppackText(p, pp) {
   const v = ppackValues(p, pp), key = JSON.stringify(v);
   if (ppCache[pp.id] && ppCache[pp.id].key === key) return ppCache[pp.id].text;
-  const T = window.PACK_TPL.tank, tpl = PackGen.b64ToBytes(T.b64);
+  const T = window.PACK_TPL[pp.kind === 'rcs' ? 'rcs' : 'tank'], tpl = PackGen.b64ToBytes(T.b64);
   const sf = PackGen.fillTemplate(T.meta, tpl, v);
   const text = PackGen.makePackJson(PackGen.wrapUnityFS(sf, T.meta.unity, 'CAB-' + PackGen.hex32(v.pack_id)));
   ppCache[pp.id] = { key, text };
   return text;
 }
-function newPPart() {
-  return { id: 'tanque_' + uid().slice(0, 3), name: 'Tanque personalizado', desc: 'Tanque de combustível criado no SFS Mod Studio.', wet: 4, dryPct: 10, cost: 2000, colA: '#b9bfd0', colB: '#2f4b7a' };
+const ppSummary = x => x.kind === 'rcs' ? `Propulsor RCS · ${fmt(num(x.thrust))} kN · ISP ${fmt(num(x.isp))} s` : `Tanque · cheia ${fmt(num(x.wet))} t · combustível ${fmt(num(x.wet) * (1 - num(x.dryPct) / 100))} t`;
+function newPPart(kind) {
+  if (kind === 'rcs') return { kind: 'rcs', id: 'rcs_' + uid().slice(0, 3), name: 'Propulsor RCS', desc: 'Propulsor de controle de atitude criado no SFS Mod Studio.', mass: 0.1, thrust: 4.5, isp: 120, cost: 800 };
+  return { kind: 'tank', id: 'tanque_' + uid().slice(0, 3), name: 'Tanque personalizado', desc: 'Tanque de combustível criado no SFS Mod Studio.', wet: 4, dryPct: 10, cost: 2000, colA: '#b9bfd0', colB: '#2f4b7a' };
 }
 // Mesmo formato do "Color_White.txt" do pacote Example criado pelo jogo.
 function colorTexConfig(t, id) {
@@ -271,17 +276,35 @@ function sel(path, label, opts, extra = '') {
 function tabParts() {
   const pk = `<div class="card"><h2>🧩 Peças para o jogo (.pack)</h2>
     <p class="hint">Estas são peças <b>reais</b>: o app gera o arquivo <b>.pack</b> direto no celular, sem Unity, e a exportação grava em <i>Mods/Custom_Assets/Parts</i>.</p>
-    ${cur.pparts.map((x, i) => `<div class="list-item" data-act="edit-ppart" data-i="${i}"><div class="thumb" style="background:linear-gradient(90deg,${esc(x.colA)} 50%,${esc(x.colB)} 50%)"></div><div class="meta"><b>${esc(x.name)}</b><small>Tanque · cheia ${fmt(num(x.wet))} t · combustível ${fmt(num(x.wet) * (1 - num(x.dryPct) / 100))} t</small></div><span>›</span></div>`).join('')}
-    <button class="btn" style="width:100%;margin-top:8px" data-act="add-ppart">＋ Novo tanque de combustível</button></div>`;
-  const note = pk + `<div class="banner">Os modelos abaixo (motores, painéis, antenas…) são só planejamento e sprites: <b>não são exportados</b> ainda. Hoje o app só consegue gerar <b>tanques</b> como .pack.</div>`;
+    ${cur.pparts.map((x, i) => `<div class="list-item" data-act="edit-ppart" data-i="${i}"><div class="thumb" style="background:${x.kind === 'rcs' ? '#2b3350' : `linear-gradient(90deg,${esc(x.colA)} 50%,${esc(x.colB)} 50%)`}"></div><div class="meta"><b>${esc(x.name)}</b><small>${esc(ppSummary(x))}</small></div><span>›</span></div>`).join('')}
+    <div class="row" style="margin-top:8px"><button class="btn grow" data-act="add-ppart" data-k="tank">＋ Tanque</button><button class="btn grow" data-act="add-ppart" data-k="rcs">＋ Propulsor RCS</button></div></div>`;
+  const note = pk + `<div class="banner">Os modelos abaixo (motores, painéis, antenas…) são só planejamento e sprites: <b>não são exportados</b> ainda. Hoje o app gera como .pack: <b>tanques</b> e <b>propulsores RCS</b>.</div>`;
   if (!cur.parts.length) return note + `<div class="empty"><div class="big">🛠</div><p>Nenhuma peça. Toque em ＋ e escolha um modelo pronto (motor, tanque, painel solar, antena…).</p></div>`;
   return note + cur.parts.map((x, i) => `<div class="list-item" data-act="edit-part" data-i="${i}">
     <div class="thumb" style="background-image:url('${x.sprite || ''}')"></div>
     <div class="meta"><b>${esc(x.name)}</b><small>${esc(catName(x.cat))} · ${fmt(x.mass)} t${Object.keys(x.modules).length + Object.keys(x.ext).length ? ' · ' + [...Object.keys(x.modules), ...Object.keys(x.ext)].map(k => (MODULES[k] || EXT[k]).ic).join('') : ''}</small></div>
     <span>›</span></div>`).join('');
 }
+function ppStatsHtml(x) {
+  const row = (a, b) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`;
+  if (x.kind === 'rcs') return row('Empuxo/peso (g=9,8)', fmt(num(x.thrust) / (Math.max(0.001, num(x.mass)) * 9.8), 1)) + row('Vazão de combustível', fmt(num(x.thrust) / (Math.max(1, num(x.isp)) * 9.80665), 4) + ' t/s') + row('Recurso', 'Liquid Fuel');
+  return row('Massa seca', fmt(num(x.wet) * num(x.dryPct) / 100) + ' t') + row('Combustível', fmt(num(x.wet) * (1 - num(x.dryPct) / 100)) + ' t') + row('Recurso', 'Liquid Fuel');
+}
 function viewPPart() {
   const i = ui.editing.i, x = cur.pparts[i], P = `pparts.${i}`;
+  if (x.kind === 'rcs') return `${topBar(x.name || 'RCS', 'Peça do jogo (.pack)', true)}
+  <div class="main">
+    <div class="card"><h2>Propulsor RCS</h2>
+      ${inp(`${P}.name`, 'Nome (aparece no jogo)')}
+      ${inp(`${P}.id`, 'ID (letras, números e _)')}
+      ${inp(`${P}.desc`, 'Descrição', 'area')}
+      <div class="grid2">${inp(`${P}.thrust`, 'Empuxo (kN)', 'num')}${inp(`${P}.isp`, 'ISP (s)', 'num')}</div>
+      <div class="grid2">${inp(`${P}.mass`, 'Massa (t)', 'num')}${inp(`${P}.cost`, 'Preço', 'num')}</div>
+    </div>
+    <div class="card"><h2>Ficha</h2><div id="ppStats">${ppStatsHtml(x)}</div>
+      <p class="hint" style="margin-top:8px">Mesmo modelo do propulsor único do jogo: um bocal que empurra para o lado. Ligue ao tanque pelo fluxo normal de combustível.</p></div>
+    <div class="row"><button class="btn sec grow" data-act="dup-ppart">⧉ Duplicar</button><button class="btn dng grow" data-act="del-ppart">🗑 Excluir</button></div>
+  </div>`;
   const fuel = num(x.wet) * (1 - num(x.dryPct) / 100), dry = num(x.wet) * num(x.dryPct) / 100;
   return `${topBar(x.name || 'Tanque', 'Peça do jogo (.pack)', true)}
   <div class="main">
@@ -293,10 +316,7 @@ function viewPPart() {
       <div class="grid2">${inp(`${P}.cost`, 'Preço', 'num')}<div></div></div>
       <div class="grid2">${inp(`${P}.colA`, 'Cor A', 'color')}${inp(`${P}.colB`, 'Cor B (alternativa)', 'color')}</div>
     </div>
-    <div class="card"><h2>Ficha</h2>
-      <div class="stat"><span>Massa seca</span><b>${fmt(dry)} t</b></div>
-      <div class="stat"><span>Combustível</span><b>${fmt(fuel)} t</b></div>
-      <div class="stat"><span>Recurso</span><b>Liquid Fuel</b></div>
+    <div class="card"><h2>Ficha</h2><div id="ppStats">${ppStatsHtml(x)}</div>
       <p class="hint" style="margin-top:8px">Forma e tamanho seguem o modelo de tanque do jogo (1 × 1). A peça aparece no menu de construção; troque entre as cores A e B pelo botão <i>Cor</i> da peça.</p></div>
     <div class="row"><button class="btn sec grow" data-act="dup-ppart">⧉ Duplicar</button><button class="btn dng grow" data-act="del-ppart">🗑 Excluir</button></div>
   </div>`;
@@ -584,11 +604,12 @@ document.addEventListener('input', e => {
   if (t.id === 'pxcolor') { ui.color = t.value; }
 });
 function setEdit(t) { if (t.value === '') delete cur.tr.edits[t.dataset.tri]; else cur.tr.edits[t.dataset.tri] = t.value; touch(); }
-const RERENDER = /\.(cat)$|^planets\.\d+\.(water|rings)$|^pparts\.\d+\.(name|wet|dryPct)$/;
+const RERENDER = /\.(cat)$|^planets\.\d+\.(water|rings)$/;
 function applyInput(t, commit) {
   const type = t.dataset.t; let v;
   if (type === 'bool') v = t.checked; else if (type === 'num') v = t.value === '' ? 0 : num(t.value, 0); else v = t.value;
   setP(t.dataset.p, v);
+  { const m = /^pparts\.(\d+)\./.exec(t.dataset.p), el = $('#ppStats'); if (m && el) el.innerHTML = ppStatsHtml(cur.pparts[+m[1]]); }
   if (type === 'num' || type === 'str') { drawPlanet(); }
   if (commit && (type === 'bool' || RERENDER.test(t.dataset.p) || t.dataset.p === 'name')) { ui.keepScroll = true; render(); }
 }
@@ -607,9 +628,9 @@ function act(a, t, i) {
     case 'tab': ui.tab = t.dataset.tab; ui.keepScroll = false; return render();
     case 'add-part': return sheet(`<h3>Nova peça</h3><p class="hint">Escolha um modelo para começar com valores sensatos.</p><div class="grid2">${PRESETS.map((p, k) => `<button class="btn sec" data-act="make-part" data-i="${k}">${p.ic} ${p.n}</button>`).join('')}<button class="btn sec" data-act="make-part" data-i="-1">✨ Em branco</button></div>`);
     case 'make-part': { ui.sheet = null; const x = newPart(i >= 0 ? PRESETS[i] : null); cur.parts.push(x); touch(); return editItem('part', cur.parts.length - 1); }
-    case 'add-ppart': { cur.pparts.push(newPPart()); touch(); return editItem('pp', cur.pparts.length - 1); }
+    case 'add-ppart': { cur.pparts.push(newPPart(t.dataset.k)); touch(); return editItem('pp', cur.pparts.length - 1); }
     case 'edit-ppart': return editItem('pp', i);
-    case 'dup-ppart': { const x = clone(cur.pparts[ui.editing.i]); x.id = 'tanque_' + uid().slice(0, 3); x.name += ' (cópia)'; cur.pparts.push(x); touch(); toast('Duplicado'); return editItem('pp', cur.pparts.length - 1); }
+    case 'dup-ppart': { const x = clone(cur.pparts[ui.editing.i]); x.id = (x.kind === 'rcs' ? 'rcs_' : 'tanque_') + uid().slice(0, 3); x.name += ' (cópia)'; cur.pparts.push(x); touch(); toast('Duplicado'); return editItem('pp', cur.pparts.length - 1); }
     case 'del-ppart': if (confirm('Excluir este tanque?')) { cur.pparts.splice(ui.editing.i, 1); touch(); ui.editing = null; render(); } return;
     case 'edit-part': return editItem('part', i);
     case 'dup-part': { const x = clone(cur.parts[ui.editing.i]); x.id += '_copia'; x.name += ' (cópia)'; cur.parts.push(x); touch(); toast('Duplicada'); return editItem('part', cur.parts.length - 1); }

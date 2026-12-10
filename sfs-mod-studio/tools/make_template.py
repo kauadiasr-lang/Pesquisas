@@ -1,6 +1,7 @@
 # Dev-time tool: builds the Tank template (serialized file with sentinel slots) from a sample bundle.
 import UnityPy,sys,json,struct
-src=sys.argv[1]; outdir=sys.argv[2]
+src=sys.argv[1]; outdir=sys.argv[2]; FAM=sys.argv[3] if len(sys.argv)>3 else 'tank'
+ROOTNAME={'tank':'Hydrazine Tank','rcs':'Single RCS Liquid'}[FAM]
 env=UnityPy.load(src)
 sf=[v for v in env.file.files.values() if type(v).__name__=="SerializedFile"][0]
 res={k:v for k,v in env.file.files.items() if k.endswith(".resS")}
@@ -8,7 +9,7 @@ objs={o.path_id:o for o in env.objects}
 scripts={o.path_id:o.read().m_ClassName for o in env.objects if o.type.name=="MonoScript"}
 LIQ=[o.path_id for o in env.objects if o.type.name=="MonoBehaviour" and o.read_typetree().get("m_Name")=="Liquid_Fuel"][0]
 HYD=[o.path_id for o in env.objects if o.type.name=="MonoBehaviour" and o.read_typetree().get("m_Name")=="Hydrazine"][0]
-root=[o.path_id for o in env.objects if o.type.name=="GameObject" and o.read().m_Name=="Hydrazine Tank"][0]
+root=[o.path_id for o in env.objects if o.type.name=="GameObject" and o.read().m_Name==ROOTNAME][0]
 def cls(o):
     return scripts.get(o.read_typetree()["m_Script"]["m_PathID"]) if o.type.name=="MonoBehaviour" else o.type.name
 # 1. swap resource type to Liquid_Fuel
@@ -23,12 +24,16 @@ def ptrs(x,out):
         for v in x.values(): ptrs(v,out)
     elif isinstance(x,list):
         for v in x: ptrs(v,out)
-seen=set();q=[root]
+packdata=[o.path_id for o in env.objects if o.type.name=="MonoBehaviour" and "DisplayName" in o.read_typetree()][0]
+_pt=objs[packdata].read_typetree(); _pt["ShowIcon"]=0; _pt["Icon"]={"m_FileID":0,"m_PathID":0}; objs[packdata].save_typetree(_pt)
+seen=set();q=[root,packdata]
 while q:
     p=q.pop()
     if p in seen: continue
-    seen.add(p); s=set(); ptrs(objs[p].read_typetree(),s); q+=[r for r in s if r in objs]
-packdata=[o.path_id for o in env.objects if o.type.name=="MonoBehaviour" and "DisplayName" in o.read_typetree()][0]
+    seen.add(p); s=set(); _t=objs[p].read_typetree()
+    if cls(objs[p])=="ResourceModule": _t["resourceType"]["m_PathID"]=LIQ
+    if p==packdata: _t["Icon"]={"m_FileID":0,"m_PathID":0}
+    ptrs(_t,s); q+=[r for r in s if r in objs]
 ab=[o.path_id for o in env.objects if o.type.name=="AssetBundle"][0]
 keep=seen|{packdata,ab}
 for p in keep:
@@ -58,9 +63,16 @@ for o in env.objects:
         t["description"]["TranslatableName"]=sent_str("part_desc"); slots.append(dict(name="part_desc",kind="str",obj=o.path_id,sent=sent_str("part_desc")))
         for vi,v in enumerate(t["variants"][0]["variants"]):
             s=sent_f64(); v["cost"]=s; slots.append(dict(name=f"cost{vi}",kind="f64",obj=o.path_id,sent=s))
+        if FAM=='rcs':
+            t["mass"]["input"]=sent_str("part_mass"); slots.append(dict(name="part_mass",kind="str",obj=o.path_id,sent=sent_str("part_mass")))
+        o.save_typetree(t)
+    if c=="RcsModule" and FAM=='rcs':
+        t=o.read_typetree()
+        for k,n in (("thrust","rcs_thrust"),("ISP","rcs_isp")):
+            sv=sent_f32(); t[k]=sv; slots.append(dict(name=n,kind="f32",obj=o.path_id,sent=sv))
         o.save_typetree(t)
 # PackData identified separately (script class name resolved from this bundle)
-o=objs[packdata]; t=o.read_typetree()
+o=objs[packdata]; t=o.read_typetree(); t["ShowIcon"]=0; t["Icon"]={"m_FileID":0,"m_PathID":0}
 for k,n in (("DisplayName","pack_name"),("Version","pack_version"),("Description","pack_desc"),("Author","pack_author"),("m_Name","pack_id")):
     t[k]=sent_str(n); slots.append(dict(name=n,kind="str",obj=packdata,sent=sent_str(n)))
 o.save_typetree(t)
@@ -79,7 +91,7 @@ def owner_variant(pid):
         f=tt["m_Father"]["m_PathID"]
         if f==0: return None
         tr=f
-for p in keep:
+for p in (keep if FAM=='tank' else []):
     o=objs[p]
     if cls(o)=="PipeMesh":
         v=owner_variant(p)
@@ -89,7 +101,7 @@ for p in keep:
             s=sent_f32(); cb[ch]=s; slots.append(dict(name=f"color{v}_{ch}",kind="f32",obj=p,sent=s,multi=True))
         o.save_typetree(t)
 # variables doubles (wetmass, dry_mass_percent) inside binary save blobs
-for p in keep:
+for p in (keep if FAM=='tank' else []):
     o=objs[p]
     if cls(o)=="VariablesModule":
         t=o.read_typetree()
@@ -112,6 +124,6 @@ t["m_Container"]=[["assets/pack/pack.asset",{"preloadIndex":idx[packdata],"prelo
 t["m_Dependencies"]=[]
 o.save_typetree(t)
 data=sf.save()
-open(outdir+"/tank_sf.bin","wb").write(data)
-json.dump(dict(slots=slots,root=root,packdata=packdata,ab=ab,unity="6000.1.17f1"),open(outdir+"/slots_raw.json","w"),indent=1)
+open(outdir+"/%s_sf.bin"%FAM,"wb").write(data)
+json.dump(dict(slots=slots,root=root,packdata=packdata,ab=ab,unity="6000.1.17f1"),open(outdir+"/%s_raw.json"%FAM,"w"),indent=1)
 print("serialized",len(data),"slots",len(slots))
