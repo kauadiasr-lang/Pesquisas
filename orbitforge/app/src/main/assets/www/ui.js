@@ -39,16 +39,26 @@
 
   // ───────────── gestos (toque, arrastar, pinça) ─────────────
   function gestures(el, h) {
-    const ptrs = new Map(); let moved = false, start = null, pd = 0;
-    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) { start = [e.clientX, e.clientY]; moved = false; } if (ptrs.size === 2) { const a = [...ptrs.values()]; pd = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); moved = true; } });
+    const ptrs = new Map(); let moved = false, start = null, pd = 0, pm = null, drag = false;
+    const rel = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    el.addEventListener('pointerdown', e => {
+      el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (ptrs.size === 1) { start = [e.clientX, e.clientY]; moved = false; drag = !!(h.dragStart && h.dragStart(...rel(e))); }
+      if (ptrs.size === 2) { if (drag && h.dragCancel) h.dragCancel(); drag = false; const a = [...ptrs.values()]; pd = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); pm = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; moved = true; }
+    });
     el.addEventListener('pointermove', e => {
       if (!ptrs.has(e.pointerId)) return; const old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-      if (ptrs.size === 2) { const a = [...ptrs.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (pd > 0 && h.zoom) h.zoom(pd / d, (a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2); pd = d; return; }
+      if (ptrs.size === 2) { const a = [...ptrs.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; if (pd > 0 && h.zoom) h.zoom(pd / d, m[0], m[1]); if (pm && h.pan) h.pan(m[0] - pm[0], m[1] - pm[1]); pd = d; pm = m; return; }
+      if (drag) { if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 6) moved = true; h.dragMove(...rel(e), moved); return; }
       if (!moved && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 8) return; moved = true;
       if (h.pan) h.pan(e.clientX - old[0], e.clientY - old[1]);
     });
-    const up = e => { if (ptrs.size === 1 && !moved && h.tap) { const r = el.getBoundingClientRect(); h.tap(e.clientX - r.left, e.clientY - r.top); } ptrs.delete(e.pointerId); if (ptrs.size < 2) pd = 0; };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
+    const up = e => {
+      if (!ptrs.has(e.pointerId)) return;
+      if (ptrs.size === 1) { if (drag) h.dragEnd(...rel(e), moved); else if (!moved && h.tap) h.tap(...rel(e)); drag = false; }
+      ptrs.delete(e.pointerId); if (ptrs.size < 2) { pd = 0; pm = null; }
+    };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => { if (drag && h.dragCancel) h.dragCancel(); drag = false; ptrs.delete(e.pointerId); });
     el.addEventListener('wheel', e => { e.preventDefault(); if (h.zoom) h.zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
   }
   function fitCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2); const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return d; }
@@ -83,6 +93,7 @@
       </div>
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
       <div class="panel" style="right:6px;top:50px;bottom:98px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+        <button class="btn pri" data-act="rot">Girar ⟳</button>
         <button class="btn ${ui.mirror ? 'on' : ''}" data-act="mirror">Espelho</button>
         <button class="btn" data-act="zoom+">Zoom +</button><button class="btn" data-act="zoom-">Zoom −</button>
         <button class="btn" data-act="undo">Desfazer</button><button class="btn" data-act="redo">Refazer</button><button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est +</button>
@@ -100,50 +111,95 @@
     const cv = $('#bc');
     if (!B.init) { B.init = true; B.cell = cfg.settings.cellPx || 26; }
     gestures(cv, {
-      tap: (x, y) => buildTap(x, y), pan: (dx, dy) => { B.ox += dx * dpr(); B.oy += dy * dpr(); drawBuild(); },
-      zoom: (k, x, y) => { const d0 = dpr(), nc = clamp(B.cell / k, 10, 70); const f = nc / B.cell; B.ox = x * d0 - (x * d0 - B.ox) * f; B.oy = y * d0 - (y * d0 - B.oy) * f; B.cell = nc; drawBuild(); }
+      tap: (x, y) => buildTap(x, y), dragStart: bDragStart, dragMove: bDragMove, dragEnd: bDragEnd, dragCancel: () => { B.ghost = null; B.drag = null; drawBuild(); }, pan: (dx, dy) => { B.ox += dx * dpr(); B.oy += dy * dpr(); drawBuild(); },
+      zoom: (k, x, y) => { const d0 = dpr(), nc = clamp(B.cell / k, 4, 70); const f = nc / B.cell; B.ox = x * d0 - (x * d0 - B.ox) * f; B.oy = y * d0 - (y * d0 - B.oy) * f; B.cell = nc; drawBuild(); }
     });
     $('#dsel').onchange = e => { save.cur = +e.target.value; persist(); ui.sel = -1; B.placed = false; render(); };
     requestAnimationFrame(() => { fitCanvas(cv); if (!B.placed) { B.placed = true; fitDesign(cv); } drawBuild(); });
   }
-  function fitDesign(cv) { const d = dpr(); let top = 4; for (const p of design().parts) { const q = partDef(p.pid); if (q) top = Math.max(top, p.y + q.h); } B.cell = clamp((cv.height / d * 0.5) / top, 10, cfg.settings.cellPx || 26); B.ox = cv.width / 2; B.oy = cv.height * 0.68; }
+  function fitDesign(cv) {
+    const d = dpr(), H = cv.height / d, W = cv.width / d; let top = 4, lo = 0;
+    for (const p of design().parts) { const q = pbox(p); if (q) { top = Math.max(top, p.y + q.h); } }
+    const availH = Math.max(80, H - 52 - 104), narrow = W < 600;
+    B.cell = clamp(availH / (top + 2), 5, cfg.settings.cellPx || 26);
+    B.ox = (narrow ? W / 2 : (196 + (W - 112)) / 2) * d; B.oy = (H - 104 - 6) * d;
+  }
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
   function cellAt(x, y) { const d = dpr(); return [Math.floor((x * d - B.ox) / (B.cell * d)), Math.floor((B.oy - y * d) / (B.cell * d))]; }
   const hist = new WeakMap();
   const H = d => { let h = hist.get(d); if (!h) hist.set(d, h = { u: [], r: [] }); return h; };
   function pushUndo(d) { const h = H(d); h.u.push(JSON.stringify(d.parts)); if (h.u.length > 80) h.u.shift(); h.r.length = 0; }
   function undoRedo(d, back) { const h = H(d), from = back ? h.u : h.r, to = back ? h.r : h.u; if (!from.length) return false; to.push(JSON.stringify(d.parts)); d.parts = JSON.parse(from.pop()); return true; }
-  function buildTap(x, y) {
-    const [cx, cy] = cellAt(x, y), d = design(), hit = d.parts.findIndex(p => { const def = partDef(p.pid); return def && cx >= p.x && cx < p.x + def.w && cy >= p.y && cy < p.y + def.h; });
-    if (hit >= 0 && (!ui.tool || true) && !(ui.tool && hit < 0)) { ui.sel = hit; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); drawBuild(); return; }
-    if (!ui.tool) { ui.sel = -1; drawBuild(); return; }
-    const def = partDef(ui.tool); if (!def) return;
-    const overlap = (x0, y0, q, p) => Math.min(x0 + def.w, p.x + q.w) - Math.max(x0, p.x) > 0 && Math.min(y0 + def.h, p.y + q.h) - Math.max(y0, p.y) > 0;
-    const valid = (x0, y0) => {
-      if (y0 < 0) return false; let touch = !d.parts.length;
-      for (const p of d.parts) { const q = partDef(p.pid); if (!q) continue; if (overlap(x0, y0, q, p)) return false; const ox = Math.min(x0 + def.w, p.x + q.w) - Math.max(x0, p.x), oy = Math.min(y0 + def.h, p.y + q.h) - Math.max(y0, p.y); if ((ox > 0 && (y0 + def.h === p.y || p.y + q.h === y0)) || (oy > 0 && (x0 + def.w === p.x || p.x + q.w === x0))) touch = true; }
-      return touch;
-    };
-    const place = (x0, y0) => { d.parts.push({ pid: def.id, x: x0, y: y0, stage: def.stage != null ? def.stage : 99 }); };
-    // encaixe automático: testa posições coladas em cada peça e escolhe a mais próxima do toque
-    let best = null;
-    if (!d.parts.length) { if (cy >= 0) best = [-Math.floor(def.w / 2), cy]; }
-    else {
-      const tx = cx + 0.5, ty = cy + 0.5, seen = new Set(); let bd = 1e9;
-      const tryc = (x0, y0, pen) => { const k = x0 + ',' + y0; if (seen.has(k)) return; if (!valid(x0, y0)) return; seen.add(k); const dist = pen + Math.hypot(x0 + def.w / 2 - tx, y0 + def.h / 2 - ty); if (dist < bd) { bd = dist; best = [x0, y0]; } };
-      for (const p of d.parts) {
-        const q = partDef(p.pid); if (!q) continue;
-        const xs = [[Math.floor(p.x + (q.w - def.w) / 2), 0], [Math.ceil(p.x + (q.w - def.w) / 2), 0.2], [-Math.floor(def.w / 2), 0.1], [-Math.ceil(def.w / 2), 0.3], [p.x, 0.8], [p.x + q.w - def.w, 0.8], [cx - Math.floor(def.w / 2), 2.5]];
-        const ys = [[p.y, 0.4], [p.y + q.h - def.h, 0.4], [Math.floor(p.y + (q.h - def.h) / 2), 0.2], [Math.ceil(p.y + (q.h - def.h) / 2), 0.3], [cy, 1.2]];
-        for (const [x0, pen] of xs) { tryc(x0, p.y + q.h, pen); tryc(x0, p.y - def.h, pen); }
-        for (const [y0, pen] of ys) { tryc(p.x + q.w, y0, pen); tryc(p.x - def.w, y0, pen); }
-      }
-      if (bd > 9) best = null;
+  // ── geometria das peças (com giro) ──
+  const fp = (def, rk) => (rk & 1) ? [def.h, def.w] : [def.w, def.h];
+  const pbox = p => { const def = partDef(p.pid); if (!def) return null; const [w, h] = fp(def, p.rot || 0); return { def, x: p.x, y: p.y, w, h }; };
+  function partAt(d, cx, cy) { for (let i = d.parts.length - 1; i >= 0; i--) { const b = pbox(d.parts[i]); if (b && cx >= b.x && cx < b.x + b.w && cy >= b.y && cy < b.y + b.h) return i; } return -1; }
+  function okAt(d, w, h, x0, y0, excl) {
+    if (y0 < 0) return false; let touch = true, any = false;
+    for (let i = 0; i < d.parts.length; i++) { if (i === excl) continue; const b = pbox(d.parts[i]); if (!b) continue; if (!any) { any = true; touch = false; }
+      const ox = Math.min(x0 + w, b.x + b.w) - Math.max(x0, b.x), oy = Math.min(y0 + h, b.y + b.h) - Math.max(y0, b.y);
+      if (ox > 0 && oy > 0) return false;
+      if ((ox > 0 && (y0 + h === b.y || b.y + b.h === y0)) || (oy > 0 && (x0 + w === b.x || b.x + b.w === x0))) touch = true; }
+    return touch;
+  }
+  /** encaixe automático: melhor posição colada nas peças existentes, perto de (cx,cy) */
+  function snapFor(def, rk, cx, cy, excl) {
+    const d = design(), [w, h] = fp(def, rk); let best = null, bd = 1e9; const seen = new Set();
+    const others = d.parts.map((p, i) => i === excl ? null : pbox(p)).filter(Boolean);
+    if (!others.length) return cy >= 0 ? [-Math.floor(w / 2), Math.max(0, cy - Math.floor(h / 2))] : [-Math.floor(w / 2), 0];
+    const tx = cx + 0.5, ty = cy + 0.5;
+    const tryc = (x0, y0, pen) => { const k = x0 + ',' + y0; if (seen.has(k)) return; seen.add(k); if (!okAt(d, w, h, x0, y0, excl)) return; const dist = pen + Math.hypot(x0 + w / 2 - tx, y0 + h / 2 - ty); if (dist < bd) { bd = dist; best = [x0, y0]; } };
+    for (const q of others) {
+      const xs = [[Math.floor(q.x + (q.w - w) / 2), 0], [Math.ceil(q.x + (q.w - w) / 2), 0.2], [-Math.floor(w / 2), 0.1], [-Math.ceil(w / 2), 0.3], [q.x, 0.8], [q.x + q.w - w, 0.8], [cx - Math.floor(w / 2), 1.6]];
+      const ys = [[q.y, 0.4], [q.y + q.h - h, 0.4], [Math.floor(q.y + (q.h - h) / 2), 0.2], [Math.ceil(q.y + (q.h - h) / 2), 0.3], [cy - Math.floor(h / 2), 0.9]];
+      for (const [x0, pen] of xs) { tryc(x0, q.y + q.h, pen); tryc(x0, q.y - h, pen); }
+      for (const [y0, pen] of ys) { tryc(q.x + q.w, y0, pen); tryc(q.x - w, y0, pen); }
     }
-    if (!best) return toast('Aproxime de uma peça: ela encaixa sozinha');
-    pushUndo(d); const [gx, gy] = best; place(gx, gy);
-    const mx = -(gx + def.w); if (ui.mirror && mx !== gx && valid(mx, gy)) place(mx, gy);
-    ui.sel = d.parts.length - 1; persist(); drawBuild();
+    return bd > 12 ? null : best;
+  }
+  const curRot = () => ui.toolRot || 0;
+  function selectPart(i) { ui.sel = i; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); }
+  function placeAt(def, rk, gx, gy) {
+    const d = design(), [w, h] = fp(def, rk); pushUndo(d); const n0 = d.parts.length;
+    d.parts.push({ pid: def.id, x: gx, y: gy, rot: rk, stage: def.stage != null ? def.stage : 99 });
+    const mx = -(gx + w); if (ui.mirror && mx !== gx && okAt(d, w, h, mx, gy, -1)) d.parts.push({ pid: def.id, x: mx, y: gy, rot: (4 - rk) % 4, stage: def.stage != null ? def.stage : 99 });
+    ui.sel = n0; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); persist();
+  }
+  // toque simples: selecionar / (com ferramenta, o arrasto já cuida)
+  function buildTap(x, y) {
+    const [cx, cy] = cellAt(x, y), d = design(), hit = partAt(d, cx, cy);
+    if (hit >= 0) { selectPart(hit); return drawBuild(); }
+    ui.sel = -1; drawBuild();
+  }
+  function bDragStart(x, y) {
+    const d = design(), [cx, cy] = cellAt(x, y);
+    if (ui.tool) { const def = partDef(ui.tool); if (!def) return false; const s = snapFor(def, curRot(), cx, cy, -1); B.ghost = { def, rk: curRot(), pos: s }; drawBuild(); return true; }
+    const hit = partAt(d, cx, cy);
+    if (hit >= 0) { selectPart(hit); const p = d.parts[hit]; B.drag = { idx: hit, gx: cx - p.x, gy: cy - p.y, pos: null }; drawBuild(); return true; }
+    return false;
+  }
+  function bDragMove(x, y, moved) {
+    const [cx, cy] = cellAt(x, y), d = design();
+    if (B.ghost) { B.ghost.pos = snapFor(B.ghost.def, B.ghost.rk, cx, cy, -1); return drawBuild(); }
+    if (B.drag && moved) { const p = d.parts[B.drag.idx], def = partDef(p.pid); B.drag.pos = snapFor(def, p.rot || 0, cx - B.drag.gx + Math.floor(fp(def, p.rot || 0)[0] / 2), cy - B.drag.gy + Math.floor(fp(def, p.rot || 0)[1] / 2), B.drag.idx); B.drag.on = true; drawBuild(); }
+  }
+  function bDragEnd(x, y, moved) {
+    const d = design();
+    if (B.ghost) { const g = B.ghost; B.ghost = null; if (g.pos) { placeAt(g.def, g.rk, g.pos[0], g.pos[1]); } else toast('Sem encaixe aqui — aproxime de uma peça'); return drawBuild(); }
+    if (B.drag) { const g = B.drag; B.drag = null; if (g.on && g.pos) { const p = d.parts[g.idx]; if (p.x !== g.pos[0] || p.y !== g.pos[1]) { pushUndo(d); p.x = g.pos[0]; p.y = g.pos[1]; persist(); } } else if (g.on) toast('Sem encaixe aqui'); return drawBuild(); }
+  }
+  function rotateSel() {
+    const d = design();
+    if (ui.sel >= 0 && d.parts[ui.sel]) {
+      const p = d.parts[ui.sel], def = partDef(p.pid), old = p.rot || 0, nr = (old + 1) % 4, [w0, h0] = fp(def, old);
+      pushUndo(d); p.rot = nr; const [w, h] = fp(def, nr); const cx = p.x + w0 / 2, cy = p.y + h0 / 2;
+      const cand = [[Math.round(cx - w / 2), Math.round(cy - h / 2)], [p.x, p.y]];
+      let ok = null; for (const c of cand) if (okAt(d, w, h, c[0], c[1], ui.sel)) { ok = c; break; }
+      if (!ok) { const s = snapFor(def, nr, Math.round(cx), Math.round(cy), ui.sel); if (s) ok = s; }
+      if (!ok) { p.rot = old; H(d).u.pop(); return toast('Sem espaço para girar aqui'); }
+      p.x = ok[0]; p.y = ok[1]; persist(); return drawBuild();
+    }
+    ui.toolRot = (curRot() + 1) % 4; if (!ui.tool) toast('Selecione uma peça ou escolha uma na paleta para girar'); drawBuild();
   }
   function stats() {
     const d = design(); let m = 0, fuel = 0, F0 = 0, ispv = 0, n = 0, bat = 0, sol = 0, cost = 0;
@@ -158,12 +214,22 @@
     const dd = design();
     dd.parts.forEach((p, i) => {
       const def = partDef(p.pid); if (!def) { c.fillStyle = '#a00'; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + 1) * cell, cell, cell); return; }
-      c.save(); c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); drawPartShape(c, def, def.w, def.h); c.restore();
-      if (i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + def.h) * cell, def.w * cell, def.h * cell); }
-      if (p.stage < 99) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + def.w / 2) * cell, by = B.oy - (p.y + def.h / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
+      const [fw, fh] = fp(def, p.rot || 0), moving = B.drag && B.drag.on && B.drag.idx === i;
+      c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { img: spriteImg(def) }); c.restore();
+      if (i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
+      if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
     });
+    const ghostDraw = (def, rk, pos, alpha) => {
+      const [gw, gh] = fp(def, rk), ok = !!pos; const gx0 = ok ? pos[0] : 0, gy0 = ok ? pos[1] : 0; if (!ok) return;
+      c.save(); c.globalAlpha = alpha; c.translate(B.ox + gx0 * cell, B.oy - gy0 * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, rk, { img: spriteImg(def) }); c.restore();
+      c.save(); c.strokeStyle = '#7fd68a'; c.fillStyle = 'rgba(127,214,138,.14)'; c.lineWidth = 2; c.setLineDash([7, 5]); c.fillRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.strokeRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.restore();
+    };
+    if (B.ghost && B.ghost.pos) { const g = B.ghost; ghostDraw(g.def, g.rk, g.pos, 0.7); const [gw] = fp(g.def, g.rk), mx = -(g.pos[0] + gw); if (ui.mirror && mx !== g.pos[0] && okAt(dd, ...fp(g.def, g.rk), mx, g.pos[1], -1)) ghostDraw(g.def, (4 - g.rk) % 4, [mx, g.pos[1]], 0.4); }
+    else if (B.ghost) { c.fillStyle = 'rgba(217,83,79,.9)'; c.font = '13px system-ui'; c.textAlign = 'center'; c.fillText('Sem encaixe — chegue mais perto de uma peça', W / 2, 70 * d); }
+    if (B.drag && B.drag.on && B.drag.pos) { const p = dd.parts[B.drag.idx]; ghostDraw(partDef(p.pid), p.rot || 0, B.drag.pos, 0.9); }
+    if (ui.tool && !B.ghost) { c.fillStyle = 'rgba(157,178,202,.85)'; c.font = `${12 * d}px system-ui`; c.textAlign = 'center'; c.fillText(`${(partDef(ui.tool) || {}).name} (giro ${curRot() * 90}°) — toque ou arraste para ver o encaixe; solte para colocar`, W / 2, 62 * d); }
     const s = stats(), errs = Sim.validateDesign(bw, dd), info = $('#binfo');
-    if (info) info.innerHTML = `<b>${esc(dd.name)}</b><br>Massa ${(s.m / 1000).toFixed(2)} t · Comb. ${(s.fuel / 1000).toFixed(2)} t<br>Empuxo ${(s.F0 / 1000).toFixed(0)} kN · TWR ${s.twr.toFixed(2)}<br>Δv (1 queima, vácuo) ≈ ${s.dv.toFixed(0)} m/s<br>Bateria ${s.bat} Wh · Solar ${s.sol} W · Custo ${s.cost}` + (ui.sel >= 0 && dd.parts[ui.sel] ? `<br><span style="color:var(--acc)">${esc((partDef(dd.parts[ui.sel].pid) || {}).name)} · estágio ${dd.parts[ui.sel].stage >= 99 ? '—' : dd.parts[ui.sel].stage}</span>` : '') + (errs.length ? `<br><span class="err">${esc(errs[0])}</span>` : '<br><span class="ok">Pronto para lançar</span>');
+    if (info) info.innerHTML = `${(s.m / 1000).toFixed(2)} t · comb. ${(s.fuel / 1000).toFixed(2)} t<br>${(s.F0 / 1000).toFixed(0)} kN · TWR ${s.twr.toFixed(2)}<br>Δv ≈ ${s.dv.toFixed(0)} m/s<br>Bat ${s.bat} Wh · Solar ${s.sol} W` + (ui.sel >= 0 && dd.parts[ui.sel] ? `<br><span style="color:var(--acc)">${esc((partDef(dd.parts[ui.sel].pid) || {}).name)} · est. ${dd.parts[ui.sel].stage >= 99 ? '—' : dd.parts[ui.sel].stage}${(dd.parts[ui.sel].rot || 0) ? ' · ' + (dd.parts[ui.sel].rot * 90) + '°' : ''}</span>` : '') + (errs.length ? `<br><span class="err">${esc(errs[0])}</span>` : '<br><span class="ok">Pronto para lançar</span>');
   }
 
   // ═════════════════════════ VOO ═════════════════════════
@@ -179,13 +245,14 @@
   function viewFlight(m) {
     if (!F) { m.innerHTML = '<div class="scroll"><div class="card">Nenhum voo ativo.</div></div>'; return; }
     m.innerHTML = `<canvas id="fc"></canvas><div class="hud" id="hud"></div><canvas id="dial" width="176" height="176"></canvas>
-      <div class="panel" style="left:8px;bottom:8px;padding:4px;display:flex;gap:8px">
+      <div class="panel rotpan" style="left:8px;bottom:8px;padding:4px;display:flex;gap:8px">
         <button class="btn fbtn" style="position:static" data-hold="-1"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button><button class="btn fbtn" style="position:static" data-hold="1"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg></button></div>
       <div class="slider" id="thr"><span>GÁS</span><div class="fill" id="thrf"></div></div>
-      <div class="panel" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
+      <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
         <button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="sas" id="bsas">SAS</button>
         <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
         <button class="btn" data-act="fz+">Zoom +</button><button class="btn" data-act="fz-">Zoom −</button><button class="btn" data-act="ves">Nave</button><button class="btn" data-act="path" id="bpath">Trajetória</button><button class="btn" data-act="snd" id="bsnd">Som</button></div>
+      <div class="mapbar" id="mapbar"></div>
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
       <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>`;
     const cv = $('#fc');
@@ -239,7 +306,7 @@
       r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') +
       r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
       (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
-    $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); $('#bpath').classList.toggle('on', F.showPath !== false); $('#bsnd').textContent = 'Som: ' + (window.OFAudio && OFAudio.isMuted() ? 'off' : 'on');
+    $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); { const mb = $('#mapbar'), dl2 = $('#dial'); h.style.display = F.map ? 'none' : ''; const ctl = $('#ctl'), fcv = $('#fc'); if (ctl && fcv) { F.mTop = ctl.getBoundingClientRect().bottom - fcv.getBoundingClientRect().top + 6; } if (mb) { F.mBot = F.map ? mb.offsetHeight + (parseFloat(getComputedStyle(mb).bottom) || 8) + 8 : 0; mb.style.display = F.map ? 'flex' : 'none'; if (dl2) dl2.style.display = F.map ? 'none' : ''; if (F.map) { const fid = F.focus && F.w.bodies[F.focus] ? F.focus : v.body, key = fid + '|' + v.body; if (mb.dataset.k !== key) { mb.dataset.k = key; mb.innerHTML = F.w.list.map(b => `<button class="btn ${b.id === fid ? 'on' : ''}" data-act="mfocus" data-id="${b.id}">${esc(b.name)}</button>`).join('') + '<button class="btn pri" data-act="mship">Minha nave</button><button class="btn" data-act="mfit">Enquadrar</button>'; } } } } $('#bpath').classList.toggle('on', F.showPath !== false); $('#bsnd').textContent = 'Som: ' + (window.OFAudio && OFAudio.isMuted() ? 'off' : 'on');
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
   }
   function drawFlight(now) {
@@ -248,7 +315,7 @@
     if (F.map) drawMap(c, cv, d); else drawWorld(c, cv, d, now);
     const dl = $('#dial'); if (dl && F.w.active) { const S = dl.width; window.OFGfx.dial(dl.getContext('2d'), S, F.w.active); }
   }
-  function gx(now) { return { F, w: F.w, v: F.w.active, cfg, Sim, now, fmtD, imgFor: spriteImg }; }
+  function gx(now) { return { F, w: F.w, v: F.w.active, cfg, Sim, now, fmtD, fmtT, imgFor: spriteImg }; }
   function drawWorld(c, cv, d, now) { if (F.w.active) window.OFGfx.world(c, cv.width, cv.height, d, gx(now)); }
   function drawMap(c, cv, d) { if (F.w.active) window.OFGfx.map(c, cv.width, cv.height, d, gx(performance.now())); }
   function fireStage() { const v = F.w.active; if (v && !v.dead) { if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); else window.OFAudio && OFAudio.sfx('stage'); } }
@@ -354,7 +421,7 @@
   // ═════════════════════════ AJUDA ═════════════════════════
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
-    <div class="card"><h2>Como jogar</h2><p><b>Montar:</b> escolha uma peça na barra de baixo e toque na grade (a célula tocada é o centro da base). Peças precisam se tocar. "Espelho" cria o par simétrico. Selecione uma peça e use <i>Est −/＋</i> para definir em que estágio ela ativa (motores acendem, desacopladores soltam, paraquedas armam). Estágio “—” = nunca.</p>
+    <div class="card"><h2>Como jogar</h2><p><b>Montar:</b> escolha uma peça na barra de baixo e toque na grade (a célula tocada é o centro da base). Peças precisam se tocar. <b>Arraste</b> uma peça da paleta: uma sombra verde mostra onde ela vai encaixar; solte para colocar. <b>Arraste uma peça já colocada</b> para movê-la. <b>Girar ⟳</b> gira a peça selecionada (ou a da paleta) 90° — motores girados empurram para o lado. Dois dedos: mover e dar zoom. "Espelho" cria o par simétrico. <b>Booster sólido:</b> prenda-o ao lado com o <i>Desacoplador radial</i> (estágio maior que o do booster) e acione o estágio para soltá-lo. <b>Paraquedas:</b> coloque em cima da cápsula (ou use o pequeno e gire para o lado). Selecione uma peça e use <i>Est −/＋</i> para definir em que estágio ela ativa (motores acendem, desacopladores soltam, paraquedas armam). Estágio “—” = nunca.</p>
     <p><b>Voar:</b> arraste a barra GÁS, use as setas circulares para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial. Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor). 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
     <p><b>Extras:</b> <i>Desfazer/Refazer</i> na montagem; <i>Trajetória</i> mostra a órbita prevista (sem arrasto) e o ponto de impacto; <i>Som</i> liga/desliga o áudio; <i>Missões</i> acompanha seus objetivos. Pernas de pouso aumentam em 4 m/s a velocidade de pouso suportada, cada.</p>
     <p>Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de ${'45'} km.</p></div>
@@ -374,7 +441,7 @@
     if (t.classList.contains('overlay') || (t.dataset.act === 'mclose')) { if (e.target.closest('[data-stop]') && t.dataset.act !== 'mclose') return; closeModal(); return; }
     if (t.dataset.go) return go(t.dataset.go);
     if (t.dataset.shop) { ui.shop = t.dataset.shop; ui.edit = null; return render(); }
-    if (t.dataset.part) { ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
+    if (t.dataset.part) { ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
     act(t.dataset.act, t, e);
   });
   document.addEventListener('change', e => { if (ui.screen === 'shop') onShopChange(e.target); });
@@ -387,6 +454,7 @@
       case 'ddel': if (save.designs.length > 1 && confirm('Excluir este projeto?')) { save.designs.splice(save.cur, 1); save.cur = 0; persist(); render(); } else if (save.designs.length <= 1) toast('Mantenha ao menos um projeto'); return;
       case 'dcopy': return copyText(JSON.stringify(d));
       case 'dpaste': return askPaste('Colar projeto', txt => { const o = JSON.parse(txt); if (!o || !Array.isArray(o.parts)) throw new Error('Não é um projeto'); save.designs.push({ name: o.name || 'Importado', parts: o.parts }); save.cur = save.designs.length - 1; persist(); render(); });
+      case 'rot': return rotateSel();
       case 'mirror': ui.mirror = !ui.mirror; return render();
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
@@ -397,7 +465,10 @@
       case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); pushUndo(d); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
       case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); F = null; return go('flight'); }
       // voo
-      case 'map': F.map = !F.map; return;
+      case 'map': F.map = !F.map; if (F.map) { F.mz = 0; F.pan = [0, 0]; F.focus = null; } return;
+      case 'mfocus': F.focus = t.dataset.id; F.mz = 0; F.pan = [0, 0]; return;
+      case 'mfit': F.mz = 0; F.pan = [0, 0]; return;
+      case 'mship': F.focus = null; F.mz = 0; F.pan = [0, 0]; return;
       case 'sas': { const v = F.w.active; if (v) v.sas = SAS[(SAS.indexOf(v.sas) + 1) % SAS.length]; return; }
       case 'wup': F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); return;
       case 'wdn': F.warpI = Math.max(0, F.warpI - 1); return;
@@ -429,7 +500,7 @@
   window.onBack = () => { if (ui.modal) { closeModal(); return true; } if (ui.screen !== 'build') { go('build'); return true; } return false; };
   window.onPauseApp = () => { if (F) F.paused = true; };
   window.addEventListener('resize', () => { if (ui.screen === 'build') drawBuild(); });
-  window.__dev = { get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
+  window.__dev = { B, get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
 
   rebuild(); renderNav(); render();
 })();

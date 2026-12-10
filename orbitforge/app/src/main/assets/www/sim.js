@@ -83,7 +83,8 @@
   function instParts(w, design) {
     return design.parts.map(d => {
       const def = w.parts[d.pid]; if (!def) throw new Error('Peça desconhecida no projeto: ' + d.pid);
-      return { def, gx: d.x, gy: d.y, w: def.w, h: def.h, stage: d.stage != null ? d.stage : (def.stage != null ? def.stage : 99),
+      const rk = ((d.rot || 0) % 4 + 4) % 4, sw = rk % 2 === 1;
+      return { def, rotK: rk, gx: d.x, gy: d.y, w: sw ? def.h : def.w, h: sw ? def.w : def.h, stage: d.stage != null ? d.stage : (def.stage != null ? def.stage : 99),
         fuel: (def.fuel || 0) * w.S.fuelMul, active: false, fired: false, deployed: false };
     });
   }
@@ -104,7 +105,9 @@
   function components(ps) {
     const n = ps.length, seen = new Array(n).fill(false), out = [];
     const cut = (a, b) => { // decoplador disparado corta ligação com o que está acima dele
-      const f = (d, o) => d.fired && d.def.type === 'decoupler' && (o.gy + o.h / 2) > (d.gy + d.h / 2);
+      const f = (d, o) => d.fired && d.def.type === 'decoupler' && (d.def.radial
+        ? (((d.gx + d.w / 2) < 0 ? -1 : 1) * ((o.gx + o.w / 2) - (d.gx + d.w / 2)) > 0.01)
+        : (o.gy + o.h / 2) > (d.gy + d.h / 2));
       return f(a, b) || f(b, a);
     };
     for (let i = 0; i < n; i++) {
@@ -203,7 +206,7 @@
   }
   function engineState(w, v, thr, pressure) {
     // retorna empuxo total (N), torque (N·m) e consumo (kg/s) de líquido; srb retorna lista
-    const S = w.S; let F = 0, tau = 0, mdotLiq = 0; const srb = [];
+    const S = w.S; let F = 0, tau = 0, mdotLiq = 0, Fx = 0, Fy = 0; const srb = [];
     for (const p of v.parts) {
       const d = p.def; if (!p.active) continue;
       if (d.type !== 'engine' && d.type !== 'srb') continue;
@@ -212,10 +215,11 @@
       if (d.type === 'srb' && p.fuel <= 0) { p.active = false; continue; }
       const isp = d.ispVac + (d.ispSL - d.ispVac) * clamp(pressure, 0, 1);
       const f = d.thrust * S.thrustMul * th, md = f / (isp * S.g0);
-      F += f; tau += p.lx * f; // empuxo ao longo de +y local
+      const k = p.rotK || 0, dx = k === 1 ? -1 : k === 3 ? 1 : 0, dy = k === 0 ? 1 : k === 2 ? -1 : 0; // direção do empuxo no referencial da nave
+      F += f; Fx += f * dx; Fy += f * dy; tau += p.lx * f * dy - p.ly * f * dx;
       if (d.type === 'srb') srb.push({ p, md, f }); else mdotLiq += md;
     }
-    return { F, tau, mdotLiq, srb };
+    return { F, Fx, Fy, tau, mdotLiq, srb };
   }
   function burn(v, es, dt) {
     let scale = 1;
@@ -294,7 +298,8 @@
       const ph = v.surf + B.omega * w.t;
       const radial = [Math.cos(ph), Math.sin(ph)], up = [-Math.sin(v.ang), Math.cos(v.ang)];
       const g = B.mu / (B.radius * B.radius);
-      if (F > 0 && F * (up[0] * radial[0] + up[1] * radial[1]) > v.m * g * 1.0005) {
+      const tw = rot(es.Fx * scale, es.Fy * scale, v.ang);
+      if (F > 0 && (tw[0] * radial[0] + tw[1] * radial[1]) > v.m * g * 1.0005) {
         v.landed = false; placeLanded(w, v, B); v.vx += radial[0] * 0.5; v.vy += radial[1] * 0.5; // solta do solo
         v.x += radial[0] * 0.05; v.y += radial[1] * 0.05;
       } else { placeLanded(w, v, B); lowT(v, dt, 0, rho); return; }
@@ -325,7 +330,7 @@
     }
     // translação (RK4)
     const [cdA, chuteA] = dragAreas(w, v, B);
-    const tv = [-Math.sin(v.ang) * F, Math.cos(v.ang) * F];
+    const tv = rot(es.Fx * scale, es.Fy * scale, v.ang);
     const f = (x, y, vx, vy) => accel(w, v, B, x, y, vx, vy, tv, cdA, chuteA);
     const x0 = v.x, y0 = v.y, u0 = v.vx, w0 = v.vy;
     const a1 = f(x0, y0, u0, w0);
@@ -444,8 +449,9 @@
       const [cx, cy, m] = comOld(c), [ox, oy] = rot(cx, cy, v.ang);
       const k = newVessel(w, c, 'Estágio solto'); k.body = v.body; k.ang = v.ang; k.angVel = v.angVel; k.landed = v.landed; k.tilt = v.tilt; k.surf = v.surf;
       k.sas = 'off'; k.T = v.T; k.stageIdx = 99;
-      const dir = Math.sign(cy - mainCom[1]) || -1, [ux, uy] = rot(0, 1, v.ang), sep = push * (M - m) / M;
-      k.x = v.x + ox; k.y = v.y + oy; k.vx = v.vx - v.angVel * oy + ux * dir * sep; k.vy = v.vy + v.angVel * ox + uy * dir * sep;
+      let ddx = cx - mainCom[0], ddy = cy - mainCom[1]; const dn = Math.hypot(ddx, ddy); if (dn < 1e-6) { ddx = 0; ddy = -1; } else { ddx /= dn; ddy /= dn; }
+      const [ux, uy] = rot(ddx, ddy, v.ang), sep = push * (M - m) / M;
+      k.x = v.x + ox; k.y = v.y + oy; k.vx = v.vx - v.angVel * oy + ux * sep; k.vy = v.vy + v.angVel * ox + uy * sep;
       // reposiciona relativo ao próprio CoM
       for (const p of c) { p.lx -= cx; p.ly -= cy; }
       computeProps(k); k.charge = Math.min(k.batCap, v.charge * (k.batCap / Math.max(1, v.batCap)));
@@ -456,10 +462,9 @@
     const dirMain = -Math.sign(kids.length ? 1 : 0);
     for (const k of kids) { k.stageIdx = 99; w.vessels.push(k); }
     // impulso oposto na nave principal
-    const [ux, uy] = rot(0, 1, v.ang);
     for (const k of kids) {
-      const sgn = Math.sign((k.x - v.x) * ux + (k.y - v.y) * uy) || -1, sep = push * k.m / M;
-      v.vx -= ux * sgn * sep; v.vy -= uy * sgn * sep;
+      let dx = k.x - v.x, dy = k.y - v.y; const dn = Math.hypot(dx, dy) || 1; dx /= dn; dy /= dn; const sep = push * k.m / M;
+      v.vx += dx * sep * -1; v.vy += dy * sep * -1;
     }
     v.stageIdx = null; computeProps(v);
   }

@@ -46,6 +46,8 @@
       { id: 'srb', name: 'Booster sólido', type: 'srb', w: 2, h: 4, dryMass: 300, fuel: 3200, thrust: 180000, ispSL: 190, ispVac: 215, cost: 500,
         color: '#c8553d', shape: 'rect', throttleable: false, stage: 0, desc: 'Empuxo fixo; queima até acabar.' },
       { id: 'dec', name: 'Desacoplador', type: 'decoupler', w: 2, h: 1, dryMass: 60, cost: 100, color: '#555b6b', shape: 'rect', stage: 1, push: 2.5 },
+      { id: 'dec_r', name: 'Desacoplador radial', type: 'decoupler', radial: true, w: 1, h: 2, dryMass: 40, cost: 120, color: '#555b6b', shape: 'rect', stage: 1, push: 3.5, desc: 'Solta o que estiver do lado de fora (boosters laterais).' },
+      { id: 'chute_s', name: 'Paraquedas pequeno', type: 'chute', w: 1, h: 1, dryMass: 35, cost: 120, color: '#ff8c42', shape: 'rect', chuteArea: 70, deployAlt: 5000, stage: 2, desc: 'Cabe em cima da cápsula ou no lado (gire a peça).' },
       { id: 'cone', name: 'Cone', type: 'aero', w: 2, h: 2, dryMass: 60, cost: 80, color: '#cfd5e6', shape: 'cone', cdMul: 0.55, stage: 99 },
       { id: 'solar', name: 'Painel solar', type: 'solar', w: 3, h: 1, dryMass: 40, cost: 250, color: '#2a4d9b', shape: 'rect', watts: 260, stage: 99 },
       { id: 'battery', name: 'Bateria', type: 'battery', w: 2, h: 1, dryMass: 90, cost: 150, color: '#35c46a', shape: 'rect', battery: 900, stage: 99 },
@@ -70,6 +72,17 @@
         { pid: 'tank_s', x: -1, y: 11, stage: 99 },
         { pid: 'pod', x: -1, y: 13, stage: 99 },
         { pid: 'solar', x: 1, y: 12, stage: 99 }
+      ] },
+      { name: 'Foguete Beta (boosters + paraquedas)', parts: [
+        { pid: 'eng_hawk', x: -1, y: 0, stage: 1 },
+        { pid: 'tank_l', x: -1, y: 1, stage: 99 },
+        { pid: 'tank_l', x: -1, y: 5, stage: 99 },
+        { pid: 'pod', x: -1, y: 9, stage: 99 },
+        { pid: 'chute', x: -1, y: 11, stage: 3 },
+        { pid: 'dec_r', x: 1, y: 2, stage: 2 },
+        { pid: 'srb', x: 2, y: 1, stage: 1 },
+        { pid: 'dec_r', x: -2, y: 2, stage: 2 },
+        { pid: 'srb', x: -4, y: 1, stage: 1 }
       ] }
     ],
     mods: []
