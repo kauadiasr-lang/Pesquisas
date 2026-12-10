@@ -140,7 +140,7 @@ function buildGamePack(p) {
     });
   }
   (p.pparts || []).forEach(pp => {
-    try { files.push({ path: `Mods/Custom_Assets/Parts/${asciiId(p.name) || "Mod"}__${asciiId(pp.id) || "peca"}.pack`, text: ppackText(p, pp) }); }
+    try { files.push({ path: `Mods/Custom_Assets/${p.packDir === 'parts' ? 'Parts/' : ''}${asciiId(p.name) || "Mod"}__${asciiId(pp.id) || "peca"}.pack`, text: ppackText(p, pp) }); }
     catch (e) { log('Falha ao gerar ' + pp.name + ': ' + e.message, 'err'); }
   });
   return { root: '', files };
@@ -275,7 +275,7 @@ function sel(path, label, opts, extra = '') {
 // — Peças
 function tabParts() {
   const pk = `<div class="card"><h2>🧩 Peças para o jogo (.pack)</h2>
-    <p class="hint">Estas são peças <b>reais</b>: o app gera o arquivo <b>.pack</b> direto no celular, sem Unity, e a exportação grava em <i>Mods/Custom_Assets/Parts</i>.</p>
+    <p class="hint">Estas são peças <b>reais</b>: o app gera o arquivo <b>.pack</b> direto no celular, sem Unity, e a exportação grava em <i>Mods/Custom_Assets</i> (o jogo varre essa pasta ao abrir).</p>
     ${cur.pparts.map((x, i) => `<div class="list-item" data-act="edit-ppart" data-i="${i}"><div class="thumb" style="background:${x.kind === 'rcs' ? '#2b3350' : `linear-gradient(90deg,${esc(x.colA)} 50%,${esc(x.colB)} 50%)`}"></div><div class="meta"><b>${esc(x.name)}</b><small>${esc(ppSummary(x))}</small></div><span>›</span></div>`).join('')}
     <div class="row" style="margin-top:8px"><button class="btn grow" data-act="add-ppart" data-k="tank">＋ Tanque</button><button class="btn grow" data-act="add-ppart" data-k="rcs">＋ Propulsor RCS</button></div></div>`;
   const note = pk + `<div class="banner">Os modelos abaixo (motores, painéis, antenas…) são só planejamento e sprites: <b>não são exportados</b> ainda. Hoje o app gera como .pack: <b>tanques</b> e <b>propulsores RCS</b>.</div>`;
@@ -544,6 +544,11 @@ function tabExport() {
     <div class="row"><button class="btn sec grow" data-act="save-zip" ${n ? '' : 'disabled'}>💾 Salvar ZIP</button><button class="btn sec grow" data-act="open-game">▶ Abrir jogo</button></div></div>
   <div class="card"><h2>Projeto</h2>${inp('name', 'Nome do projeto')}${inp('author', 'Autor')}${inp('version', 'Versão')}
     <div class="row"><button class="btn sec grow" data-act="inspect">🔍 Analisar ZIP</button><button class="btn sec grow" data-act="export-project">⬆ Backup do projeto</button></div></div>
+  <div class="card"><h2>Diagnóstico do jogo</h2>
+    <p class="hint">Depois de exportar e abrir o jogo uma vez, toque aqui: o app lê o log do próprio jogo e mostra o que ele disse sobre os mods.</p>
+    ${sel('packDir', 'Onde gravar os .pack', [['root', 'Mods/Custom_Assets (padrão)'], ['parts', 'Mods/Custom_Assets/Parts']])}
+    <button class="btn sec" style="width:100%" data-act="diag" ${ok ? '' : 'disabled'}>🔎 Ler log e pastas do jogo</button>
+    ${ui.diag ? `<pre class="log" style="margin-top:10px">${esc(ui.diag)}</pre>` : ''}</div>
   <div class="card"><h2>Registro</h2><pre class="log">${ui.log.length ? ui.log.map(l => `[${l.t}] ${esc(l.msg)}`).join('\n') : 'Sem atividade.'}</pre></div>`;
 }
 
@@ -654,6 +659,7 @@ function act(a, t, i) {
     case 'open-game': if (!N || !N.openGame()) toast('Jogo não encontrado'); return;
     case 'inspect': if (!N) return toast('Disponível apenas no aplicativo'); ui.importMode = 'inspect'; return N.pickImport();
     case 'export-project': { if (!N) return toast('Disponível apenas no aplicativo'); const f = { path: (slug(cur.name) || 'projeto') + '.sfsproj.json', text: JSON.stringify({ kind: 'sfs-mod-studio-project', project: cur }) }; return N.saveZip(JSON.stringify({ root: '', files: [f] }), (slug(cur.name) || 'projeto') + '-backup.zip'); }
+    case 'diag': { if (!N) return toast('Disponível apenas no aplicativo'); ui.diag = runDiag(); return render(); }
     case 'copy-report': navigator.clipboard && navigator.clipboard.writeText(ui.report).then(() => toast('Copiado'), () => toast('Não foi possível copiar')); return;
     case 'close-sheet': return closeSheet();
     case 'prompt-ok': { const v = $('#promptIn').value; const cb = ui.promptCb; ui.sheet = null; if (cb) cb(v); return; }
@@ -666,6 +672,36 @@ function act(a, t, i) {
   }
 }
 
+function runDiag() {
+  const J = s => { try { return JSON.parse(s); } catch (e) { return { ok: false, msg: String(e) }; } };
+  const out = [];
+  const tree = (rel, depth, ind) => {
+    const r = J(N.listDir(rel));
+    if (!r.ok) { out.push(ind + '(' + (r.msg || 'erro') + ')'); return; }
+    if (!r.items.length) out.push(ind + '(vazia)');
+    r.items.sort((a, b) => a.name.localeCompare(b.name)).forEach(it => { out.push(ind + (it.dir ? '📁 ' : '📄 ') + it.name + (it.dir ? '' : ' (' + (it.size >= 0 ? it.size + ' B' : '?') + ')')); if (it.dir && depth > 1) tree(rel + '/' + it.name, depth - 1, ind + '   '); });
+  };
+  out.push('== Mods/Custom_Assets'); tree('Mods/Custom_Assets', 2, '');
+  const ms = J(N.readFile('Saving/Settings/ModsSettings.txt'));
+  out.push('== ModsSettings'); out.push(ms.ok ? ms.text.replace(/\s+/g, ' ') : '(' + ms.msg + ')');
+  const L = J(N.listDir('Logs'));
+  out.push('== Último log do jogo');
+  if (!L.ok) out.push('(' + L.msg + ')');
+  else {
+    const logs = L.items.filter(i => /^\d+_.*\.txt$/.test(i.name)).sort((a, b) => (b.mtime || 0) - (a.mtime || 0) || parseInt(b.name) - parseInt(a.name));
+    if (!logs.length) out.push('(sem logs)');
+    else {
+      const t = J(N.readFile('Logs/' + logs[0].name));
+      out.push(logs[0].name);
+      if (!t.ok) out.push('(' + t.msg + ')');
+      else {
+        const lines = t.text.split(/\r?\n/).filter(l => /^\[\d+:\d+:\d+ (Log|Warning|Error|Exception)/.test(l) && /pack|mod|asset|bundle|texture|solar|erro|error|fail|corrupt|platform/i.test(l) && !/Font Material|Billing|StoreKit/.test(l));
+        out.push(...(lines.length ? lines.slice(-30) : ['(nenhuma linha sobre mods neste log)']));
+      }
+    }
+  }
+  return out.join('\n');
+}
 function setTemplate(text) {
   cur.tr.lines = text.replace(/\r/g, '').split('\n'); cur.tr.edits = cur.tr.edits || {}; ui.trCache = null; touch();
   const n = trItems().length; log(`Modelo de tradução carregado: ${n} linhas`, 'ok'); toast(n ? `${n} textos carregados` : 'Arquivo sem textos reconhecidos'); render();

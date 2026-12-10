@@ -54,3 +54,9 @@ Verificado: o arquivo gerado reabre no UnityPy com todos os valores e sem refer�
 1.4.0 acrescenta o **propulsor RCS** (empuxo, ISP, massa, preço) como segunda família de peça. Gerar a família nova:
 `python3 tools/make_template.py <pacote_real>/AndroidBuild.bundle <pasta> <tank|rcs>`, `python3 tools/locate.py <fam>` (na `<pasta>`)
 e `python3 tools/build_assets.py <pasta>`.
+
+### 1.5.0
+Pelo log do próprio jogo (`Logs/*.txt`): ele varre `Mods/Custom_Assets` ("Loading asset packs from: …/Mods/Custom_Assets"), então os `.pack` agora
+são gravados nessa pasta (opção para usar `Custom_Assets/Parts`). Nova seção **Diagnóstico do jogo** na aba Exportar: lista as pastas de mods,
+mostra `ModsSettings.txt` e as linhas do último log do jogo sobre packs/erros — para descobrir, sem PC, por que um pacote não carregou.
+O log também confirma que a conta tem `full_bundle` (necessário para mods).

@@ -282,6 +282,31 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String listDir(String relPath) {
+            try {
+                String saved = prefs.getString("tree", null);
+                if (saved == null) return obj("ok", false, "msg", "Nenhuma pasta escolhida").toString();
+                Uri tree = Uri.parse(saved);
+                Uri d = resolve(tree, relPath);
+                if (d == null) return obj("ok", false, "msg", "Pasta não encontrada: " + relPath).toString();
+                Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(d));
+                JSONArray items = new JSONArray();
+                try (Cursor c = getContentResolver().query(kids, new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
+                    while (c != null && c.moveToNext()) {
+                        JSONObject o = new JSONObject();
+                        o.put("name", c.getString(0));
+                        o.put("dir", DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(1)));
+                        o.put("size", c.isNull(2) ? -1 : c.getLong(2));
+                        o.put("mtime", c.isNull(3) ? 0 : c.getLong(3));
+                        items.put(o);
+                    }
+                }
+                return obj("ok", true, "items", items).toString();
+            } catch (Exception e) { return obj("ok", false, "msg", String.valueOf(e.getMessage())).toString(); }
+        }
+
+        @JavascriptInterface
         public void pickFolder() {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
