@@ -9,6 +9,7 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `i18n-scan.js` varre as telas em inglês e lista texto ainda em português
 - `rc.js` botões de translação RCS (segurar gasta combustível)
 - `dt.js` integridade de dados: peças traduzidas, projetos só com peças existentes
+- `bk.js` botão Voltar do Android no voo (fecha mapa, pausa, retoma)
 - `lk.js` peças bloqueadas por missão
 - `nd.js` nó de manobra
 - `en.js` varre telas em inglês procurando texto não traduzido

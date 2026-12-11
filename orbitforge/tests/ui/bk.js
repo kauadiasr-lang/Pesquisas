@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:900,height:420}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html')+'');await p.waitForTimeout(400);
+await p.evaluate(()=>{__dev.save.mode='free';__dev.go('build')});await p.click('[data-act=launch]');await p.waitForTimeout(700);
+const r=[];
+r.push(await p.evaluate(()=>[window.onBack(),__dev.F.paused]));await p.waitForTimeout(500);
+r.push(await p.evaluate(()=>[!!document.querySelector('.overlay'),__dev.F.pauseModal]));
+r.push(await p.evaluate(()=>[window.onBack(),!!document.querySelector('.overlay'),__dev.F.paused]));
+await p.waitForTimeout(300);
+r.push(await p.evaluate(()=>{__dev.F.map=true;return [window.onBack(),__dev.F.map]}));
+console.log(JSON.stringify(r),errs);await b.close();})();

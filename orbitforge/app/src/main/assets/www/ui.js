@@ -667,7 +667,7 @@
       case 'scrsave': userMod().script = $('#scr').value; persist(); rebuild(); return toast('Script salvo (vale no próximo voo)');
     }
   }
-  window.onBack = () => { if (ui.modal) { closeModal(); return true; } if (ui.screen !== 'build') { go('build'); return true; } return false; };
+  window.onBack = () => { if (ui.modal) { closeModal(); return true; } if (ui.screen === 'flight' && F && !F.over) { if (F.map) { F.map = false; return true; } if (!F.paused) { F.paused = true; return true; } } if (ui.screen !== 'build') { go('build'); return true; } return false; };
   window.onPauseApp = () => { if (F) { F.paused = true; saveFlight(); } };
   window.addEventListener('resize', () => { if (ui.screen === 'build') drawBuild(); });
   window.__dev = { B, get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
