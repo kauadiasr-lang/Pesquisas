@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.25
+
+- Nova dica de voo **"Combustível do estágio acabou"**: quando o motor ativo fica sem combustível e ainda há estágios, o jogo manda tocar ESTÁGIO (antes o jogador podia ficar olhando um motor mudo). Uma vez por instalação; traduzida; teste `tests/ui/em.js`.
+
 ## Novidades 0.16.24
 
 - Construtor avisa (vermelho) quando há motor em estágio mas **sem combustível alimentando-o** (sem tanque ligado ou tanques vazios): "Motor sem combustível: ligue um tanque a ele". Antes o foguete era "Pronto para lançar" e o motor nunca ligava. Traduzido; teste `tests/ui/nf.js`.

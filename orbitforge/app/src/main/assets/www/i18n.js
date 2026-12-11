@@ -139,6 +139,7 @@
     ' peças · ': ' parts · ', ' corpos': ' bodies',
     'Chão chegando rápido: use SAS “RETRÓGRADO”, acenda o motor e freie até ficar abaixo de ~8 m/s antes de tocar o solo.': 'Ground coming up fast: use SAS “RETROGRADE”, fire the engine and brake below ~8 m/s before touching down.',
     'Pressão máxima: o ar esquenta a cápsula. Reduza um pouco a aceleração até passar de ~25 km, depois volte ao máximo.': 'Max-Q: air friction is heating the capsule. Ease the throttle until past ~25 km, then go back to full.',
+    'Combustível do estágio acabou: toque em ESTÁGIO para soltar o estágio vazio e seguir para o próximo.': 'Stage fuel is gone: tap STAGE to drop the empty stage and move on to the next.',
     'Superaquecendo! Reduza a aceleração (barra ACEL.) até a TEMP. cair, ou a nave será destruída.': 'Overheating! Reduce throttle (THR bar) until TEMP. drops, or the craft will be destroyed.',
     'Órbita de Mira': 'Mira orbit', 'Entre em órbita estável de Mira.': 'Enter a stable orbit of Mira.', 'Órbita de Eos': 'Eos orbit', 'Entre em órbita estável de Eos.': 'Enter a stable orbit of Eos.', 'Retorno da Luna': 'Return from Luna', 'Visite a Luna e volte para pousar inteiro no planeta de origem.': 'Visit Luna and return to land intact on your home planet.',
     'Voar:': 'Fly:', 'Desfazer/Refazer': 'Undo/Redo', 'empuxo': 'thrust', 'tomba': 'tips over',

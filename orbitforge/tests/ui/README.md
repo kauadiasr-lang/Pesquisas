@@ -32,3 +32,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tests/ui/lw.js`: aviso de TWR baixo no construtor (pt/en).
 - `tests/ui/ns.js`: aviso de nenhum motor em estágio.
 - `tests/ui/nf.js`: aviso de motor sem combustível.
+- `tests/ui/em.js`: dica de combustível do estágio esgotado.
