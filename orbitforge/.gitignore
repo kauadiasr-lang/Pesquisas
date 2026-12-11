@@ -5,3 +5,6 @@ build/
 app/build/
 .gradle/
 local.properties
+
+# capturas geradas pelos testes de UI (tests/ui)
+/*.png
