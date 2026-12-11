@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.9.1
+- **Economia de carreira**: fundos, custo por lançamento, recuperação de 70% ao pousar em casa, recompensas por missão e subsídio de emergência. Alternável para Modo Livre na aba AJUDA.
+- **Mapa**: Δv para circularizar no apoastro/periastro e Δv da transferência para a Luna.
+
 ## Novidades 0.9.0
 - **Salvar e retomar voo** (automático a cada 5 s, ao pausar e ao sair do app) com diálogo "Continuar voo" ao abrir.
 - **Menu de pausa** (botão Pausa; também ao voltar do segundo plano). Corrige um erro grave: após sair do app o jogo ficava pausado para sempre.

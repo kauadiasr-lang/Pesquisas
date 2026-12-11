@@ -18,7 +18,7 @@
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.designs) && s.designs.length) return s; } catch (e) { }
     return { designs: clone(D.designs), mods: [], cur: 0 };
   }
-  let save = load(); userMod(); save.missions = save.missions || {};
+  let save = load(); userMod(); save.missions = save.missions || {}; if (save.funds == null) save.funds = 60000; if (!save.mode) save.mode = 'career';
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { toast('Sem espaço para salvar'); } }
   let cfg, bw;
   function rebuild() { cfg = Sim.buildConfig(D, save.mods); bw = Sim.makeWorld(cfg); if (cfg.settings.theme) applyTheme(cfg.settings.theme); }
@@ -201,6 +201,10 @@
     }
     ui.toolRot = (curRot() + 1) % 4; if (!ui.tool) toast('Selecione uma peça ou escolha uma na paleta para girar'); drawBuild();
   }
+  const money = n => '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const career = () => save.mode !== 'free';
+  const REWARD = { m_alt1: 2000, m_alt10: 5000, m_alt50: 8000, m_stage3: 4000, m_space: 12000, m_orbit: 25000, m_return: 20000, m_alt200: 15000, m_luna_soi: 30000, m_luna_orbit: 50000, m_luna_land: 80000, m_mira_land: 100000 };
+  function partsValue(v) { return v.parts.reduce((a, p) => a + (p.def.cost || 0), 0); }
   function stats() {
     const d = design(); let m = 0, fuel = 0, F0 = 0, ispv = 0, n = 0, bat = 0, sol = 0, cost = 0;
     for (const p of d.parts) { const q = partDef(p.pid); if (!q) continue; m += (q.dryMass || 0) + (q.fuel || 0) * cfg.settings.fuelMul; fuel += (q.fuel || 0) * cfg.settings.fuelMul; cost += q.cost || 0; bat += q.battery || 0; sol += q.watts || 0; if (q.type === 'engine' || q.type === 'srb') { F0 += q.thrust * cfg.settings.thrustMul; ispv += q.ispVac; n++; } }
@@ -238,7 +242,7 @@
     if (B.drag && B.drag.on && B.drag.pos) { const p = dd.parts[B.drag.idx]; ghostDraw(partDef(p.pid), p.rot || 0, B.drag.pos, 0.9); }
     if (ui.tool && !B.ghost) { c.fillStyle = 'rgba(157,178,202,.85)'; c.font = `${12 * d}px system-ui`; c.textAlign = 'center'; c.fillText(`${(partDef(ui.tool) || {}).name} (giro ${curRot() * 90}°) — toque ou arraste para ver o encaixe; solte para colocar`, W / 2, 62 * d); }
     const s = stats(), errs = Sim.validateDesign(bw, dd), info = $('#binfo');
-    if (info) info.innerHTML = `${(s.m / 1000).toFixed(2)} t · comb. ${(s.fuel / 1000).toFixed(2)} t<br>${(s.F0 / 1000).toFixed(0)} kN · TWR ${s.twr.toFixed(2)} · Δv ${s.dv.toFixed(0)}<br>Bat ${s.bat} Wh · Solar ${s.sol} W` + (ui.sel >= 0 && dd.parts[ui.sel] ? `<br><span style="color:var(--acc)">${esc((partDef(dd.parts[ui.sel].pid) || {}).name)} · est. ${dd.parts[ui.sel].stage >= 99 ? '—' : dd.parts[ui.sel].stage}${(dd.parts[ui.sel].rot || 0) ? ' · ' + (dd.parts[ui.sel].rot * 90) + '°' : ''}</span>` : '') + (an ? (an.tips ? '<br><span class="err">Vai tombar (peso fora da base)</span>' : '') + (an.F && an.offset > 0.25 ? `<br><span class="warn">Empuxo ${an.offset.toFixed(1)} m fora do CM</span>` : '') + (an.cop && an.aeroMargin < -0.3 && !an.hasFin ? '<br><span class="warn">Instável: CP à frente do CM</span>' : '') + '<br><span class="lg"><i style="background:#fff"></i>CM <i style="background:#5aaaff;border-radius:0"></i>CP <i style="background:var(--acc);border-radius:0"></i>Empuxo</span>' : '') + (errs.length ? `<br><span class="err">${esc(errs[0])}</span>` : '<br><span class="ok">Pronto para lançar</span>');
+    if (info) info.innerHTML = `${(s.m / 1000).toFixed(2)} t · comb. ${(s.fuel / 1000).toFixed(2)} t<br>${(s.F0 / 1000).toFixed(0)} kN · TWR ${s.twr.toFixed(2)} · Δv ${s.dv.toFixed(0)}<br>Bat ${s.bat} Wh · Solar ${s.sol} W` + (career() ? `<br>Custo ${money(s.cost)} · Fundos <span style="color:${s.cost > save.funds ? 'var(--bad,#ff6b6b)' : 'var(--good)'}">${money(save.funds)}</span>` : '') + (ui.sel >= 0 && dd.parts[ui.sel] ? `<br><span style="color:var(--acc)">${esc((partDef(dd.parts[ui.sel].pid) || {}).name)} · est. ${dd.parts[ui.sel].stage >= 99 ? '—' : dd.parts[ui.sel].stage}${(dd.parts[ui.sel].rot || 0) ? ' · ' + (dd.parts[ui.sel].rot * 90) + '°' : ''}</span>` : '') + (an ? (an.tips ? '<br><span class="err">Vai tombar (peso fora da base)</span>' : '') + (an.F && an.offset > 0.25 ? `<br><span class="warn">Empuxo ${an.offset.toFixed(1)} m fora do CM</span>` : '') + (an.cop && an.aeroMargin < -0.3 && !an.hasFin ? '<br><span class="warn">Instável: CP à frente do CM</span>' : '') + '<br><span class="lg"><i style="background:#fff"></i>CM <i style="background:#5aaaff;border-radius:0"></i>CP <i style="background:var(--acc);border-radius:0"></i>Empuxo</span>' : '') + (errs.length ? `<br><span class="err">${esc(errs[0])}</span>` : '<br><span class="ok">Pronto para lançar</span>');
   }
 
   // ═════════════════════════ VOO ═════════════════════════
@@ -251,7 +255,7 @@
     if (w.scripts.length) toast('Scripts de mods ativos: ' + w.scripts.map(s => s.mod).join(', '));
     return true;
   }
-  const FKEY = 'orbitforge.flight';
+  let PAID = 0; const FKEY = 'orbitforge.flight';
   function saveFlight() {
     try {
       if (!F || F.over || !F.w.active || F.w.active.dead) { localStorage.removeItem(FKEY); return; }
@@ -332,13 +336,13 @@
       if (warp > 10 && a) { a.throttle = 0; }
       Sim.stepWorld(w, dt * warp, F.input);
       if (w.active) { const X = gx(now); window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); }
-      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; }
+      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.7); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; }
       for (const q of w.vessels) if (q.dead && !q._snd) { q._snd = true; window.OFAudio && OFAudio.sfx('boom'); }
       trackMissions(now); trackHints(now, w);
       if (now - (F.sv || 0) > 5000) { F.sv = now; saveFlight(); }
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
-    if (F.over && !F.overT) { F.overT = now; clearFlight(); }
+    if (F.over && !F.overT) { F.overT = now; clearFlight(); if (career() && save.funds < 8000) { save.funds = 8000; persist(); F.msgs.push({ t: now, text: 'Subsídio de emergência: fundos repostos para ' + money(8000) }); } }
     if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     if (window.OFAudio && w.active) {
       const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
@@ -425,12 +429,12 @@
     if (B0.id === w.rootId) { S.maxAlt = Math.max(S.maxAlt, el.alt); if (el.stable && !v.landed) S.orbitedHome = true; if (v.landed && S.maxAlt >= (B0.atmo.height || 0) + 1 && S.maxAlt > 1000) S.landedHome = true; }
     else if (el.stable && !v.landed) S.orbited[B0.id] = true;
     S.visited[B0.id] = true; if (v.landed) S.landedOn[B0.id] = true;
-    for (const m of MISSIONS) if (!save.missions[m.id] && m.chk(S, w)) { save.missions[m.id] = Date.now(); persist(); toast('Missão concluída: ' + m.name); window.OFAudio && OFAudio.sfx('chime'); }
+    for (const m of MISSIONS) if (!save.missions[m.id] && m.chk(S, w)) { save.missions[m.id] = Date.now(); persist(); { const rw = career() ? (REWARD[m.id] || 0) : 0; if (rw) { save.funds += rw; persist(); } toast('Missão concluída: ' + m.name + (rw ? ' · +' + money(rw) : '')); } window.OFAudio && OFAudio.sfx('chime'); }
   }
   function viewMissions(m) {
     const done = MISSIONS.filter(x => save.missions[x.id]).length;
-    m.innerHTML = `<div class="scroll"><div class="card"><h2>Missões · ${done}/${MISSIONS.length}</h2><div style="height:4px;background:#1b2430;border-radius:2px;margin:4px 0 10px"><div style="height:4px;width:${done / MISSIONS.length * 100}%;background:var(--acc);border-radius:2px"></div></div>` +
-      MISSIONS.map(x => `<div class="item"><div class="sw" style="background:${save.missions[x.id] ? 'var(--good)' : '#1b2430'}"></div><div class="meta"><b>${esc(x.name)}</b><small>${esc(x.desc)}</small></div><span style="color:${save.missions[x.id] ? 'var(--good)' : 'var(--mut)'};font:600 10px system-ui;letter-spacing:.1em">${save.missions[x.id] ? 'CONCLUÍDA' : 'PENDENTE'}</span></div>`).join('') +
+    m.innerHTML = `<div class="scroll"><div class="card"><h2>Missões · ${done}/${MISSIONS.length}</h2>${career() ? '<p>Fundos: <b>' + money(save.funds) + '</b></p>' : ''}<div style="height:4px;background:#1b2430;border-radius:2px;margin:4px 0 10px"><div style="height:4px;width:${done / MISSIONS.length * 100}%;background:var(--acc);border-radius:2px"></div></div>` +
+      MISSIONS.map(x => `<div class="item"><div class="sw" style="background:${save.missions[x.id] ? 'var(--good)' : '#1b2430'}"></div><div class="meta"><b>${esc(x.name)}</b><small>${esc(x.desc)}${career() && REWARD[x.id] ? ' · Recompensa ' + money(REWARD[x.id]) : ''}</small></div><span style="color:${save.missions[x.id] ? 'var(--good)' : 'var(--mut)'};font:600 10px system-ui;letter-spacing:.1em">${save.missions[x.id] ? 'CONCLUÍDA' : 'PENDENTE'}</span></div>`).join('') +
       `<div class="row" style="margin-top:10px"><button class="btn dng" data-act="mreset">Reiniciar progresso</button></div><p class="hint">As missões são concluídas durante o voo e ficam salvas no aparelho.</p></div></div>`;
   }
 
@@ -496,7 +500,7 @@
 
   // ═════════════════════════ AJUDA ═════════════════════════
   function viewHelp(m) {
-    m.innerHTML = `<div class="scroll"><div class="card"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="lang">Português / English</button></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
+    m.innerHTML = `<div class="scroll"><div class="card"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="lang">Português / English</button></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><h2>Física que importa</h2><p><b>Peso e equilíbrio:</b> o círculo branco no editor é o <b>centro de massa (CM)</b>, o losango azul é o <b>centro de pressão (CP)</b> e o triângulo âmbar é o <b>empuxo</b>. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela <b>tomba</b> na plataforma (use pernas e equilibre os tanques).</p>
     <p><b>Aerodinâmica:</b> com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado. <b>Aletas</b> na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.</p>
     <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
@@ -545,12 +549,13 @@
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
       case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }
+      case 'mode': save.mode = career() ? 'free' : 'career'; persist(); toast(career() ? 'Modo Carreira: custos e recompensas' : 'Modo Livre: sem custos'); render(); return;
       case 'lang': window.OFI18n.set(window.OFI18n.lang === 'pt' ? 'en' : 'pt'); return;
       case 'mreset': if (confirm('Apagar o progresso das missões?')) { save.missions = {}; persist(); render(); } return;
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();
       case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); pushUndo(d); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
-      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); F = null; clearFlight(); return go('flight'); }
+      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       // voo
       case 'map': F.map = !F.map; if (F.map) { F.mz = 0; F.pan = [0, 0]; F.focus = null; } return;
       case 'mfocus': F.focus = t.dataset.id; F.mz = 0; F.pan = [0, 0]; return;
