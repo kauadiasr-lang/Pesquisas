@@ -125,12 +125,14 @@
       zoom: (k, x, y) => { const d0 = dpr(), nc = clamp(B.cell / k, 4, 70); const f = nc / B.cell; B.ox = x * d0 - (x * d0 - B.ox) * f; B.oy = y * d0 - (y * d0 - B.oy) * f; B.cell = nc; drawBuild(); }
     });
     $('#dsel').onchange = e => { save.cur = +e.target.value; persist(); ui.sel = -1; B.placed = false; render(); };
-    requestAnimationFrame(() => { fitCanvas(cv); if (!B.placed) { B.placed = true; fitDesign(cv); } drawBuild(); });
+    requestAnimationFrame(() => { fitCanvas(cv); const first = !B.placed; if (first) { B.placed = true; fitDesign(cv); } drawBuild(); if (first) { fitDesign(cv); drawBuild(); } /* 2º ajuste: o painel de dados só tem altura depois do 1º desenho */ });
   }
   function fitDesign(cv) {
     const d = dpr(), H = cv.height / d, W = cv.width / d; let top = 4, lo = 0;
     for (const p of design().parts) { const q = pbox(p); if (q) { top = Math.max(top, p.y + q.h); } }
-    const narrow = W < 600, strip = (narrow && H > W) ? 52 : 0, availH = Math.max(80, H - 52 - 104 - strip);
+    const narrow = W < 600, strip = (narrow && H > W) ? 52 : 0; let topRes = 52;
+    if (strip) { const bi = document.getElementById('binfo'); if (bi && bi.offsetHeight) topRes = Math.max(52, Math.min(H * 0.34, bi.offsetTop + bi.offsetHeight + 6)); }
+    const availH = Math.max(80, H - topRes - 104 - strip);
     B.cell = clamp(availH / (top + 2), 5, cfg.settings.cellPx || 26);
     B.ox = (narrow ? W / 2 : (196 + (W - 112)) / 2) * d; B.oy = (H - 104 - strip - 6) * d;
   }

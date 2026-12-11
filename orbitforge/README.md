@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.2
+
+- **Correção (retrato)**: no construtor, o foguete ficava com a ponta (cápsula) escondida atrás do painel de dados em telas pequenas; agora o enquadramento inicial considera a altura do painel e o foguete inteiro aparece.
+- Novos testes de toque/fluxo em retrato (`tb`, `tf`, `tf2`, `tf3`, `tf4`, `jr`, `lay`).
+
 ## Novidades 0.16.1
 
 - **Correção**: tocar em ESTÁGIO na plataforma agora liga a aceleração (antes o motor "acendia" com aceleração 0 e a nave não saía do chão, contrariando a dica do tutorial). No espaço, a aceleração em 0 continua sendo respeitada. Testes novos: `tests/ignite.js`, `tests/ui/tf.js`, `tests/ui/tb.js`.
