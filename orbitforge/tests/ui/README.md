@@ -5,6 +5,7 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `cr.js` salvamento corrompido/incompleto não quebra o jogo
 - `sv.js` pausa, salvar e retomar voo
 - `ec.js` economia (custo, recompensa, recuperação)
+- `dk.js` botão ACOPLAR/DESACOPLAR no voo (acopla de verdade)
 - `lk.js` peças bloqueadas por missão
 - `nd.js` nó de manobra
 - `en.js` varre telas em inglês procurando texto não traduzido
