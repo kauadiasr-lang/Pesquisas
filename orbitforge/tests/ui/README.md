@@ -21,3 +21,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tb.js` — montagem por toque em retrato (412×915): toca peça na paleta + célula da grade (motor, tanque, cápsula) , desfaz/refaz e lança.
 - `tf.js` — voo por toque em retrato: ESTÁGIO acende o motor (e liga a aceleração) e a barra de aceleração responde.
 - `tf2.js` — fluxo de voo por toque em retrato: decolar, SAS, mapa, pausar/continuar, CORTA/MÁX.
+- `tf3.js` — botões de giro ↺/↻ em retrato: sentidos opostos e comando zera ao soltar.
