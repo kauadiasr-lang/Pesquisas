@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.15.8
+
+- Ajuda em inglês: "Voar:", "Desfazer/Refazer", "empuxo" e "tomba" que ficavam em português agora traduzidos.
+
 ## Novidades 0.15.7
 
 - Corrigido: aviso "Missão concluída: <nome>" e a linha "ALVO" do HUD apareciam em português no jogo em inglês.
