@@ -334,7 +334,7 @@
     m.querySelectorAll('[data-rcs]').forEach(b => { const [k, val] = b.dataset.rcs.split(':'); b.onpointerdown = e => { b.setPointerCapture(e.pointerId); F.input[k] = +val; }; b.onpointerup = b.onpointercancel = () => { F.input[k] = 0; }; });
     F.last = performance.now(); raf = requestAnimationFrame(loop);
   }
-  const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'target', 'off'], SASN = { target: 'ALVO', hold: 'MANTER', pro: 'PRÓGRADO', retro: 'RETRÓGRADO', radial: 'RADIAL +', antiradial: 'RADIAL −', off: 'DESLIGADO' };
+  const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'target', 'node', 'off'], SASN = { node: 'MANOBRA', target: 'ALVO', hold: 'MANTER', pro: 'PRÓGRADO', retro: 'RETRÓGRADO', radial: 'RADIAL +', antiradial: 'RADIAL −', off: 'DESLIGADO' };
   function warpLevels() { return cfg.settings.warp || [1]; }
   const HINTS = [
     ['h_maxq', (v, el) => !v.landed && v.heatTol && el.alt > 2000 && el.alt < 22000 && Math.hypot(v.vx, v.vy) > 350 && v.throttle > 0.85 && v.T > 0.45 * v.heatTol && v.T > 350, 'Pressão máxima: o ar esquenta a cápsula. Reduza um pouco a aceleração até passar de ~25 km, depois volte ao máximo.'],
@@ -375,6 +375,11 @@
     }
     if (!F.paused && !F.over) {
       const a = w.active;
+      if (a && a.sas === 'node') { // SAS MANOBRA: aponta para a direção da queima do nó (prógrado*pro + radial*rad na posição do nó)
+        const ni = F.node ? nodeInfo(a) : null;
+        if (!ni) { a.sas = 'hold'; a.nodeAng = null; toast('Sem nó de manobra: SAS em MANTER'); }
+        else { const st = Sim.stateAtNu(ni.el, F.node.nu), sp = Math.hypot(st.vx, st.vy) || 1, dx = (st.vx / sp) * F.node.pro + (st.x / st.r) * F.node.rad, dy = (st.vy / sp) * F.node.pro + (st.y / st.r) * F.node.rad; if (Math.hypot(dx, dy) > 1e-6) a.nodeAng = Math.atan2(-dx, dy); }
+      }
       if (F.autoWarp) { // "Ir ao Ap/Pe": escolhe o maior nível que ainda deixa ~2 s de tempo real até o evento e desliga ao chegar
         const aw = F.autoWarp; let et = a && !a.landed && !a.dead ? Sim.eventTimes(w, a) : null;
         if (aw.kind === 'nd') { const ni = a && !a.landed && !a.dead ? nodeInfo(a) : null; et = ni && ni.eta != null ? { nd: ni.eta - (ni.burn || 0) / 2 - 15 } : null; } // chega 15 s antes do início da queima
@@ -477,7 +482,7 @@
   function gx(now) { return { F, w: F.w, v: F.w.active, cfg, Sim, now, fmtD, fmtT, imgFor: spriteImg }; }
   function drawWorld(c, cv, d, now) { if (F.w.active) window.OFGfx.world(c, cv.width, cv.height, d, gx(now)); }
   function drawMap(c, cv, d) { if (F.w.active) window.OFGfx.map(c, cv.width, cv.height, d, gx(performance.now())); }
-  function nextSas(v) { let n = v.sas; for (let i = 0; i < SAS.length; i++) { n = SAS[(SAS.indexOf(n) + 1) % SAS.length]; if (n !== 'target' || Sim.nearestVessel(F.w, v, 5000)) break; } v.sas = n; }
+  function nextSas(v) { let n = v.sas; for (let i = 0; i < SAS.length; i++) { n = SAS[(SAS.indexOf(n) + 1) % SAS.length]; if ((n !== 'target' || Sim.nearestVessel(F.w, v, 5000)) && (n !== 'node' || F.node)) break; } v.sas = n; }
   function fireStage() { const v = F.w.active; if (v && !v.dead) { if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); else window.OFAudio && OFAudio.sfx('stage'); } }
   window.addEventListener('keydown', e => {
     if (ui.screen !== 'flight' || !F || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; const v = F.w.active; if (!v) return; const k = e.key;

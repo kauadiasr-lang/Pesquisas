@@ -429,6 +429,7 @@
           const sp = Math.hypot(v.vx, v.vy);
           if (v.sas === 'pro' || v.sas === 'retro') { if (sp > 1) { const a = Math.atan2(-v.vy, v.vx) + 0; target = Math.atan2(-(v.vx), v.vy); if (v.sas === 'retro') target += Math.PI; } }
           else if (v.sas === 'target') { const o = nearestVessel(w, v, 5000); if (o) target = o.ang; }
+          else if (v.sas === 'node') { if (v.nodeAng != null) target = v.nodeAng; }
           else if (v.sas === 'radial') target = Math.atan2(-v.x, v.y);
           else if (v.sas === 'antiradial') target = Math.atan2(-v.x, v.y) + Math.PI;
           const err = wrap(target - v.ang), want = clamp(err * 2.2, -1.5, 1.5);
@@ -447,6 +448,7 @@
       if (wasActive && hasPower && v.torqueMax > 0 && v.sas !== 'off' && v.sas !== 'hold') {
         if (v.sas === 'pro') v.ang = Math.atan2(-v.vx, v.vy); else if (v.sas === 'retro') v.ang = Math.atan2(-v.vx, v.vy) + Math.PI;
         else if (v.sas === 'target') { const o = nearestVessel(w, v, 5000); if (o) v.ang = o.ang; }
+        else if (v.sas === 'node') { if (v.nodeAng != null) v.ang = v.nodeAng; }
         else if (v.sas === 'radial') v.ang = Math.atan2(-v.x, v.y); else if (v.sas === 'antiradial') v.ang = Math.atan2(-v.x, v.y) + Math.PI;
       }
     }
