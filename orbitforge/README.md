@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.39
+
+- Consistência: a janela Análise e o tutorial diziam "≈ 4000 m/s" para chegar à órbita enquanto o painel do construtor indica 4500 m/s. Agora todos dizem **≈ 4150 m/s no melhor caso; mire em 4500** (medido com o piloto automático de teste: 4150 m/s até 90×110 km).
+
 ## Novidades 0.16.38
 
 - Ajuda em retrato: os botões de configuração (Modo, Gráficos, Vibração, Tutorial, Idioma) agora formam uma **grade de 2 colunas** alinhada (antes empilhavam desalinhados à direita, em 4 linhas).
