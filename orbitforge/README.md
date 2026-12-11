@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.14.2
+- Novo modo de SAS **ALVO** (botão SAS/tecla T, só aparece no ciclo com outra nave a até 5 km): gira a nave para a mesma orientação da nave mais próxima, facilitando o acoplamento. Teste: `tests/sastarget.js`.
+
 ## Novidades 0.14.1
 - Tela Ajuda explica RCS, acoplamento e a linha ALVO (pt/en).
 

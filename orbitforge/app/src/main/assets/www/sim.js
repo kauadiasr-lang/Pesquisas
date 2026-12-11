@@ -428,6 +428,7 @@
           let target = v.holdAng;
           const sp = Math.hypot(v.vx, v.vy);
           if (v.sas === 'pro' || v.sas === 'retro') { if (sp > 1) { const a = Math.atan2(-v.vy, v.vx) + 0; target = Math.atan2(-(v.vx), v.vy); if (v.sas === 'retro') target += Math.PI; } }
+          else if (v.sas === 'target') { const o = nearestVessel(w, v, 5000); if (o) target = o.ang; }
           else if (v.sas === 'radial') target = Math.atan2(-v.x, v.y);
           else if (v.sas === 'antiradial') target = Math.atan2(-v.x, v.y) + Math.PI;
           const err = wrap(target - v.ang), want = clamp(err * 2.2, -1.5, 1.5);
@@ -445,6 +446,7 @@
       v.angVel = 0;
       if (wasActive && hasPower && v.torqueMax > 0 && v.sas !== 'off' && v.sas !== 'hold') {
         if (v.sas === 'pro') v.ang = Math.atan2(-v.vx, v.vy); else if (v.sas === 'retro') v.ang = Math.atan2(-v.vx, v.vy) + Math.PI;
+        else if (v.sas === 'target') { const o = nearestVessel(w, v, 5000); if (o) v.ang = o.ang; }
         else if (v.sas === 'radial') v.ang = Math.atan2(-v.x, v.y); else if (v.sas === 'antiradial') v.ang = Math.atan2(-v.x, v.y) + Math.PI;
       }
     }
@@ -684,6 +686,8 @@
   }
 
 
+  /** nave viva mais próxima no mesmo corpo dentro do alcance (m) */
+  function nearestVessel(w, v, range) { let best = null, bd = range; for (const o of w.vessels) { if (o === v || o.dead || o.body !== v.body) continue; const d = Math.hypot(o.x - v.x, o.y - v.y); if (d < bd) { bd = d; best = o; } } return best; }
   // ───────────── acoplamento ─────────────
   /** procura um par de portas alinhadas (mesma orientação, uma em cima da outra) entre a nave v e outra nave próxima. Retorna null ou {a,b,pa,pb,dist,rv} (a = nave de baixo) */
   function dockCandidate(w, v) {
@@ -770,6 +774,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

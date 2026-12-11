@@ -327,7 +327,7 @@
     m.querySelectorAll('[data-rcs]').forEach(b => { const [k, val] = b.dataset.rcs.split(':'); b.onpointerdown = e => { b.setPointerCapture(e.pointerId); F.input[k] = +val; }; b.onpointerup = b.onpointercancel = () => { F.input[k] = 0; }; });
     F.last = performance.now(); raf = requestAnimationFrame(loop);
   }
-  const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'off'], SASN = { hold: 'MANTER', pro: 'PRÓGRADO', retro: 'RETRÓGRADO', radial: 'RADIAL +', antiradial: 'RADIAL −', off: 'DESLIGADO' };
+  const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'target', 'off'], SASN = { target: 'ALVO', hold: 'MANTER', pro: 'PRÓGRADO', retro: 'RETRÓGRADO', radial: 'RADIAL +', antiradial: 'RADIAL −', off: 'DESLIGADO' };
   function warpLevels() { return cfg.settings.warp || [1]; }
   const HINTS = [
     ['h_stage', (v, el) => v.landed && v.age < 3 && v.stageIdx < 99, 'Toque em ESTÁGIO (botão redondo) para acender o motor e decolar.'],
@@ -450,6 +450,7 @@
   function gx(now) { return { F, w: F.w, v: F.w.active, cfg, Sim, now, fmtD, fmtT, imgFor: spriteImg }; }
   function drawWorld(c, cv, d, now) { if (F.w.active) window.OFGfx.world(c, cv.width, cv.height, d, gx(now)); }
   function drawMap(c, cv, d) { if (F.w.active) window.OFGfx.map(c, cv.width, cv.height, d, gx(performance.now())); }
+  function nextSas(v) { let n = v.sas; for (let i = 0; i < SAS.length; i++) { n = SAS[(SAS.indexOf(n) + 1) % SAS.length]; if (n !== 'target' || Sim.nearestVessel(F.w, v, 5000)) break; } v.sas = n; }
   function fireStage() { const v = F.w.active; if (v && !v.dead) { if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); else window.OFAudio && OFAudio.sfx('stage'); } }
   window.addEventListener('keydown', e => {
     if (ui.screen !== 'flight' || !F || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; const v = F.w.active; if (!v) return; const k = e.key;
@@ -457,7 +458,7 @@
     else if (k === 'i') F.input.ty = 1; else if (k === 'k') F.input.ty = -1; else if (k === 'j') F.input.tx = -1; else if (k === 'l') F.input.tx = 1;
     else if (k === 'w') v.throttle = clamp(v.throttle + 0.1, 0, 1); else if (k === 's') v.throttle = clamp(v.throttle - 0.1, 0, 1);
     else if (k === 'Shift') v.throttle = 1; else if (k === 'Control') v.throttle = 0; else if (k === ' ') { e.preventDefault(); fireStage(); }
-    else if (k === 'm') { F.map = !F.map; } else if (k === 't') v.sas = SAS[(SAS.indexOf(v.sas) + 1) % SAS.length]; else if (k === '.') F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); else if (k === ',') F.warpI = Math.max(0, F.warpI - 1);
+    else if (k === 'm') { F.map = !F.map; } else if (k === 't') nextSas(v); else if (k === '.') F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); else if (k === ',') F.warpI = Math.max(0, F.warpI - 1);
     else if (k === '+' || k === '=') F.zoom /= 1.3; else if (k === '-') F.zoom *= 1.3;
   });
   window.addEventListener('keyup', e => { if (F && (e.key === 'i' || e.key === 'k')) F.input.ty = 0; if (F && (e.key === 'j' || e.key === 'l')) F.input.tx = 0; if (F && (e.key === 'a' || e.key === 'd' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) F.input.rot = 0; });
@@ -626,7 +627,7 @@
       case 'mfocus': F.focus = t.dataset.id; F.mz = 0; F.pan = [0, 0]; return;
       case 'mfit': F.mz = 0; F.pan = [0, 0]; return;
       case 'mship': F.focus = null; F.mz = 0; F.pan = [0, 0]; return;
-      case 'sas': { const v = F.w.active; if (v) v.sas = SAS[(SAS.indexOf(v.sas) + 1) % SAS.length]; return; }
+      case 'sas': { const v = F.w.active; if (v) nextSas(v); return; }
       case 'wup': F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); return;
       case 'wdn': F.warpI = Math.max(0, F.warpI - 1); return;
       case 'w1': F.warpI = 0; return;
