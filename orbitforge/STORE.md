@@ -68,3 +68,6 @@ Orbitforge is a 2D rocket simulator with realistic physics. Design craft in the 
 • Weather (rain, clouds), day/night, re-entry heating
 • Missions, parts shop and a Workshop for JSON mods
 • 100% offline, no ads, no purchases, no data collection
+
+## Nível de API alvo
+O projeto compila com `targetSdk 36` (Android 16), exigido pelo Google Play para apps novos desde 31/08/2026. Fonte: https://developer.android.com/google/play/requirements/target-sdk — confira a página antes de enviar, pois o prazo muda todo ano. Falta testar num aparelho/emulador Android 16 (comportamento de tela cheia e botão Voltar preditivo).

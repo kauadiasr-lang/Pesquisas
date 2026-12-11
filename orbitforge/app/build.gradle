@@ -1,13 +1,13 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'com.orbitforge.game'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId 'com.orbitforge.game'
         minSdk 23
-        targetSdk 34
-        versionCode 42
-        versionName '0.15.3'
+        targetSdk 36
+        versionCode 43
+        versionName '0.15.4'
     }
     def ksFile = rootProject.file('keystore.properties')
     def ks = new Properties()

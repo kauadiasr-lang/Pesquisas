@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.15.4
+- **Requisito do Google Play**: o app agora usa `targetSdk 36` / `compileSdk 36` (Android 16) com Android Gradle Plugin 8.10.1. A Play Console exige API 36 para apps novos e atualizações desde 31/08/2026 (até 01/11/2026 com extensão); com `targetSdk 34` o envio seria recusado. Compila (APK e AAB release com R8); não testado em aparelho/emulador com Android 16.
+
 ## Novidades 0.15.3
 - Botão Voltar do Android durante o voo: fecha o mapa, depois pausa (abre o menu de pausa) e retoma; antes saía do voo para a tela de montagem.
 
