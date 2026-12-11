@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.14.8
+- Visual próprio do gerador nuclear (RTG): aletas de dissipação e núcleo brilhante.
+
 ## Novidades 0.14.7
 - Peça nova **Gerador nuclear (RTG)** (desbloqueio: missão de órbita): 110 W constantes, também na sombra do planeta, mais 150 Wh de bateria. Teste: `tests/rtg.js`.
 

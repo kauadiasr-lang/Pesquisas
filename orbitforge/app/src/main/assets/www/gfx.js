@@ -93,6 +93,10 @@
       c.strokeStyle = 'rgba(150,175,215,.3)'; c.lineWidth = 0.018; for (let x = 0.5; x < w; x += 0.5) { c.beginPath(); c.moveTo(x, m); c.lineTo(x, h - m); c.stroke(); } line(c, m, h / 2, w - m, h / 2, 'rgba(190,215,255,.3)', 0.02);
       c.fillStyle = 'rgba(255,255,255,.06)'; c.beginPath(); c.moveTo(m, m); c.lineTo(w * 0.55, m); c.lineTo(m, h - m); c.fill();
       c.strokeStyle = OL; c.lineWidth = 0.045; c.strokeRect(0, 0, w, h);
+    } else if (t === 'battery' && def.genW) {
+      c.fillStyle = cyl(c, 0, w, col); c.fillRect(w * 0.16, h * 0.12, w * 0.68, h * 0.76); c.strokeRect(w * 0.16, h * 0.12, w * 0.68, h * 0.76);
+      for (let k = 0; k < 4; k++) { const y = h * (0.2 + k * 0.17); c.fillStyle = 'rgba(30,32,12,.75)'; c.fillRect(0, y, w, h * 0.07); c.strokeRect(0, y, w, h * 0.07); }
+      c.fillStyle = 'rgba(255,225,80,.9)'; c.beginPath(); c.arc(w / 2, h * 0.5, Math.min(w, h) * 0.09, 0, 7); c.fill(); c.fillStyle = cylOver(c, w * 0.16, w * 0.68); c.fillRect(w * 0.16, h * 0.12, w * 0.68, h * 0.76);
     } else if (t === 'battery') {
       c.fillStyle = cyl(c, 0, w, col); c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(0, 0, w, h * 0.12); c.fillRect(0, h * 0.88, w, h * 0.12);
       c.fillStyle = 'rgba(15,18,22,.7)'; c.fillRect(w * 0.18, h * 0.3, w * 0.64, h * 0.4); c.fillStyle = 'rgba(111,191,115,.9)'; c.fillRect(w * 0.24, h * 0.42, w * 0.18, h * 0.16); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(w * 0.5, h * 0.4, w * 0.26, 0.04); c.fillRect(w * 0.5, h * 0.56, w * 0.2, 0.04);
