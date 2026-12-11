@@ -315,7 +315,7 @@
       <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
         <button class="btn" data-act="pause">Pausa</button><button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="node" id="bnode">Nó</button><button class="btn" data-act="sas" id="bsas">SAS</button>
         <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
-        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="wap">Ir ao Apoastro</button><button class="btn" data-more data-act="wpe">Ir ao Periastro</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
+        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="wap">Ir ao Apoastro</button><button class="btn" data-more data-act="wpe">Ir ao Periastro</button><button class="btn" data-more data-act="wnd">Ir ao Nó</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
       <div class="fuelbar" id="fuelbar"><div class="ff" id="fuelf"></div></div>
       <div class="mapbar" id="mapbar"></div>
       <div class="panel nodepan" id="nodepan" style="display:none"></div>
@@ -376,9 +376,10 @@
     if (!F.paused && !F.over) {
       const a = w.active;
       if (F.autoWarp) { // "Ir ao Ap/Pe": escolhe o maior nível que ainda deixa ~2 s de tempo real até o evento e desliga ao chegar
-        const aw = F.autoWarp, et = a && !a.landed && !a.dead ? Sim.eventTimes(w, a) : null;
+        const aw = F.autoWarp; let et = a && !a.landed && !a.dead ? Sim.eventTimes(w, a) : null;
+        if (aw.kind === 'nd') { const ni = a && !a.landed && !a.dead ? nodeInfo(a) : null; et = ni && ni.eta != null ? { nd: ni.eta - (ni.burn || 0) / 2 - 15 } : null; } // chega 15 s antes do início da queima
         if (!et || Sim.fine(w, a) || a.throttle > 0) { F.autoWarp = null; F.warpI = 0; toast('Salto de tempo cancelado'); }
-        else { const t = et[aw.kind]; if (t < 2.5 || (aw.t0 !== undefined && t > aw.t0 + 5)) { F.autoWarp = null; F.warpI = 0; toast(aw.kind === 'ap' ? 'Chegou ao apoastro' : 'Chegou ao periastro'); } else { aw.t0 = t; const lv = warpLevels(); let i = 0; for (let k = 0; k < lv.length; k++) if (lv[k] <= t / 2) i = k; F.warpI = i; } }
+        else { const t = et[aw.kind]; if (t < 2.5 || (aw.t0 !== undefined && t > aw.t0 + 5)) { F.autoWarp = null; F.warpI = 0; toast(aw.kind === 'ap' ? 'Chegou ao apoastro' : aw.kind === 'nd' ? 'Hora de começar a manobra' : 'Chegou ao periastro'); } else { aw.t0 = t; const lv = warpLevels(); let i = 0; for (let k = 0; k < lv.length; k++) if (lv[k] <= t / 2) i = k; F.warpI = i; } }
       }
       let warp = warpLevels()[F.warpI] || 1;
       if (a && warp > 5 && (Sim.fine(w, a) || a.throttle > 0)) { F.warpI = Math.max(0, warpLevels().findIndex(x => x > 5) - 1); warp = warpLevels()[F.warpI]; toast('Warp alto só no espaço, sem empuxo'); }
@@ -658,7 +659,7 @@
       case 'mfit': F.mz = 0; F.pan = [0, 0]; return;
       case 'mship': F.focus = null; F.mz = 0; F.pan = [0, 0]; return;
       case 'sas': { const v = F.w.active; if (v) nextSas(v); return; }
-      case 'wap': case 'wpe': { const v = F.w.active, et = v && Sim.eventTimes(F.w, v); if (!et) return toast('Sem órbita fechada para saltar'); if (v.landed || Sim.fine(F.w, v) || v.throttle > 0) return toast('Salto de tempo só no espaço, sem empuxo'); F.autoWarp = { kind: a === 'wap' ? 'ap' : 'pe' }; toast(a === 'wap' ? 'Indo ao apoastro…' : 'Indo ao periastro…'); return; }
+      case 'wap': case 'wpe': case 'wnd': { const v = F.w.active, ni = a === 'wnd' && v ? nodeInfo(v) : null; if (a === 'wnd' && (!ni || ni.eta == null || ni.eta - (ni.burn || 0) / 2 - 15 < 3)) return toast(ni ? 'Já é hora da manobra' : 'Crie um nó de manobra primeiro'); const et = a === 'wnd' ? { nd: 1 } : v && Sim.eventTimes(F.w, v); if (!et) return toast('Sem órbita fechada para saltar'); if (v.landed || Sim.fine(F.w, v) || v.throttle > 0) return toast('Salto de tempo só no espaço, sem empuxo'); F.autoWarp = { kind: a === 'wap' ? 'ap' : a === 'wnd' ? 'nd' : 'pe' }; toast(a === 'wap' ? 'Indo ao apoastro…' : a === 'wnd' ? 'Indo ao nó de manobra…' : 'Indo ao periastro…'); return; }
       case 'wup': F.autoWarp = null; F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); return;
       case 'wdn': F.autoWarp = null; F.warpI = Math.max(0, F.warpI - 1); return;
       case 'w1': F.autoWarp = null; F.warpI = 0; return;

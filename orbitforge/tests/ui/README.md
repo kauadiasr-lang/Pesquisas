@@ -35,3 +35,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tests/ui/em.js`: dica de combustível do estágio esgotado.
 - `tests/ui/wl.js`: warp máximo rumo ao planeta deixa janela de reação.
 - `tests/ui/ap.js`: Ir ao Apoastro/Periastro.
+- `tests/ui/an.js`: Ir ao Nó.
