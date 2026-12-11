@@ -11,7 +11,7 @@ let txt=await p.evaluate(()=>(document.querySelector('.overlay .box')||{}).inner
 chk(/parachute|paraquedas/i.test(txt),loc+' sem aviso de paraquedas: '+txt.slice(0,80));
 chk(/heat shield|escudo/i.test(txt),loc+' sem aviso de escudo');
 if(loc==='en-US')chk(!/não|Seu foguete/.test(txt),'PT no modo inglês: '+txt.slice(0,120));
-await p.click('[data-act=mclose]');await p.waitForTimeout(200);
+await p.click('.box button[data-act=mclose]');await p.waitForTimeout(200);
 chk(await p.evaluate(()=>!document.querySelector('.overlay')),loc+' Cancelar não fechou');
 chk(await p.evaluate(()=>__dev.ui.screen==='build'),loc+' saiu do editor ao cancelar');
 await p.click('[data-act=launch]');await p.waitForTimeout(300);await p.click('[data-act=launchgo]');await p.waitForTimeout(500);
