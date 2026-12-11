@@ -424,6 +424,18 @@
       path(); c.strokeStyle = rgba(th.trail, 0.25); c.lineWidth = 7 * d; c.stroke(); path(); c.strokeStyle = th.trail; c.lineWidth = 2.2 * d; c.stroke();
       const mark = (nu, label, alt) => { const r = p0 / (1 + el.e * Math.cos(nu)), ang = el.argPe + s * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); c.fillStyle = th.accent; c.save(); c.translate(pp[0], pp[1]); c.rotate(Math.PI / 4); c.fillRect(-4 * d, -4 * d, 8 * d, 8 * d); c.restore(); pill(pp[0] + 10 * d, pp[1] - 14 * d, label + ' ' + X.fmtD(alt), th.accent); };
       if (el.e > 1e-4) { mark(0, 'Pe', el.peAlt); if (el.bound) mark(Math.PI, 'Ap', el.apAlt); }
+      // nó de manobra: marcador + órbita resultante
+      if (F.node) {
+        const nd = F.node, e2 = Sim.applyNode(focus, el, nd), q = Sim.stateAtNu(el, nd.nu), pn = P(q.x, q.y);
+        if (nd.pro || nd.rad) {
+          const pp0 = e2.a * (1 - e2.e * e2.e), s2 = e2.ccw ? 1 : -1, nm2 = e2.bound ? Math.PI : Math.acos(clamp(-1 / e2.e, -1, 1)) * 0.98;
+          c.beginPath(); let st2 = false; for (let i = 0; i <= 260; i++) { const nu = -nm2 + 2 * nm2 * i / 260, r = pp0 / (1 + e2.e * Math.cos(nu)); if (r < 0 || !isFinite(r)) continue; const ang = e2.argPe + s2 * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); st2 ? c.lineTo(pp[0], pp[1]) : c.moveTo(pp[0], pp[1]); st2 = true; }
+          c.setLineDash([6 * d, 5 * d]); c.strokeStyle = '#6fe0ff'; c.lineWidth = 2 * d; c.stroke(); c.setLineDash([]);
+        }
+        c.fillStyle = '#6fe0ff'; c.strokeStyle = '#06101f'; c.lineWidth = 1.5 * d; c.beginPath(); c.arc(pn[0], pn[1], 7 * d, 0, 7); c.fill(); c.stroke();
+        c.fillStyle = '#06101f'; c.beginPath(); c.moveTo(pn[0], pn[1] - 4 * d); c.lineTo(pn[0] + 3 * d, pn[1] + 3 * d); c.lineTo(pn[0] - 3 * d, pn[1] + 3 * d); c.closePath(); c.fill();
+        pill(pn[0] + 12 * d, pn[1] + 16 * d, 'Nó ' + Math.hypot(nd.pro, nd.rad).toFixed(0) + ' m/s', '#6fe0ff');
+      }
     }
     { const p = P(0, 0), r = Math.max(focus.radius / z, 3 * d); pill(clamp(p[0] - 20 * d, 6 * d, W - 70 * d), clamp(p[1] + r + 14 * d, 16 * d, H - 20 * d), focus.name, '#e6ecf8'); }
     for (const q of w.vessels) if (!q.dead && q.body === focus.id) {

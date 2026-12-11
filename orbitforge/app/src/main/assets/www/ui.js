@@ -285,10 +285,11 @@
         <button class="btn fbtn" style="position:static" data-hold="1"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button><button class="btn fbtn" style="position:static" data-hold="-1"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg></button></div>
       <div class="slider" id="thr"><span>GÁS</span><div class="fill" id="thrf"></div></div>
       <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
-        <button class="btn" data-act="pause">Pausa</button><button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="sas" id="bsas">SAS</button>
+        <button class="btn" data-act="pause">Pausa</button><button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="node" id="bnode">Nó</button><button class="btn" data-act="sas" id="bsas">SAS</button>
         <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
         <button class="btn" data-act="fz+">Zoom +</button><button class="btn" data-act="fz-">Zoom −</button><button class="btn" data-act="ves">Nave</button><button class="btn" data-act="path" id="bpath">Trajetória</button><button class="btn" data-act="snd" id="bsnd">Som</button></div>
       <div class="mapbar" id="mapbar"></div>
+      <div class="panel nodepan" id="nodepan" style="display:none"></div>
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
       <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>`;
     const cv = $('#fc');
@@ -353,7 +354,29 @@
     }
     drawFlight(now);
   }
+  function nodeInfo(v) {
+    const nd = F.node; if (!nd) return null; const w = F.w, B = w.bodies[v.body]; if (nd.body !== v.body) { F.node = null; return null; }
+    const el = Sim.elements(w, v), e2 = Sim.applyNode(B, el, nd), dv = Math.hypot(nd.pro, nd.rad);
+    let eta = null; if (el.bound) { const sg = el.ccw ? 1 : -1, ME = (e, nu) => { const E = 2 * Math.atan2(Math.sqrt(1 - e) * Math.sin(nu / 2), Math.sqrt(1 + e) * Math.cos(nu / 2)); return E - e * Math.sin(E); }; let nu0 = sg * (Math.atan2(v.y, v.x) - el.argPe); nu0 = ((nu0 % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); const n = 2 * Math.PI / el.period; eta = ((((ME(el.e, ((nd.nu % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - ME(el.e, nu0)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / n; }
+    const acc = v.m > 0 && v.thrustN > 0 ? v.thrustN / v.m : (() => { let F0 = 0; for (const p of v.parts) if (p.def.type === 'engine' || p.def.type === 'srb') F0 += (p.def.thrust || 0) * (w.S.thrustMul || 1); return v.m ? F0 / v.m : 0; })();
+    return { el, e2, dv, eta, burn: acc > 0 ? dv / acc : null };
+  }
+  function nodePanelUpdate(v) {
+    const p = $('#nodepan'); if (!p) return; const show = F.map && F.node; p.style.display = show ? 'flex' : 'none'; if (!show) return;
+    const ni = nodeInfo(v); if (!ni) { p.style.display = 'none'; return; }
+    const sig = (F.nodeCol ? 'c' : 'o') + Math.round(F.node.pro) + '|' + Math.round(F.node.rad) + '|' + F.node.nu.toFixed(3) + '|' + (ni.eta == null ? 'x' : Math.round(ni.eta / 5));
+    if (p.dataset.sig === sig) return; p.dataset.sig = sig;
+    const b = (k, val, label) => `<button class="btn" data-act="nd" data-k="${k}" data-v="${val}">${label}</button>`;
+    if (F.nodeCol) { p.innerHTML = `<div class="nrow" data-act="ncol" style="cursor:pointer"><b>Nó de manobra ▴</b> · Δv ${ni.dv.toFixed(0)} m/s${ni.eta != null ? ' · em ' + fmtT(ni.eta) : ''}</div>`; return; }
+    p.innerHTML = `<div class="nrow" data-act="ncol" style="cursor:pointer"><b>Nó de manobra ▾</b> · Δv ${ni.dv.toFixed(0)} m/s${ni.burn ? ' · queima ≈ ' + ni.burn.toFixed(0) + ' s' : ''}${ni.eta != null ? ' · em ' + fmtT(ni.eta) : ''}</div>` +
+      `<div class="nrow"><span>Novo Ap ${ni.e2.bound ? fmtD(ni.e2.apAlt) : '—'}</span><span>Novo Pe ${fmtD(ni.e2.peAlt)}</span></div>` +
+      `<div class="nrow"><span>Prógrado</span>${b('pro', -100, '−100')}${b('pro', -10, '−10')}${b('pro', 10, '+10')}${b('pro', 100, '+100')}</div>` +
+      `<div class="nrow"><span>Radial</span>${b('rad', -50, '−50')}${b('rad', -10, '−10')}${b('rad', 10, '+10')}${b('rad', 50, '+50')}</div>` +
+      `<div class="nrow"><span>Posição</span>${b('nu', -10, '◀ 10°')}${b('nu', 2, '◀ 2°')}${b('nu', -2, '2° ▶')}${b('nu', 10, '10° ▶')}${b('at', 0, 'Pe')}${b('at', 1, 'Ap')}</div>` +
+      `<div class="nrow">${b('zero', 0, 'Zerar')}${b('del', 0, 'Remover nó')}</div>`;
+  }
   function mapBarUpdate(h, v) {
+    nodePanelUpdate(v);
     const mb = $('#mapbar'), dl2 = $('#dial'); h.style.display = F.map ? 'none' : '';
     const ctl = $('#ctl'), fcv = $('#fc'); if (ctl && fcv) F.mTop = ctl.getBoundingClientRect().bottom - fcv.getBoundingClientRect().top + 6;
     if (!mb) return;
@@ -512,7 +535,7 @@
     <p><b>Voar:</b> arraste a barra GÁS, use as setas circulares para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial. Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor). 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
     <p><b>Extras:</b> <i>Desfazer/Refazer</i> na montagem; <i>Trajetória</i> mostra a órbita prevista (sem arrasto) e o ponto de impacto; <i>Som</i> liga/desliga o áudio; <i>Missões</i> acompanha seus objetivos. Pernas de pouso aumentam em 4 m/s a velocidade de pouso suportada, cada.</p>
     <p>Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de ${'45'} km.</p></div>
-    <div class="card"><h2>Carreira e salvamento</h2><p><b>Fundos:</b> cada lançamento custa o valor das peças; ao pousar inteiro no planeta de origem você recupera 70% do valor. Missões pagam recompensas. Troque para o <b>Modo Livre</b> (sem custos) no botão no topo desta aba.</p><p><b>Salvamento:</b> o voo é salvo automaticamente (a cada 5 s, ao pausar e ao sair do app). Ao abrir o jogo, escolha <b>Continuar voo</b>.</p><p><b>Mapa:</b> mostra o Δv para circularizar e para a transferência à Luna (queime prógrado no periastro).</p></div>
+    <div class="card"><h2>Carreira e salvamento</h2><p><b>Fundos:</b> cada lançamento custa o valor das peças; ao pousar inteiro no planeta de origem você recupera 70% do valor. Missões pagam recompensas. Troque para o <b>Modo Livre</b> (sem custos) no botão no topo desta aba.</p><p><b>Salvamento:</b> o voo é salvo automaticamente (a cada 5 s, ao pausar e ao sair do app). Ao abrir o jogo, escolha <b>Continuar voo</b>.</p><p><b>Mapa:</b> mostra o Δv para circularizar e para a transferência à Luna (queime prógrado no periastro). O botão <b>Nó</b> cria um nó de manobra: ajuste o Δv e veja a órbita resultante tracejada.</p></div>
     <div class="card"><h2>Personalização</h2><p>Na <b>Oficina</b> cada peça tem dezenas de campos (massa, empuxo, ISP, formato, cor, bateria, painéis, paraquedas…), cada planeta tem raio, gravidade, atmosfera, rotação, órbita e cores, e a <b>Física</b> tem multiplicadores para quase tudo. Crie peças e corpos novos (copiando outros), importe/exporte mods em JSON e escreva scripts que rodam durante o voo.</p>
     <p class="hint">Formato do mod e dos campos: veja <code>README.md</code> do projeto. Tudo é salvo no aparelho.</p></div></div>`;
   }
@@ -578,6 +601,9 @@
       case 'path': F.showPath = F.showPath === false; return;
       case 'snd': window.OFAudio && OFAudio.setMuted(!OFAudio.isMuted()); return;
       case 'ves': { const live = F.w.vessels.filter(x => !x.dead); if (live.length < 2) return toast('Só há uma nave'); const i = live.indexOf(F.w.active); F.w.active = live[(i + 1) % live.length]; toast('Controlando: ' + F.w.active.name); return; }
+      case 'node': { const v = F.w.active; if (!v || v.body !== (F.focus || v.body) && F.focus) return toast('Selecione a nave no mapa'); if (F.node) { F.node = null; return; } if (!F.map) F.map = true; const el = Sim.elements(F.w, v); const sg = el.ccw ? 1 : -1; let nu0 = sg * (Math.atan2(v.y, v.x) - el.argPe); nu0 = ((nu0 % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; F.nodeCol = window.innerHeight < 420; F.node = { nu: el.bound && el.e > 0.002 ? 0 : clamp(nu0 + 1.2, -3, 3), pro: 0, rad: 0, body: v.body }; return; }
+      case 'ncol': F.nodeCol = !F.nodeCol; { const p = $('#nodepan'); if (p) p.dataset.sig = ''; } return;
+      case 'nd': { const nd = F.node; if (!nd) return; const k = t.dataset.k, val = +t.dataset.v; if (k === 'pro') nd.pro += val; else if (k === 'rad') nd.rad += val; else if (k === 'nu') nd.nu = ((nd.nu + val * Math.PI / 180 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; else if (k === 'at') nd.nu = val ? Math.PI : 0; else if (k === 'zero') { nd.pro = 0; nd.rad = 0; } else if (k === 'del') F.node = null; return; }
       case 'pause': F.paused = true; return;
       case 'fexit': saveFlight(); F = null; closeModal(); return go('build');
       case 'fresume': if (resumeFlight()) { closeModal(); go('flight'); } return;

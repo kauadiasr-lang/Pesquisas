@@ -642,8 +642,10 @@
   }
 
   // ───────────── órbita ─────────────
-  function elements(w, v) {
-    const B = w.bodies[v.body], mu = B.mu, r = Math.hypot(v.x, v.y), v2 = v.vx * v.vx + v.vy * v.vy;
+  function elements(w, v) { return elementsFrom(w.bodies[v.body], v.x, v.y, v.vx, v.vy); }
+  /** elementos orbitais a partir de um vetor de estado (referencial do corpo B) */
+  function elementsFrom(B, x, y, vx, vy) {
+    const v = { x, y, vx, vy }, mu = B.mu, r = Math.hypot(v.x, v.y), v2 = v.vx * v.vx + v.vy * v.vy;
     const hz = v.x * v.vy - v.y * v.vx, eps = v2 / 2 - mu / r;
     const rv = v.x * v.vx + v.y * v.vy;
     const ex = ((v2 - mu / r) * v.x - rv * v.vx) / mu, ey = ((v2 - mu / r) * v.y - rv * v.vy) / mu, e = Math.hypot(ex, ey);
@@ -655,8 +657,20 @@
     o.stable = o.bound && o.peAlt > (B.atmo.height || 0) + 1000;
     return o;
   }
+  /** posição/velocidade num ponto da órbita (anomalia verdadeira nu) */
+  function stateAtNu(el, nu) {
+    const mu = el.mu, p = el.a * (1 - el.e * el.e), r = p / (1 + el.e * Math.cos(nu)), s = el.ccw ? 1 : -1, ang = el.argPe + s * nu;
+    const vr = Math.sqrt(mu / p) * el.e * Math.sin(nu), vt = Math.sqrt(mu / p) * (1 + el.e * Math.cos(nu));
+    const er = [Math.cos(ang), Math.sin(ang)], et = [-Math.sin(ang) * s, Math.cos(ang) * s];
+    return { x: r * er[0], y: r * er[1], vx: vr * er[0] + vt * et[0], vy: vr * er[1] + vt * et[1], r };
+  }
+  /** órbita resultante de uma queima impulsiva (pro = prógrado, rad = radial para fora) em nu */
+  function applyNode(B, el, node) {
+    const st = stateAtNu(el, node.nu), sp = Math.hypot(st.vx, st.vy) || 1, tx = st.vx / sp, ty = st.vy / sp, rx = st.x / st.r, ry = st.y / st.r;
+    return elementsFrom(B, st.x, st.y, st.vx + tx * node.pro + rx * node.rad, st.vy + ty * node.pro + ry * node.rad);
+  }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);
