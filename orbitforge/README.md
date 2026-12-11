@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.20.0
+- **Peças estruturais:** *Viga estrutural* (4×1) e *Coluna estrutural* (1×4), em treliça, para ligar módulos e montar estações (desbloqueadas na missão de altitude).
+- **Contratos:** ícone de alvo ◎ no lugar do quadrado dourado.
+- **Teste de ponta a ponta:** `tests/pilot/` pilota a física do jogo (sem trapaça) até pousar na Luna, decolar, voltar e pousar na Terra de paraquedas (ver README da pasta).
+
 ## Novidades 0.19.4
 - **Tradução:** o parágrafo "Voar" da Ajuda ficava parte em português no modo inglês (a chave de tradução incluía tags e espaços finais). Corrigido, e novo teste `tests/ui/i18n-full.js` que percorre as telas em inglês (carreira, missões concluídas, pintura) e falha se sobrar português.
 
