@@ -377,7 +377,7 @@
     if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     if (window.OFAudio && w.active) {
       const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
-      OFAudio.update({ active: !F.paused && !F.over && warp <= 1.5 && !a.dead, thr: a.thrustN > 0 ? a.throttle : 0, air: clamp(rho / 1.2, 0, 1), q: 0.5 * rho * sp * sp });
+      OFAudio.update({ rcs: (F.input.tx || F.input.ty) ? 1 : (a.rcsBurn || 0), active: !F.paused && !F.over && warp <= 1.5 && !a.dead, thr: a.thrustN > 0 ? a.throttle : 0, air: clamp(rho / 1.2, 0, 1), q: 0.5 * rho * sp * sp });
     }
     drawFlight(now);
   }

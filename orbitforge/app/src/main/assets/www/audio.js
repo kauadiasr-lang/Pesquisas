@@ -10,6 +10,7 @@
     return b;
   }
   function loopNoise(c, out) { const s = c.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.connect(out); s.start(); return s; }
+  let hiss = null, hissHp = null;
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (root.AudioContext || root.webkitAudioContext)(); } catch (e) { ctx = null; return; }
@@ -17,6 +18,7 @@
     master = ctx.createGain(); master.gain.value = muted ? 0 : vol; master.connect(ctx.destination);
     engLp = ctx.createBiquadFilter(); engLp.type = 'lowpass'; engLp.frequency.value = 200; eng = ctx.createGain(); eng.gain.value = 0; engLp.connect(eng); eng.connect(master); loopNoise(ctx, engLp);
     const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 41; rumble = ctx.createGain(); rumble.gain.value = 0; const rl = ctx.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 120; o.connect(rl); rl.connect(rumble); rumble.connect(master); o.start();
+    hissHp = ctx.createBiquadFilter(); hissHp.type = 'highpass'; hissHp.frequency.value = 3200; hiss = ctx.createGain(); hiss.gain.value = 0; hissHp.connect(hiss); hiss.connect(master); loopNoise(ctx, hissHp);
     windBp = ctx.createBiquadFilter(); windBp.type = 'bandpass'; windBp.frequency.value = 900; windBp.Q.value = 0.6; wind = ctx.createGain(); wind.gain.value = 0; windBp.connect(wind); wind.connect(master); loopNoise(ctx, windBp);
   }
   const tgt = (p, v) => { if (ctx && Number.isFinite(v)) p.setTargetAtTime(v, ctx.currentTime, 0.08); };
@@ -26,6 +28,7 @@
     const t = on ? (+s.thr || 0) : 0, air = (s && +s.air) || 0;
     last.eng = t * (0.12 + 0.3 * (0.35 + 0.65 * air)); last.rumble = t * 0.16; last.lp = 140 + t * 520 + air * 160;
     last.wind = on ? Math.min(0.22, (s.q || 0) / 120000) : 0;
+    tgt(hiss.gain, on ? Math.min(1, +s.rcs || 0) * 0.09 : 0);
     tgt(eng.gain, last.eng); tgt(rumble.gain, last.rumble); tgt(engLp.frequency, last.lp); tgt(wind.gain, last.wind); tgt(windBp.frequency, 500 + Math.min(2500, (s && s.q || 0) / 40));
   }
   function burst(freqFrom, freqTo, type, dur, vol, q) {
