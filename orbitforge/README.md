@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.15.11
+
+- Ícone monocromático (Android 13+ "ícones temáticos"), silhueta do foguete.
+
 ## Novidades 0.15.10
 
 - Paisagem em telas baixas (≤430 px): barra de controles em uma linha com botão ⋯ e painel secundário de telemetria recolhido, liberando a nave na tela.
