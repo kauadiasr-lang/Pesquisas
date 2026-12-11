@@ -99,9 +99,11 @@
         { pid: 'tank_l', x: -1, y: 5, stage: 99 },
         { pid: 'pod', x: -1, y: 9, stage: 99 },
         { pid: 'chute_l', x: -2, y: 11, stage: 3 },
-        { pid: 'dec_r', x: 1, y: 2, stage: 2 },
+        { pid: 'dec_r', x: 1, y: 3, stage: 2 },
         { pid: 'srb', x: 2, y: 1, stage: 1 },
-        { pid: 'dec_r', x: -2, y: 2, stage: 2 },
+        { pid: 'dec_r', x: -2, y: 3, stage: 2 },
+        { pid: 'fin', x: 1, y: 0, stage: 99 },
+        { pid: 'fin', x: -2, y: 0, stage: 99 },
         { pid: 'srb', x: -4, y: 1, stage: 1 }
       ] }
     ],
