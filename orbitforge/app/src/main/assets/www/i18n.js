@@ -39,7 +39,7 @@
     'Sem espaço para girar aqui': 'No room to rotate here', 'Selecione uma peça ou escolha uma na paleta para girar': 'Select a part or pick one from the palette to rotate',
     'Sem encaixe — chegue mais perto de uma peça': 'No snap — get closer to a part',
     '°) — toque ou arraste para ver o encaixe; solte para colocar': '°) — tap or drag to preview the snap; release to place',
-    'Vai tombar (peso fora da base)': 'Will tip over (weight outside the base)', 'TWR abaixo de 1: não sai do chão': 'TWR below 1: will not lift off', 'TWR baixo: decolagem muito lenta': 'Low TWR: very slow liftoff', 'Empuxo': 'Thrust',
+    'Vai tombar (peso fora da base)': 'Will tip over (weight outside the base)', 'TWR abaixo de 1: não sai do chão': 'TWR below 1: will not lift off', 'TWR baixo: decolagem muito lenta': 'Low TWR: very slow liftoff', 'Nenhum motor está em um estágio: use Est + ou Auto est.': 'No engine is assigned to a stage: use Stg + or Auto stg.', 'Empuxo': 'Thrust',
     'Instável: CP à frente do CM': 'Unstable: CP ahead of CM', 'Pronto para lançar': 'Ready to launch',
     'Scripts de mods ativos:': 'Active mod scripts:', 'Nenhum voo ativo.': 'No active flight.', 'GÁS': 'THR',
     'Mapa': 'Map', 'Tempo −': 'Time −', 'Tempo +': 'Time +', 'Nave': 'Craft', 'Trajetória': 'Path', 'Som': 'Sound',

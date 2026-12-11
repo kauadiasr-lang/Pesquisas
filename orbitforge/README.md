@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.23
+
+- Construtor avisa (vermelho) quando o projeto tem motores mas **nenhum está atribuído a um estágio** (Est = —): "Nenhum motor está em um estágio: use Est + ou Auto est." Antes o foguete lançava e o botão ESTÁGIO não acendia nada. Traduzido; teste `tests/ui/ns.js`.
+
 ## Novidades 0.16.22
 
 - Construtor avisa antes de lançar: **"TWR abaixo de 1: não sai do chão"** (vermelho) ou **"TWR baixo: decolagem muito lenta"** (TWR < 1,25), usando o empuxo do 1º estágio. Antes só dava para descobrir no voo. Aviso traduzido; teste `tests/ui/lw.js`. (Detalhe técnico: o tradutor trata `<` em texto de HTML como tag — evitar `<` em mensagens de UI.)
