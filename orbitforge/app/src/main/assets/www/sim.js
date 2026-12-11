@@ -775,9 +775,10 @@
   // Cada nave com energia é um nó (alcance = maior antena, no mínimo o transponder básico). O centro de controle fica na plataforma de
   // lançamento (gira com o planeta-raiz). Dois nós se ligam se a distância <= sqrt(alcanceA*alcanceB) e nenhum corpo bloqueia a linha.
   function commsRange(w, v) { if (v.dead || !(v.charge > 0.001)) return 0; return Math.max(w.S.basicRange || 1.5e6, v.antR || 0); }
-  function segBlocked(w, ax, ay, bx, by, bpos) {
+  function segBlocked(w, ax, ay, bx, by, bpos, skip) {
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
     for (const C of w.list) {
+      if (C.id === skip) continue;
       const c = bpos[C.id], t = L2 > 0 ? clamp(((c.x - ax) * dx + (c.y - ay) * dy) / L2, 0, 1) : 0;
       if (Math.hypot(ax + dx * t - c.x, ay + dy * t - c.y) < C.radius * 0.999) return true;
     }
@@ -789,11 +790,17 @@
     const root = w.bodies[w.rootId], rb = bpos[root.id], ga = Math.PI / 2 + (root.omega || 0) * w.t;
     const nodes = [{ id: 'gs', x: rb.x + root.radius * Math.cos(ga), y: rb.y + root.radius * Math.sin(ga), r: w.S.groundRange || 8e6, hops: 0, from: null }];
     for (const v of w.vessels) { const r = commsRange(w, v); if (r > 0) { const b = bpos[v.body]; nodes.push({ id: v.id, x: b.x + v.x, y: b.y + v.y, r, hops: -1, from: null, v }); } }
+    // o centro de controle é uma rede global de antenas: para cada nave vale o ponto da superfície do planeta-raiz mais próximo dela
     const ok = (A, B) => Math.hypot(A.x - B.x, A.y - B.y) <= Math.sqrt(A.r * B.r) && !segBlocked(w, A.x, A.y, B.x, B.y, bpos);
-    const edges = []; for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) if (ok(nodes[i], nodes[j])) edges.push([i, j]);
+    const gsFor = n => { const dx = n.x - rb.x, dy = n.y - rb.y, d = Math.hypot(dx, dy) || 1; return { id: 'gs', x: rb.x + dx / d * root.radius, y: rb.y + dy / d * root.radius, r: nodes[0].r, hops: nodes[0].hops, from: null }; };
+    const edges = []; const eg = [];
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+      if (i === 0) { const g = gsFor(nodes[j]); if (Math.hypot(nodes[j].x - g.x, nodes[j].y - g.y) <= Math.sqrt(g.r * nodes[j].r) && !segBlocked(w, g.x, g.y, nodes[j].x, nodes[j].y, bpos, root.id)) { edges.push([i, j]); eg[edges.length - 1] = g; } }
+      else if (ok(nodes[i], nodes[j])) edges.push([i, j]);
+    }
     const q = [0]; while (q.length) { const i = q.shift(); for (const [a, b] of edges) { const j = a === i ? b : b === i ? a : -1; if (j >= 0 && nodes[j].hops < 0) { nodes[j].hops = nodes[i].hops + 1; nodes[j].from = nodes[i].id; q.push(j); } } }
     const info = {}; for (const n of nodes) if (n.hops >= 0) info[n.id] = { hops: n.hops, from: n.from };
-    w._cn = { t: w.t, n: w.vessels.length, act: w.active, nodes, edges: edges.map(([a, b]) => ({ a: nodes[a], b: nodes[b], live: nodes[a].hops >= 0 && nodes[b].hops >= 0 })), info, gs: nodes[0], bpos };
+    w._cn = { t: w.t, n: w.vessels.length, act: w.active, nodes, edges: edges.map(([a, b], k) => ({ a: eg[k] || nodes[a], b: nodes[b], live: nodes[a].hops >= 0 && nodes[b].hops >= 0 })), info, gs: nodes[0], bpos };
     return w._cn;
   }
   /** a nave tem enlace (direto ou por cadeia de relés) com o centro de controle? (sempre sim com a regra desligada) */

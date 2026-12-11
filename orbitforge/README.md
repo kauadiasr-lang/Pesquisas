@@ -6,6 +6,9 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.21.3
+- **Comunicações:** o centro de controle passa a ser uma rede global de antenas (conta o ponto da superfície da Terra mais próximo da nave), então uma estação em órbita baixa fala com a Terra de qualquer lado do planeta; a Terra só bloqueia a linha entre a estação e a nave distante. Validado ponta a ponta em simulação (`tests/pilot/e2e.js`): estação lançada primeiro, relé lançado depois no mesmo mundo, transferência à Luna e captura; atrás da Luna a sonda só tem sinal pela estação (148 de 240 amostras de 5 s), e sem a estação fica sem sinal.
+
 ## Novidades 0.21.2
 - **Exemplo pronto: Relé / módulo de estação (antena + porta):** foguete de 2 estágios que leva ao espaço um núcleo robótico com antena parabólica, bateria, painel solar e porta de acoplamento. O piloto automático de teste (`tests/relay.js`) o deixa em órbita baixa (Pe 90 km, Ap 110 km) com ~3 180 m/s de Δv, o suficiente para seguir à Luna como relé. Dica de voo: incline cedo (~20°) e, ao circularizar, mantenha a altitude (a nave é leve e sobra empuxo).
 
