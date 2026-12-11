@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.27
+
+- **Ir ao Apoastro / Ir ao Periastro** (menu ⋯ do voo): o jogo acelera o tempo sozinho, escolhendo o maior nível que ainda deixa ~2 s reais até o ponto, e para ao chegar. Cancela se houver empuxo, entrada na atmosfera/solo ou ao tocar em Tempo +/−/x1; só com órbita fechada e no espaço. Novo `Sim.eventTimes` (tempo até Pe/Ap, antes só calculado no cartão do mapa). Teste `tests/ui/ap.js`; Ajuda e inglês atualizados.
+
 ## Novidades 0.16.26
 
 - **Correção: aceleração de tempo (x100000) rumo ao planeta destruía a nave num único quadro.** Com a nave descendo de 300 km e o tempo no máximo, a queda inteira (~280 s de jogo) cabia em um quadro de 16 ms e a nave morria na reentrada sem o jogador ver nada. Agora o salto por quadro é limitado a 1/4 do tempo restante até a zona de passo fino (atmosfera + 3 km), o que dá uma janela de reação (o jogo já reduzia o warp para x5 ali). Teste `tests/ui/wl.js` (falha sem a correção).

@@ -315,7 +315,7 @@
       <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
         <button class="btn" data-act="pause">Pausa</button><button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="node" id="bnode">Nó</button><button class="btn" data-act="sas" id="bsas">SAS</button>
         <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
-        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
+        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="wap">Ir ao Apoastro</button><button class="btn" data-more data-act="wpe">Ir ao Periastro</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
       <div class="fuelbar" id="fuelbar"><div class="ff" id="fuelf"></div></div>
       <div class="mapbar" id="mapbar"></div>
       <div class="panel nodepan" id="nodepan" style="display:none"></div>
@@ -374,8 +374,13 @@
       modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
     }
     if (!F.paused && !F.over) {
-      let warp = warpLevels()[F.warpI] || 1;
       const a = w.active;
+      if (F.autoWarp) { // "Ir ao Ap/Pe": escolhe o maior nível que ainda deixa ~2 s de tempo real até o evento e desliga ao chegar
+        const aw = F.autoWarp, et = a && !a.landed && !a.dead ? Sim.eventTimes(w, a) : null;
+        if (!et || Sim.fine(w, a) || a.throttle > 0) { F.autoWarp = null; F.warpI = 0; toast('Salto de tempo cancelado'); }
+        else { const t = et[aw.kind]; if (t < 2.5 || (aw.t0 !== undefined && t > aw.t0 + 5)) { F.autoWarp = null; F.warpI = 0; toast(aw.kind === 'ap' ? 'Chegou ao apoastro' : 'Chegou ao periastro'); } else { aw.t0 = t; const lv = warpLevels(); let i = 0; for (let k = 0; k < lv.length; k++) if (lv[k] <= t / 2) i = k; F.warpI = i; } }
+      }
+      let warp = warpLevels()[F.warpI] || 1;
       if (a && warp > 5 && (Sim.fine(w, a) || a.throttle > 0)) { F.warpI = Math.max(0, warpLevels().findIndex(x => x > 5) - 1); warp = warpLevels()[F.warpI]; toast('Warp alto só no espaço, sem empuxo'); }
       if (warp > 10 && a) { a.throttle = 0; }
       // Aproximação do solo/atmosfera: limita o salto de tempo por quadro a 1/4 do tempo restante até a zona de passo fino (evita atravessar a atmosfera num único quadro).
@@ -590,7 +595,7 @@
     <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
     <p><b>Vetoração:</b> motores como o Hawk movem o bocal e ajudam a controlar a nave enquanto queimam.</p></div>
     <div class="card"><h2>Como jogar</h2><p><b>Montar:</b> escolha uma peça na barra de baixo e toque na grade (a célula tocada é o centro da base). Peças precisam se tocar. <b>Arraste</b> uma peça da paleta: uma sombra verde mostra onde ela vai encaixar; solte para colocar. <b>Arraste uma peça já colocada</b> para movê-la. <b>Girar ⟳</b> gira a peça selecionada (ou a da paleta) 90° — motores girados empurram para o lado. Dois dedos: mover e dar zoom. "Espelho" cria o par simétrico. <b>Booster sólido:</b> prenda-o ao lado com o <i>Desacoplador radial</i> (estágio maior que o do booster) e acione o estágio para soltá-lo. <b>Paraquedas:</b> coloque em cima da cápsula (ou use o pequeno e gire para o lado). Selecione uma peça e use <i>Est −/＋</i> para definir em que estágio ela ativa (motores acendem, desacopladores soltam, paraquedas armam). Estágio “—” = nunca.</p>
-    <p><b>Voar:</b> arraste a barra GÁS, use as setas circulares para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial. Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor). 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
+    <p><b>Voar:</b> arraste a barra GÁS, use as setas circulares para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial. Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor); em ⋯ há <b>Ir ao Apoastro / Ir ao Periastro</b>, que aceleram sozinhos e param perto do ponto. 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
     <p><b>Encontro e acoplamento:</b> peças <b>RCS</b> dão giro sem energia e um direcional ▲◀▶▼ (teclas I/J/K/L) para empurrar a nave sem ligar o motor. Com a <b>Porta de acoplamento</b> em duas naves alinhadas (mesma direção, uma sobre a outra, menos de 2,5 m/s) aparece <b>ACOPLAR</b>; <b>DESACOPLAR</b> separa de novo. A linha <b>ALVO</b> do painel mostra distância e Δv relativo da nave mais próxima.</p>
     <p><b>Extras:</b> <i>Desfazer/Refazer</i> na montagem; <i>Trajetória</i> mostra a órbita prevista (sem arrasto) e o ponto de impacto; <i>Som</i> liga/desliga o áudio; <i>Missões</i> acompanha seus objetivos. Pernas de pouso aumentam em 4 m/s a velocidade de pouso suportada, cada.</p>
     <p>Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de ${'45'} km.</p></div>
@@ -653,9 +658,10 @@
       case 'mfit': F.mz = 0; F.pan = [0, 0]; return;
       case 'mship': F.focus = null; F.mz = 0; F.pan = [0, 0]; return;
       case 'sas': { const v = F.w.active; if (v) nextSas(v); return; }
-      case 'wup': F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); return;
-      case 'wdn': F.warpI = Math.max(0, F.warpI - 1); return;
-      case 'w1': F.warpI = 0; return;
+      case 'wap': case 'wpe': { const v = F.w.active, et = v && Sim.eventTimes(F.w, v); if (!et) return toast('Sem órbita fechada para saltar'); if (v.landed || Sim.fine(F.w, v) || v.throttle > 0) return toast('Salto de tempo só no espaço, sem empuxo'); F.autoWarp = { kind: a === 'wap' ? 'ap' : 'pe' }; toast(a === 'wap' ? 'Indo ao apoastro…' : 'Indo ao periastro…'); return; }
+      case 'wup': F.autoWarp = null; F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); return;
+      case 'wdn': F.autoWarp = null; F.warpI = Math.max(0, F.warpI - 1); return;
+      case 'w1': F.autoWarp = null; F.warpI = 0; return;
       case 'fz+': if (F.map) F.mz = Math.max(F.mzMin || 0.05, F.mz / 1.5); else F.zoom = Math.max(0.01, F.zoom / 1.5); return;
       case 'fz-': if (F.map) F.mz = Math.min(F.mzMax || 1e9, F.mz * 1.5); else F.zoom = Math.min(6000, F.zoom * 1.5); return;
       case 'ctlmore': { const c = $('#ctl'); c.classList.toggle('more'); document.body.classList.toggle('hudmore', c.classList.contains('more')); return; }

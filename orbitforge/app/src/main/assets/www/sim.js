@@ -745,6 +745,13 @@
   }
 
   // ───────────── órbita ─────────────
+  /** segundos até o próximo periastro e apoastro da órbita atual (null se aberta/sem órbita ligada) */
+  function eventTimes(w, v) {
+    const el = elements(w, v); if (!el.bound || !(el.period > 0) || !(el.e < 0.999)) return null;
+    const TAU2 = 2 * Math.PI, sg = el.ccw ? 1 : -1; let nu = sg * (Math.atan2(v.y, v.x) - el.argPe); nu = ((nu % TAU2) + TAU2) % TAU2;
+    const E = 2 * Math.atan2(Math.sqrt(1 - el.e) * Math.sin(nu / 2), Math.sqrt(1 + el.e) * Math.cos(nu / 2)), M = ((E - el.e * Math.sin(E)) % TAU2 + TAU2) % TAU2, n = TAU2 / el.period;
+    return { pe: ((TAU2 - M) % TAU2) / n, ap: (((Math.PI - M) % TAU2) + TAU2) % TAU2 / n };
+  }
   function elements(w, v) { return elementsFrom(w.bodies[v.body], v.x, v.y, v.vx, v.vy); }
   /** elementos orbitais a partir de um vetor de estado (referencial do corpo B) */
   function elementsFrom(B, x, y, vx, vy) {
@@ -774,6 +781,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);
