@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.17.1
+
+- **Corpos celestes com identidade:** no mapa, Terra ganhou oceanos, continentes, calotas polares e nuvens; Luna e Mira, crateras e mares; Nix, faixas de poeira alaranjadas; Eos, gelo e fraturas. O lado escuro continua escurecido.
+- **Espaço com cor:** nebulosas suaves roxas e azul-petróleo no fundo do mapa e do voo em órbita.
+
 ## Novidades 0.17.0
 
 - **Visual novo, com personalidade.** As peças ganharam arte ilustrada retrô-futurista: bocais de cobre com tubos de resfriamento e turbobombas, cápsula com escudo térmico em ladrilhos e janela de latão, boosters com chevrons, aletas em cor de sinal, desacopladores com listras de aviso, painéis solares com moldura dourada e células. Cada peça é desenhada uma vez e guardada em cache (sem custo extra por quadro).

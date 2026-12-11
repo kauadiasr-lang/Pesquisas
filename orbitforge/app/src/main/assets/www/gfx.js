@@ -436,6 +436,7 @@
       for (let i = 0; i < F.stars.length; i++) { const s = F.stars[i], x = (((Math.abs(s[0]) * W + camAng * W * 0.12) % W) + W) % W, y = Math.abs(s[1]) * H * 0.9; c.globalAlpha = starA * s[2] * (0.65 + 0.35 * Math.sin(now / 420 + i * 3.7)); c.fillStyle = i % 7 === 0 ? '#ffd9b0' : i % 11 === 0 ? '#b8d0ff' : '#fff'; const sz = (1 + s[2] * (i % 13 === 0 ? 2.6 : 1.3)) * d; c.fillRect(x, y, sz, sz); }
       c.globalAlpha = 1;
     }
+    if (starA > 0.25) { c.globalCompositeOperation = 'lighter'; for (const [nx, ny, nr, nc] of [[0.2 - camAng * 0.05, 0.25, 0.8, 'rgba(110,60,170,.09)'], [0.85 - camAng * 0.03, 0.75, 0.7, 'rgba(30,130,150,.08)']]) { const ng = c.createRadialGradient(W * nx, H * ny, 0, W * nx, H * ny, Math.max(W, H) * nr); ng.addColorStop(0, nc.replace(/[\d.]+\)$/, m => (parseFloat(m) * starA).toFixed(3) + ')')); ng.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = ng; c.fillRect(0, 0, W, H); } c.globalCompositeOperation = 'source-over'; }
     // sol
     const sdx = Math.cos(sa - camAng), sdy = -Math.sin(sa - camAng), sx = W / 2 + sdx * W * 0.5, sy = H * 0.5 + sdy * H * 0.8, vis = (ah ? clamp(0.25 + day, 0, 1) : 1) * (ah ? 1 - f * 0.3 : 1);
     c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(sx, sy, 0, sx, sy, H * 0.8); g.addColorStop(0, `rgba(255,225,170,${0.3 * vis})`); g.addColorStop(0.15, `rgba(255,200,130,${0.1 * vis})`); g.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -559,6 +560,31 @@
     g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.38)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
 
+  /** relevo ilustrado por corpo: oceanos e continentes, crateras, faixas de poeira, gelo (só desenho, determinístico) */
+  function planetFeatures(c, b, x, y, r, d, lx, ly) {
+    if (r < 9 * d) return; const G = b.colors.ground || '#888', G2 = b.colors.ground2 || shade(G, -0.3), id = b.id, sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 1000;
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+    const blob = (cx, cy, rad, col, al) => { c.fillStyle = rgba(col, al); c.beginPath(); for (let k = 0; k < 5; k++) { const a = k * 1.2 + hash(sd + cx * 9 + k) * 2, rr = rad * (0.55 + hash(sd + cy * 7 + k * 3) * 0.6); c.moveTo(x + (cx + Math.cos(a) * rr * 0.6) * r + rr * r * 0.0, y + (cy + Math.sin(a) * rr * 0.6) * r); c.arc(x + (cx + Math.cos(a) * rr * 0.6) * r, y + (cy + Math.sin(a) * rr * 0.6) * r, rr * r * 0.5, 0, 7); } c.fill(); };
+    if (id === 'terra') {
+      const og = c.createRadialGradient(x + lx * r * 0.4, y + ly * r * 0.4, r * 0.05, x, y, r); og.addColorStop(0, '#4f93c0'); og.addColorStop(0.65, '#2b5f8e'); og.addColorStop(1, '#16304f'); c.fillStyle = og; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+      for (let k = 0; k < 7; k++) blob((hash(sd + k) - 0.5) * 1.5, (hash(sd + k * 5) - 0.5) * 1.3, 0.2 + hash(sd + k * 3) * 0.22, k % 2 ? G : mix(G, '#8a9a58', 0.4), 0.95);
+      for (let k = 0; k < 3; k++) blob((hash(sd + k * 11) - 0.5) * 1.4, (hash(sd + k * 13) - 0.5) * 1.2, 0.08 + hash(sd + k * 17) * 0.08, mix(G, '#cdbb7a', 0.5), 0.8);
+      c.fillStyle = 'rgba(244,250,255,.92)'; c.beginPath(); c.ellipse(x, y - r * 0.97, r * 0.5, r * 0.17, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y + r * 0.98, r * 0.42, r * 0.13, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 7; k++) { c.beginPath(); c.ellipse(x + (hash(sd + k * 19) - 0.5) * 1.6 * r, y + (hash(sd + k * 23) - 0.5) * 1.5 * r, r * (0.16 + hash(sd + k) * 0.2), r * 0.035, (hash(k + sd) - 0.5) * 0.6, 0, 7); c.fill(); }
+    } else if (id === 'nix') {
+      for (let k = 0; k < 6; k++) { c.fillStyle = rgba(k % 2 ? G2 : shade(G, 0.18), 0.5); c.beginPath(); c.ellipse(x, y + (k - 2.5) * r * 0.3 + (hash(sd + k) - 0.5) * r * 0.1, r * 1.1, r * (0.07 + hash(sd + k * 3) * 0.06), (hash(sd + k * 7) - 0.5) * 0.12, 0, 7); c.fill(); }
+      blob(0.25, -0.18, 0.16, shade(G2, -0.2), 0.7);
+    } else if (id === 'eos') {
+      c.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 5; k++) blob((hash(sd + k) - 0.5) * 1.4, (hash(sd + k * 3) - 0.5) * 1.3, 0.12 + hash(sd + k * 5) * 0.12, '#ffffff', 0.4);
+      c.strokeStyle = rgba(G2, 0.7); c.lineWidth = Math.max(1, r * 0.018); for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(x + (hash(sd + k * 3) - 0.5) * 2 * r, y + (hash(sd + k * 5) - 0.5) * 2 * r); c.lineTo(x + (hash(sd + k * 7) - 0.5) * 2 * r, y + (hash(sd + k * 11) - 0.5) * 2 * r); c.stroke(); }
+    } else {
+      for (let k = 0; k < 3; k++) blob((hash(sd + k * 3) - 0.5) * 1.2, (hash(sd + k * 7) - 0.5) * 1.1, 0.2 + hash(sd + k) * 0.18, G2, id === 'luna' ? 0.55 : 0.45);
+      const nc = id === 'mira' ? 9 : 16; for (let k = 0; k < nc; k++) { const cx = x + (hash(sd + k * 13) - 0.5) * 1.7 * r, cy = y + (hash(sd + k * 17) - 0.5) * 1.7 * r, cr = r * (0.05 + hash(sd + k * 19) * 0.11); c.fillStyle = rgba(shade(G2, -0.25), 0.7); c.beginPath(); c.arc(cx, cy, cr, 0, 7); c.fill(); c.strokeStyle = rgba(shade(G, 0.4), 0.6); c.lineWidth = Math.max(1, cr * 0.18); c.beginPath(); c.arc(cx - cr * 0.12, cy - cr * 0.12, cr * 1.02, 0, 7); c.stroke(); }
+    }
+    // terminador: devolve a sombra do lado escuro por cima do relevo
+    const sh = c.createRadialGradient(x + lx * r * 0.45, y + ly * r * 0.45, r * 0.05, x, y, r); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.55, 'rgba(0,0,10,.1)'); sh.addColorStop(1, 'rgba(2,3,12,.78)'); c.fillStyle = sh; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    c.restore();
+  }
   // ───────────── mapa ─────────────
   function map(c, W, H, d, X) {
     const { F, w, v, cfg, Sim, now } = X, th = cfg.settings.theme, focus = w.bodies[F.focus && w.bodies[F.focus] ? F.focus : v.body];
@@ -573,12 +599,13 @@
     { let far = focus.radius * 4; for (const Cb of w.list) if (Cb.parent === focus.id && Cb.orbit) far = Math.max(far, Cb.orbit.a * 1.2); const fit = F.mzFit || F.mz; F.mzMin = Math.min(fit, focus.radius * 0.02 / half * d) ; F.mzMin = Math.max(F.mzMin, 0.05); F.mzMax = Math.max(fit * 3, far / half * d); F.mz = clamp(F.mz, F.mzMin, F.mzMax); }
     const z = F.mz / d; F.pan = F.pan || [0, 0]; const ox = mcx + F.pan[0], oy = mcy + F.pan[1], P = (x, y) => [ox + x / z, oy - y / z], sa = cfg.settings.sunAngle || 0;
     let g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 1.6); g.addColorStop(0, '#0d1430'); g.addColorStop(1, '#02030a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'lighter'; for (const [nx, ny, nr, nc] of [[0.18, 0.22, 0.7, 'rgba(110,60,170,.1)'], [0.85, 0.78, 0.65, 'rgba(30,130,150,.09)'], [0.7, 0.12, 0.45, 'rgba(200,90,60,.06)']]) { const ng = c.createRadialGradient(W * nx, H * ny, 0, W * nx, H * ny, Math.max(W, H) * nr); ng.addColorStop(0, nc); ng.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = ng; c.fillRect(0, 0, W, H); } c.globalCompositeOperation = 'source-over';
     for (let i = 0; i < F.stars.length; i++) { const s = F.stars[i]; c.globalAlpha = s[2] * 0.8; c.fillStyle = '#fff'; c.fillRect(Math.abs(s[0]) * W, Math.abs(s[1]) * H, 1.6 * d, 1.6 * d); } c.globalAlpha = 1;
     const pill = (x, y, txt, col) => { c.font = `600 ${11 * d}px system-ui`; const tw = c.measureText(txt).width + 12 * d; x = Math.max(4 * d, Math.min(x, W - tw - 4 * d)); c.fillStyle = 'rgba(8,12,28,.72)'; c.strokeStyle = rgba(col, 0.6); c.lineWidth = d; c.beginPath(); c.roundRect ? c.roundRect(x, y - 9 * d, tw, 18 * d, 9 * d) : c.rect(x, y - 9 * d, tw, 18 * d); c.fill(); c.stroke(); c.fillStyle = col; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(txt, x + 6 * d, y); };
     const ball = (b, x, y) => {
       const p = P(x, y), r = Math.max(b.radius / z, 3 * d), lx = Math.cos(sa), ly = -Math.sin(sa);
       if (b.atmo.height) { const rr = (b.radius + b.atmo.height) / z, hg = c.createRadialGradient(p[0], p[1], r * 0.9, p[0], p[1], Math.max(rr, r + 3 * d)); hg.addColorStop(0, rgba(b.colors.atmo || '#7ec8ff', 0.5)); hg.addColorStop(1, rgba(b.colors.atmo || '#7ec8ff', 0)); c.fillStyle = hg; c.beginPath(); c.arc(p[0], p[1], Math.max(rr, r + 3 * d), 0, 7); c.fill(); }
-      const bg = c.createRadialGradient(p[0] + lx * r * 0.45, p[1] + ly * r * 0.45, r * 0.05, p[0], p[1], r); bg.addColorStop(0, shade(b.colors.ground || '#888', 0.35)); bg.addColorStop(0.6, b.colors.ground || '#888'); bg.addColorStop(1, shade(b.colors.ground || '#888', -0.7)); c.fillStyle = bg; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill();
+      const bg = c.createRadialGradient(p[0] + lx * r * 0.45, p[1] + ly * r * 0.45, r * 0.05, p[0], p[1], r); bg.addColorStop(0, shade(b.colors.ground || '#888', 0.35)); bg.addColorStop(0.6, b.colors.ground || '#888'); bg.addColorStop(1, shade(b.colors.ground || '#888', -0.7)); c.fillStyle = bg; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); planetFeatures(c, b, p[0], p[1], r, d, lx, ly);
     };
     ball(focus, 0, 0);
     for (const Cb of w.list) if (Cb.parent === focus.id) {
