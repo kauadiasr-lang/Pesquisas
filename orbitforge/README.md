@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.34
+
+- **Recorte de tela (notch/câmera)**: o WebView agora fica dentro de um `FrameLayout` que aplica como margem só o recorte da tela (`DisplayCutout`, API 28+), para a barra de abas e o HUD não ficarem atrás da câmera — relevante no Android 15+/targetSdk 36, onde o edge-to-edge é obrigatório. Barras do sistema (ocultas no modo imersivo) não entram na conta, para a tela não "pular" quando elas aparecem por um instante. Compila e o jogo continua igual no Chromium; **o efeito só pode ser confirmado em aparelho real com recorte**.
+
 ## Novidades 0.16.33
 
 - **Vibração (feedback tátil)** ao trocar de estágio, pousar, explodir e concluir missão; botão "Vibração: Ligada/Desligada" na Ajuda (salvo no progresso). Nova permissão `VIBRATE` (normal, concedida automaticamente; ainda sem INTERNET) — `STORE.md` atualizado (a declaração de permissões no Play Console deve citar só Vibração). Teste `tests/ui/vb.js` verifica as chamadas de `navigator.vibrate`; se o motor de vibração do aparelho real responde, não foi verificado.

@@ -4,7 +4,11 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -20,7 +24,20 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
-        setContentView(web);
+        // Recorte de tela (notch/câmera): afasta o jogo só do recorte (não das barras do sistema, que ficam ocultas),
+        // para a barra de abas e o HUD não ficarem atrás da câmera — obrigatório de verificar no Android 15+ (edge-to-edge).
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF0B1020);
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (Build.VERSION.SDK_INT >= 28) {
+            root.setOnApplyWindowInsetsListener((v, ins) -> {
+                DisplayCutout c = ins.getDisplayCutout();
+                if (c != null) v.setPadding(c.getSafeInsetLeft(), c.getSafeInsetTop(), c.getSafeInsetRight(), c.getSafeInsetBottom());
+                else v.setPadding(0, 0, 0, 0);
+                return ins;
+            });
+        }
+        setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
