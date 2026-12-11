@@ -11,6 +11,7 @@
 
   // frases completas (comparação exata, espaços normalizados)
   const EXACT = {
+    'Viga estrutural': 'Structural beam', 'Coluna estrutural': 'Structural column', 'Estrutura leve e barata para ligar peças afastadas e montar plataformas, rovers e suportes.': 'Light, cheap structure to link distant parts and build platforms, rovers and supports.', 'Coluna leve de treliça para espaçar andares da nave.': 'Light truss column to space out the levels of the craft.',
     'Aviso': 'Warning',  'Limpar detritos': 'Clear debris', 'Nenhum detrito para limpar': 'No debris to clear', 'Lançar mesmo assim': 'Launch anyway',
 
     'Tanque colossal': 'Colossal tank', 'Adaptador colossal': 'Colossal adapter', 'Motor Colosso': 'Colossus engine', 'Diâmetro de 6: para lançadores pesados. Reduza para 4 com o Adaptador colossal.': 'Diameter 6: for heavy launchers. Step down to 4 with the Colossal adapter.', 'Reduz de 6 para 4 de largura.': 'Steps down from width 6 to 4.', 'Motor de 6 de largura para o primeiro estágio de um lançador pesado.': 'Width-6 engine for the first stage of a heavy launcher.',

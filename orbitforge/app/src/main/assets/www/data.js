@@ -85,6 +85,8 @@
         color: '#5a6a80', shape: 'trap', throttleable: true, stage: 1, desc: 'Empuxo mínimo, eficiência enorme. Só no vácuo.' },
       { id: 'nose', impactTol: 5, name: 'Ogiva', type: 'aero', w: 1, h: 2, dryMass: 25, cost: 60, color: '#d5d9e0', shape: 'cone', cdMul: 0.4, stage: 99 },
       { id: 'ogive', impactTol: 5, name: 'Ogiva aerodinâmica', type: 'aero', w: 2, h: 3, dryMass: 60, cost: 140, color: '#e3e6ec', shape: 'ogive', cdMul: 0.3, stage: 99, desc: 'Cone suave de baixo arrasto para foguetes largos.' },
+      { id: 'truss_h', impactTol: 7, name: 'Viga estrutural', type: 'aero', w: 4, h: 1, dryMass: 60, cost: 40, color: '#8a93a6', shape: 'truss', stage: 99, desc: 'Estrutura leve e barata para ligar peças afastadas e montar plataformas, rovers e suportes.' },
+      { id: 'truss_v', impactTol: 7, name: 'Coluna estrutural', type: 'aero', w: 1, h: 4, dryMass: 60, cost: 40, color: '#8a93a6', shape: 'truss', stage: 99, desc: 'Coluna leve de treliça para espaçar andares da nave.' },
       { id: 'adapter', impactTol: 8, name: 'Adaptador cônico', type: 'aero', w: 4, h: 2, dryMass: 90, cost: 160, color: '#cfd3da', shape: 'taper', cdMul: 0.7, stage: 99, desc: 'Reduz de 4 para 2 de largura entre tanques.' },
       { id: 'probe', impactTol: 9, name: 'Núcleo robótico', type: 'pod', w: 1, h: 1, dryMass: 120, cost: 700, color: '#c8ccd6', shape: 'poly', poly: [[0.05,0],[0.95,0],[1,0.55],[0.75,1],[0.25,1],[0,0.55]],
         torque: 600, battery: 120, drawW: 8, torqueW: 20, heatTol: 1500, stage: 99, desc: 'Controle leve sem tripulação: giroscópio e bateria pequenos.' },

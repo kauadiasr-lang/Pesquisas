@@ -162,6 +162,16 @@
       const g = c.createLinearGradient(cx - r, cy + r, cx + r, cy - r); g.addColorStop(0, '#07101c'); g.addColorStop(0.55, '#1b3a5c'); g.addColorStop(1, '#6aa0cf'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
       c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 0.03; c.beginPath(); c.arc(cx, cy, r * 0.66, 3.5, 4.6); c.stroke();
       line(c, w / 2, h * 0.97, w / 2, h * 1.07, 'rgba(20,24,40,.9)', 0.04);
+    } else if (t === 'aero' && sh === 'truss') { // treliça: dois trilhos e diagonais em zigue-zague, vazada (o fundo aparece entre as barras)
+      const vert = h > w, L = vert ? h : w, T = vert ? w : h, rail = Math.min(0.1, T * 0.14), n = Math.max(2, Math.round(L / T)), seg = L / n;
+      const bar = (x0, y0, x1, y1, th) => { c.lineWidth = th; c.strokeStyle = P.acc; c.lineCap = 'butt'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+      c.save(); c.strokeStyle = 'rgba(14,18,34,.85)'; const A = (u, v) => vert ? [v, u] : [u, v];
+      for (const edge of [rail / 2, T - rail / 2]) { const [x0, y0] = A(0, edge), [x1, y1] = A(L, edge); c.lineWidth = rail + 0.05; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+      for (let i = 0; i < n; i++) { const u0 = i * seg, u1 = (i + 1) * seg, up = i % 2 === 0, [a0, b0] = A(u0, up ? rail / 2 : T - rail / 2), [a1, b1] = A(u1, up ? T - rail / 2 : rail / 2); c.lineWidth = rail * 0.8 + 0.05; c.beginPath(); c.moveTo(a0, b0); c.lineTo(a1, b1); c.stroke(); }
+      c.strokeStyle = '#9aa4b8'; for (const edge of [rail / 2, T - rail / 2]) { const [x0, y0] = A(0, edge), [x1, y1] = A(L, edge); c.lineWidth = rail; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+      for (let i = 0; i < n; i++) { const u0 = i * seg, u1 = (i + 1) * seg, up = i % 2 === 0, [a0, b0] = A(u0, up ? rail / 2 : T - rail / 2), [a1, b1] = A(u1, up ? T - rail / 2 : rail / 2); c.lineWidth = rail * 0.8; c.beginPath(); c.moveTo(a0, b0); c.lineTo(a1, b1); c.stroke(); }
+      c.fillStyle = P.acc; for (let i = 0; i <= n; i++) for (const edge of [rail / 2, T - rail / 2]) { const [x, y] = A(i * seg, edge); c.beginPath(); c.arc(x, y, rail * 0.7, 0, 7); c.fill(); }
+      c.restore();
     } else if (t === 'tank' || (t === 'aero' && sh === 'rect')) {
       const hc = P.hull, cap = Math.min(0.17, h * 0.08);
       c.fillStyle = cyl(c, 0, w, hc); c.fillRect(0, 0, w, h);
