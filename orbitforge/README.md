@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.15.0
+- **Eos**, nova lua gelada e distante (raio 60 km, g 0,55 m/s², sem atmosfera, órbita a 100 000 km): missão "Pouso em Eos" (recompensa 220 000), o destino mais caro da campanha. Teste: `tests/eos.js`.
+
 ## Novidades 0.14.8
 - Visual próprio do gerador nuclear (RTG): aletas de dissipação e núcleo brilhante.
 
