@@ -220,7 +220,7 @@
   }
   const money = n => '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const career = () => save.mode !== 'free';
-  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10' };
+  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200' };
   const isLocked = id => career() && UNLOCK[id] && !save.missions[UNLOCK[id]];
   const lockMsg = id => { const m = MISSIONS.find(x => x.id === UNLOCK[id]); return 'Bloqueado: complete a missão “' + (m ? m.name : '?') + '”'; };
   const REWARD = { m_alt1: 2000, m_alt10: 5000, m_alt50: 8000, m_stage3: 4000, m_space: 12000, m_orbit: 25000, m_dock: 40000, m_return: 20000, m_alt200: 15000, m_luna_soi: 30000, m_luna_orbit: 50000, m_luna_land: 80000, m_mira_land: 100000, m_nix_orbit: 90000, m_nix_land: 150000, m_eos_land: 220000, m_mira_orbit: 60000, m_eos_orbit: 130000, m_luna_return: 120000 };
@@ -243,7 +243,7 @@
     dd.parts.forEach((p, i) => {
       const def = partDef(p.pid); if (!def) { c.fillStyle = '#a00'; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + 1) * cell, cell, cell); return; }
       const [fw, fh] = fp(def, p.rot || 0), moving = B.drag && B.drag.on && B.drag.idx === i;
-      c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { img: spriteImg(def), paint: pnt, mark: i === mki }); c.restore();
+      c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { img: spriteImg(def), paint: p.col ? Object.assign({}, pnt, p.col) : pnt, mark: i === mki }); c.restore();
       if (i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
       if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
     });
@@ -615,7 +615,7 @@
         const mi = MISSIONS.find(x => x.id === id); if (!mi) return '';
         const done = !!save.missions[id], st = done ? 'done' : !nextFound ? (nextFound = true, 'next') : 'lock';
         const un = Object.keys(UNLOCK).filter(k => UNLOCK[k] === id).map(k => (partDef(k) || {}).name || k);
-        return `<div class="tn ${st}"><b>${done ? '✓ ' : ''}${esc(mi.name)}</b>${un.length ? '<small>' + un.map(esc).join(' · ') + '</small>' : ''}${career() && REWARD[id] ? '<em>' + money(REWARD[id]) + '</em>' : ''}</div>`;
+        return `<div class="tn ${st}"><b>${done ? '✓ ' : ''}${esc(mi.name)}</b>${un.length ? '<small>' + un.map(n => '<i>' + esc(n) + '</i>').join(' · ') + '</small>' : ''}${career() && REWARD[id] ? '<em>' + money(REWARD[id]) + '</em>' : ''}</div>`;
       }).join('<span class="tarr">›</span>');
       return `<div class="tbr"><span class="tbn">${nm}</span><div class="trow">${nodes}</div></div>`;
     }).join('');
@@ -718,7 +718,10 @@
     const d = design(), P = window.OFGfx.resolvePaint(d.paint || { seed: d.name }), G = window.OFGfx.PAINT;
     const sw = (k, arr) => '<div class="swr">' + arr.map(v => `<button class="swb ${P[k] === v ? 'on' : ''}" data-act="pp" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${v}"></button>`).join('') + '</div>';
     const opts = (k, arr, lab) => '<div class="swr">' + arr.map(v => `<button class="btn ${P[k] === v ? 'on' : ''}" data-act="pp" data-k="${k}" data-v="${v}">${lab[v]}</button>`).join('') + '</div>';
-    modal(`<h2>Pintura</h2><p>Cada foguete tem a sua pintura. Letreiro e emblema aparecem uma só vez, no tanque principal.</p><div style="display:flex;align-items:flex-start;gap:12px"><canvas id="pprev" width="110" height="210" style="position:static;width:110px;height:210px;background:#0e131b;border-radius:8px;flex:none"></canvas><div style="flex:1;min-width:0"><h3>Casco</h3>${sw('hull', G.hulls)}<h3>Destaque</h3>${sw('acc', G.accs)}</div></div><h3>Padrão</h3>${opts('pat', G.pats, PAT_L)}<h3>Emblema</h3>${opts('emb', G.embs, EMB_L)}<h3>Texto</h3><input id="ptext" maxlength="14" value="${esc(P.text)}" placeholder="Sem texto" style="width:100%"><div class="row" style="justify-content:center;margin-top:10px"><button class="btn" data-act="pauto">Automática</button><button class="btn pri" data-act="mclose">Pronto</button></div>`);
+    const sp = ui.sel >= 0 && d.parts[ui.sel], sdef = sp && partDef(sp.pid), sc = sp && sp.col || {};
+    const ssw = (k, arr) => '<div class="swr">' + arr.map(v => `<button class="swb ${sc[k] === v ? 'on' : ''}" data-act="ppp" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${v}"></button>`).join('') + '</div>';
+    const selSec = sdef ? `<h3>Só a peça selecionada: ${esc(sdef.name)}</h3>${ssw('hull', G.hulls)}${ssw('acc', G.accs)}<div class="row"><button class="btn" data-act="pclr">Igual ao foguete</button></div>` : '<p class="hint">Selecione uma peça no construtor para pintá-la separadamente.</p>';
+    modal(`<h2>Pintura</h2><p>Cada foguete tem a sua pintura. Letreiro e emblema aparecem uma só vez, no tanque principal.</p><div style="display:flex;align-items:flex-start;gap:12px"><canvas id="pprev" width="110" height="210" style="position:static;width:110px;height:210px;background:#0e131b;border-radius:8px;flex:none"></canvas><div style="flex:1;min-width:0"><h3>Casco</h3>${sw('hull', G.hulls)}<h3>Destaque</h3>${sw('acc', G.accs)}</div></div><h3>Padrão</h3>${opts('pat', G.pats, PAT_L)}<h3>Emblema</h3>${opts('emb', G.embs, EMB_L)}${selSec}<h3>Texto</h3><input id="ptext" maxlength="14" value="${esc(P.text)}" placeholder="Sem texto" style="width:100%"><div class="row" style="justify-content:center;margin-top:10px"><button class="btn" data-act="pauto">Automática</button><button class="btn pri" data-act="mclose">Pronto</button></div>`);
     paintPrev();
   }
   function paintSet(k, v) {
@@ -746,6 +749,8 @@
       case 'dnew': save.designs.push({ name: 'Novo projeto ' + (save.designs.length + 1), parts: [] }); save.cur = save.designs.length - 1; persist(); ui.sel = -1; return render();
       case 'dpaint': return openPaint();
       case 'pp': { paintSet(t.dataset.k, t.dataset.v); closeModal(); openPaint(); return drawBuild(); }
+      case 'ppp': { const pp = design().parts[ui.sel]; if (!pp) return; pp.col = Object.assign({}, pp.col, { [t.dataset.k]: t.dataset.v }); persist(); closeModal(); openPaint(); return drawBuild(); }
+      case 'pclr': { const pp = design().parts[ui.sel]; if (pp) { delete pp.col; persist(); } closeModal(); openPaint(); return drawBuild(); }
       case 'pauto': { delete design().paint; persist(); closeModal(); openPaint(); return drawBuild(); }
       case 'dauto': { const d = design(); pushUndo(d); Sim.autoStage(bw, d); persist(); toast('Estágios atribuídos automaticamente'); return render(); }
       case 'dana': {

@@ -107,7 +107,7 @@
   function instParts(w, design) {
     const ps = instParts0(w, design); let mi = -1, best = -1;
     ps.forEach((p, i) => { const sc = p.def.type === 'tank' ? p.def.w * p.def.h : p.def.type === 'pod' ? 0.5 : 0; if (sc > best) { best = sc; mi = i; } });
-    const paint = design.paint || { seed: design.name }; ps.forEach((p, i) => { p.paint = paint; p.mark = i === mi; }); return ps;
+    const paint = design.paint || { seed: design.name }; ps.forEach((p, i) => { const col = design.parts[i] && design.parts[i].col; p.paint = col ? Object.assign({}, paint, col) : paint; p.mark = i === mi; }); return ps;
   }
   function instParts0(w, design) {
     return design.parts.map(d => {

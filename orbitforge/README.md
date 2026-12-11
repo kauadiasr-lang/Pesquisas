@@ -3,6 +3,23 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.18.0
+
+Dez melhorias escolhidas numa análise crítica das 50 ideias (prioridade: perda de dados, abandono, retenção, personalidade):
+
+1. **Exportar/importar progresso** (Ajuda): copia/cola o save inteiro (projetos, missões, fundos, pintura). A importação valida o texto e guarda uma cópia de segurança do progresso anterior (`orbitforge.v1.bak`).
+2. **Tutorial guiado**: anel pulsante no controle certo (ESTÁGIO, giro, GÁS, MAPA) que avança sozinho quando você faz a ação; dá para pular, e o botão Tutorial da Ajuda reinicia.
+3. **Controles reconfiguráveis**: mão esquerda (espelha estágio, gás e giro), tamanho dos controles (normal/grande/pequeno) e opacidade (total/média/baixa).
+4. **Acessibilidade**: texto grande e modo daltonismo (verde/vermelho viram azul/laranja).
+5. **Telemetria**: gráficos de altitude, velocidade (em relação ao solo) e aceleração do motor no menu de pausa e ao fim do voo.
+6. **Contratos aleatórios**: sempre 3 ativos (altitude, periastro de órbita, velocidade, altitude com foguete leve); ao cumprir, pagam em carreira e geram outro; "Trocar" sorteia um novo.
+7. **Árvore de progresso**: ramos Subida, Estágios, Órbita, Lua e Mundos, com o estado de cada missão e as peças que libera.
+8. **Pintura por peça**: além da pintura do foguete, a peça selecionada pode ter casco e destaque próprios.
+9. **Chamas por motor**: líquido laranja, vácuo azul-branco longo, pesado amarelo com diamantes de choque, sólido vermelho com fagulhas, íon como feixe violeta fino.
+10. **Diâmetro de 6**: Tanque colossal, Adaptador colossal (6→4) e Motor Colosso (1,4 MN), liberados com a missão "Altitude extrema". Teste de voo: `tests/heavy.js`.
+
+Testes novos: `tests/ui/ex.js`, `ac.js`, `gd.js`, `tl.js`, `ct.js`, `tr2.js` e `tests/heavy.js`.
+
 ## Novidades 0.17.1
 
 - **Corpos celestes com identidade:** no mapa, Terra ganhou oceanos, continentes, calotas polares e nuvens; Luna e Mira, crateras e mares; Nix, faixas de poeira alaranjadas; Eos, gelo e fraturas. O lado escuro continua escurecido.

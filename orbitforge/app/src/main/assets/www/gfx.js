@@ -333,6 +333,14 @@
   }
 
   // ───────────── nave ─────────────
+  /** aparência da chama por tipo de motor: líquido (laranja), vácuo (azul-branco longo), pesado (amarelo com diamantes), sólido (vermelho com fagulhas), íon (feixe violeta fino) */
+  function flameKind(d) {
+    if (d.ispVac > 1000) return { c0: '#f0f6ff', c1: '#8ab8ff', c2: '#6d5cff', c3: '#4a2cff', core: '#c8dcff', glow: '#7a8cff', wk: 0.4, lk: 1.7 };
+    if (d.type === 'srb') return { c0: '#fff0d0', c1: '#ff9a3a', c2: '#d84a1c', c3: '#6a1a0a', core: '#ffc890', glow: '#ff6a2a', wk: 1.15, lk: 1.05, sparks: true };
+    if (d.ispSL && d.ispVac / d.ispSL > 2.2) return { c0: '#ffffff', c1: '#bcdcff', c2: '#7fa8ff', c3: '#3c58d8', core: '#d8ecff', glow: '#8ab4ff', wk: 0.95, lk: 1.35 };
+    if (d.thrust > 400000) return { c0: '#fffbe8', c1: '#ffd36a', c2: '#f08a2c', c3: '#b8441a', core: '#ffe9a8', glow: '#ffb050', wk: 1.1, lk: 1.25, diamonds: true };
+    return { c0: '#fff6de', c1: '#ffc670', c2: '#e87834', c3: '#be4618', core: '#b4dcff', glow: '#ffcd82', wk: 1, lk: 1 };
+  }
   function vessel(c, v, toS, z, camAng, active, d, X) {
     const { Sim, w, now } = X, Bd = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - Bd.radius, air = clamp(Sim.densityAt(Bd, alt) / 1.2, 0, 1);
     const s = toS(v.x, v.y); c.save(); c.translate(s[0], s[1]); c.rotate(-(v.ang - camAng)); c.scale(1 / z, -1 / z);
@@ -340,13 +348,15 @@
     for (const p of v.parts) {
       if (!((p.def.type === 'engine' || p.def.type === 'srb') && p.active && v.thrustN > 0 && (p.fuel > 0 || p.def.type === 'engine'))) continue;
       c.save(); c.translate(p.lx, p.ly); c.rotate((p.rotK || 0) * Math.PI / 2);
-      const thr = p.def.type === 'srb' ? 1 : v.throttle, y0 = -p.def.h / 2, wide = 1 + (1 - air) * 0.9;
-      const len = (1.4 + 4.2 * thr) * (0.85 + 0.3 * Math.random()) * (1 + (1 - air) * 0.8), wv = p.def.w * 0.36 * wide, x = 0;
-      let g = c.createLinearGradient(0, y0, 0, y0 - len); g.addColorStop(0, 'rgba(255,246,222,.9)'); g.addColorStop(0.25, 'rgba(255,198,112,.75)'); g.addColorStop(0.6, 'rgba(232,120,52,.34)'); g.addColorStop(1, 'rgba(190,70,24,0)');
+      const thr = p.def.type === 'srb' ? 1 : v.throttle, y0 = -p.def.h / 2, wide = 1 + (1 - air) * 0.9, K = flameKind(p.def);
+      const len = (1.4 + 4.2 * thr) * K.lk * (0.85 + 0.3 * Math.random()) * (1 + (1 - air) * 0.8), wv = p.def.w * 0.36 * K.wk * wide, x = 0;
+      let g = c.createLinearGradient(0, y0, 0, y0 - len); g.addColorStop(0, rgba(K.c0, 0.9)); g.addColorStop(0.25, rgba(K.c1, 0.75)); g.addColorStop(0.6, rgba(K.c2, 0.34)); g.addColorStop(1, rgba(K.c3, 0));
       c.fillStyle = g; c.beginPath(); c.moveTo(x - wv, y0); c.quadraticCurveTo(x - wv * 0.9, y0 - len * 0.55, x, y0 - len); c.quadraticCurveTo(x + wv * 0.9, y0 - len * 0.55, x + wv, y0); c.closePath(); c.fill();
-      g = c.createLinearGradient(0, y0, 0, y0 - len * 0.6); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(180,220,255,0)'); c.fillStyle = g;
+      g = c.createLinearGradient(0, y0, 0, y0 - len * 0.6); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, rgba(K.core, 0)); c.fillStyle = g;
       c.beginPath(); c.moveTo(x - wv * 0.4, y0); c.quadraticCurveTo(x - wv * 0.35, y0 - len * 0.3, x, y0 - len * 0.6); c.quadraticCurveTo(x + wv * 0.35, y0 - len * 0.3, x + wv * 0.4, y0); c.fill();
-      g = c.createRadialGradient(x, y0, 0, x, y0, wv * 2.6); g.addColorStop(0, 'rgba(255,205,130,.28)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y0, wv * 2.6, 0, 7); c.fill();
+      if (K.diamonds && air < 0.6) { c.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 1; k <= 4; k++) { const yy = y0 - len * 0.16 * k, rw = wv * 0.42 * (1 - k * 0.17); c.beginPath(); c.ellipse(x, yy, Math.max(0.02, rw), len * 0.045, 0, 0, 7); c.fill(); } }
+      if (K.sparks) { c.fillStyle = rgba(K.c1, 0.8); for (let k = 0; k < 5; k++) { const sx = (Math.random() - 0.5) * wv * 2.2, sy = y0 - Math.random() * len * 1.1; c.beginPath(); c.arc(sx, sy, 0.05 + Math.random() * 0.07, 0, 7); c.fill(); } }
+      g = c.createRadialGradient(x, y0, 0, x, y0, wv * 2.6); g.addColorStop(0, rgba(K.glow, 0.28)); g.addColorStop(1, rgba(K.glow, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y0, wv * 2.6, 0, 7); c.fill();
       c.restore();
     }
     c.globalCompositeOperation = 'source-over';

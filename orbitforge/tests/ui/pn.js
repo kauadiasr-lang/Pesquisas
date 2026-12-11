@@ -21,6 +21,15 @@ await p.evaluate(()=>{document.querySelector('[data-act=launch]').click()});awai
 const info=await p.evaluate(()=>{const v=__dev.F.w.active;const ps=v.parts;return {n:ps.length,marks:ps.filter(q=>q.mark).length,paint:ps.every(q=>q.paint&&q.paint.hull==='#9fb4c8')}});
 ck(info.marks===1,'exatamente 1 peça marcada: '+info.marks);ck(info.paint,'todas as peças levam a pintura');
 await p.evaluate(()=>{__dev.F.zoom*=2});await p.waitForTimeout(400);await p.screenshot({path:'pn_fly.png'});
+// pintura por peça
+await p.evaluate(()=>__dev.go('build'));await p.waitForTimeout(300);
+await p.evaluate(()=>{__dev.ui.sel=1});
+await p.evaluate(()=>{document.querySelector('[data-act=dpaint]').click()});await p.waitForTimeout(200);
+await p.evaluate(()=>{document.querySelector('[data-act=ppp][data-k=hull][data-v="#b9503d"]').click()});await p.waitForTimeout(200);
+ck(await p.evaluate(()=>(__dev.save.designs[0].parts[1].col||{}).hull)==='#b9503d','peça recebeu cor própria');
+await p.evaluate(()=>{document.querySelector('[data-act=mclose]').click()});await p.waitForTimeout(200);
+await p.evaluate(()=>{document.querySelector('[data-act=launch]').click()});await p.waitForTimeout(600);
+ck(await p.evaluate(()=>{const ps=__dev.F.w.active.parts;return ps.some(q=>q.paint.hull==='#b9503d')&&ps.some(q=>q.paint.hull==='#9fb4c8')}),'voo usa a cor da peça e a do foguete');
 // duplicar mantém
 await p.evaluate(()=>__dev.go('build'));await p.waitForTimeout(300);
 await p.evaluate(()=>{document.querySelector('[data-act=ddup]').click()});await p.waitForTimeout(200);

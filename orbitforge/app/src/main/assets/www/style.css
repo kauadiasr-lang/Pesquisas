@@ -216,3 +216,4 @@ body.bigtext .hud .tl span{font-size:11px!important}
 .tn b{font:600 12px system-ui;color:var(--tx)}.tn small{font-size:10px;color:var(--mut);line-height:1.25}.tn em{font:600 10px system-ui;color:var(--acc);font-style:normal}
 .tn.done{border-color:var(--good);background:#0f1a14}.tn.next{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tn.lock{opacity:.5}
 .tarr{align-self:center;color:var(--mut);flex:0 0 auto}
+.tn small i{font-style:normal}
