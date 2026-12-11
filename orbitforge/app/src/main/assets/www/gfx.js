@@ -322,18 +322,6 @@
         F.fx.push({ k: 'smoke', x: v.x + o[0], y: v.y + o[1], vx: v.vx + dx * sp, vy: v.vy + dy * sp, life: 0, max: air > 0.02 ? 2.2 + Math.random() * 3 : 0.9, s0: p.def.w * 0.5, s1: p.def.w * (2.6 + 3 * (1 - air)), a: 0.05 + 0.15 * air });
       }
     }
-    if (!v.dead && !v.landed && air > 0 || rho > 1e-6 && !v.dead && !v.landed) { // reentrada: chama e brasas na esteira (o ar fica parado, a nave passa e deixa o rastro)
-      const rvx = v.vx + Bd.omega * v.y, rvy = v.vy - Bd.omega * v.x, sp = Math.hypot(rvx, rvy), q = 0.5 * rho * sp * sp, gl = Math.max(clamp((v.T - 520) / 1500, 0, 1), clamp((q - 25000) / 90000, 0, 1));
-      if (gl > 0.03 && sp > 200) {
-        const ux = rvx / sp, uy = rvy / sp, nx = -uy, ny = ux, sz = Math.max(3, v.b ? Math.max(v.b.x1 - v.b.x0, v.b.y1 - v.b.y0) : 6), wx = -Bd.omega * v.y, wy = Bd.omega * v.x;
-        const dist = sp * dt, n = Math.min(40, Math.ceil(dist / (sz * 0.22) * (0.5 + gl)) + (Math.random() < 0.5 ? 1 : 0)); // emite ao longo do caminho percorrido no quadro: chama contínua mesmo a km/s
-        for (let i = 0; i < n && F.fx.length < 700; i++) {
-          const tail = Math.random() < 0.22, lat = (Math.random() + Math.random() - 1) * sz * 0.7, lead = sz * (0.1 + Math.random() * 0.3) - Math.random() * dist, edge = 1 - Math.abs(lat) / (sz * 0.7), core = !tail && Math.random() < 0.35;
-          const sdx = (Math.random() - 0.5) * 0.04 * sp, sdy = (Math.random() - 0.5) * 0.04 * sp, life = clamp((tail ? 18 : 7) * sz / sp, 0.03, 2.5) * (0.6 + Math.random() * 0.6);
-          F.fx.push({ k: 'plasma', x: v.x + ux * lead + nx * lat, y: v.y + uy * lead + ny * lat, vx: wx + nx * sdx, vy: wy + ny * sdy, life: 0, max: life, s0: sz * (core ? 0.3 : 0.45), s1: sz * (core ? 0.8 : tail ? 2 + gl : 1.3 + 0.7 * gl), a: (core ? 0.6 : tail ? 0.14 : 0.3) * (0.5 + 0.5 * gl) * (0.6 + 0.4 * edge) });
-        }
-      }
-    }
     for (const q of w.vessels) if (q.dead && !q._boom && q.body === v.body) { q._boom = true; boom(F, q); }
   }
   function boom(F, q) {
@@ -363,7 +351,6 @@
     for (const p of F.fx) {
       const t = p.life / p.max, s = toS(p.x, p.y), px = (p.s0 + (p.s1 - p.s0) * t) / z; if (p.k === 'smoke') continue;
       if (p.k === 'glow') { c.fillStyle = `rgba(255,${150 + 80 * (1 - t) | 0},60,${p.a * (1 - t)})`; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.5 * d), 0, 7); c.fill(); }
-      else if (p.k === 'plasma') { const rr = Math.max(px, 2 * d), al = p.a * Math.pow(1 - t, 1.2), g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], rr); g.addColorStop(0, `rgba(255,${235 - 60 * t | 0},${190 - 150 * t | 0},${al})`); g.addColorStop(0.35, `rgba(255,${150 - 70 * t | 0},40,${al * 0.7})`); g.addColorStop(1, 'rgba(110,20,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(s[0], s[1], rr, 0, 7); c.fill(); }
       else if (p.k === 'fire') { const g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], Math.max(px, 2)); g.addColorStop(0, `rgba(255,240,180,${p.a * (1 - t)})`); g.addColorStop(0.5, `rgba(255,120,30,${p.a * 0.6 * (1 - t)})`); g.addColorStop(1, 'rgba(120,20,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 2), 0, 7); c.fill(); }
       else { c.fillStyle = `rgba(255,${190 - 120 * t | 0},70,${1 - t})`; c.fillRect(s[0], s[1], Math.max(px * 3, 2 * d), Math.max(px * 3, 2 * d)); }
     }
@@ -633,10 +620,33 @@
     // reentrada e linhas de vento
     const sp = Math.hypot(v.vx, v.vy), rho = Sim.densityAt(Bd, alt), q = 0.5 * rho * sp * sp, glow = Math.max(clamp((v.T - 520) / 1500, 0, 1), clamp((q - 25000) / 90000, 0, 1));
     if (glow > 0.02 && sp > 50) {
-      const vs = Sim.rot(v.vx, v.vy, -camAng), n = Math.hypot(vs[0], vs[1]) || 1, ux = vs[0] / n, uy = -vs[1] / n, sz = Math.max(4, (v.b ? Math.max(v.b.x1 - v.b.x0, v.b.y1 - v.b.y0) : 6) * 0.55), p = toS(v.x, v.y);
-      c.globalCompositeOperation = 'lighter';
-      const px = p[0] + ux * sz / z * 0.6, py = p[1] + uy * sz / z * 0.6; g = c.createRadialGradient(px, py, 0, px, py, sz * 2.2 / z); g.addColorStop(0, `rgba(255,235,200,${0.75 * glow})`); g.addColorStop(0.35, `rgba(255,140,50,${0.5 * glow})`); g.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = g; c.beginPath(); c.arc(px, py, sz * 2.2 / z, 0, 7); c.fill();
-      c.globalCompositeOperation = 'source-over';
+      // reentrada: línguas de fogo nascem da BORDA da nave que enfrenta o ar e seguem o contorno dela
+      const rvx = v.vx + (Bd.omega || 0) * v.y, rvy = v.vy - (Bd.omega || 0) * v.x, rsp = Math.hypot(rvx, rvy), uwx = (rsp > 50 ? rvx : v.vx) / (rsp > 50 ? rsp : sp), uwy = (rsp > 50 ? rvy : v.vy) / (rsp > 50 ? rsp : sp), nwx = -uwy, nwy = uwx;
+      const sz = Math.max(3, v.b ? Math.max(v.b.x1 - v.b.x0, v.b.y1 - v.b.y0) : 6), pr = []; // pontos do contorno: [ao longo do fluxo, lateral]
+      for (const pt of v.parts) { const q = pt.pts; if (!q || q.length < 3 || pt.def.type === 'chute' && !pt.deployed) continue; for (let k = 0; k < q.length; k++) { const a = Sim.rot(q[k][0], q[k][1], v.ang), b2 = Sim.rot(q[(k + 1) % q.length][0], q[(k + 1) % q.length][1], v.ang), m = Math.max(1, Math.ceil(Math.hypot(b2[0] - a[0], b2[1] - a[1]) / 0.3)); for (let e = 0; e < m; e++) { const f = e / m, ox = a[0] + (b2[0] - a[0]) * f, oy = a[1] + (b2[1] - a[1]) * f; pr.push([ox * uwx + oy * uwy, ox * nwx + oy * nwy]); } } }
+      if (pr.length > 3) {
+        let lmin = 1e9, lmax = -1e9; for (const q of pr) { lmin = Math.min(lmin, q[1]); lmax = Math.max(lmax, q[1]); }
+        const NB = clamp(Math.round((lmax - lmin) / 0.3), 5, 30), bw = (lmax - lmin) / NB + 1e-6, env = new Array(NB).fill(-1e9);
+        for (const q of pr) { const b = Math.min(NB - 1, Math.floor((q[1] - lmin) / bw)); if (q[0] > env[b]) env[b] = q[0]; }
+        const pts = []; for (let b = 0; b < NB; b++) if (env[b] > -1e8) pts.push([env[b], lmin + (b + 0.5) * bw]); // borda de ataque
+        const S2 = (a, l) => toS(v.x + uwx * a + nwx * l, v.y + uwy * a + nwy * l), lc = (lmin + lmax) / 2, wpx = Math.max(1.2 * d, bw / z);
+        c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
+        const tick = Math.floor(now / 55);
+        for (let i = 0; i < pts.length; i++) for (let j = 0; j < 2; j++) { // ramos de fogo saindo da borda, para trás
+          const [a, l] = pts[i], rnd = hash(i * 7.3 + j * 13.1 + tick * 0.37), len = sz * (0.3 + 1.5 * glow) * (0.3 + 0.9 * rnd) * (j ? 1.4 : 0.8), spread = (l - lc) / Math.max(1, (lmax - lmin) / 2) * 0.28 + (rnd - 0.5) * 0.12, M = 9, L = [], R2 = [];
+          for (let k = 0; k <= M; k++) { const f = k / M, back = len * f, lat = spread * back + Math.sin(now / 85 + i * 1.9 + j * 2.3 + f * 6) * len * 0.05 * f, ww = Math.pow(1 - f, 1.3) * (j ? 0.28 : 0.42) * wpx * (1 + 0.5 * glow), cpos = S2(a - back, l + lat), dxs = ww; L.push([cpos[0] - nwx * dxs * 0 + 0, cpos[1]]); R2.push([ww]); }
+          const p0 = L[0], p1 = L[M], gr = c.createLinearGradient(p0[0], p0[1], p1[0], p1[1]), al = clamp(glow * 1.1, 0, 1) * 0.75;
+          gr.addColorStop(0, `rgba(255,252,235,${0.95 * al})`); gr.addColorStop(0.18, `rgba(255,214,110,${0.8 * al})`); gr.addColorStop(0.55, `rgba(255,110,25,${0.5 * al})`); gr.addColorStop(1, 'rgba(150,15,0,0)');
+          const sn = Sim.rot(nwx, nwy, -camAng), nsx = sn[0], nsy = -sn[1]; // normal lateral em pixels de tela
+          c.fillStyle = gr; c.beginPath(); for (let k = 0; k <= M; k++) c.lineTo(L[k][0] + nsx * R2[k][0], L[k][1] + nsy * R2[k][0]); for (let k = M; k >= 0; k--) c.lineTo(L[k][0] - nsx * R2[k][0], L[k][1] - nsy * R2[k][0]); c.closePath(); c.fill();
+        }
+        // linha de choque: contorno intenso exatamente na borda de ataque
+        const edge = () => { c.beginPath(); pts.forEach((q, i) => { const e = S2(q[0] + 0.05, q[1]); i ? c.lineTo(e[0], e[1]) : c.moveTo(e[0], e[1]); }); };
+        edge(); c.strokeStyle = `rgba(255,120,30,${0.45 * glow})`; c.lineWidth = clamp(sz * 0.05 / z, 3 * d, 12 * d); c.stroke();
+        edge(); c.strokeStyle = `rgba(255,248,220,${0.95 * clamp(glow * 1.3, 0, 1)})`; c.lineWidth = clamp(sz * 0.018 / z, 1.2 * d, 4 * d); c.stroke();
+        const sp0 = S2(pts[Math.floor(pts.length / 2)][0] + sz * 0.1, lc); g = c.createRadialGradient(sp0[0], sp0[1], 0, sp0[0], sp0[1], sz * 1.2 / z); g.addColorStop(0, `rgba(255,170,70,${0.3 * glow})`); g.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = g; c.beginPath(); c.arc(sp0[0], sp0[1], sz * 1.2 / z, 0, 7); c.fill();
+        c.globalCompositeOperation = 'source-over'; c.lineCap = 'butt';
+      }
     }
     if (ah && alt < ah) { // cobertura de nuvens (sobre o céu) e chuva ocasional
       const ovk = WX.over * (1 - fAt(alt)) * 0.45; if (ovk > 0.01) { c.fillStyle = `rgba(70,78,88,${ovk})`; c.fillRect(0, 0, W, H); }
