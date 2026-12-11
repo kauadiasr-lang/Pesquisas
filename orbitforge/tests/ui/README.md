@@ -40,3 +40,5 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tests/ui/dvo.js`: indicador de Δv para órbita no construtor.
 - `tests/ui/vb.js`: vibração e botão na Ajuda.
 - `tests/ui/st2.js`: status REENTRADA / ÓRBITA INSTÁVEL.
+
+- `pn.js` — Pintura do foguete: editor persiste casco/destaque/padrão/emblema/texto, só 1 peça leva letreiro, Duplicar mantém, "Automática" limpa.

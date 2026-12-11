@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.17.0
+
+- **Visual novo, com personalidade.** As peças ganharam arte ilustrada retrô-futurista: bocais de cobre com tubos de resfriamento e turbobombas, cápsula com escudo térmico em ladrilhos e janela de latão, boosters com chevrons, aletas em cor de sinal, desacopladores com listras de aviso, painéis solares com moldura dourada e células. Cada peça é desenhada uma vez e guardada em cache (sem custo extra por quadro).
+- **Pintura do foguete (botão "Pintura" no construtor):** o jogador escolhe a cor do casco, a cor de destaque, o padrão (faixa, setas, xadrez, pontos ou nenhum), o emblema (estrela, raio, anel, bandeira) e um texto próprio. Letreiro e emblema aparecem **uma única vez**, no tanque principal; nada de texto repetido em todo tanque. Sem escolha, cada projeto nasce com uma pintura diferente (derivada do nome). A pintura é salva no projeto, acompanha Duplicar/Copiar/Colar e aparece no voo.
+- **Base de lançamento redesenhada:** torre laranja e branca com braços de serviço, piso com faixa de aviso, prédio de controle, esferas de propelente e biruta. Nuvens com volume e colinas com luz de contorno.
+- Teste novo: `tests/ui/pn.js`.
+
 ## Novidades 0.16.42
 
 - Mapa em paisagem baixa: o rótulo do corpo ("Terra") não se sobrepõe mais à barra de escala (o rótulo é limitado acima dela).

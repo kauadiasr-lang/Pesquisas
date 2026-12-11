@@ -105,6 +105,11 @@
     return (ox > 0 && (a.gy + a.h === b.gy || b.gy + b.h === a.gy)) || (oy > 0 && (a.gx + a.w === b.gx || b.gx + b.w === a.gx));
   }
   function instParts(w, design) {
+    const ps = instParts0(w, design); let mi = -1, best = -1;
+    ps.forEach((p, i) => { const sc = p.def.type === 'tank' ? p.def.w * p.def.h : p.def.type === 'pod' ? 0.5 : 0; if (sc > best) { best = sc; mi = i; } });
+    const paint = design.paint || { seed: design.name }; ps.forEach((p, i) => { p.paint = paint; p.mark = i === mi; }); return ps;
+  }
+  function instParts0(w, design) {
     return design.parts.map(d => {
       const def = w.parts[d.pid]; if (!def) throw new Error('Peça desconhecida no projeto: ' + d.pid);
       const rk = ((d.rot || 0) % 4 + 4) % 4, sw = rk % 2 === 1;

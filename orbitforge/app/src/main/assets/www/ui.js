@@ -47,7 +47,8 @@
 
   // ───────────── desenho de peças (compartilhado) ─────────────
   /** desenha a peça em unidades de metro/célula, origem no canto inferior esquerdo, y para cima */
-  function drawPartShape(c, def, w, h) { window.OFGfx.drawPart(c, def, w, h, { img: spriteImg(def) }); }
+  function curPaint() { const d = save.designs.length ? design() : null; return d ? (d.paint || { seed: d.name }) : null; }
+  function drawPartShape(c, def, w, h) { window.OFGfx.drawPart(c, def, w, h, { img: spriteImg(def), paint: curPaint(), mark: def.type === 'tank' }); }
 
   // ───────────── gestos (toque, arrastar, pinça) ─────────────
   function gestures(el, h) {
@@ -100,7 +101,7 @@
     m.innerHTML = `<canvas id="bc"></canvas>
       <div class="toolbar">
         <select id="dsel" style="width:auto;max-width:46%">${save.designs.map((x, i) => `<option value="${i}" ${i === save.cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="ddup">Duplicar</button><button class="btn" data-act="dana">Análise</button><button class="btn" data-act="drename">Nome</button><button class="btn dng" data-act="ddel">Excluir</button>
+        <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="ddup">Duplicar</button><button class="btn" data-act="dana">Análise</button><button class="btn" data-act="drename">Nome</button><button class="btn" data-act="dpaint">Pintura</button><button class="btn dng" data-act="ddel">Excluir</button>
         <button class="btn" data-act="dcopy">Copiar</button><button class="btn" data-act="dpaste">Colar</button>
       </div>
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
@@ -237,11 +238,11 @@
   function drawBuild() {
     const cv = $('#bc'); if (!cv) return; const c = cv.getContext('2d'), d = fitCanvas(cv), cell = B.cell * d, W = cv.width, H = cv.height;
     window.OFGfx.buildBG(c, W, H, { ox: B.ox, oy: B.oy, cell }, cfg.settings.theme, performance.now());
-    const dd = design();
+    const dd = design(), pnt = dd.paint || { seed: dd.name }, mki = window.OFGfx.markIdx(dd.parts.map(q => partDef(q.pid)));
     dd.parts.forEach((p, i) => {
       const def = partDef(p.pid); if (!def) { c.fillStyle = '#a00'; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + 1) * cell, cell, cell); return; }
       const [fw, fh] = fp(def, p.rot || 0), moving = B.drag && B.drag.on && B.drag.idx === i;
-      c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { img: spriteImg(def) }); c.restore();
+      c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { img: spriteImg(def), paint: pnt, mark: i === mki }); c.restore();
       if (i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
       if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
     });
@@ -256,7 +257,7 @@
     }
     const ghostDraw = (def, rk, pos, alpha) => {
       const [gw, gh] = fp(def, rk), ok = !!pos; const gx0 = ok ? pos[0] : 0, gy0 = ok ? pos[1] : 0; if (!ok) return;
-      c.save(); c.globalAlpha = alpha; c.translate(B.ox + gx0 * cell, B.oy - gy0 * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, rk, { img: spriteImg(def) }); c.restore();
+      c.save(); c.globalAlpha = alpha; c.translate(B.ox + gx0 * cell, B.oy - gy0 * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, rk, { img: spriteImg(def), paint: pnt }); c.restore();
       c.save(); c.strokeStyle = '#7fd68a'; c.fillStyle = 'rgba(127,214,138,.14)'; c.lineWidth = 2; c.setLineDash([7, 5]); c.fillRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.strokeRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.restore();
     };
     if (B.ghost && B.ghost.pos) { const g = B.ghost; ghostDraw(g.def, g.rk, g.pos, 0.7); const [gw] = fp(g.def, g.rk), mx = -(g.pos[0] + gw); if (ui.mirror && mx !== g.pos[0] && okAt(dd, ...fp(g.def, g.rk), mx, g.pos[1], -1)) ghostDraw(g.def, (4 - g.rk) % 4, [mx, g.pos[1]], 0.4); }
@@ -616,6 +617,22 @@
 
   // ═════════════════════════ EVENTOS GLOBAIS ═════════════════════════
   function copyText(t) { if (N && N.copy) N.copy(t); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Copiado'), () => modal(`<p>Copie manualmente:</p><textarea readonly style="min-height:160px">${esc(t)}</textarea>`)); else modal(`<textarea readonly style="min-height:160px">${esc(t)}</textarea>`); }
+  const PAT_L = { band: 'Faixa', chev: 'Setas', check: 'Xadrez', dots: 'Pontos', none: 'Nenhum' }, EMB_L = { none: 'Nenhum', star: 'Estrela', bolt: 'Raio', ring: 'Anel', flag: 'Bandeira' };
+  function paintPrev() {
+    const cv = $('#pprev'); if (!cv) return; const c = cv.getContext('2d'), d = design(), paint = d.paint || { seed: d.name };
+    c.clearRect(0, 0, cv.width, cv.height); const list = ['eng_hawk', 'tank_l', 'pod'].map(partDef).filter(Boolean), tot = list.reduce((a, x) => a + x.h, 0), sc = Math.min(30, (cv.height - 16) / tot);
+    let y = cv.height - 8; for (const def of list) { c.save(); c.translate(cv.width / 2 - def.w * sc / 2, y); c.scale(sc, -sc); window.OFGfx.drawPart(c, def, def.w, def.h, { paint, mark: def.type === 'tank' }); c.restore(); y -= def.h * sc; }
+  }
+  function openPaint() {
+    const d = design(), P = window.OFGfx.resolvePaint(d.paint || { seed: d.name }), G = window.OFGfx.PAINT;
+    const sw = (k, arr) => '<div class="swr">' + arr.map(v => `<button class="swb ${P[k] === v ? 'on' : ''}" data-act="pp" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${v}"></button>`).join('') + '</div>';
+    const opts = (k, arr, lab) => '<div class="swr">' + arr.map(v => `<button class="btn ${P[k] === v ? 'on' : ''}" data-act="pp" data-k="${k}" data-v="${v}">${lab[v]}</button>`).join('') + '</div>';
+    modal(`<h2>Pintura</h2><p>Cada foguete tem a sua pintura. Letreiro e emblema aparecem uma só vez, no tanque principal.</p><div style="display:flex;align-items:flex-start;gap:12px"><canvas id="pprev" width="110" height="210" style="position:static;width:110px;height:210px;background:#0e131b;border-radius:8px;flex:none"></canvas><div style="flex:1;min-width:0"><h3>Casco</h3>${sw('hull', G.hulls)}<h3>Destaque</h3>${sw('acc', G.accs)}</div></div><h3>Padrão</h3>${opts('pat', G.pats, PAT_L)}<h3>Emblema</h3>${opts('emb', G.embs, EMB_L)}<h3>Texto</h3><input id="ptext" maxlength="14" value="${esc(P.text)}" placeholder="Sem texto" style="width:100%"><div class="row" style="justify-content:center;margin-top:10px"><button class="btn" data-act="pauto">Automática</button><button class="btn pri" data-act="mclose">Pronto</button></div>`);
+    paintPrev();
+  }
+  function paintSet(k, v) {
+    const d = design(), b = window.OFGfx.resolvePaint(d.paint || { seed: d.name }); d.paint = { hull: b.hull, acc: b.acc, pat: b.pat, text: b.text, emb: b.emb }; d.paint[k] = v; persist();
+  }
   function askPaste(title, cb) {
     ui.pasteCb = cb; const pre = N && N.paste ? N.paste() : '';
     modal(`<h2>${esc(title)}</h2><textarea id="pasteBox" style="min-height:160px" placeholder="Cole o JSON aqui">${esc(pre)}</textarea><div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="pok">Importar</button><button class="btn" data-act="mclose">Cancelar</button></div>`);
@@ -629,12 +646,16 @@
     if (t.dataset.part) { if (isLocked(t.dataset.part)) return toast(lockMsg(t.dataset.part)); ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
     act(t.dataset.act, t, e);
   });
-  document.addEventListener('input', e => { if (e.target.id === 'volr' && window.OFAudio) { OFAudio.setVolume(e.target.value / 100); const v = $('#volv'); if (v) v.textContent = e.target.value + '%'; } });
+  document.addEventListener('input', e => { if (e.target.id === 'ptext') { paintSet('text', e.target.value.slice(0, 14)); paintPrev(); drawBuild(); return; }
+     if (e.target.id === 'volr' && window.OFAudio) { OFAudio.setVolume(e.target.value / 100); const v = $('#volv'); if (v) v.textContent = e.target.value + '%'; } });
   document.addEventListener('change', e => { if (ui.screen === 'shop') onShopChange(e.target); });
   function act(a, t) {
     const d = design();
     switch (a) {
       case 'dnew': save.designs.push({ name: 'Novo projeto ' + (save.designs.length + 1), parts: [] }); save.cur = save.designs.length - 1; persist(); ui.sel = -1; return render();
+      case 'dpaint': return openPaint();
+      case 'pp': { paintSet(t.dataset.k, t.dataset.v); closeModal(); openPaint(); return drawBuild(); }
+      case 'pauto': { delete design().paint; persist(); closeModal(); openPaint(); return drawBuild(); }
       case 'dauto': { const d = design(); pushUndo(d); Sim.autoStage(bw, d); persist(); toast('Estágios atribuídos automaticamente'); return render(); }
       case 'dana': {
         const rows = Sim.stageAnalysis(Sim.makeWorld(cfg), d); let tot = 0;
@@ -642,11 +663,11 @@
         const body = rows.length ? rows.map(r => { tot += r.dv; return `<tr><td>${r.stage}</td><td>${(r.m0 / 1000).toFixed(2)} t</td><td>${(r.fuel / 1000).toFixed(2)} t</td><td>${r.twrSL.toFixed(2)}</td><td>${r.ispVac.toFixed(0)} s</td><td>${fmtT(r.burn)}</td><td><b>${r.dv.toFixed(0)}</b> m/s</td></tr>`; }).join('') : '<tr><td colspan="7">Sem motores com combustível acoplado.</td></tr>';
         modal(`<h2>Análise por estágio</h2><table class="tbl"><tr><th>Est.</th><th>Massa</th><th>Comb.</th><th>TWR</th><th>Isp vác.</th><th>Queima</th><th>Δv</th></tr>${body}</table><p>Δv total: <b>${tot.toFixed(0)} m/s</b> · chegar à órbita baixa de Terra exige ≈ 4150 m/s no melhor caso; mire em 4500 (2250 de velocidade orbital + perdas por gravidade e arrasto).</p><p style="opacity:.7;font-size:12px">Estimativa: motores do mesmo estágio queimam juntos até acabar o combustível.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Fechar</button></div>`);
         return; }
-      case 'ddup': save.designs.push({ name: d.name + ' (cópia)', parts: clone(d.parts) }); save.cur = save.designs.length - 1; persist(); return render();
+      case 'ddup': save.designs.push({ name: d.name + ' (cópia)', parts: clone(d.parts), paint: d.paint ? clone(d.paint) : undefined }); save.cur = save.designs.length - 1; persist(); return render();
       case 'drename': { const n = prompt('Nome do projeto', d.name); if (n) { d.name = n; persist(); render(); } return; }
       case 'ddel': if (save.designs.length > 1 && confirm('Excluir este projeto?')) { save.designs.splice(save.cur, 1); save.cur = 0; persist(); render(); } else if (save.designs.length <= 1) toast('Mantenha ao menos um projeto'); return;
       case 'dcopy': return copyText(JSON.stringify(d));
-      case 'dpaste': return askPaste('Colar projeto', txt => { const o = JSON.parse(txt); if (!o || !Array.isArray(o.parts)) throw new Error('Não é um projeto'); save.designs.push({ name: o.name || 'Importado', parts: o.parts }); save.cur = save.designs.length - 1; persist(); render(); });
+      case 'dpaste': return askPaste('Colar projeto', txt => { const o = JSON.parse(txt); if (!o || !Array.isArray(o.parts)) throw new Error('Não é um projeto'); save.designs.push({ name: o.name || 'Importado', parts: o.parts, paint: o.paint && typeof o.paint === 'object' ? o.paint : undefined }); save.cur = save.designs.length - 1; persist(); render(); });
       case 'rot': return rotateSel();
       case 'mirror': ui.mirror = !ui.mirror; return render();
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();

@@ -181,3 +181,6 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 /* Ajuda em retrato: botões de configuração em grade de 2 colunas (antes empilhavam desalinhados à direita) */
 @media (orientation:portrait) and (max-width:700px){.helprow{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.helprow .btn{width:100%}.helprow [data-act=lang]{grid-column:1/-1}}
 @media (orientation:portrait) and (max-width:700px){body.nodeedit #toast{bottom:auto;top:262px}}
+
+/* pintura do foguete */
+.swr{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}.swb{width:34px;height:34px;border-radius:50%;border:2px solid #2a3442;padding:0;cursor:pointer}.swb.on{border-color:var(--acc);box-shadow:0 0 0 2px rgba(217,164,65,.45)}.box h3{margin:8px 0 2px;font:600 11px system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
