@@ -324,6 +324,7 @@
     const vs = (v.vx * v.x + v.vy * v.y) / Math.max(1, el.r), warp = warpLevels()[F.warpI] || 1, stg = v.stageIdx >= 99 ? '—' : v.stageIdx;
     const chutes = v.parts.filter(p => p.def.type === 'chute'), chs = !chutes.length ? '—' : chutes.some(p => p.deployed) ? 'ABERTO' : chutes.some(p => p.fired || (cfg.settings.autoChutes !== false && p.stage < 99)) ? 'ARMADO' : 'OFF';
     let aoa = '—'; { const Bq = w.bodies[v.body], rvx = v.vx + Bq.omega * v.y, rvy = v.vy - Bq.omega * v.x, sq = Math.hypot(rvx, rvy); if (sq > 20 && Sim.densityAt(Bq, el.alt) > 1e-4) { const dif = Math.abs(((v.ang + Math.PI / 2 - Math.atan2(rvy, rvx)) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); aoa = (dif * 180 / Math.PI).toFixed(0) + '°'; } }
+    let mach = '—', qdyn = '—'; { const Bq = w.bodies[v.body]; if (Bq.atmo && Bq.atmo.height) { const rv = Sim.relVel(w, Bq, v.x, v.y, v.vx, v.vy), sq = Math.hypot(rv[0], rv[1]), rho = Sim.densityAt(Bq, el.alt); if (rho > 1e-5) { mach = (sq / Sim.speedOfSound(el.alt)).toFixed(2); qdyn = (0.5 * rho * sq * sq / 1000).toFixed(1) + ' kPa'; } } }
     const fp = liquid / cap * 100, bp = v.batCap ? v.charge / v.batCap * 100 : 0, hot = v.T / v.heatTol > 0.8;
     const r = (k, val, c) => `<span>${k}</span><b class="${c || ''}">${val}</b>`;
     h.innerHTML = `<div class="tl"><div class="ttl">${esc(B0.name)} · ${esc(v.name)}</div>` +
@@ -331,7 +332,7 @@
       r('APOASTRO', el.bound ? fmtD(el.apAlt) : '—') + r('PERIASTRO', fmtD(el.peAlt)) + r('ESTADO', orb[0], orb[1]) + '</div>' +
       `<div class="tl tl4">` + r('COMB.', fp.toFixed(0) + '%', fp < 10 ? 'r' : '') + r('BAT.', bp.toFixed(0) + '%', bp < 10 && v.batCap ? 'r' : '') +
       r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') +
-      r('PQD', chs, chs === 'ABERTO' ? 'g' : '') + r('AOA', aoa) + r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
+      r('PQD', chs, chs === 'ABERTO' ? 'g' : '') + r('AOA', aoa) + r('MACH', mach) + r('Q', qdyn) + r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
       (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;

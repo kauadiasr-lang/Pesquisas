@@ -17,6 +17,10 @@
       maxLatG: 14,            // g lateral aerodinâmico máximo antes de a nave se desintegrar
       gimbalMul: 1,           // multiplica o ângulo de vetoração dos motores
       autoChutes: true,       // paraquedas com estágio abrem sozinhos ao cair abaixo da altitude de abertura
+      machDrag: true,         // arrasto transônico/supersônico (pico perto de Mach 1)
+      bodyLift: 0.25,         // força normal do corpo esbelto (0 desliga)
+      windMax: 14,            // vento máximo (m/s) na faixa de ventos de altitude; 0 desliga
+      partBreak: true,        // impactos fortes quebram só as peças que tocam o solo (e não a nave inteira)
       tipOver: true,          // naves com centro de massa fora da base tombam no solo
       sunAngle: 0.6,          // direção do Sol (rad) no referencial do mundo
       warp: [1, 2, 5, 10, 50, 100, 1000, 10000, 100000],
@@ -39,34 +43,36 @@
         orbit: { a: 34000000, phase: 3.9 } }
     ],
     parts: [
-      { id: 'pod', name: 'Cápsula', type: 'pod', w: 2, h: 2, dryMass: 800, cost: 1500, color: '#d9dfec', shape: 'cone',
+      { id: 'pod', impactTol: 11, name: 'Cápsula', type: 'pod', w: 2, h: 2, dryMass: 800, cost: 1500, color: '#d9dfec', shape: 'cone',
         torque: 4000, battery: 400, drawW: 25, torqueW: 120, heatTol: 1700, stage: 99, desc: 'Controle, bateria e rodas de reação.' },
-      { id: 'tank_s', name: 'Tanque pequeno', type: 'tank', w: 2, h: 2, dryMass: 150, fuel: 1100, cost: 300, color: '#e8eaf0', shape: 'rect', stage: 99 },
-      { id: 'tank_l', name: 'Tanque grande', type: 'tank', w: 2, h: 4, dryMass: 280, fuel: 2600, cost: 600, color: '#f0f0f0', shape: 'rect', stage: 99 },
-      { id: 'tank_w', name: 'Tanque largo', type: 'tank', w: 4, h: 4, dryMass: 700, fuel: 6000, cost: 1100, color: '#dde3ee', shape: 'rect', stage: 99 },
-      { id: 'eng_hawk', name: 'Motor Hawk', type: 'engine', w: 2, h: 1, dryMass: 400, thrust: 160000, ispSL: 240, ispVac: 290, cost: 900,
-        color: '#7d8597', shape: 'trap', throttleable: true, gimbal: 4, stage: 0, desc: 'Motor líquido de uso geral.' },
-      { id: 'eng_vac', name: 'Motor Vácuo', type: 'engine', w: 2, h: 1, dryMass: 250, thrust: 45000, ispSL: 120, ispVac: 380, cost: 1400,
-        color: '#9a8f6d', shape: 'trap', throttleable: true, gimbal: 3, stage: 1, desc: 'Eficiente no vácuo, fraco na atmosfera.' },
-      { id: 'srb', name: 'Booster sólido', type: 'srb', w: 2, h: 4, dryMass: 300, fuel: 3200, thrust: 180000, ispSL: 190, ispVac: 215, cost: 500,
+      { id: 'tank_s', impactTol: 9, name: 'Tanque pequeno', type: 'tank', w: 2, h: 2, dryMass: 150, fuel: 1100, cost: 300, color: '#e8eaf0', shape: 'rect', stage: 99 },
+      { id: 'tank_l', impactTol: 9, name: 'Tanque grande', type: 'tank', w: 2, h: 4, dryMass: 280, fuel: 2600, cost: 600, color: '#f0f0f0', shape: 'rect', stage: 99 },
+      { id: 'tank_w', impactTol: 9, name: 'Tanque largo', type: 'tank', w: 4, h: 4, dryMass: 700, fuel: 6000, cost: 1100, color: '#dde3ee', shape: 'rect', stage: 99 },
+      { id: 'eng_hawk', impactTol: 6.5, name: 'Motor Hawk', type: 'engine', w: 2, h: 1, dryMass: 400, thrust: 190000, ispSL: 240, ispVac: 290, cost: 900,
+        color: '#7d8597', shape: 'trap', throttleable: true, gimbal: 6, stage: 0, desc: 'Motor líquido de uso geral.' },
+      { id: 'eng_vac', impactTol: 5.5, name: 'Motor Vácuo', type: 'engine', w: 2, h: 1, dryMass: 250, thrust: 70000, ispSL: 120, ispVac: 380, cost: 1400,
+        color: '#9a8f6d', shape: 'trap', throttleable: true, gimbal: 5, stage: 1, desc: 'Eficiente no vácuo, fraco na atmosfera.' },
+      { id: 'srb', impactTol: 9, name: 'Booster sólido', type: 'srb', w: 2, h: 4, dryMass: 300, fuel: 3200, thrust: 180000, ispSL: 190, ispVac: 215, cost: 500,
         color: '#c8553d', shape: 'rect', throttleable: false, stage: 0, desc: 'Empuxo fixo; queima até acabar.' },
       { id: 'dec', name: 'Desacoplador', type: 'decoupler', w: 2, h: 1, dryMass: 60, cost: 100, color: '#555b6b', shape: 'rect', stage: 1, push: 2.5 },
       { id: 'dec_r', name: 'Desacoplador radial', type: 'decoupler', radial: true, w: 1, h: 2, dryMass: 40, cost: 120, color: '#555b6b', shape: 'rect', stage: 1, push: 3.5, desc: 'Solta o que estiver do lado de fora (boosters laterais).' },
       { id: 'chute_l', name: 'Paraquedas grande', type: 'chute', w: 4, h: 1, dryMass: 160, cost: 480, color: '#ff8c42', shape: 'rect', chuteArea: 4200, deployAlt: 7000, stage: 2, desc: 'Para naves pesadas (vários toneladas).' },
       { id: 'chute_s', name: 'Paraquedas pequeno', type: 'chute', w: 1, h: 1, dryMass: 35, cost: 120, color: '#ff8c42', shape: 'rect', chuteArea: 450, deployAlt: 5000, stage: 2, desc: 'Cabe em cima da cápsula ou no lado (gire a peça).' },
-      { id: 'fin', name: 'Aleta', type: 'fin', w: 1, h: 3, dryMass: 60, cost: 150, color: '#8b93a3', shape: 'rect', latMul: 6, lift: 1.4, stage: 99, desc: 'Estabiliza o voo na atmosfera: coloque na base (atrás do centro de massa).' },
-      { id: 'cone', name: 'Cone', type: 'aero', w: 2, h: 2, dryMass: 60, cost: 80, color: '#cfd5e6', shape: 'cone', cdMul: 0.55, stage: 99 },
-      { id: 'solar', name: 'Painel solar', type: 'solar', w: 3, h: 1, dryMass: 40, cost: 250, color: '#2a4d9b', shape: 'rect', watts: 260, stage: 99 },
-      { id: 'battery', name: 'Bateria', type: 'battery', w: 2, h: 1, dryMass: 90, cost: 150, color: '#35c46a', shape: 'rect', battery: 900, stage: 99 },
-      { id: 'chute', name: 'Paraquedas', type: 'chute', w: 2, h: 1, dryMass: 70, cost: 200, color: '#ff8c42', shape: 'rect', chuteArea: 1000, deployAlt: 6000, stage: 2 },
-      { id: 'tank_xl', name: 'Tanque gigante', type: 'tank', w: 4, h: 6, dryMass: 1000, fuel: 10500, cost: 1800, color: '#e6e8ec', shape: 'rect', stage: 99 },
-      { id: 'eng_big', name: 'Motor Titã', type: 'engine', gimbal: 5, w: 4, h: 2, dryMass: 1500, thrust: 620000, ispSL: 270, ispVac: 312, cost: 3200,
+      { id: 'fin', impactTol: 5, name: 'Aleta', type: 'fin', w: 1, h: 3, dryMass: 60, cost: 150, color: '#8b93a3', shape: 'rect', latMul: 6, lift: 1.4, stage: 99, desc: 'Estabiliza o voo na atmosfera: coloque na base (atrás do centro de massa).' },
+      { id: 'cone', impactTol: 6, name: 'Cone', type: 'aero', w: 2, h: 2, dryMass: 60, cost: 80, color: '#cfd5e6', shape: 'cone', cdMul: 0.55, stage: 99 },
+      { id: 'solar', impactTol: 3, name: 'Painel solar', type: 'solar', w: 3, h: 1, dryMass: 40, cost: 250, color: '#2a4d9b', shape: 'rect', watts: 260, stage: 99 },
+      { id: 'battery', impactTol: 8, name: 'Bateria', type: 'battery', w: 2, h: 1, dryMass: 90, cost: 150, color: '#35c46a', shape: 'rect', battery: 900, stage: 99 },
+      { id: 'chute', impactTol: 5, name: 'Paraquedas', type: 'chute', w: 2, h: 1, dryMass: 70, cost: 200, color: '#ff8c42', shape: 'rect', chuteArea: 1000, deployAlt: 6000, stage: 2 },
+      { id: 'tank_xl', impactTol: 9, name: 'Tanque gigante', type: 'tank', w: 4, h: 6, dryMass: 1000, fuel: 10500, cost: 1800, color: '#e6e8ec', shape: 'rect', stage: 99 },
+      { id: 'eng_big', impactTol: 7, name: 'Motor Titã', type: 'engine', gimbal: 5, w: 4, h: 2, dryMass: 1500, thrust: 620000, ispSL: 270, ispVac: 312, cost: 3200,
         color: '#6f7683', shape: 'trap', throttleable: true, stage: 0, desc: 'Motor pesado para o primeiro estágio.' },
-      { id: 'eng_ion', name: 'Motor Íon', type: 'engine', w: 2, h: 1, dryMass: 150, thrust: 3500, ispSL: 200, ispVac: 3200, cost: 2600,
+      { id: 'eng_ion', impactTol: 4, name: 'Motor Íon', type: 'engine', w: 2, h: 1, dryMass: 150, thrust: 3500, ispSL: 200, ispVac: 3200, cost: 2600,
         color: '#5a6a80', shape: 'trap', throttleable: true, stage: 1, desc: 'Empuxo mínimo, eficiência enorme. Só no vácuo.' },
-      { id: 'nose', name: 'Ogiva', type: 'aero', w: 1, h: 2, dryMass: 25, cost: 60, color: '#d5d9e0', shape: 'cone', cdMul: 0.4, stage: 99 },
-      { id: 'leg', name: 'Perna de pouso', type: 'leg', w: 1, h: 2, dryMass: 45, cost: 150, color: '#8f969f', shape: 'rect', crashBonus: 4, stage: 99, desc: 'Absorve impacto: +4 m/s de tolerância por perna.' },
-      { id: 'solar_l', name: 'Painel grande', type: 'solar', w: 5, h: 1, dryMass: 70, cost: 420, color: '#243a6e', shape: 'rect', watts: 620, stage: 99 },
+      { id: 'nose', impactTol: 5, name: 'Ogiva', type: 'aero', w: 1, h: 2, dryMass: 25, cost: 60, color: '#d5d9e0', shape: 'cone', cdMul: 0.4, stage: 99 },
+      { id: 'ogive', impactTol: 5, name: 'Ogiva aerodinâmica', type: 'aero', w: 2, h: 3, dryMass: 60, cost: 140, color: '#e3e6ec', shape: 'ogive', cdMul: 0.3, stage: 99, desc: 'Cone suave de baixo arrasto para foguetes largos.' },
+      { id: 'adapter', impactTol: 8, name: 'Adaptador cônico', type: 'aero', w: 4, h: 2, dryMass: 90, cost: 160, color: '#cfd3da', shape: 'taper', cdMul: 0.7, stage: 99, desc: 'Reduz de 4 para 2 de largura entre tanques.' },
+      { id: 'leg', impactTol: 16, name: 'Perna de pouso', type: 'leg', w: 1, h: 2, dryMass: 45, cost: 150, color: '#8f969f', shape: 'rect', crashBonus: 4, stage: 99, desc: 'Absorve impacto: +4 m/s de tolerância por perna.' },
+      { id: 'solar_l', impactTol: 2.5, name: 'Painel grande', type: 'solar', w: 5, h: 1, dryMass: 70, cost: 420, color: '#243a6e', shape: 'rect', watts: 620, stage: 99 },
       { id: 'shield', name: 'Escudo térmico', type: 'shield', w: 2, h: 1, dryMass: 200, cost: 350, color: '#6b4f3a', shape: 'trap', heatResist: 0.9, stage: 99 }
     ],
     designs: [
@@ -74,11 +80,12 @@
         { pid: 'eng_hawk', x: -1, y: 0, stage: 1 },
         { pid: 'tank_l', x: -1, y: 1, stage: 99 },
         { pid: 'tank_l', x: -1, y: 5, stage: 99 },
-        { pid: 'dec', x: -1, y: 9, stage: 2 },
-        { pid: 'eng_vac', x: -1, y: 10, stage: 3 },
-        { pid: 'tank_s', x: -1, y: 11, stage: 99 },
-        { pid: 'pod', x: -1, y: 13, stage: 99 },
-        { pid: 'solar', x: 1, y: 12, stage: 99 }
+        { pid: 'tank_l', x: -1, y: 9, stage: 99 },
+        { pid: 'dec', x: -1, y: 13, stage: 2 },
+        { pid: 'eng_vac', x: -1, y: 14, stage: 3 },
+        { pid: 'tank_l', x: -1, y: 15, stage: 99 },
+        { pid: 'pod', x: -1, y: 19, stage: 99 },
+        { pid: 'solar', x: 1, y: 18, stage: 99 }
       ] },
       { name: 'Foguete Beta (boosters + paraquedas)', parts: [
         { pid: 'eng_hawk', x: -1, y: 0, stage: 1 },

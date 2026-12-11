@@ -104,6 +104,8 @@
     } else {
       c.beginPath();
       if (sh === 'cone') { c.moveTo(0, 0); c.lineTo(w, 0); c.quadraticCurveTo(w * 0.93, h * 0.55, w * 0.58, h); c.lineTo(w * 0.42, h); c.quadraticCurveTo(w * 0.07, h * 0.55, 0, 0); }
+      else if (sh === 'ogive') { c.moveTo(0, 0); c.lineTo(w, 0); c.bezierCurveTo(w, h * 0.45, w * 0.78, h * 0.8, w * 0.5, h); c.bezierCurveTo(w * 0.22, h * 0.8, 0, h * 0.45, 0, 0); }
+      else if (sh === 'taper') { c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w * 0.75, h); c.lineTo(w * 0.25, h); }
       else if (sh === 'trap') { c.moveTo(0, h); c.lineTo(w, h); c.lineTo(w * 0.8, 0); c.lineTo(w * 0.2, 0); }
       else if (sh === 'poly' && Array.isArray(def.poly) && def.poly.length > 2) def.poly.forEach((p, i) => (i ? c.lineTo(p[0] * w, p[1] * h) : c.moveTo(p[0] * w, p[1] * h)));
       else c.rect(0, 0, w, h);

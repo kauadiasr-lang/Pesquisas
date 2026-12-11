@@ -3,6 +3,15 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.7.0
+- **Colisão por contorno real**: cada peça tem um casco (motor com bocal, cápsula arredondada, cone, ogiva, adaptador…) usado no apoio, tombamento e impacto.
+- **Quebra progressiva no pouso**: pouso duro arranca primeiro as peças mais frágeis (motores, painéis) em vez de destruir tudo; pernas absorvem o impacto.
+- **Aerodinâmica**: arrasto por Mach (pico transônico), velocidade do som por altitude, vento de altitude (jet stream), sustentação do corpo e aletas, HUD com MACH e Q (pressão dinâmica).
+- **Novas peças**: Ogiva aerodinâmica e Adaptador cônico.
+- Rebalanceamento: Motor Hawk 190 kN, Motor Vácuo 70 kN, cardan nos motores; Foguete Alfa redesenhado (3 tanques no 1º estágio + tanque grande no 2º).
+- Testes: `tests/hull.js` novo; `ascent`/`legs` atualizados.
+- Validado só em simulação/navegador, não em aparelho real.
+
 ## Novidades 0.6.1
 
 - **Paraquedas corrigido**: abre sozinho ao cair abaixo da altitude (peças com estágio), infla em ~4 s e é bem mais forte (antes a cápsula ainda chegava a ~8 m/s e explodia). Novo **Paraquedas grande** para naves pesadas. HUD mostra `PQD` (ARMADO/ABERTO) e `AOA` (ângulo de ataque).

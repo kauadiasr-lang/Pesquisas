@@ -75,6 +75,30 @@
   }
 
   // ───────────── naves ─────────────
+  /** contorno real da peça (coordenadas normalizadas 0..1, y para cima) — usado em colisão, aerodinâmica e desenho */
+  const RECT = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const HULLS = {
+    engine: [[0.03, 0], [0.97, 0], [0.85, 0.64], [1, 0.64], [1, 1], [0, 1], [0, 0.64], [0.15, 0.64]],
+    srb: [[0, 0], [1, 0], [1, 0.84], [0.9, 0.95], [0.5, 1], [0.1, 0.95], [0, 0.84]],
+    pod: [[0, 0], [1, 0], [1, 0.4], [0.9, 0.7], [0.72, 0.9], [0.5, 0.96], [0.28, 0.9], [0.1, 0.7], [0, 0.4]],
+    fin: [[0.02, 0], [0.98, 0], [0.98, 0.62], [0.5, 1], [0.02, 0.62]],
+    leg: [[0.05, 0], [0.95, 0], [0.95, 0.13], [0.7, 0.14], [0.7, 1], [0.3, 1], [0.3, 0.14], [0.05, 0.13]],
+    chute: [[0.02, 0], [0.98, 0], [1, 0.7], [0, 0.7]],
+    cone: [[0, 0], [1, 0], [0.9, 0.4], [0.58, 1], [0.42, 1], [0.1, 0.4]],
+    ogive: [[0, 0], [1, 0], [0.97, 0.3], [0.82, 0.6], [0.64, 0.86], [0.5, 1], [0.36, 0.86], [0.18, 0.6], [0.03, 0.3]],
+    trap: [[0, 1], [1, 1], [0.8, 0], [0.2, 0]],
+    taper: [[0, 0], [1, 0], [0.75, 1], [0.25, 1]]
+  };
+  function hullOf(def) {
+    if (def.shape === 'poly' && Array.isArray(def.poly) && def.poly.length > 2) return def.poly;
+    if (HULLS[def.type] && def.type !== 'decoupler') return HULLS[def.type];
+    return HULLS[def.shape] || RECT;
+  }
+  /** pontos do contorno no referencial da nave (relativo ao CoM), já girados pelo giro da peça */
+  function partPts(p) {
+    const hu = hullOf(p.def), k = p.rotK || 0, dw = p.def.w, dh = p.def.h;
+    return hu.map(([u, v]) => { const [x, y] = rot((u - 0.5) * dw, (v - 0.5) * dh, k * Math.PI / 2); return [p.lx + x, p.ly + y]; });
+  }
   function rects(a, b) { // adjacência por aresta compartilhada
     const ox = Math.min(a.gx + a.w, b.gx + b.w) - Math.max(a.gx, b.gx);
     const oy = Math.min(a.gy + a.h, b.gy + b.h) - Math.max(a.gy, b.gy);
@@ -131,7 +155,7 @@
     cx /= m; cy /= m; v.m = m;
     let I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0;
     for (const p of v.parts) {
-      p.lx = p.cx - cx; p.ly = p.cy - cy;
+      p.lx = p.cx - cx; p.ly = p.cy - cy; p.pts = partPts(p);
       I += p.mass * (p.lx * p.lx + p.ly * p.ly + (p.w * p.w + p.h * p.h) / 12);
       x0 = Math.min(x0, p.lx - p.w / 2); x1 = Math.max(x1, p.lx + p.w / 2); y0 = Math.min(y0, p.ly - p.h / 2); y1 = Math.max(y1, p.ly + p.h / 2);
       const d = p.def;
@@ -143,8 +167,8 @@
     }
     v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
     v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
-    { let lo = Infinity; for (const p of v.parts) lo = Math.min(lo, p.ly - p.h / 2); let b0 = Infinity, b1 = -Infinity;
-      for (const p of v.parts) if (p.ly - p.h / 2 <= lo + 0.51) { b0 = Math.min(b0, p.lx - p.w / 2); b1 = Math.max(b1, p.lx + p.w / 2); }
+    { let lo = Infinity; for (const p of v.parts) for (const q of p.pts) lo = Math.min(lo, q[1]); let b0 = Infinity, b1 = -Infinity; // base de apoio = pontos reais do contorno rente ao solo
+      for (const p of v.parts) for (const q of p.pts) if (q[1] <= lo + 0.2) { b0 = Math.min(b0, q[0]); b1 = Math.max(b1, q[0]); }
       v.baseX0 = b0; v.baseX1 = b1; }
     v.hasPod = v.parts.some(p => (p.def.torque || 0) > 0);
     const top = v.parts.reduce((a, p) => (!a || p.gy + p.h > a.gy + a.h) ? p : a, null);
@@ -192,13 +216,8 @@
   /** menor componente radial (em metros relativos ao CoM) entre os cantos da nave, dado o ângulo */
   function lowestPoint(v, ang, radialAng) {
     const ra = radialAng == null ? ang : radialAng; // o ângulo cujo "cima" é o raio local
-    let low = Infinity;
-    for (const p of v.parts) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-      const lx = p.lx + sx * p.w / 2, ly = p.ly + sy * p.h / 2;
-      const [wx, wy] = rot(lx, ly, ang);
-      const ux = -Math.sin(ra), uy = Math.cos(ra);
-      low = Math.min(low, wx * ux + wy * uy);
-    }
+    let low = Infinity; const ux = -Math.sin(ra), uy = Math.cos(ra);
+    for (const p of v.parts) for (const q of (p.pts || [])) { const [wx, wy] = rot(q[0], q[1], ang); low = Math.min(low, wx * ux + wy * uy); }
     return low;
   }
 
@@ -220,6 +239,20 @@
     }
     return out;
   }
+  /** velocidade do som (m/s) por altitude: atmosfera padrão simplificada */
+  function speedOfSound(alt) { const T = clamp(288.15 - 6.5 * Math.max(alt, 0) / 1000, 216.65, 288.15); return 340.3 * Math.sqrt(T / 288.15); }
+  /** fator do coeficiente de arrasto por Mach: subida transônica, queda supersônica */
+  function machFactor(M) { const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; return 0.85 + 0.4 * Math.exp(-Math.pow((M - 1.1) / 0.3, 2)) + 0.2 * sst(1.1, 2, M) * (1 - sst(2.5, 6, M)); }
+  /** vento (m/s, inercial): sopra para leste, mais forte na faixa de ventos de altitude (~11 km), variável no tempo */
+  function windVec(w, B, x, y) {
+    const S = w.S, mx = S.windMax; if (!mx || !B.atmo || !B.atmo.height) return [0, 0];
+    const r = Math.hypot(x, y), alt = r - B.radius; if (alt > B.atmo.height) return [0, 0];
+    const prof = (0.2 + 0.8 * Math.exp(-Math.pow((alt - 11000) / 6500, 2))) * (1 - clamp((alt - 25000) / 20000, 0, 1));
+    const sp = mx * prof * (0.25 + 0.75 * Math.abs(Math.sin(w.t / 1900 + 1)));
+    return [-y / r * sp, x / r * sp];
+  }
+  /** velocidade relativa ao ar (inclui rotação do planeta e vento) */
+  function relVel(w, B, x, y, vx, vy) { const wv = windVec(w, B, x, y); return [vx + B.omega * y - wv[0], vy - B.omega * x - wv[1]]; }
   function engineState(w, v, thr, pressure) {
     // retorna empuxo total (N), torque (N·m) e consumo (kg/s) de líquido; srb retorna lista
     const S = w.S; let F = 0, tau = 0, mdotLiq = 0, Fx = 0, Fy = 0, gim = 0, Fliq = 0; const srb = [], liq = [];
@@ -257,19 +290,20 @@
     let ax = -g * x, ay = -g * y;
     const alt = r - B.radius, rho = densityAt(B, alt);
     if (rho > 0) {
-      const rvx = vx + B.omega * y, rvy = vy - B.omega * x, sp = Math.hypot(rvx, rvy);
+      const [rvx, rvy] = relVel(w, B, x, y, vx, vy), sp = Math.hypot(rvx, rvy);
       if (sp > 0) { const k = -0.5 * rho * sp * w.S.dragMul * (cdA + chuteA) / v.m; ax += k * rvx; ay += k * rvy; }
     }
     return [ax + thrustVec[0] / v.m, ay + thrustVec[1] / v.m];
   }
   function dragAreas(w, v, B) {
     // área frontal projetada na direção do escoamento + paraquedas
-    const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy);
+    const [rvx, rvy] = relVel(w, B, v.x, v.y, v.vx, v.vy), sp = Math.hypot(rvx, rvy);
     let cdA = 0;
     if (sp > 0.01) {
       const [lx, ly] = rot(rvx / sp, rvy / sp, -v.ang); // direção do escoamento no referencial da nave
       const Wd = v.b.x1 - v.b.x0, L = v.b.y1 - v.b.y0;
       cdA = w.S.cd * v.cdMul * (Wd * Math.abs(ly) + L * Math.abs(lx));
+      if (w.S.machDrag !== false) cdA *= machFactor(sp / speedOfSound(Math.hypot(v.x, v.y) - B.radius));
     }
     let chuteA = 0; for (const p of v.parts) if (p.deployed && p.def.type === 'chute') { const k = clamp((w.t - (p.depT == null ? -99 : p.depT)) / 4, 0, 1); p.infl = k * k; chuteA += (p.def.chuteArea || 0) * 1.2 * p.infl; } // infla em ~4 s
     v.chuteScale = 1;
@@ -302,7 +336,7 @@
   function aeroLoads(w, v, B, rho) {
     const S = w.S, out = { tau: 0, fx: 0, fy: 0, lat: 0, damp: 0 };
     if (rho <= 0) return out;
-    const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy), q = 0.5 * rho * sp * sp, mul = S.aeroTorque == null ? 1 : S.aeroTorque;
+    const [rvx, rvy] = relVel(w, B, v.x, v.y, v.vx, v.vy), sp = Math.hypot(rvx, rvy), q = 0.5 * rho * sp * sp, mul = S.aeroTorque == null ? 1 : S.aeroTorque;
     if (sp > 1) {
       const [ux, uy] = rot(rvx / sp, rvy / sp, -v.ang); // direção do movimento no referencial da nave
       let sumW = 0; const ws = v.parts.map(p => { const k = (p.w * Math.abs(uy) + p.h * Math.abs(ux) * (p.def.latMul || 1)) * (p.def.dragMul || 1); sumW += k; return k; });
@@ -314,6 +348,11 @@
           const odd = (p.rotK || 0) % 2 === 1, un = odd ? uy : ux, ut = odd ? ux : uy, A = p.def.w * p.def.h * p.def.lift, Fn = -q * A * un * Math.abs(ut) * 2.2;
           const Fx = odd ? 0 : Fn, Fy = odd ? Fn : 0; out.fx += Fx; out.fy += Fy; out.tau += p.lx * Fy - p.ly * Fx; latF += Fx;
         }
+      }
+      if (S.bodyLift !== 0) { // força normal do corpo esbelto: age perto do nariz (por isso o CP fica à frente sem aletas)
+        let top = null, maxW = 0; for (const p of v.parts) { if (!top || p.ly + p.h / 2 > top.ly + top.h / 2) top = p; maxW = Math.max(maxW, p.w); }
+        const Fn = -q * (S.bodyLift == null ? 0.7 : S.bodyLift) * 2 * 0.785 * maxW * maxW * ux * Math.abs(uy), yN = top.ly + top.h / 2 - 0.47 * top.h;
+        out.fx += Fn; out.tau += -yN * Fn; latF += Fn;
       }
       out.lat = Math.abs(latF); out.tau *= mul;
     }
@@ -423,7 +462,22 @@
     if (rn + lowest <= B.radius) {
       const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy);
       const tilt = Math.abs(wrap(v.ang - radAng)) * 180 / Math.PI;
-      if (sp > S.crashSpeed + (v.legBonus || 0) || tilt > S.crashTilt + (v.legBonus > 0 ? 12 : 0)) destroy(w, v, 'colidiu a ' + sp.toFixed(1) + ' m/s (inclinação ' + tilt.toFixed(0) + '°)');
+      let hard = sp > S.crashSpeed + (v.legBonus || 0) || tilt > S.crashTilt + (v.legBonus > 0 ? 12 : 0), spNow = sp, lost = [];
+      // impacto parcial: as peças que tocam o solo e não aguentam a velocidade quebram e absorvem energia
+      for (let round = 0; hard && round < 4 && S.partBreak !== false && v.parts.length > 1 && spNow < (S.crashSpeed + (v.legBonus || 0)) * 3.2 && tilt <= S.crashTilt + 30; round++) {
+        const rad = Math.atan2(v.y, v.x) - Math.PI / 2, lw = lowestPoint(v, v.ang, rad), ux = -Math.sin(rad), uy = Math.cos(rad), br = [];
+        for (const p of v.parts) { let pl = Infinity; for (const q of p.pts) { const [wx, wy] = rot(q[0], q[1], v.ang); pl = Math.min(pl, wx * ux + wy * uy); } if (pl <= lw + 0.25 && (p.def.impactTol != null ? p.def.impactTol : S.crashSpeed) < spNow) br.push(p); }
+        if (!br.length || br.length >= v.parts.length) break;
+        for (const p of br) lost.push(p.def.name);
+        v.parts = v.parts.filter(p => !br.includes(p)); computeProps(v); recenter(v); separate(w, v); computeProps(v); recenter(v);
+        spNow *= 0.62; const k = spNow / Math.max(sp, 0.01); // energia absorvida pela estrutura que quebrou
+        { const rvx0 = v.vx + B.omega * v.y, rvy0 = v.vy - B.omega * v.x; v.vx = -B.omega * v.y + rvx0 * k; v.vy = B.omega * v.x + rvy0 * k; }
+        v.angVel = 0; v.legBonus = v.legBonus || 0;
+        hard = spNow > S.crashSpeed + (v.legBonus || 0) || tilt > S.crashTilt + (v.legBonus > 0 ? 12 : 0);
+        if (!v.hasPod && !v.parts.some(p => p.def.type === 'pod')) { hard = true; break; }
+      }
+      if (lost.length) w.events.push({ t: w.t, kind: 'warn', msg: 'Impacto: quebraram ' + [...new Set(lost)].join(', '), vid: v.id });
+      if (hard) destroy(w, v, 'colidiu a ' + sp.toFixed(1) + ' m/s (inclinação ' + tilt.toFixed(0) + '°)' + (lost.length ? ' — peças perdidas: ' + [...new Set(lost)].join(', ') : ''));
       else {
         v.landed = true; v.tilt = wrap(v.ang - radAng); v.surf = Math.atan2(v.y, v.x) - B.omega * w.t; v.throttle = 0;
         placeLanded(w, v, B);
@@ -436,7 +490,7 @@
   function lowT(v, dt, F, rho) { // aquecimento
     const w = v.w, B = w.bodies[v.body];
     if (rho > 0 && !v.landed) {
-      const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy);
+      const [rvx, rvy] = relVel(w, B, v.x, v.y, v.vx, v.vy), sp = Math.hypot(rvx, rvy);
       v.T += w.S.heatK * w.S.heatMul * rho * sp * sp * sp * (1 - v.shield) * dt;
     }
     v.T -= w.S.cool * (v.T - 300) * dt; if (v.T < 300) v.T = 300;
@@ -562,6 +616,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);
