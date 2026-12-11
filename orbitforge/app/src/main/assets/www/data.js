@@ -40,7 +40,11 @@
       { id: 'mira', name: 'Mira', parent: 'terra', radius: 90000, surfaceG: 0.9, rotPeriod: 0,
         atmo: { height: 0, density0: 0, scaleHeight: 1 },
         colors: { ground: '#8a6a55', ground2: '#5e4536', sky: '#000000', atmo: '#000000' },
-        orbit: { a: 34000000, phase: 3.9 } }
+        orbit: { a: 34000000, phase: 3.9 } },
+      { id: 'nix', name: 'Nix', parent: 'terra', radius: 220000, surfaceG: 3.2, rotPeriod: 0,
+        atmo: { height: 30000, density0: 0.35, scaleHeight: 4500 },
+        colors: { ground: '#b5764a', ground2: '#7a4a2c', sky: '#d99a63', atmo: '#e6b080' },
+        orbit: { a: 70000000, phase: 5.2 } }
     ],
     parts: [
       { id: 'pod', impactTol: 11, name: 'Cápsula', type: 'pod', w: 2, h: 2, dryMass: 800, cost: 1500, color: '#d9dfec', shape: 'cone',
