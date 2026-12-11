@@ -217,3 +217,9 @@ body.bigtext .hud .tl span{font-size:11px!important}
 .tn.done{border-color:var(--good);background:#0f1a14}.tn.next{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tn.lock{opacity:.5}
 .tarr{align-self:center;color:var(--mut);flex:0 0 auto}
 .tn small i{font-style:normal}
+.pill{display:inline-block;padding:4px 9px;border-radius:12px;background:rgba(20,26,38,.85);border:1px solid #3a4560;color:#cfe6ff;font-size:12px}
+#abar .btn{font-size:12px;padding:6px 9px;min-height:0;background:rgba(14,18,30,.88)}
+#abar .btn.pri{background:var(--acc,#e4aa3c);color:#111}
+.overlay .box{max-height:90%;overflow-y:auto}
+.overlay .box .item{text-align:left}
+#jq{position:static!important;flex:none;display:block;background:#1b2231;border-radius:8px}

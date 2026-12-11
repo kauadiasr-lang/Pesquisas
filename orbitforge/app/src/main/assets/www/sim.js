@@ -160,7 +160,7 @@
   function components(ps) {
     const n = ps.length, seen = new Array(n).fill(false), out = [];
     const cut = (a, b) => { // decoplador disparado corta ligação com o que está acima dele
-      const f = (d, o) => d.fired && d.def.type === 'decoupler' && (d.def.radial
+      const f = (d, o) => d.fired && (d.def.type === 'decoupler' || d.def.type === 'claw') && (d.def.radial
         ? (((d.gx + d.w / 2) < 0 ? -1 : 1) * ((o.gx + o.w / 2) - (d.gx + d.w / 2)) > 0.01)
         : (o.gy + o.h / 2) > (d.gy + d.h / 2));
       const ring = d => d.fired && d.def.type === 'decoupler' && !d.def.radial && !d.def.port; // o anel do conector se solta como peça própria
@@ -185,7 +185,7 @@
       m += p.mass; cx += p.mass * p.cx; cy += p.mass * p.cy;
     }
     cx /= m; cy /= m; v.m = m;
-    let antR = 0, I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0, rcsT = 0, rcsF = 0, rcsL = 0;
+    let antR = 0, I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0, rcsT = 0, rcsF = 0, rcsL = 0, passR = 0, beamW = 0, assist = 0;
     for (const p of v.parts) {
       p.lx = p.cx - cx; p.ly = p.cy - cy; p.pts = partPts(p);
       I += p.mass * (p.lx * p.lx + p.ly * p.ly + (p.w * p.w + p.h * p.h) / 12);
@@ -196,9 +196,11 @@
       if (d.type === 'solar') solar += d.watts || 0;
       if (d.antenna) antR = Math.max(antR, d.antenna);
       rcsT += d.rcsTorque || 0; rcsF += d.rcsFlow || 0; rcsL += d.rcsThrust || 0;
-      gen += d.genW || 0; shield += d.heatResist || 0; legs += d.crashBonus || 0;
+      gen += d.genW || 0; shield += (d.heatResist || 0) * (d.ablative ? 0.63 + 0.37 * (p.abl == null ? 1 : p.abl) : 1);
+      if (d.passive) passR = Math.max(passR, d.antenna || 0); beamW += d.beamW || 0; if (d.assist) assist = 1; legs += d.crashBonus || 0;
       if (d.heatTol) htol = Math.min(htol, d.heatTol);
     }
+    v.passR = passR; v.beamMax = beamW; v.hasAssist = !!assist;
     v.antR = antR; v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
     v.rcsLin = rcsL; v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
     { let lo = Infinity; for (const p of v.parts) for (const q of p.pts) lo = Math.min(lo, q[1]); let b0 = Infinity, b1 = -Infinity; // base de apoio = pontos reais do contorno rente ao solo
@@ -298,7 +300,8 @@
       const th = d.throttleable === false || d.type === 'srb' ? 1 : thr;
       if (th <= 0) continue;
       if (d.type === 'srb' && p.fuel <= 0) { p.active = false; continue; }
-      if (d.type === 'engine') { p.feed = feedTanks(v, p); if (!p.feed.some(t => t.fuel > 0)) { p.starved = true; continue; } p.starved = false; }
+      if (d.type === 'engine' && d.rockCap) { p.feed = []; if (!(p.fuel > 0)) { p.starved = true; continue; } p.starved = false; }
+      else if (d.type === 'engine') { p.feed = feedTanks(v, p); if (!p.feed.some(t => t.fuel > 0)) { p.starved = true; continue; } p.starved = false; }
       const isp = d.ispVac + (d.ispSL - d.ispVac) * clamp(pressure, 0, 1);
       const f = d.thrust * S.thrustMul * th, md = f / (isp * S.g0);
       const k = p.rotK || 0, dx = k === 1 ? -1 : k === 3 ? 1 : 0, dy = k === 0 ? 1 : k === 2 ? -1 : 0; // direção do empuxo no referencial da nave
@@ -312,6 +315,7 @@
     let ok = es.F - es.Fliq; // empuxo dos sólidos (sempre disponível)
     const order = v.w.S.fuelOrder === 'top' ? (p, q) => q.gy - p.gy : (p, q) => p.gy - q.gy;
     for (const e of es.liq) {
+      if (e.p.def.rockCap) { const need = e.md * dt, take = Math.min(need, e.p.fuel); e.p.fuel -= take; ok += e.f * (need > 0 ? take / need : 1); continue; }
       const tanks = (e.p.feed || []).filter(t => t.fuel > 0).sort(order), need = e.md * dt;
       let avail = 0; for (const t of tanks) avail += t.fuel;
       const take = Math.min(need, avail); let left = take;
@@ -422,15 +426,55 @@
     // energia
     const powered = v.charge > 0 || v.batCap === 0 && false;
     const torquing = wasActive && ctl && (ctl.rot !== 0 || (v.sas !== 'off'));
-    const prod = v.solarW * sunFactor(w, v, B) + v.genW, cons = v.drawW + (torquing ? v.torqueW : 0);
+    const pumpOn = !!v.pump && v.parts.some(p => p.def.pump), beamOn = !!v.beam && v.beamMax > 0;
+    if (v.assist && !(v.hasAssist && v.charge > 0.001)) v.assist = false;
+    const prod = v.solarW * sunFactor(w, v, B) + v.genW, cons = v.drawW + (torquing ? v.torqueW : 0) + (v.assist ? 35 : 0) + (pumpOn ? 40 : 0) + (beamOn ? v.beamMax : 0);
     v.charge = clamp(v.charge + (prod - cons) * dt / 3600, 0, v.batCap);
     v.powerW = prod - cons; const hasPower = v.charge > 0.001;
+    // pouso assistido (Núcleo Ciclope): segura a razão de descida e freia a velocidade horizontal
+    if (v.assist && !v.landed && alt < 30000 && v.charge > 0.001) {
+      const g = B.mu / (r * r), ux = v.x / r, uy = v.y / r, rv = relVel(w, B, v.x, v.y, v.vx, v.vy);
+      const vr = rv[0] * ux + rv[1] * uy, hx = rv[0] - vr * ux, hy = rv[1] - vr * uy, vh = Math.hypot(hx, hy);
+      const es1 = engineState(w, v, 1, pressure), aMax = es1.F / v.m;
+      if (aMax > g * 1.05) {
+        const vd = -(1.2 + Math.sqrt(2 * 0.55 * (aMax - g) * Math.max(alt - 2, 0)));
+        const tilt = vh > 2 ? clamp(vh / 25, 0, 0.9) : 0, hh = vh > 0.01 ? [hx / vh, hy / vh] : [0, 0];
+        const pointX = ux * Math.cos(tilt) - hh[0] * Math.sin(tilt), pointY = uy * Math.cos(tilt) - hh[1] * Math.sin(tilt);
+        v.holdAng = Math.atan2(-pointX, pointY); v.sas = 'hold';
+        const aligned = Math.max(0, Math.cos(wrap(v.holdAng - v.ang)));
+        const aNeed = vr < -1.2 ? (vr * vr - 1.44) / (2 * Math.max(alt - 1, 0.5)) : 0;
+        if (aNeed > 0.45 * Math.max(aMax * Math.cos(tilt) - g, 0.1) || vh > 8) v.assistBrake = true;
+        const brake = !!v.assistBrake;
+        v.throttle = brake ? clamp((g + aNeed * 1.15 - (vr > -1.2 ? (vr + 1.2) * 3 : 0) + (vh > 8 ? 0.2 * aMax : 0)) / (aMax * Math.max(Math.cos(tilt), 0.3)), 0, 1) * aligned : 0;
+        if (brake) v.parts.forEach(p => { if (p.def.type === 'engine' && !p.fired && p.stage === v.stageIdx) { p.active = true; p.fired = true; } });
+        v.assistOn = true;
+      }
+    } else { v.assistOn = false; if (v.assist && v.landed) { v.assist = false; v.throttle = 0; v.assistBrake = false; } }
     // empuxo
     const thr = wasActive && ctl ? v.throttle : (v.throttle || 0);
     const es = engineState(w, v, thr, pressure);
     const scale = burn(v, es, dt); const F = es.F * scale, tau = es.tau * scale;
     v.thrustN = F; v.maxAcc = F / v.m;
     if (es.F > 0) { computeProps(v); recenter(v); } // massa e centro de massa mudam ao queimar
+    // moedor de pedra: o funil dos motores Mastiga-Pedra enche sozinho com a nave pousada (e mais rápido com a pata ancorada)
+    if (v.landed) for (const p of v.parts) { const d = p.def; if (d.rockCap && p.fuel < d.rockCap) { p.fuel = Math.min(d.rockCap, p.fuel + d.rockRate * dt * (v.anchored ? 2 : 1)); v.massDirty = true; } }
+    if (v.massDirty && dt <= 0.5) { computeProps(v); recenter(v); v.massDirty = false; }
+    // Tanque-Bomba: despeja combustível na nave mais próxima (< 50 m)
+    if (pumpOn && v.charge > 0.001 && dt <= 1) {
+      const o = nearestVessel(w, v, 50);
+      if (o) {
+        let room = 0; const dst = o.parts.filter(p => p.def.type === 'tank' && p.fuel < (p.def.fuel || 0) * S.fuelMul);
+        const rate = v.parts.filter(p => p.def.pump).reduce((a, p) => a + (p.def.pumpRate || 0), 0) * dt; let moved = 0;
+        for (const t of v.parts.filter(p => p.def.type === 'tank' && p.fuel > 0)) { if (moved >= rate) break; for (const q of dst) { const free = (q.def.fuel || 0) * S.fuelMul - q.fuel, d = Math.min(free, t.fuel, rate - moved); if (d > 0) { q.fuel += d; t.fuel -= d; moved += d; } if (t.fuel <= 0 || moved >= rate) break; } }
+        v.pumped = moved / dt; if (moved > 0) { computeProps(v); recenter(v); computeProps(o); recenter(o); } else v.pump = false;
+      } else v.pump = false;
+    } else if (v.pump && !pumpOn) v.pump = false;
+    // Painel Raio-de-Cristal: transmite energia por feixe (20% de perda) para a nave mais próxima (< 20 km)
+    if (beamOn && v.charge > 0.002) {
+      const o = nearestVessel(w, v, 20000);
+      if (o && o.batCap > 0 && o.charge < o.batCap - 1e-6) { const gain = v.beamMax * 0.8 * dt / 3600; o.charge = Math.min(o.batCap, o.charge + gain); v.beamTo = o.id; }
+      else { v.beam = false; v.beamTo = null; }
+    } else if (v.beam) { v.beam = false; v.beamTo = null; }
     // pouso
     if (v.landed) {
       const ph = v.surf + B.omega * w.t;
@@ -441,7 +485,9 @@
         v.landed = false; placeLanded(w, v, B); v.vx += radial[0] * 0.5; v.vy += radial[1] * 0.5; // solta do solo
         v.x += radial[0] * 0.05; v.y += radial[1] * 0.05;
       } else {
-        if (S.tipOver !== false && F <= 0 && v.baseX0 != null) { // tombar: centro de massa fora da base de apoio
+        if (v.anchored && (F > 0 || !v.parts.some(p => p.def.anchor))) v.anchored = false;
+        if (v.anchored) { v.rocks = Math.min(5000, (v.rocks || 0) + v.parts.reduce((a, p) => a + (p.def.mineRate || 0), 0) * dt); v.tipV = 0; v.tilt = v.tilt * 0.98; }
+        else if (S.tipOver !== false && F <= 0 && v.baseX0 != null) { // tombar: centro de massa fora da base de apoio
           const off = v.baseX0 > 0.02 ? 1 : v.baseX1 < -0.02 ? -1 : 0;
           if (off) { v.tipV = (v.tipV || 0) + 0.35 * dt; v.tilt += off * v.tipV * dt; if (Math.abs(v.tilt) > S.crashTilt * Math.PI / 180) { placeLanded(w, v, B); destroy(w, v, 'tombou: centro de massa fora da base de apoio (adicione pernas ou equilibre o peso)'); return; } }
           else v.tipV = 0;
@@ -546,7 +592,10 @@
     const w = v.w, B = w.bodies[v.body];
     if (rho > 0 && !v.landed) {
       const [rvx, rvy] = relVel(w, B, v.x, v.y, v.vx, v.vy), sp = Math.hypot(rvx, rvy);
-      v.T += w.S.heatK * w.S.heatMul * rho * sp * sp * sp * (1 - v.shield) * dt;
+      const q0 = w.S.heatK * w.S.heatMul * rho * sp * sp * sp * dt;
+      v.T += q0 * (1 - v.shield);
+      let ab = false; for (const p of v.parts) if (p.def.ablative && (p.abl == null || p.abl > 0)) { p.abl = Math.max(0, (p.abl == null ? 1 : p.abl) - q0 / 6000); ab = true; }
+      if (ab) computeProps(v);
     }
     v.T -= w.S.cool * (v.T - 300) * dt; if (v.T < 300) v.T = 300;
     if (v.T > v.heatTol) destroy(w, v, 'superaqueceu (' + Math.round(v.T) + ' K)');
@@ -688,6 +737,51 @@
     w.events.push({ t: w.t, kind: 'stage', msg: 'Estágio ' + idx + ' ativado', vid: v.id });
     return did;
   }
+  /** solta as placas do Escudo Casca-Rocha: levam embora parte do calor acumulado */
+  function jettison(w, v) {
+    const gone = v.parts.filter(p => p.def.ablative); if (!gone.length) return false;
+    v.parts = v.parts.filter(p => !p.def.ablative);
+    if (!v.parts.length) { destroy(w, v, 'sem peças'); return true; }
+    v.T = 300 + (v.T - 300) * 0.45; computeProps(v); recenter(v);
+    w.events.push({ t: w.t, kind: 'info', msg: 'Placas de escudo soltas: levaram parte do calor', vid: v.id }); return true;
+  }
+  /** Garra de Pedra: prende a nave mais próxima (< alcance e < 1 m/s) sem precisar de porta */
+  function clawCandidate(w, v) {
+    const cl = v.parts.find(p => p.def.type === 'claw' && !p.held); if (!cl) return null;
+    const o = nearestVessel(w, v, cl.def.clawRange || 30); if (!o) return null;
+    if (Math.hypot(o.vx - v.vx, o.vy - v.vy) > (cl.def.clawSpeed || 1)) return { cl, o, tooFast: true };
+    return { cl, o };
+  }
+  function capture(w, v) {
+    const c = clawCandidate(w, v); if (!c) return { ok: false, msg: 'Nenhuma nave ao alcance da garra' };
+    if (c.tooFast) return { ok: false, msg: 'Velocidade relativa alta demais (máx. ' + (c.cl.def.clawSpeed || 1) + ' m/s)' };
+    const { cl, o } = c; let gx0 = 1e9, gy0 = 1e9, gx1 = -1e9;
+    for (const p of o.parts) { gx0 = Math.min(gx0, p.gx); gy0 = Math.min(gy0, p.gy); gx1 = Math.max(gx1, p.gx + p.w); }
+    const dgx = cl.gx + cl.w / 2 - (gx0 + gx1) / 2, dgy = cl.gy + cl.h - gy0;
+    for (const p of o.parts) for (const q of v.parts) {
+      const gx = p.gx + dgx, gy = p.gy + dgy;
+      if (Math.min(gx + p.w, q.gx + q.w) - Math.max(gx, q.gx) > 0.01 && Math.min(gy + p.h, q.gy + q.h) - Math.max(gy, q.gy) > 0.01) return { ok: false, msg: 'Não há espaço acima da garra para a nave' };
+    }
+    const mA = v.m, mB = o.m;
+    let cxA = 0, cyA = 0, mm = 0; for (const p of v.parts) { cxA += p.mass * p.cx; cyA += p.mass * p.cy; mm += p.mass; } cxA /= mm; cyA /= mm;
+    for (const p of o.parts) { p.gx += dgx; p.gy += dgy; p.capt = true; p.stage = 99; p.active = false; }
+    if (o.joaquim) v.joaquim = true;
+    cl.held = true; cl.fired = false; v.parts = v.parts.concat(o.parts);
+    const vx = (v.vx * mA + o.vx * mB) / (mA + mB), vy = (v.vy * mA + o.vy * mB) / (mA + mB), ch = v.charge + o.charge;
+    computeProps(v);
+    let cxN = 0, cyN = 0, mt = 0; for (const p of v.parts) { cxN += p.mass * p.cx; cyN += p.mass * p.cy; mt += p.mass; } cxN /= mt; cyN /= mt;
+    const [ox, oy] = rot(cxN - cxA, cyN - cyA, v.ang);
+    v.x += ox; v.y += oy; v.vx = vx; v.vy = vy; v.charge = Math.min(v.batCap, ch);
+    w.vessels = w.vessels.filter(x => x !== o); if (w.active === o) w.active = v;
+    w.events.push({ t: w.t, kind: 'dock', msg: 'Garra fechou sobre ' + o.name, vid: v.id });
+    return { ok: true, vessel: v };
+  }
+  function releaseClaw(w, v) {
+    const cl = v.parts.find(p => p.def.type === 'claw' && p.held); if (!cl) return false;
+    cl.fired = true; separate(w, v); cl.fired = false; cl.held = false; computeProps(v);
+    for (const k of w.vessels) if (k !== v) for (const p of k.parts) if (p.capt) { p.capt = false; p.stage = 99; }
+    w.events.push({ t: w.t, kind: 'info', msg: 'Garra soltou a nave', vid: v.id }); return true;
+  }
   function separate(w, v) {
     const comps = components(v.parts);
     if (comps.length < 2) return;
@@ -762,6 +856,7 @@
     const mA = a.m, mB = b.m, IA = a.I, IB = b.I;
     let cxA = 0, cyA = 0, mm = 0; for (const p of a.parts) { cxA += p.mass * p.cx; cyA += p.mass * p.cy; mm += p.mass; } cxA /= mm; cyA /= mm;
     for (const p of b.parts) { p.gx += dgx; p.gy += dgy; }
+    if (b.joaquim) a.joaquim = true; a.rocks = (a.rocks || 0) + (b.rocks || 0);
     pa.fired = false; pb.fired = false; pa.docked = pb.docked = true; pa.stage = 99; pb.stage = 99;
     a.parts = a.parts.concat(b.parts);
     const vx = (a.vx * mA + b.vx * mB) / (mA + mB), vy = (a.vy * mA + b.vy * mB) / (mA + mB), av = (a.angVel * IA + b.angVel * IB) / (IA + IB), ch = a.charge + b.charge;
@@ -776,7 +871,7 @@
   // ───────────── comunicações ─────────────
   // Cada nave com energia é um nó (alcance = maior antena, no mínimo o transponder básico). O centro de controle fica na plataforma de
   // lançamento (gira com o planeta-raiz). Dois nós se ligam se a distância <= sqrt(alcanceA*alcanceB) e nenhum corpo bloqueia a linha.
-  function commsRange(w, v) { if (v.dead || !(v.charge > 0.001)) return 0; return Math.max(w.S.basicRange || 1.5e6, v.antR || 0); }
+  function commsRange(w, v) { if (v.dead) return 0; if (!(v.charge > 0.001)) return v.passR > 0 ? v.passR : 0; return Math.max(w.S.basicRange || 1.5e6, v.antR || 0); }
   function segBlocked(w, ax, ay, bx, by, bpos, skip) {
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
     for (const C of w.list) {
@@ -860,6 +955,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { jettison, capture, releaseClaw, clawCandidate, commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

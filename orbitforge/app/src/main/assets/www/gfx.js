@@ -243,6 +243,16 @@
       const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#201a16'); g.addColorStop(1, mix(col, '#1b1613', 0.4)); c.fillStyle = g; c.fillRect(0, 0, w, h);
       c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 0.025; for (let x = 0; x < w; x += 0.42) line(c, x, 0, x, h, 'rgba(255,255,255,.16)', 0.025); for (let y = 0; y < h; y += 0.42) line(c, 0, y, w, y, 'rgba(255,255,255,.16)', 0.025); c.restore();
       c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.strokeRect(0, 0, w, h);
+    } else if (t === 'claw') {
+      const sg = '#8d8478', sd = shade(sg, -0.3);
+      c.fillStyle = cyl(c, 0, w, sg); rr(c, w * 0.15, 0, w * 0.7, h * 0.32, 0.08); c.fill(); c.stroke();
+      for (const sd2 of [0, 1]) {
+        c.beginPath(); const x0 = sd2 ? w * 0.78 : w * 0.22, dir = sd2 ? -1 : 1;
+        c.moveTo(x0 - dir * w * 0.1, h * 0.3); c.lineTo(x0 + dir * w * 0.1, h * 0.3); c.quadraticCurveTo(x0 + dir * w * 0.2, h * 0.7, x0 + dir * w * 0.05 + dir * w * 0.2, h * 0.98); c.lineTo(x0 + dir * w * 0.2, h); c.quadraticCurveTo(x0 - dir * w * 0.16, h * 0.7, x0 - dir * w * 0.1, h * 0.3);
+        c.closePath(); c.fillStyle = cyl(c, 0, w, sd2 ? sd : sg); c.fill(); c.stroke();
+        c.fillStyle = '#b69bff'; c.beginPath(); c.moveTo(x0 + dir * w * 0.12, h * 0.8); c.lineTo(x0 + dir * w * 0.2, h * 0.96); c.lineTo(x0 + dir * w * 0.26, h * 0.78); c.closePath(); c.fill();
+      }
+      c.fillStyle = '#b69bff'; c.beginPath(); c.arc(w / 2, h * 0.16, 0.08, 0, 7); c.fill();
     } else {
       // cones, ogivas e formatos livres: casco creme com a ponta em cor de sinal
       c.beginPath();
@@ -259,6 +269,12 @@
       c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.restore(); c.stroke();
       if (sh === 'cone') { c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(w / 2, h - 0.04, w * 0.1, 0, 7); c.fill(); }
       if (sh === 'rect') for (let y = 2; y < h - 0.05; y += 2) line(c, 0, y, w, y, 'rgba(0,0,0,.3)', 0.03);
+    }
+    if (def.alien && t !== 'claw') { // marca alienígena: cristais violeta e runas gravadas
+      c.save(); c.fillStyle = '#b69bff'; c.strokeStyle = 'rgba(30,20,60,.7)'; c.lineWidth = 0.03;
+      const cx = Math.min(0.28, w * 0.18), cy = Math.min(0.3, h * 0.2);
+      for (const [dx, hh] of [[0, 1], [0.13, 0.7], [-0.11, 0.55]]) { c.beginPath(); c.moveTo(w * 0.5 + dx - 0.06, cy * 0.3); c.lineTo(w * 0.5 + dx, cy * 0.3 + hh * cy); c.lineTo(w * 0.5 + dx + 0.06, cy * 0.3); c.closePath(); c.fill(); c.stroke(); }
+      c.restore();
     }
     c.restore();
   }
@@ -598,6 +614,7 @@
       line(c, 15.5, 0, 15.5, 7, dim('#d8d2c2'), 0.14); for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? dim('#f1e6cf') : dim('#e8602c'); c.beginPath(); c.moveTo(15.5 + k * 0.85, 6.9 - Math.sin(now / 600 + k) * 0.15 * k); c.lineTo(16.35 + k * 0.85, 6.9 - Math.sin(now / 600 + k + 1) * 0.15 * k); c.lineTo(16.35 + k * 0.85, 6.15 - Math.sin(now / 600 + k + 1) * 0.1 * k); c.lineTo(15.5 + k * 0.85, 6.3); c.fill(); }
       c.restore();
     }
+    if (Bd.colony) colonyScene(c, w, Bd, R, phi, toS, camAng, z, now, day);
     if (F.showPath !== false && !v.landed && !v.dead && Sim.hasSignal(w, v)) pathLine(c, X, toS, d, diag, R, th);
     // partículas atrás da nave
     fxDraw(c, X, toS, z, d, day);
@@ -695,6 +712,42 @@
     c.restore();
   }
   // ───────────── mapa ─────────────
+
+  /* ── luaginigenas: silhueta do desenho original (sem rosto), pés em (x,y), altura h em unidades locais com y para cima ── */
+  const LUA_KINDS = { joaquim: ['#cfd3da', '#9aa1ad', '#8c93a0'], filhote: ['#e8d38a', '#bfa65a', '#a58f48'], mineiro: ['#9bb3a6', '#6d8a7b', '#55705f'], anciao: ['#c9bfe6', '#9b8ec8', '#7e72ad'] };
+  const LUA_BODY = [[[553, 32], [955, 32], [1117, 212], [393, 212]], [[393, 212], [1117, 212], [1165, 280], [335, 280]], [[335, 280], [1170, 280], [1170, 485], [1135, 515], [375, 515], [335, 485]], [[613, 515], [890, 515], [890, 735], [855, 770], [657, 770], [613, 735]]];
+  const LUA_JET = [[412, 548], [612, 605], [612, 690], [412, 755]];
+  function drawLua(c, x, y, h, kind, dm, side) {
+    const K = LUA_KINDS[kind] || LUA_KINDS.joaquim, sc = h / 960; c.save(); c.translate(x, y); c.scale(sc, -sc); c.translate(-752, -991);
+    const g = c.createLinearGradient(335, 0, 1170, 0); g.addColorStop(0, mix('#05070a', K[1], dm)); g.addColorStop(0.35, mix('#05070a', K[0], dm)); g.addColorStop(1, mix('#05070a', K[1], dm));
+    c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = '#14161f';
+    const poly = (pts, fill) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = fill; c.fill(); c.stroke(); };
+    if (side !== false) { poly(LUA_JET, mix('#05070a', K[2], dm)); poly(LUA_JET.map(p => [1504 - p[0], p[1]]), mix('#05070a', K[2], dm)); }
+    for (const b of LUA_BODY) poly(b, g);
+    poly([[708, 770], [800, 770], [800, 797], [708, 797]], mix('#05070a', K[1], dm)); poly([[708, 797], [800, 797], [865, 955], [645, 955]], mix('#05070a', K[2], dm)); poly([[638, 955], [875, 955], [875, 991], [638, 991]], mix('#05070a', K[1], dm));
+    c.restore();
+  }
+  function colonyScene(c, w, Bd, R, phi, toS, camAng, z, now, day) {
+    const col = Bd.colony; if (!col) return; const ac = col.surf;
+    if (Math.abs(phi - ac) * R > 4000) return;
+    const p = toS(R * Math.cos(ac), R * Math.sin(ac)); c.save(); c.translate(p[0], p[1]); c.rotate(camAng - (ac - Math.PI / 2)); c.scale(1 / z, -1 / z);
+    const dm = 0.5 + 0.5 * Math.max(day, 0.35), dim = k => mix('#05070a', k, dm), ink = '#14161f';
+    const P = (pts, f, st) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fillStyle = f; c.fill(); if (st !== false) { c.lineWidth = 0.1; c.strokeStyle = ink; c.lineJoin = 'round'; c.stroke(); } };
+    // cúpula principal: cone truncado de rocha, como a cabeça de um luaginigena
+    P([[-9, 0], [-6.5, 8], [6.5, 8], [9, 0]], dim('#8e939e')); P([[-6.5, 8], [-5, 10.4], [5, 10.4], [6.5, 8]], dim('#a6abb6')); P([[-10, 0], [-9, 0], [-6.5, 8], [-7.4, 8]], dim('#6f7480'), false);
+    c.fillStyle = dim('#2a2438'); c.fillRect(-1.6, 0, 3.2, 4.2); c.fillStyle = Math.sin(now / 900) > -0.3 ? '#ffe27a' : '#8a7a3a'; c.fillRect(-1.1, 0.4, 2.2, 3.4);
+    for (const k of [-4.6, 4.6]) { c.fillStyle = '#ffe27a'; c.fillRect(k - 0.5, 4.4, 1, 1.4); }
+    // cristais roxos ao redor (luz)
+    c.fillStyle = dim('#b69bff'); for (const [cx, hh] of [[-13, 3.2], [-12, 2.2], [14, 3.8], [15.2, 2.4]]) P([[cx - 0.7, 0], [cx, hh], [cx + 0.7, 0]], dim('#b69bff'));
+    // loja do Joaquim: tenda de pedra com balcão
+    P([[-24, 0], [-24, 3.4], [-17, 3.4], [-17, 0]], dim('#6b5a48')); P([[-25.2, 3.4], [-15.8, 3.4], [-17, 5.6], [-24, 5.6]], dim('#b3563c')); c.fillStyle = dim('#f1e6cf'); c.font = 'bold 0.9px sans-serif'; c.save(); c.scale(1, -1); c.textAlign = 'center'; c.fillText('LOJA', -20.5, -4.4); c.restore();
+    c.fillStyle = dim('#5a4b3a'); c.fillRect(-23.4, 0, 6.2, 1.15);
+    drawLua(c, -20.5, 1.1, 2.6, 'joaquim', dm);
+    // luaginigenas passeando
+    const walkers = [['filhote', -6, 3.2, 0.9, 0.9], ['mineiro', 6, 5, 1.7, 0.6], ['anciao', 12, 4, 2.2, 0.5], ['filhote', -12, 2.5, 1.1, 1.3], ['mineiro', 22, 6, 1.7, 0.8]];
+    for (const [k, bx, amp, hh, sp] of walkers) { const ph = hash(bx) * 6; const xx = bx + Math.sin(now / 1000 * sp * 0.4 + ph) * amp; drawLua(c, xx, Math.abs(Math.sin(now / 1000 * sp * 6 + ph)) * 0.09, hh * 1.4, k, dm); }
+    c.restore();
+  }
   function map(c, W, H, d, X) {
     const { F, w, v, cfg, Sim, now } = X, th = cfg.settings.theme, focus = w.bodies[F.focus && w.bodies[F.focus] ? F.focus : v.body];
     const wide = W >= 640 * d, top = (F.mTop || 80) * d + (wide ? 0 : 118 * d), bot = (F.mBot || 56) * d, left = wide ? 184 * d : 0;
@@ -814,5 +867,5 @@
     c.restore();
   }
 
-  root.OFGfx = { PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, buildBG, world, map, dial, emit, fxUpdate, mix, shade, rgba, hash };
+  root.OFGfx = { drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, buildBG, world, map, dial, emit, fxUpdate, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);

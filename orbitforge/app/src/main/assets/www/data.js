@@ -39,7 +39,7 @@
       { id: 'luna', name: 'Luna', parent: 'terra', radius: 170000, surfaceG: 1.62, rotPeriod: 0,
         atmo: { height: 0, density0: 0, scaleHeight: 1 },
         colors: { ground: '#8d8d93', ground2: '#6f6f76', sky: '#000000', atmo: '#000000' },
-        orbit: { a: 15000000, phase: 1.2 } },
+        orbit: { a: 15000000, phase: 1.2 }, colony: { surf: 0.55, name: 'Colônia dos Luaginigenas', radius: 700 } },
       { id: 'mira', name: 'Mira', parent: 'terra', radius: 90000, surfaceG: 0.9, rotPeriod: 0,
         atmo: { height: 0, density0: 0, scaleHeight: 1 },
         colors: { ground: '#8a6a55', ground2: '#5e4536', sky: '#000000', atmo: '#000000' },
@@ -99,7 +99,16 @@
       { id: 'eng_spark', impactTol: 6.5, name: 'Motor Fagulha', type: 'engine', gimbal: 7, w: 1, h: 1, dryMass: 90, thrust: 28000, ispSL: 230, ispVac: 310, cost: 650, color: '#8d7a62', shape: 'trap', throttleable: true, stage: 1, desc: 'Motor compacto e ágil para sondas e pouso.' },
       { id: 'leg', impactTol: 16, name: 'Perna de pouso', type: 'leg', w: 1, h: 2, dryMass: 45, cost: 150, color: '#8f969f', shape: 'rect', crashBonus: 4, stage: 99, desc: 'Absorve impacto: +4 m/s de tolerância por perna.' },
       { id: 'solar_l', impactTol: 2.5, name: 'Painel grande', type: 'solar', w: 5, h: 1, dryMass: 70, cost: 420, color: '#243a6e', shape: 'rect', watts: 620, stage: 99 },
-      { id: 'shield', name: 'Escudo térmico', type: 'shield', w: 2, h: 1, dryMass: 200, cost: 350, color: '#6b4f3a', shape: 'trap', heatResist: 0.9, stage: 99 }
+      { id: 'shield', name: 'Escudo térmico', type: 'shield', w: 2, h: 1, dryMass: 200, cost: 350, color: '#6b4f3a', shape: 'trap', heatResist: 0.9, stage: 99 },
+      /* ── itens alienígenas (vendidos pelo Joaquim; price = compra única, cost = custo por lançamento) ── */
+      { id: 'eng_rock', gimbal: 5, alien: true, price: 45000, impactTol: 6, name: 'Motor Mastiga-Pedra', type: 'engine', w: 2, h: 2, dryMass: 380, thrust: 90000, ispSL: 180, ispVac: 180, rockCap: 1500, rockRate: 6, cost: 4500, color: '#8a7a62', shape: 'trap', throttleable: true, stage: 1, desc: 'Usa pedras como propelente (sem tanque). Pousado em qualquer corpo, o funil se enche sozinho (6 kg/s, até 1 500 kg). Eficiência baixa (180 s).' },
+      { id: 'tank_pump', alien: true, price: 28000, impactTol: 8, name: 'Tanque-Bomba', type: 'tank', w: 1, h: 3, dryMass: 200, fuel: 1000, cost: 2800, color: '#2c8f8a', shape: 'rect', stage: 99, pump: true, pumpRate: 60, drawW: 0, pumpW: 40, desc: 'Bomba embutida: transfere combustível para outra nave a menos de 50 m (botão Bombear). Gasta 40 W bombeando.' },
+      { id: 'ant_w', alien: true, price: 18000, impactTol: 4, name: 'Antena Sussurro', type: 'antenna', shape: 'whip', w: 1, h: 2, dryMass: 25, cost: 1800, color: '#b69bff', antenna: 4000000, passive: true, drawW: 0, stage: 99, desc: 'Funciona sem energia: mesmo com a bateria vazia a nave continua sendo nó da rede e repassa o sinal dos outros. Alcance 4 000 km.' },
+      { id: 'solar_beam', alien: true, price: 24000, impactTol: 3, name: 'Painel Raio-de-Cristal', type: 'solar', w: 3, h: 1, dryMass: 60, cost: 2400, color: '#4cc9b0', shape: 'rect', watts: 260, beamW: 150, beamRange: 20000, stage: 99, desc: 'Painel solar que também emite um feixe: manda até 150 W para outra nave a menos de 20 km (perde 20%). Botão Raio.' },
+      { id: 'shield_rock', alien: true, price: 15000, impactTol: 6, name: 'Escudo Casca-Rocha', type: 'shield', w: 2, h: 1, dryMass: 150, cost: 1500, color: '#7a5a44', shape: 'trap', heatResist: 0.95, ablative: true, stage: 99, desc: 'As placas queimam na reentrada (a proteção cai de 95% para ~60%). Com o botão Soltar escudo, as placas levam o calor embora.' },
+      { id: 'leg_anchor', alien: true, price: 12000, impactTol: 20, name: 'Pata-Âncora', type: 'leg', w: 1, h: 2, dryMass: 80, cost: 1200, color: '#8d8478', shape: 'rect', crashBonus: 9, anchor: true, mineRate: 2, stage: 99, desc: 'Crava garras no solo (botão Ancorar): a nave não escorrega nem tomba e colhe Pedras (2 kg/s). Solta sozinha quando você acelera para decolar.' },
+      { id: 'probe_cyc', alien: true, price: 22000, impactTol: 9, name: 'Núcleo Ciclope', type: 'pod', w: 1, h: 1, dryMass: 100, cost: 2200, color: '#cfd3da', shape: 'poly', poly: [[0.05,0],[0.95,0],[1,0.55],[0.75,1],[0.25,1],[0,0.55]], torque: 960, battery: 400, genW: 20, drawW: 8, torqueW: 20, heatTol: 1500, assist: true, assistW: 35, stage: 99, desc: 'Sonda alienígena: gira mais, tem bateria e gera 20 W. Botão Pouso assistido segura a velocidade de descida sozinho (abaixo de 30 km, gasta 35 W).' },
+      { id: 'claw', alien: true, price: 32000, impactTol: 6, name: 'Garra de Pedra', type: 'claw', w: 2, h: 2, dryMass: 110, cost: 3200, color: '#8d8478', shape: 'rect', clawRange: 30, clawSpeed: 1, stage: 99, desc: 'Captura qualquer nave a menos de 30 m e menos de 1 m/s, sem precisar de porta, e a leva junto. Botão Capturar/Soltar.' }
     ],
     designs: [
       { name: 'Foguete Alfa (2 estágios)', parts: [
