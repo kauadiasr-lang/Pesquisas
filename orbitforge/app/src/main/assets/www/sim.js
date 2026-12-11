@@ -153,7 +153,7 @@
       m += p.mass; cx += p.mass * p.cx; cy += p.mass * p.cy;
     }
     cx /= m; cy /= m; v.m = m;
-    let I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0;
+    let I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0, rcsT = 0, rcsF = 0;
     for (const p of v.parts) {
       p.lx = p.cx - cx; p.ly = p.cy - cy; p.pts = partPts(p);
       I += p.mass * (p.lx * p.lx + p.ly * p.ly + (p.w * p.w + p.h * p.h) / 12);
@@ -162,11 +162,12 @@
       if (d.type === 'tank') tankCap += (d.fuel || 0) * v.w.S.fuelMul;
       bat += d.battery || 0; torque += d.torque || 0; draw += d.drawW || 0; torqueW += d.torqueW || 0;
       if (d.type === 'solar') solar += d.watts || 0;
+      rcsT += d.rcsTorque || 0; rcsF += d.rcsFlow || 0;
       gen += d.genW || 0; shield += d.heatResist || 0; legs += d.crashBonus || 0;
       if (d.heatTol) htol = Math.min(htol, d.heatTol);
     }
     v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
-    v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
+    v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
     { let lo = Infinity; for (const p of v.parts) for (const q of p.pts) lo = Math.min(lo, q[1]); let b0 = Infinity, b1 = -Infinity; // base de apoio = pontos reais do contorno rente ao solo
       for (const p of v.parts) for (const q of p.pts) if (q[1] <= lo + 0.2) { b0 = Math.min(b0, q[0]); b1 = Math.max(b1, q[0]); }
       v.baseX0 = b0; v.baseX1 = b1; }
@@ -418,7 +419,8 @@
     if (aero.lat > 0 && aero.lat / v.m > maxLat && v.age > 1) { destroy(w, v, 'desintegrou: carga aerodinâmica lateral de ' + (aero.lat / v.m / S.g0).toFixed(0) + ' g'); return; }
     // atitude
     if (dt <= 0.1) {
-      let alpha = 0; const tmax = ((hasPower ? v.torqueMax : 0) + (hasPower && v.hasPod ? es.gim * scale : 0)) / v.I;
+      let alpha = 0; const rcsOn = v.rcsTorque > 0 && wasActive && ctl && v.parts.some(p => p.def.type === 'tank' && p.fuel > 0);
+      const wmax = ((hasPower ? v.torqueMax : 0) + (hasPower && v.hasPod ? es.gim * scale : 0)) / v.I, rmax = rcsOn ? v.rcsTorque / v.I : 0, tmax = wmax + rmax;
       if (wasActive && ctl && tmax > 0) {
         if (ctl.rot !== 0) { alpha = clamp(ctl.rot, -1, 1) * tmax; v.holdAng = v.ang; }
         else if (v.sas !== 'off') {
@@ -431,6 +433,11 @@
           alpha = clamp((want - v.angVel) / 0.35, -tmax, tmax);
         }
       }
+      if (rmax > 0 && Math.abs(alpha) > wmax + 1e-9) { // RCS cobre o que as rodas não alcançam e gasta combustível
+        const used = Math.min(1, (Math.abs(alpha) - wmax) / rmax); let need = v.rcsFlow * used * dt;
+        for (const p of v.parts) if (p.def.type === 'tank' && p.fuel > 0 && need > 0) { const d = Math.min(p.fuel, need); p.fuel -= d; need -= d; }
+        v.rcsBurn = used;
+      } else v.rcsBurn = 0;
       alpha += (tau + aero.tau) / v.I; if (aero.damp) alpha += clamp(aero.damp / v.I, -Math.abs(v.angVel) / dt * 0.9, Math.abs(v.angVel) / dt * 0.9);
       v.angVel += alpha * dt; v.ang += v.angVel * dt;
     } else { // passo grosso: segue o alvo do SAS instantaneamente, sem giro

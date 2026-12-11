@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.12.3
+- **Propulsores RCS** (desbloqueio: missão de 1 km): giram a nave sem energia elétrica; gastam combustível dos tanques só quando as rodas de reação não bastam (manche cheio). Teste: `tests/rcs.js`.
+
 ## Novidades 0.12.2
 - **Auto estágios**: botão no editor atribui os estágios automaticamente (`tests/autostage.js`).
 - **Telas baixas** (celular na horizontal, ~360 px): painel de ferramentas do editor em 2 colunas (antes Est −/+, Auto e Remover ficavam escondidos) e barra superior compacta.
