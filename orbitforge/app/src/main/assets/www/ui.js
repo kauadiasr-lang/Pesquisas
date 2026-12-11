@@ -213,7 +213,7 @@
   }
   const money = n => '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const career = () => save.mode !== 'free';
-  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', adapter: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10' };
+  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', port: 'm_orbit', adapter: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10' };
   const isLocked = id => career() && UNLOCK[id] && !save.missions[UNLOCK[id]];
   const lockMsg = id => { const m = MISSIONS.find(x => x.id === UNLOCK[id]); return 'Bloqueado: complete a missão “' + (m ? m.name : '?') + '”'; };
   const REWARD = { m_alt1: 2000, m_alt10: 5000, m_alt50: 8000, m_stage3: 4000, m_space: 12000, m_orbit: 25000, m_return: 20000, m_alt200: 15000, m_luna_soi: 30000, m_luna_orbit: 50000, m_luna_land: 80000, m_mira_land: 100000, m_nix_orbit: 90000, m_nix_land: 150000 };
@@ -313,7 +313,8 @@
       <div class="mapbar" id="mapbar"></div>
       <div class="panel nodepan" id="nodepan" style="display:none"></div>
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
-      <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>`;
+      <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>
+      <button class="btn pri" style="position:absolute;right:108px;bottom:100px;display:none" data-act="dock" id="bdock">ACOPLAR</button>`;
     const cv = $('#fc');
     gestures(cv, {
       zoom: k => { k = Math.pow(k, 0.8); if (F.map) F.mz = clamp(F.mz * k, F.mzMin || 0.05, F.mzMax || 1e9); else F.zoom = clamp(F.zoom * k, 0.01, 6000); },
@@ -434,6 +435,7 @@
       (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
+    { const bd = $('#bdock'), c = Sim.dockCandidate(F.w, v), du = v.parts.some(p => p.docked && !p.fired); bd.style.display = (c || du) ? '' : 'none'; if (c) { bd.textContent = 'ACOPLAR'; bd.dataset.mode = 'dock'; } else if (du) { bd.textContent = 'DESACOPLAR'; bd.dataset.mode = 'undock'; } }
   }
   function drawFlight(now) {
     const cv = $('#fc'); if (!cv) return; const c = cv.getContext('2d'), d = fitCanvas(cv);
@@ -624,6 +626,7 @@
       case 'fz+': if (F.map) F.mz = Math.max(F.mzMin || 0.05, F.mz / 1.5); else F.zoom = Math.max(0.01, F.zoom / 1.5); return;
       case 'fz-': if (F.map) F.mz = Math.min(F.mzMax || 1e9, F.mz * 1.5); else F.zoom = Math.min(6000, F.zoom * 1.5); return;
       case 'stage': return fireStage();
+      case 'dock': { const v = F.w.active; if (!v) return; if (Sim.dockCandidate(F.w, v)) { const r = Sim.dock(F.w, v); if (!r.ok) toast(r.msg); else { toast('Acoplamento concluído'); window.OFAudio && OFAudio.sfx('stage'); } } else if (Sim.undock(F.w, v)) { toast('Desacoplado'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'tmax': if (F.w.active) F.w.active.throttle = 1; return;
       case 'tcut': if (F.w.active) F.w.active.throttle = 0; return;
       case 'path': F.showPath = F.showPath === false; return;

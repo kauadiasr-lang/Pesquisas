@@ -200,6 +200,7 @@
     const errs = validateDesign(w, design); if (errs.length) throw new Error(errs.join(' | '));
     const B = w.bodies[opts.body || w.rootId];
     const v = newVessel(w, instParts(w, design), design.name); v.body = B.id;
+    { const pr = v.parts.filter(p => p.def.port); for (const a of pr) for (const b of pr) if (a !== b && Math.abs((a.gy + a.h) - b.gy) < 0.01 && Math.min(a.gx + a.w, b.gx + b.w) - Math.max(a.gx, b.gx) > 0.5) a.docked = b.docked = true; } // portas encostadas no projeto já saem acopladas
     const ph = opts.angle != null ? opts.angle : Math.PI / 2;
     v.landed = true; v.surf = ph - B.omega * w.t; v.tilt = 0;
     placeLanded(w, v, B);
@@ -676,6 +677,63 @@
     v.stageIdx = null; computeProps(v);
   }
 
+
+  // ───────────── acoplamento ─────────────
+  /** procura um par de portas alinhadas (mesma orientação, uma em cima da outra) entre a nave v e outra nave próxima. Retorna null ou {a,b,pa,pb,dist,rv} (a = nave de baixo) */
+  function dockCandidate(w, v) {
+    if (!v || v.dead || v.landed) return null;
+    const ports = x => x.parts.filter(p => p.def.port);
+    const mine = ports(v); if (!mine.length) return null;
+    let best = null;
+    for (const o of w.vessels) {
+      if (o === v || o.dead || o.body !== v.body || o.landed) continue;
+      const op = ports(o); if (!op.length) continue;
+      const dang = Math.abs(wrap(o.ang - v.ang)); if (dang > 0.22) continue;
+      const rv = Math.hypot(o.vx - v.vx, o.vy - v.vy); if (rv > 2.5 || Math.abs(o.angVel - v.angVel) > 0.15) continue;
+      for (const pv of mine) for (const po of op) {
+        const [wx, wy] = rot(po.lx, po.ly, o.ang), [vx, vy] = rot(pv.lx, pv.ly, v.ang);
+        const [dx, dy] = rot(o.x + wx - v.x - vx, o.y + wy - v.y - vy, -v.ang); // posição da porta de o relativa à de v, no referencial de v
+        if (Math.abs(dx) > 1.6 || Math.abs(dy) > 5 || Math.abs(dy) < 0.3) continue;
+        const d = Math.hypot(dx, dy - Math.sign(dy));
+        const lower = dy > 0 ? { a: v, b: o, pa: pv, pb: po } : { a: o, b: v, pa: po, pb: pv };
+        if (!best || d < best.dist) best = Object.assign(lower, { dist: d, rv });
+      }
+    }
+    return best;
+  }
+  /** une duas naves pelas portas: a nave de baixo (a) absorve as peças da de cima (b); conserva momento linear */
+  function dock(w, v) {
+    const c = dockCandidate(w, v); if (!c) return { ok: false, msg: 'Nenhuma porta alinhada por perto' };
+    const { a, b, pa, pb } = c;
+    const dgx = pa.gx - pb.gx, dgy = pa.gy + pa.h - pb.gy;
+    for (const p of b.parts) for (const q of a.parts) {
+      const gx = p.gx + dgx, gy = p.gy + dgy;
+      if (Math.min(gx + p.w, q.gx + q.w) - Math.max(gx, q.gx) > 0.01 && Math.min(gy + p.h, q.gy + q.h) - Math.max(gy, q.gy) > 0.01) return { ok: false, msg: 'Peças se sobrepõem: naves não encaixam' };
+    }
+    const mA = a.m, mB = b.m, IA = a.I, IB = b.I;
+    let cxA = 0, cyA = 0, mm = 0; for (const p of a.parts) { cxA += p.mass * p.cx; cyA += p.mass * p.cy; mm += p.mass; } cxA /= mm; cyA /= mm;
+    for (const p of b.parts) { p.gx += dgx; p.gy += dgy; if (!p.fired) p.stage = 99; }
+    pa.fired = false; pb.fired = false; pa.docked = pb.docked = true; pa.stage = 99; pb.stage = 99;
+    a.parts = a.parts.concat(b.parts);
+    const vx = (a.vx * mA + b.vx * mB) / (mA + mB), vy = (a.vy * mA + b.vy * mB) / (mA + mB), av = (a.angVel * IA + b.angVel * IB) / (IA + IB), ch = a.charge + b.charge;
+    computeProps(a);
+    let cxN = 0, cyN = 0, mt = 0; for (const p of a.parts) { cxN += p.mass * p.cx; cyN += p.mass * p.cy; mt += p.mass; } cxN /= mt; cyN /= mt;
+    const [ox, oy] = rot(cxN - cxA, cyN - cyA, a.ang);
+    a.x += ox; a.y += oy; a.vx = vx; a.vy = vy; a.angVel = av; a.charge = Math.min(a.batCap, ch); a.stageIdx = a.stageIdx; a.throttle = Math.min(a.throttle, 1);
+    w.vessels = w.vessels.filter(x => x !== b); if (w.active === b || w.active === a) w.active = a;
+    w.events.push({ t: w.t, kind: 'info', msg: 'Acoplamento concluído: ' + a.name + ' + ' + b.name, vid: a.id });
+    return { ok: true, vessel: a };
+  }
+  /** desacopla na primeira porta acoplada da nave */
+  function undock(w, v) {
+    const ps = v.parts.filter(p => p.docked && !p.fired && p.def.port);
+    if (!ps.length) return false;
+    ps.sort((p, q) => p.gy - q.gy); const p = ps[0]; // a de baixo corta o que está acima
+    p.fired = true; p.docked = false; ps.forEach(q => { if (q !== p) q.docked = false; });
+    separate(w, v); computeProps(v);
+    w.events.push({ t: w.t, kind: 'info', msg: 'Desacoplado', vid: v.id }); return true;
+  }
+
   // ───────────── órbita ─────────────
   function elements(w, v) { return elementsFrom(w.bodies[v.body], v.x, v.y, v.vx, v.vy); }
   /** elementos orbitais a partir de um vetor de estado (referencial do corpo B) */
@@ -706,6 +764,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);
