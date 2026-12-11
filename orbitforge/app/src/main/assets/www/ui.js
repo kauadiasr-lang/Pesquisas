@@ -61,7 +61,7 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => { if (drag && h.dragCancel) h.dragCancel(); drag = false; ptrs.delete(e.pointerId); });
     el.addEventListener('wheel', e => { e.preventDefault(); if (h.zoom) h.zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
   }
-  function fitCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2); const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return d; }
+  function fitCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, ui.q || 2); const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return d; }
 
   // ───────────── navegação ─────────────
   function renderNav() {
@@ -124,7 +124,7 @@
     B.cell = clamp(availH / (top + 2), 5, cfg.settings.cellPx || 26);
     B.ox = (narrow ? W / 2 : (196 + (W - 112)) / 2) * d; B.oy = (H - 104 - 6) * d;
   }
-  const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = () => Math.min(window.devicePixelRatio || 1, ui.q || 2);
   function cellAt(x, y) { const d = dpr(); return [Math.floor((x * d - B.ox) / (B.cell * d)), Math.floor((B.oy - y * d) / (B.cell * d))]; }
   const hist = new WeakMap();
   const H = d => { let h = hist.get(d); if (!h) hist.set(d, h = { u: [], r: [] }); return h; };
@@ -298,6 +298,9 @@
     raf = requestAnimationFrame(loop);
     if (ui.screen !== 'flight' || !F) return;
     const w = F.w, dt = Math.min(0.05, (now - F.last) / 1000); F.last = now;
+    // qualidade adaptativa: se o aparelho não sustenta ~30 fps, reduz a resolução de desenho
+    F.ema = (F.ema || 0.016) * 0.95 + Math.min(0.2, dt) * 0.05;
+    if (F.ema > 0.036 && (ui.q || 2) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || 2) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
     if (!F.paused && !F.over) {
       let warp = warpLevels()[F.warpI] || 1;
       const a = w.active;
