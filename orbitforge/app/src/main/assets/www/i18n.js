@@ -28,7 +28,7 @@
     'Faixa': 'Stripe', 'Setas': 'Chevrons', 'Xadrez': 'Checker', 'Pontos': 'Dots', 'Nenhum': 'None', 'Estrela': 'Star', 'Raio': 'Bolt', 'Anel': 'Ring', 'Bandeira': 'Flag',
     'Cada foguete tem a sua pintura. Letreiro e emblema aparecem uma só vez, no tanque principal.': 'Every rocket has its own livery. Lettering and emblem appear only once, on the main tank.',
     'Pausa': 'Pause', 'Pausado': 'Paused', 'O voo foi salvo. Toque fora desta caixa para continuar.': 'The flight was saved. Tap outside this box to resume.', 'Continuar': 'Resume', 'Sair (voo salvo)': 'Exit (flight saved)', 'Abandonar voo': 'Abandon flight',
-    'Voo salvo': 'Saved flight', 'Continuar voo': 'Resume flight', 'Descartar': 'Discard', 'Você tem um voo em andamento. Quer continuar?': 'You have a flight in progress. Resume it?', 'Voo salvo corrompido': 'Saved flight is corrupted',
+    'Voo salvo': 'Saved flight', 'Voo salvo: satélites e estações continuam em órbita': 'Flight saved: satellites and stations stay in orbit', 'Satélites e estações em órbita foram salvos': 'Satellites and stations in orbit were saved', 'Continuar voo': 'Resume flight', 'Descartar': 'Discard', 'Você tem um voo em andamento. Quer continuar?': 'You have a flight in progress. Resume it?', 'Voo salvo corrompido': 'Saved flight is corrupted',
     'Você tem um voo em andamento (salvo em': 'You have a flight in progress (saved on',
     'Modo: Carreira': 'Mode: Career', 'Modo: Livre': 'Mode: Sandbox', 'Modo Carreira: custos e recompensas': 'Career mode: costs and rewards', 'Modo Livre: sem custos': 'Sandbox mode: no costs',
     'Fundos insuficientes: custo': 'Insufficient funds: cost', ', você tem': ', you have',

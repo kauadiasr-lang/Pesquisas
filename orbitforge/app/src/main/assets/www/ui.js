@@ -82,7 +82,7 @@
     $('#nav').innerHTML = items.map(([k, n]) => `<button data-go="${k}" class="${ui.screen === k ? 'on' : ''}">${n}</button>`).join('');
   }
   function go(s) {
-    if (s === 'flight' && !F) { if (!startFlight()) return; }
+    if (s === 'flight' && !F) { if (savedFlight()) { if (!resumeFlight() && !startFlight()) return; } else if (!startFlight()) return; } // aba VOAR com voo salvo: retoma (não cria um voo novo por cima do satélite)
     ui.screen = s; ui.modal = null; document.body.classList.remove('inmap'); renderNav(); render();
   }
   function render() {
@@ -311,8 +311,11 @@
   let PAID = 0; const FKEY = 'orbitforge.flight';
   function saveFlight() {
     try {
-      if (!F || F.over || !F.w.active || F.w.active.dead) { localStorage.removeItem(FKEY); return; }
-      localStorage.setItem(FKEY, JSON.stringify({ v: 1, ver: 1, w: Sim.serialize(F.w), S: F.S, zoom: F.zoom, saved: Date.now() }));
+      if (!F || !F.w.active) { localStorage.removeItem(FKEY); return; }
+      const prev = F.w.active; let sv = prev;
+      if (F.over || prev.dead) { sv = F.w.vessels.find(q => !q.dead && q !== prev && q.parts.length); if (!sv) { localStorage.removeItem(FKEY); return; } } // a nave ativa acabou: o mundo continua com outra viva (satélites e estações não somem)
+      F.w.active = sv;
+      try { localStorage.setItem(FKEY, JSON.stringify({ v: 1, ver: 1, w: Sim.serialize(F.w), S: F.S, zoom: F.zoom, saved: Date.now() })); } finally { F.w.active = prev; }
     } catch (e) { }
   }
   function savedFlight() { try { const o = JSON.parse(localStorage.getItem(FKEY) || 'null'); return o && o.v === 1 ? o : null; } catch (e) { return null; } }
@@ -337,7 +340,7 @@
       <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
         <button class="btn" data-act="pause">Pausa</button><button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="node" id="bnode">Nó</button><button class="btn" data-act="sas" id="bsas">SAS</button>
         <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
-        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="wap">Ir ao Apoastro</button><button class="btn" data-more data-act="wpe">Ir ao Periastro</button><button class="btn" data-more data-act="wnd">Ir ao Nó</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
+        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="clrdeb">Limpar detritos</button><button class="btn" data-more data-act="wap">Ir ao Apoastro</button><button class="btn" data-more data-act="wpe">Ir ao Periastro</button><button class="btn" data-more data-act="wnd">Ir ao Nó</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
       <div class="fuelbar" id="fuelbar"><div class="ff" id="fuelf"></div></div>
       <div class="mapbar" id="mapbar"></div>
       <div class="panel nodepan" id="nodepan" style="display:none"></div>
@@ -816,8 +819,8 @@
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();
       case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); pushUndo(d); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
-      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const wn = launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchgo">Lançar mesmo assim</button></div>'); } } if (flightAlive() && !(navigator.webdriver && !/[?&]add=1/.test(location.search))) { return modal('<h2>Já há um voo em andamento</h2><p>Lançar esta nave <b>no mesmo mundo</b> mantém estações, satélites e relés que já estão em órbita (o tempo continua). Um <b>novo voo</b> descarta o voo atual.</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn" data-act="launchgo">Novo voo</button><button class="btn pri" data-act="launchadd">Lançar no mesmo mundo</button></div>'); } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
-      case 'clrdeb': { if (!F) return; const w = F.w, n0 = w.vessels.length; w.vessels = w.vessels.filter(v => v === w.active || v.parts.some(p => (p.def.torque || 0) > 0)); const n = n0 - w.vessels.length; closeModal(); return toast(n ? n + ' detritos removidos' : 'Nenhum detrito para limpar'); }
+      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const wn = launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchgo">Lançar mesmo assim</button></div>'); } } const askAdd = !(navigator.webdriver && !/[?&]add=1/.test(location.search)); if (!F && askAdd) resumeFlight(); /* voo salvo em disco também conta */ if (flightAlive() && askAdd) { return modal('<h2>Já há um voo em andamento</h2><p>Lançar esta nave <b>no mesmo mundo</b> mantém estações, satélites e relés que já estão em órbita (o tempo continua). Um <b>novo voo</b> descarta o voo atual.</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn" data-act="launchgo">Novo voo</button><button class="btn pri" data-act="launchadd">Lançar no mesmo mundo</button></div>'); } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
+      case 'clrdeb': { if (!F) return; const w = F.w, n0 = w.vessels.length; w.vessels = w.vessels.filter(v => v === w.active || !v.dead && v.parts.some(p => (p.def.torque || 0) > 0 || p.def.type === 'pod')); /* fica só quem tem comando (satélites, estações); estágios soltos e ruínas saem */ const n = n0 - w.vessels.length; closeModal(); return toast(n ? n + ' detritos removidos' : 'Nenhum detrito para limpar'); }
       case 'launchadd': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); if (!flightAlive() || !addToFlight()) return; if (career()) { save.funds -= cst; persist(); } PAID = 0; return go('flight'); }
       case 'launchgo': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       // voo
@@ -839,17 +842,17 @@
       case 'tcut': if (F.w.active) F.w.active.throttle = 0; return;
       case 'path': F.showPath = F.showPath === false; return;
       case 'snd': window.OFAudio && OFAudio.setMuted(!OFAudio.isMuted()); return;
-      case 'ves': { const live = F.w.vessels.filter(x => !x.dead); if (live.length < 2) return toast('Só há uma nave'); const i = live.indexOf(F.w.active); F.w.active = live[(i + 1) % live.length]; toast('Controlando: ' + F.w.active.name); return; }
+      case 'ves': { const ctl = x => !x.dead && (x.hasPod || x.parts.some(p => p.def.type === 'pod')), live = F.w.vessels.filter(ctl); if (!ctl(F.w.active)) live.unshift(F.w.active); /* só naves com comando; destroços não entram no revezamento */ if (live.length < 2) return toast('Só há uma nave'); const i = live.indexOf(F.w.active); F.w.active = live[(i + 1) % live.length]; toast('Controlando: ' + F.w.active.name); return; }
       case 'node': { const v = F.w.active; if (!v || v.body !== (F.focus || v.body) && F.focus) return toast('Selecione a nave no mapa'); if (F.node) { F.node = null; return; } if (!F.map) F.map = true; const el = Sim.elements(F.w, v); const sg = el.ccw ? 1 : -1; let nu0 = sg * (Math.atan2(v.y, v.x) - el.argPe); nu0 = ((nu0 % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; F.nodeCol = window.innerHeight < 420; F.node = { nu: el.bound && el.e > 0.002 ? 0 : clamp(nu0 + 1.2, -3, 3), pro: 0, rad: 0, body: v.body }; return; }
       case 'ncol': F.nodeCol = !F.nodeCol; { const p = $('#nodepan'); if (p) p.dataset.sig = ''; } return;
       case 'nd': { const nd = F.node; if (!nd) return; const k = t.dataset.k, val = +t.dataset.v; if (k === 'pro') nd.pro += val; else if (k === 'rad') nd.rad += val; else if (k === 'nu') nd.nu = ((nd.nu + val * Math.PI / 180 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; else if (k === 'at') nd.nu = val ? Math.PI : 0; else if (k === 'zero') { nd.pro = 0; nd.rad = 0; } else if (k === 'del') F.node = null; return; }
       case 'pause': F.paused = true; return;
-      case 'fexit': saveFlight(); F = null; closeModal(); return go('build');
+      case 'fexit': saveFlight(); F = null; closeModal(); toast('Voo salvo: satélites e estações continuam em órbita'); return go('build');
       case 'fresume': if (resumeFlight()) { closeModal(); go('flight'); } return;
       case 'fdiscard2': clearFlight(); closeModal(); return;
       case 'fdiscard': clearFlight(); render(); return;
       case 'retry': F = null; clearFlight(); closeModal(); return go('flight');
-      case 'tobuild': F = null; clearFlight(); closeModal(); return go('build');
+      case 'tobuild': { const keep = F && F.w.vessels.some(q => !q.dead && q !== F.w.active && q.parts.length); if (keep) { saveFlight(); toast('Satélites e estações em órbita foram salvos'); } else clearFlight(); F = null; closeModal(); return go('build'); }
       // oficina
       case 'eopen': ui.edit = { kind: ui.shop, id: t.dataset.id }; return render();
       case 'edone': ui.edit = null; return render();

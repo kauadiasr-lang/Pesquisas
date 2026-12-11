@@ -418,6 +418,7 @@
     const S = w.S; let B = w.bodies[v.body]; v.age += dt;
     const r = Math.hypot(v.x, v.y), alt = r - B.radius, rho = densityAt(B, alt), pressure = B.atmo && B.atmo.density0 ? rho / B.atmo.density0 : 0;
     const wasActive = v === w.active;
+    if (v.throttle && !v.hasPod && !v.parts.some(p => p.def.type === 'pod')) v.throttle = 0; // sem cápsula/núcleo não há quem comande: motor a líquido desliga (foguete sólido queima até acabar)
     // energia
     const powered = v.charge > 0 || v.batCap === 0 && false;
     const torquing = wasActive && ctl && (ctl.rot !== 0 || (v.sas !== 'off'));

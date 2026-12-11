@@ -6,6 +6,11 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.22.2
+- **Correção (satélite sumia):** depois de "Sair (voo salvo)", abrir a aba VOAR criava um voo novo que sobrescrevia o salvo, e o botão Lançar também apagava o salvo, então o satélite sumia. Agora a aba VOAR retoma o voo salvo e Lançar oferece "Lançar no mesmo mundo". Agora ele retoma o voo salvo e oferece "Lançar no mesmo mundo". Se o foguete novo for destruído, o mundo é salvo com as outras naves vivas (satélites e estações) em vez de ser apagado. Teste: `tests/ui/keep.js`.
+- **Correção (estágio sem cápsula):** uma nave sem cápsula/núcleo robótico não tem quem a comande: o motor a líquido desliga mesmo que o acelerador esteja ligado (foguete sólido queima até acabar), e o botão Nave só alterna entre naves com comando. Teste: `tests/debris.js`.
+- **Destruir destroços:** botão **Limpar detritos** no menu de voo (⋯), além do menu de pausa; remove estágios soltos e ruínas e mantém satélites e estações.
+
 ## Novidades 0.22.1
 - **Reentrada redesenhada:** o fogo agora são ramos que nascem da borda da nave que enfrenta o ar e seguem o contorno dela (calculado a partir dos polígonos das peças), com uma linha de choque intensa na própria borda. Mudam de forma a cada instante e ficam mais longos e brilhantes com o calor. Sem nuvem de fogo genérica nem listras.
 
