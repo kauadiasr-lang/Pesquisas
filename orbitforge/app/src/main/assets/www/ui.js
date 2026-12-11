@@ -283,7 +283,7 @@
     try { const an = Sim.analyze(bw, d); if (an && an.cop && an.aeroMargin < -0.3 && !an.hasFin) out.push('Instável: CP à frente do CM.'); } catch (e) { }
     return out;
   }
-  function flightAlive() { return !!(F && !F.over && F.w && F.w.active && !F.w.active.dead && F.w.t > 5); }
+  function flightAlive() { return !!(F && F.w && F.w.vessels.some(q => !q.dead && q.parts.length)); } /* qualquer nave viva no mundo conta (mesmo se a ativa acabou de ser destruída) */
   /** lança a nave do editor na plataforma do mundo atual (estações e satélites em órbita continuam) */
   function addToFlight() {
     try { if (F.w.vessels.filter(v => !v.dead).length >= (F.w.S.maxVessels || 12)) throw new Error('Limite de naves no mundo atingido (use Limpar detritos)'); Sim.launch(F.w, design()); } catch (e) { toast(e.message); return false; }
@@ -343,7 +343,7 @@
       <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
         <button class="btn" data-act="pause">Pausa</button><button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="node" id="bnode">Nó</button><button class="btn" data-act="sas" id="bsas">SAS</button>
         <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
-        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="clrdeb">Limpar detritos</button><button class="btn" data-more data-act="wap">Ir ao Apoastro</button><button class="btn" data-more data-act="wpe">Ir ao Periastro</button><button class="btn" data-more data-act="wnd">Ir ao Nó</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
+        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="fleet">Frota</button><button class="btn" data-more data-act="clrdeb">Limpar detritos</button><button class="btn" data-more data-act="wap">Ir ao Apoastro</button><button class="btn" data-more data-act="wpe">Ir ao Periastro</button><button class="btn" data-more data-act="wnd">Ir ao Nó</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
       <div class="fuelbar" id="fuelbar"><div class="ff" id="fuelf"></div></div>
       <div class="mapbar" id="mapbar"></div>
       <div class="panel nodepan" id="nodepan" style="display:none"></div>
@@ -444,7 +444,7 @@
     if (!ui.qFixed && F.ema > 0.036 && (ui.q || 2) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || 2) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
     if (F.paused && !F.over && !F.pauseModal && !$('.overlay')) {
       F.pauseModal = true; saveFlight();
-      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
+      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
     }
     if (!F.paused && !F.over) {
       const a = w.active;
@@ -483,7 +483,7 @@
       if (now - (F.sv || 0) > 5000) { F.sv = now; saveFlight(); }
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
-    if (F.over && !F.overT) { F.overT = now; clearFlight(); if (career() && save.funds < 8000) { save.funds = 8000; persist(); F.msgs.push({ t: now, text: 'Subsídio de emergência: fundos repostos para ' + money(8000) }); } }
+    if (F.over && !F.overT) { F.overT = now; if (F.w.vessels.some(q => !q.dead && q !== F.w.active && q.parts.length)) saveFlight(); else clearFlight(); if (career() && save.funds < 8000) { save.funds = 8000; persist(); F.msgs.push({ t: now, text: 'Subsídio de emergência: fundos repostos para ' + money(8000) }); } }
     if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     if (window.OFAudio && w.active) {
       const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
@@ -727,6 +727,12 @@
     setTimeout(drawJq, 0);
   }
   function refundJoaquim(msg) { const A = save.alien; if (A.pending > 0) { save.funds += A.pending; A.pending = 0; persist(); if (msg) toast(msg); } }
+  /** Frota: todas as naves do mundo salvo. Nada some sozinho: só quando você apaga aqui. */
+  function fleetModal() {
+    const w = F.w, list = w.vessels.filter(q => !q.dead);
+    const st = q => { const B = w.bodies[q.body], alt = Math.hypot(q.x, q.y) - B.radius; return q.landed || alt < 0 ? 'pousada em ' + B.name : 'voando perto de ' + B.name + ' (' + (alt / 1000).toFixed(0) + ' km)'; };
+    modal('<h2>Frota</h2><p class="hint">Todas as naves ficam salvas. Só somem se você apagar aqui.</p>' + (list.map((q, i) => `<div class="item"><div class="meta"><b>${esc(q.name)}${q === w.active ? ' ★' : ''}</b><small>${esc(st(q))}</small></div><button class="btn" data-act="fgo" data-i="${w.vessels.indexOf(q)}">Controlar</button><button class="btn dng" data-act="fdel" data-i="${w.vessels.indexOf(q)}">${F.delAsk === q.id ? 'Confirmar?' : 'Apagar'}</button></div>`).join('') || '<p>Nenhuma nave.</p>') + '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="mclose">Fechar</button></div>');
+  }
   function viewShop(m) {
     const tabs = [['parts', 'Peças'], ['bodies', 'Corpos'], ['physics', 'Física'], ['mods', 'Mods'], ['script', 'Scripts']];
     let body = '';
@@ -873,7 +879,7 @@
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();
       case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); pushUndo(d); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
-      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const wn = launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchgo">Lançar mesmo assim</button></div>'); } } const askAdd = !(navigator.webdriver && !/[?&]add=1/.test(location.search)); if (!F && askAdd) resumeFlight(); /* voo salvo em disco também conta */ if (flightAlive() && askAdd) { return modal('<h2>Seus satélites estão salvos</h2><p>Para <b>manter</b> satélites, estações e relés em órbita, toque em <b>Lançar mantendo meus satélites</b> (o tempo continua).</p><p class="hint">Só use “Apagar tudo” se quiser recomeçar do zero: isso <b>apaga</b> os satélites.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="launchadd">Lançar mantendo meus satélites</button></div><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn dng" data-act="launchgo">Apagar tudo e começar do zero</button></div>'); } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
+      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const wn = launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchgo">Lançar mesmo assim</button></div>'); } } const askAdd = !(navigator.webdriver && !/[?&]add=1/.test(location.search)); if (!F && askAdd) resumeFlight(); /* voo salvo em disco também conta */ if (flightAlive() && askAdd) { return modal('<h2>Suas naves estão salvas</h2><p>Todas as naves do voo (satélites, estações, foguetes pousados…) continuam lá. Toque em <b>Lançar mantendo minhas naves</b> para lançar esta sem apagar nenhuma (o tempo continua).</p><p class="hint">“Apagar tudo” remove <b>todas</b> as naves. Para apagar só algumas, use <b>Frota</b> no menu de voo.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="launchadd">Lançar mantendo minhas naves</button></div><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn dng" data-act="launchgo">Apagar tudo e começar do zero</button></div>'); } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       case 'clrdeb': { if (!F) return; const w = F.w, n0 = w.vessels.length; w.vessels = w.vessels.filter(v => v === w.active || !v.dead && v.parts.some(p => (p.def.torque || 0) > 0 || p.def.type === 'pod')); /* fica só quem tem comando (satélites, estações); estágios soltos e ruínas saem */ const n = n0 - w.vessels.length; closeModal(); return toast(n ? n + ' detritos removidos' : 'Nenhum detrito para limpar'); }
       case 'launchadd': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); if (!flightAlive() || !addToFlight()) return; if (career()) { save.funds -= cst; persist(); } PAID = 0; return go('flight'); }
       case 'launchgo': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
@@ -901,6 +907,9 @@
       case 'a_anchor': { const v = F.w.active; if (!v) return; if (v.anchored) { v.anchored = false; toast('Âncoras soltas'); } else if (v.landed) { v.anchored = true; toast('Ancorado: sem tombar; minerando pedras'); } else toast('Só dá para ancorar pousado'); return; }
       case 'a_assist': { const v = F.w.active; if (v) { v.assist = !v.assist; v.assistBrake = false; toast(v.assist ? 'Pouso assistido ligado (abaixo de 30 km)' : 'Pouso assistido desligado'); } return; }
       case 'a_claw': { const v = F.w.active; if (!v) return; if (v.parts.some(p => p.def.type === 'claw' && p.held)) { Sim.releaseClaw(F.w, v); toast('Garra solta a nave'); } else { const r = Sim.capture(F.w, v); toast(r.ok ? 'Nave capturada!' : r.msg); } return; }
+      case 'fleet': if (F) { F.paused = true; F.pauseModal = true; fleetModal(); } return;
+      case 'fgo': { const q = F.w.vessels[+t.dataset.i]; if (q && !q.dead) { F.w.active = q; toast('Controlando: ' + q.name); } closeModal(); return; }
+      case 'fdel': { const q = F.w.vessels[+t.dataset.i]; if (!q) return; if (F.delAsk !== q.id) { F.delAsk = q.id; closeModal(); F.paused = true; F.pauseModal = true; return fleetModal(); } F.delAsk = null; if (q === F.w.active) { const o = F.w.vessels.find(x => x !== q && !x.dead); if (!o) { toast('Esta é a única nave'); return; } F.w.active = o; } F.w.vessels = F.w.vessels.filter(x => x !== q); saveFlight(); closeModal(); F.paused = true; F.pauseModal = true; fleetModal(); return; }
       case 'tmax': if (F.w.active) F.w.active.throttle = 1; return;
       case 'tcut': if (F.w.active) F.w.active.throttle = 0; return;
       case 'path': F.showPath = F.showPath === false; return;
@@ -914,8 +923,8 @@
       case 'fresume': if (resumeFlight()) { closeModal(); go('flight'); } return;
       case 'fdiscard2': clearFlight(); closeModal(); return;
       case 'fdiscard': clearFlight(); refundJoaquim('Voo descartado: Joaquim voltou à colônia (reembolso)'); render(); return;
-      case 'retry': F = null; clearFlight(); closeModal(); return go('flight');
-      case 'tobuild': { const keep = F && F.w.vessels.some(q => !q.dead && q !== F.w.active && q.parts.length); if (keep) { saveFlight(); toast('Satélites e estações em órbita foram salvos'); } else clearFlight(); F = null; closeModal(); return go('build'); }
+      case 'retry': { if (F && F.w.vessels.some(q => !q.dead && q !== F.w.active && q.parts.length)) { closeModal(); if (addToFlight()) { PAID = 0; return go('flight'); } return; } F = null; clearFlight(); closeModal(); return go('flight'); }
+      case 'tobuild': { const keep = F && F.w.vessels.some(q => !q.dead && q.parts.length && (q !== F.w.active || !F.over)); if (keep) { saveFlight(); toast('Todas as naves foram salvas (apague as que não quiser em Frota)'); } else clearFlight(); F = null; closeModal(); return go('build'); }
       // oficina
       case 'eopen': ui.edit = { kind: ui.shop, id: t.dataset.id }; return render();
       case 'edone': ui.edit = null; return render();

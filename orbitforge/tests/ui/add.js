@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   const n1 = await p.evaluate(() => ({ n: __dev.F.w.vessels.length, t: __dev.F.w.t, id: __dev.F.w.active.id }));
   await p.evaluate(() => __dev.go('build')); await p.waitForTimeout(500);
   await p.click('[data-act=launch]'); await p.waitForTimeout(600);
-  const hasModal = await p.evaluate(() => /keeping my satellites/i.test(document.body.innerText));
+  const hasModal = await p.evaluate(() => /keeping my craft/i.test(document.body.innerText));
   await p.click('[data-act=launchadd]'); await p.waitForTimeout(900);
   const n2 = await p.evaluate(() => ({ n: __dev.F.w.vessels.filter(v => !v.dead).length, t: __dev.F.w.t, id: __dev.F.w.active.id, landed: __dev.F.w.active.landed }));
   console.log(JSON.stringify(n1), hasModal, JSON.stringify(n2), er.join('|') || 'sem erros');

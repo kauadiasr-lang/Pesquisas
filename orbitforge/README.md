@@ -6,6 +6,11 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.23.3
+- **Nenhuma nave some sozinha:** antes, ao lançar outra, o jogo só perguntava se a nave ativa estivesse viva e o voo tivesse mais de 5 s; fora disso (por exemplo, nave anterior recém-destruída ou foguete pousado), o voo salvo era apagado em silêncio. Agora qualquer nave viva no mundo faz o jogo perguntar, o botão principal é **Lançar mantendo minhas naves**, "Repetir voo" depois de uma explosão mantém as outras naves, e "Voltar à montagem" salva tudo.
+- **Frota:** novo botão no menu de voo (⋯) e na pausa. Lista todas as naves, com **Controlar** e **Apagar** (pede confirmação). É a única forma de apagar uma nave, além de "Limpar detritos" e "Apagar tudo".
+- Limite de naves no mundo subiu de 12 para 40. Teste: `tests/ui/fleet.js`.
+
 ## Novidades 0.23.2
 - **Aviso de lançamento mais claro:** com satélites salvos, a pergunta agora diz "Seus satélites estão salvos" e o botão principal é **Lançar mantendo meus satélites**. Apagar tudo virou um botão vermelho separado ("Apagar tudo e começar do zero"). Antes parecia que a única opção era descartar o voo.
 
