@@ -16,7 +16,7 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tc.js` entrada por toque (montar, slider de gás, botões de giro)
 - `an.js`, `co.js`, `ms.js` capturas de análise, dicas e missões
 
-- `lay.js` — guarda de layout: botão LANÇAR/ESTÁGIO/⋯ dentro da tela e sem rolagem horizontal em 6 tamanhos (retrato, paisagem baixa, tablet).
+- `lay.js` — guarda de layout (inclui sobreposição entre mostrador, giro, CORTA/MÁX, ESTÁGIO e barra de aceleração): botão LANÇAR/ESTÁGIO/⋯ dentro da tela e sem rolagem horizontal em 6 tamanhos (retrato, paisagem baixa, tablet).
 
 - `tb.js` — montagem por toque em retrato (412×915): toca peça na paleta + célula da grade (motor, tanque, cápsula) , desfaz/refaz e lança.
 - `tf.js` — voo por toque em retrato: ESTÁGIO acende o motor (e liga a aceleração) e a barra de aceleração responde.

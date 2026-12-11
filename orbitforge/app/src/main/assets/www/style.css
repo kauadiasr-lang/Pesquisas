@@ -76,7 +76,7 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 
 .binfo{max-width:190px;white-space:nowrap}
 .binfo .err{white-space:normal;display:inline-block;max-width:180px}
-@media (max-height:420px) and (min-width:600px){.rotpan{left:244px!important}#dial{left:372px}}
+@media (max-height:420px) and (min-width:600px){.rotpan{left:244px!important}#dial{left:386px}}
 @media (max-width:640px){.binfo{max-width:170px}}
 
 .binfo{font-size:11px;line-height:1.4;padding:6px 9px}
