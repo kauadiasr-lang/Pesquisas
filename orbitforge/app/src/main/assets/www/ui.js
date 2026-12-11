@@ -80,7 +80,7 @@
   let raf = 0;
   function stopLoops() { cancelAnimationFrame(raf); raf = 0; }
   function modal(html) { ui.modal = `<div class="overlay" data-act="mclose"><div class="box" data-stop="1">${html}</div></div>`; $('#main').insertAdjacentHTML('beforeend', ui.modal); }
-  function closeModal() { ui.modal = null; const o = $('#main .overlay'); if (o) o.remove(); }
+  function closeModal() { if (F && F.pauseModal) { F.pauseModal = false; F.paused = false; F.last = performance.now(); } ui.modal = null; const o = $('#main .overlay'); if (o) o.remove(); }
 
   // ═════════════════════════ MONTAGEM ═════════════════════════
   function viewBuild(m) {
@@ -251,14 +251,34 @@
     if (w.scripts.length) toast('Scripts de mods ativos: ' + w.scripts.map(s => s.mod).join(', '));
     return true;
   }
+  const FKEY = 'orbitforge.flight';
+  function saveFlight() {
+    try {
+      if (!F || F.over || !F.w.active || F.w.active.dead) { localStorage.removeItem(FKEY); return; }
+      localStorage.setItem(FKEY, JSON.stringify({ v: 1, ver: 1, w: Sim.serialize(F.w), S: F.S, zoom: F.zoom, saved: Date.now() }));
+    } catch (e) { }
+  }
+  function savedFlight() { try { const o = JSON.parse(localStorage.getItem(FKEY) || 'null'); return o && o.v === 1 ? o : null; } catch (e) { return null; } }
+  function clearFlight() { try { localStorage.removeItem(FKEY); } catch (e) { } }
+  function resumeFlight() {
+    const o = savedFlight(); if (!o) return false;
+    try {
+      const w = Sim.restore(clone(cfg), o.w); if (!w.active) throw new Error('sem nave');
+      F = { w, zoom: o.zoom || 0.5, map: false, mz: 0, focus: null, showPath: true, S: o.S || { maxAlt: 0, stages: 0, orbitedHome: false, landedHome: false, orbited: {}, landedOn: {}, visited: {} }, mT: 0, warpI: 0, input: { rot: 0 }, paused: false, last: 0, hudT: 0, msgs: [], over: null, stars: Array.from({ length: 160 }, (_, i) => [(Math.sin(i * 12.9898) * 43758.5453) % 1, (Math.sin(i * 78.233) * 12345.678) % 1, 0.4 + (i % 5) / 6]) };
+      F.paused = true; return true; // abre pausado: o loop mostra o menu de pausa
+    } catch (e) { clearFlight(); toast('Voo salvo corrompido'); return false; }
+  }
   function viewFlight(m) {
-    if (!F) { m.innerHTML = '<div class="scroll"><div class="card">Nenhum voo ativo.</div></div>'; return; }
+    if (!F) {
+      const o = savedFlight();
+      m.innerHTML = '<div class="scroll"><div class="card">' + (o ? '<h2>Voo salvo</h2><p>Você tem um voo em andamento (salvo em ' + new Date(o.saved).toLocaleString() + ').</p><div class="row"><button class="btn pri" data-act="fresume">Continuar voo</button><button class="btn dng" data-act="fdiscard">Descartar</button></div>' : 'Nenhum voo ativo.') + '</div></div>'; return;
+    }
     m.innerHTML = `<canvas id="fc"></canvas><div class="hud" id="hud"></div><canvas id="dial" width="176" height="176"></canvas>
       <div class="panel rotpan" style="left:8px;bottom:8px;padding:4px;display:flex;gap:8px">
         <button class="btn fbtn" style="position:static" data-hold="1"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button><button class="btn fbtn" style="position:static" data-hold="-1"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg></button></div>
       <div class="slider" id="thr"><span>GÁS</span><div class="fill" id="thrf"></div></div>
       <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
-        <button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="sas" id="bsas">SAS</button>
+        <button class="btn" data-act="pause">Pausa</button><button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="sas" id="bsas">SAS</button>
         <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
         <button class="btn" data-act="fz+">Zoom +</button><button class="btn" data-act="fz-">Zoom −</button><button class="btn" data-act="ves">Nave</button><button class="btn" data-act="path" id="bpath">Trajetória</button><button class="btn" data-act="snd" id="bsnd">Som</button></div>
       <div class="mapbar" id="mapbar"></div>
@@ -301,6 +321,10 @@
     // qualidade adaptativa: se o aparelho não sustenta ~30 fps, reduz a resolução de desenho
     F.ema = (F.ema || 0.016) * 0.95 + Math.min(0.2, dt) * 0.05;
     if (F.ema > 0.036 && (ui.q || 2) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || 2) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
+    if (F.paused && !F.over && !F.pauseModal && !$('.overlay')) {
+      F.pauseModal = true; saveFlight();
+      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
+    }
     if (!F.paused && !F.over) {
       let warp = warpLevels()[F.warpI] || 1;
       const a = w.active;
@@ -311,9 +335,10 @@
       for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; }
       for (const q of w.vessels) if (q.dead && !q._snd) { q._snd = true; window.OFAudio && OFAudio.sfx('boom'); }
       trackMissions(now); trackHints(now, w);
+      if (now - (F.sv || 0) > 5000) { F.sv = now; saveFlight(); }
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
-    if (F.over && !F.overT) F.overT = now;
+    if (F.over && !F.overT) { F.overT = now; clearFlight(); }
     if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     if (window.OFAudio && w.active) {
       const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
@@ -525,7 +550,7 @@
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();
       case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); pushUndo(d); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
-      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); F = null; return go('flight'); }
+      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); F = null; clearFlight(); return go('flight'); }
       // voo
       case 'map': F.map = !F.map; if (F.map) { F.mz = 0; F.pan = [0, 0]; F.focus = null; } return;
       case 'mfocus': F.focus = t.dataset.id; F.mz = 0; F.pan = [0, 0]; return;
@@ -543,8 +568,13 @@
       case 'path': F.showPath = F.showPath === false; return;
       case 'snd': window.OFAudio && OFAudio.setMuted(!OFAudio.isMuted()); return;
       case 'ves': { const live = F.w.vessels.filter(x => !x.dead); if (live.length < 2) return toast('Só há uma nave'); const i = live.indexOf(F.w.active); F.w.active = live[(i + 1) % live.length]; toast('Controlando: ' + F.w.active.name); return; }
-      case 'retry': F = null; closeModal(); return go('flight');
-      case 'tobuild': F = null; closeModal(); return go('build');
+      case 'pause': F.paused = true; return;
+      case 'fexit': saveFlight(); F = null; closeModal(); return go('build');
+      case 'fresume': if (resumeFlight()) { closeModal(); go('flight'); } return;
+      case 'fdiscard2': clearFlight(); closeModal(); return;
+      case 'fdiscard': clearFlight(); render(); return;
+      case 'retry': F = null; clearFlight(); closeModal(); return go('flight');
+      case 'tobuild': F = null; clearFlight(); closeModal(); return go('build');
       // oficina
       case 'eopen': ui.edit = { kind: ui.shop, id: t.dataset.id }; return render();
       case 'edone': ui.edit = null; return render();
@@ -560,9 +590,10 @@
     }
   }
   window.onBack = () => { if (ui.modal) { closeModal(); return true; } if (ui.screen !== 'build') { go('build'); return true; } return false; };
-  window.onPauseApp = () => { if (F) F.paused = true; };
+  window.onPauseApp = () => { if (F) { F.paused = true; saveFlight(); } };
   window.addEventListener('resize', () => { if (ui.screen === 'build') drawBuild(); });
   window.__dev = { B, get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
 
   rebuild(); renderNav(); render();
+  if (savedFlight()) modal('<h2>Voo salvo</h2><p>Você tem um voo em andamento. Quer continuar?</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="fresume">Continuar voo</button><button class="btn" data-act="fdiscard2">Descartar</button></div>');
 })();

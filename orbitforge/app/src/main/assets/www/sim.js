@@ -574,6 +574,22 @@
     }
     return rows;
   }
+  /** estado dinâmico do mundo em JSON (para salvar/retomar o voo) */
+  function serialize(w) {
+    const rep = function (k, val) { return ((k === 'w' && this && this.parts) || k === 'pts' || k === 'b' || k === 'feed') ? undefined : (k === 'def' && val && val.id) ? { __def: val.id } : val; };
+    return JSON.stringify({ t: w.t, nextId: w.nextId, activeId: w.active ? w.active.id : null, vessels: w.vessels }, rep);
+  }
+  function restore(cfg, json) {
+    const d = JSON.parse(json), w = makeWorld(cfg); w.t = d.t; w.nextId = d.nextId; w.vessels = [];
+    for (const o of d.vessels) {
+      const v = Object.assign({}, o); v.w = w;
+      v.parts = o.parts.map(p => { const q = Object.assign({}, p); q.def = w.parts[p.def && p.def.__def]; if (!q.def) throw new Error('peça desconhecida'); return q; });
+      computeProps(v); for (const k of ['x', 'y', 'vx', 'vy', 'ang', 'angVel']) if (!isFinite(v[k])) v[k] = 0;
+      w.vessels.push(v); if (v.id === d.activeId) w.active = v;
+    }
+    if (!w.active) w.active = w.vessels.find(v => !v.dead) || w.vessels[0] || null;
+    return w;
+  }
   function stage(w, v) {
     if (!v || v.dead || v.stageIdx == null || v.stageIdx >= 99) return false;
     const idx = v.stageIdx; let did = false, split = false;
@@ -641,6 +657,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

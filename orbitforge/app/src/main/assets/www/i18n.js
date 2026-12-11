@@ -11,6 +11,9 @@
 
   // frases completas (comparação exata, espaços normalizados)
   const EXACT = {
+    'Pausa': 'Pause', 'Pausado': 'Paused', 'O voo foi salvo. Toque fora desta caixa para continuar.': 'The flight was saved. Tap outside this box to resume.', 'Continuar': 'Resume', 'Sair (voo salvo)': 'Exit (flight saved)', 'Abandonar voo': 'Abandon flight',
+    'Voo salvo': 'Saved flight', 'Continuar voo': 'Resume flight', 'Descartar': 'Discard', 'Você tem um voo em andamento. Quer continuar?': 'You have a flight in progress. Resume it?', 'Voo salvo corrompido': 'Saved flight is corrupted',
+    'Você tem um voo em andamento (salvo em': 'You have a flight in progress (saved on',
     'Minhas alterações': 'My changes', 'Sem espaço para salvar': 'Out of storage space',
     'MONTAR': 'BUILD', 'VOAR': 'FLY', 'MISSÕES': 'MISSIONS', 'OFICINA': 'WORKSHOP', 'AJUDA': 'HELP',
     'Novo': 'New', 'Duplicar': 'Duplicate', 'Análise': 'Analysis', 'Nome': 'Rename', 'Excluir': 'Delete', 'Copiar': 'Copy', 'Colar': 'Paste',

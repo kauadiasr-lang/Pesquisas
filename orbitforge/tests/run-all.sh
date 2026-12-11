@@ -1,0 +1,8 @@
+#!/bin/sh
+# Roda todos os testes de física/simulação. Uso: sh tests/run-all.sh
+cd "$(dirname "$0")/.." || exit 1
+rc=0
+for t in ascent legs radial physics fuel chute hull luna save; do
+  if node tests/$t.js >/tmp/of_$t.log 2>&1; then echo "OK   $t"; else echo "FAIL $t"; grep -E "FAIL|Error" /tmp/of_$t.log | head -3; rc=1; fi
+done
+exit $rc
