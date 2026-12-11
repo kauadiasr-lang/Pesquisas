@@ -12,6 +12,9 @@ for(const [W,H] of [[360,640],[412,915],[740,340],[900,420],[800,1280],[1280,800
  await chk('flight',['#bstage','#bmore']);
  const ov=await p.evaluate(()=>{const sels=['#dial','[data-act=tcut]','[data-act=tmax]','#bstage','.rotpan','#thr'];const rs=sels.map(s=>{const el=document.querySelector(s);if(!el||!el.offsetWidth)return null;const r=el.getBoundingClientRect();return [s,r]}).filter(Boolean);const out=[];for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const a=rs[i][1],b=rs[j][1];if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)out.push(rs[i][0]+' x '+rs[j][0]);}return out});
  if(ov.length){bad++;console.log('FAIL sobreposição',W+'x'+H,ov.join('; '))}
+ await p.evaluate(()=>{__dev.F.map=true});await p.waitForTimeout(500);
+ const ov2=await p.evaluate(()=>{const sels=['.mapbar','#bstage','[data-act=tcut]','[data-act=tmax]','#thr','#ctl','.rotpan'];const rs=sels.map(s=>{const el=document.querySelector(s);if(!el||!el.offsetWidth)return null;return [s,el.getBoundingClientRect()]}).filter(Boolean);const out=[];for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const a=rs[i][1],b=rs[j][1];if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)out.push(rs[i][0]+' x '+rs[j][0]);}return out});
+ if(ov2.length){bad++;console.log('FAIL sobreposição (mapa)',W+'x'+H,ov2.join('; '))}
  if(e.length){bad++;console.log('FAIL pageerror',W,H,e[0])}
  await p.close();}
 await b.close();console.log(bad?'FALHOU':'OK lay');process.exit(bad?1:0)})();
