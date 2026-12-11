@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.42
+
+- Mapa em paisagem baixa: o rótulo do corpo ("Terra") não se sobrepõe mais à barra de escala (o rótulo é limitado acima dela).
+- Os PNGs de depuração que os testes de UI geram na raiz deixaram de ser versionados (`.gitignore`).
+
 ## Novidades 0.16.41
 
 - Paisagem baixa (≈ 800×360): o **horizonte artificial** ficava em cima da base do foguete (que fica no centro da tela) e da chama do motor; agora fica à direita do foguete (`left: 50% + 70px`). Teste de layout `lay` continua passando em todos os tamanhos.

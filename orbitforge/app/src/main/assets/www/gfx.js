@@ -464,7 +464,7 @@
         pill(pn[0] + 12 * d, pn[1] + 16 * d, 'Nó ' + Math.hypot(nd.pro, nd.rad).toFixed(0) + ' m/s', '#6fe0ff');
       }
     }
-    { const p = P(0, 0), r = Math.max(focus.radius / z, 3 * d); pill(clamp(p[0] - 20 * d, 6 * d, W - 70 * d), clamp(p[1] + r + 14 * d, 16 * d, H - 20 * d), focus.name, '#e6ecf8'); }
+    { const p = P(0, 0), r = Math.max(focus.radius / z, 3 * d); pill(clamp(p[0] - 20 * d, 6 * d, W - 70 * d), clamp(p[1] + r + 14 * d, 16 * d, Math.max(40 * d, H - bot - 34 * d)), focus.name, '#e6ecf8'); }
     for (const q of w.vessels) if (!q.dead && q.body === focus.id) {
       const p = P(q.x, q.y), a = Math.atan2(q.vy, q.vx), me = q === v;
       if (me) { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5 * d; c.beginPath(); c.arc(p[0], p[1], 12 * d, 0, 7); c.stroke(); }

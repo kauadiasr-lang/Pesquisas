@@ -1,4 +1,4 @@
-# Orbitforge — estado do projeto (v0.16.41)
+# Orbitforge — estado do projeto (v0.16.42)
 
 ## O que está implementado e testado (simulação/navegador)
 | Área | Itens | Verificação |
