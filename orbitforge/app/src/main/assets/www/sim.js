@@ -153,7 +153,7 @@
       m += p.mass; cx += p.mass * p.cx; cy += p.mass * p.cy;
     }
     cx /= m; cy /= m; v.m = m;
-    let I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0, rcsT = 0, rcsF = 0;
+    let I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0, rcsT = 0, rcsF = 0, rcsL = 0;
     for (const p of v.parts) {
       p.lx = p.cx - cx; p.ly = p.cy - cy; p.pts = partPts(p);
       I += p.mass * (p.lx * p.lx + p.ly * p.ly + (p.w * p.w + p.h * p.h) / 12);
@@ -162,12 +162,12 @@
       if (d.type === 'tank') tankCap += (d.fuel || 0) * v.w.S.fuelMul;
       bat += d.battery || 0; torque += d.torque || 0; draw += d.drawW || 0; torqueW += d.torqueW || 0;
       if (d.type === 'solar') solar += d.watts || 0;
-      rcsT += d.rcsTorque || 0; rcsF += d.rcsFlow || 0;
+      rcsT += d.rcsTorque || 0; rcsF += d.rcsFlow || 0; rcsL += d.rcsThrust || 0;
       gen += d.genW || 0; shield += d.heatResist || 0; legs += d.crashBonus || 0;
       if (d.heatTol) htol = Math.min(htol, d.heatTol);
     }
     v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
-    v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
+    v.rcsLin = rcsL; v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
     { let lo = Infinity; for (const p of v.parts) for (const q of p.pts) lo = Math.min(lo, q[1]); let b0 = Infinity, b1 = -Infinity; // base de apoio = pontos reais do contorno rente ao solo
       for (const p of v.parts) for (const q of p.pts) if (q[1] <= lo + 0.2) { b0 = Math.min(b0, q[0]); b1 = Math.max(b1, q[0]); }
       v.baseX0 = b0; v.baseX1 = b1; }
@@ -450,7 +450,13 @@
     }
     // translação (RK4)
     const [cdA, chuteA] = dragAreas(w, v, B);
-    const tv = rot(es.Fx * scale + aero.fx, es.Fy * scale + aero.fy, v.ang);
+    let rfx = 0, rfy = 0;
+    if (v.rcsLin > 0 && wasActive && ctl && (ctl.tx || ctl.ty)) { // translação por RCS: força no referencial da nave, gasta combustível (Isp 220 s)
+      const tx = clamp(ctl.tx || 0, -1, 1), ty = clamp(ctl.ty || 0, -1, 1), Fm = Math.hypot(tx, ty) * v.rcsLin;
+      let need = Fm / (220 * S.g0) * dt; const tk = v.parts.filter(p => p.def.type === 'tank' && p.fuel > 0), have = tk.reduce((a, p) => a + p.fuel, 0);
+      if (have > 0 && dt <= 0.1) { const k = Math.min(1, have / Math.max(need, 1e-12)); for (const p of tk) { const d = Math.min(p.fuel, need * k * p.fuel / have); p.fuel -= d; } [rfx, rfy] = rot(tx * v.rcsLin * k, ty * v.rcsLin * k, v.ang); v.rcsLinOn = true; }
+    }
+    const tv = rot(es.Fx * scale + aero.fx, es.Fy * scale + aero.fy, v.ang); tv[0] += rfx; tv[1] += rfy;
     const f = (x, y, vx, vy) => accel(w, v, B, x, y, vx, vy, tv, cdA, chuteA);
     const x0 = v.x, y0 = v.y, u0 = v.vx, w0 = v.vy;
     const a1 = f(x0, y0, u0, w0);

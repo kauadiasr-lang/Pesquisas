@@ -50,7 +50,7 @@
       { id: 'pod', impactTol: 11, name: 'Cápsula', type: 'pod', w: 2, h: 2, dryMass: 800, cost: 1500, color: '#d9dfec', shape: 'cone',
         torque: 4000, battery: 400, drawW: 25, torqueW: 120, heatTol: 1700, stage: 99, desc: 'Controle, bateria e rodas de reação.' },
       { id: 'port', impactTol: 6, name: 'Porta de acoplamento', type: 'decoupler', port: true, w: 2, h: 1, dryMass: 90, cost: 500, color: '#b8c0d4', shape: 'rect', stage: 99, push: 0.6, desc: 'Acopla duas naves em órbita (as duas precisam ter uma porta, alinhadas e devagar). Também desacopla.' },
-      { id: 'rcs', impactTol: 4, name: 'Propulsores RCS', type: 'rcs', w: 1, h: 1, dryMass: 30, cost: 400, color: '#9aa3b8', shape: 'rect', rcsTorque: 6000, rcsFlow: 0.4, stage: 99, desc: 'Giro extra sem energia elétrica: gasta combustível dos tanques só quando as rodas de reação não bastam.' },
+      { id: 'rcs', impactTol: 4, name: 'Propulsores RCS', type: 'rcs', w: 1, h: 1, dryMass: 30, cost: 400, color: '#9aa3b8', shape: 'rect', rcsTorque: 6000, rcsFlow: 0.4, rcsThrust: 1500, stage: 99, desc: 'Giro extra sem energia elétrica e empuxo linear (botões RCS no voo) para aproximar e alinhar naves. Gasta combustível dos tanques.' },
       { id: 'tank_s', impactTol: 9, name: 'Tanque pequeno', type: 'tank', w: 2, h: 2, dryMass: 150, fuel: 1100, cost: 300, color: '#e8eaf0', shape: 'rect', stage: 99 },
       { id: 'tank_l', impactTol: 9, name: 'Tanque grande', type: 'tank', w: 2, h: 4, dryMass: 280, fuel: 2600, cost: 600, color: '#f0f0f0', shape: 'rect', stage: 99 },
       { id: 'tank_w', impactTol: 9, name: 'Tanque largo', type: 'tank', w: 4, h: 4, dryMass: 700, fuel: 6000, cost: 1100, color: '#dde3ee', shape: 'rect', stage: 99 },

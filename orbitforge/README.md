@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.14.0
+- **RCS linear**: com a peça RCS a nave ganha um direcional (▲ ◀ ▶ ▼ no voo; teclas I/J/K/L) que empurra no referencial da nave sem ligar o motor principal, gastando combustível (Isp 220 s). Essencial para alinhar e aproximar no acoplamento. Teste: `tests/rcs.js`, `tests/ui/rc.js`.
+
 ## Novidades 0.13.4
 - Visual próprio para a Porta de acoplamento e para os propulsores RCS (antes pareciam um desacoplador e um tanque).
 

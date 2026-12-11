@@ -96,7 +96,7 @@
     'Encontro orbital': 'Orbital rendezvous', 'Acople duas naves em órbita (use a Porta de acoplamento).': 'Dock two ships in orbit (use the Docking port).',
     'Órbita de Nix': 'Orbit of Nix', 'Entre em órbita estável de Nix, a lua alaranjada.': 'Enter a stable orbit of Nix, the orange moon.', 'Pouso em Nix': 'Land on Nix', 'Pouse em Nix (tem atmosfera: use paraquedas).': 'Land on Nix (it has an atmosphere: use parachutes).',
     'ALVO': 'TARGET',
-    'Propulsores RCS': 'RCS thrusters', 'Giro extra sem energia elétrica: gasta combustível dos tanques só quando as rodas de reação não bastam.': 'Extra turning without electric power: burns tank fuel only when reaction wheels fall short.',
+    'Propulsores RCS': 'RCS thrusters', 'Giro extra sem energia elétrica e empuxo linear (botões RCS no voo) para aproximar e alinhar naves. Gasta combustível dos tanques.': 'Extra turning without electric power and linear thrust (RCS buttons in flight) to approach and align ships. Burns tank fuel.',
     'Núcleo robótico': 'Robotic core', 'Controle leve sem tripulação: giroscópio e bateria pequenos.': 'Light uncrewed control: small gyro and battery.', 'Motor Fagulha': 'Spark Engine', 'Motor compacto e ágil para sondas e pouso.': 'Compact, agile engine for probes and landing.',
     'Perna de pouso': 'Landing leg', 'Absorve impacto: +4 m/s de tolerância por perna.': 'Absorbs impact: +4 m/s tolerance per leg.', 'Escudo térmico': 'Heat shield',
     'Foguete Alfa (2 estágios)': 'Rocket Alpha (2 stages)', 'Foguete Beta (boosters + paraquedas)': 'Rocket Beta (boosters + parachutes)',

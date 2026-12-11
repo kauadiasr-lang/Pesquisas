@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:900,height:420},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html')+'');await p.waitForTimeout(400);
+await p.evaluate(()=>{const s=__dev.save;s.mode='free';s.designs.push({name:'R',parts:[{pid:'pod',x:0,y:0,stage:99},{pid:'tank_l',x:0,y:2,stage:99},{pid:'rcs',x:2,y:0,stage:99}]});s.cur=s.designs.length-1;__dev.go('build')});
+await p.click('[data-act=launch]');await p.waitForTimeout(600);
+await p.evaluate(()=>{const w=__dev.F.w,V=w.active,B=w.bodies[w.rootId],R=B.radius+3e5,vc=Math.sqrt(B.mu/R);V.landed=false;V.ang=0;V.angVel=0;V.sas='off';V.x=0;V.y=R;V.vx=-vc;V.vy=0;});
+await p.waitForTimeout(500);
+const vis=await p.evaluate(()=>getComputedStyle(document.getElementById('rcsp')).display);
+const f0=await p.evaluate(()=>__dev.F.w.active.parts.filter(q=>q.def.type==='tank').reduce((a,q)=>a+q.fuel,0));
+const box=await p.locator('[data-rcs="ty:1"]').boundingBox();
+await p.mouse.move(box.x+10,box.y+10);await p.mouse.down();await p.waitForTimeout(1200);await p.screenshot({path:'/tmp/of_rp.png'});await p.mouse.up();
+const f1=await p.evaluate(()=>__dev.F.w.active.parts.filter(q=>q.def.type==='tank').reduce((a,q)=>a+q.fuel,0));
+console.log('rcsp',vis,'combustível usado',(f0-f1).toFixed(2),errs);await b.close();})();

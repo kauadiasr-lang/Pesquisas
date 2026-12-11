@@ -314,7 +314,8 @@
       <div class="panel nodepan" id="nodepan" style="display:none"></div>
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
       <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>
-      <button class="btn pri" style="position:absolute;right:108px;bottom:100px;display:none" data-act="dock" id="bdock">ACOPLAR</button>`;
+      <button class="btn pri" style="position:absolute;right:108px;bottom:100px;display:none" data-act="dock" id="bdock">ACOPLAR</button>
+      <div id="rcsp" class="rcsp" style="display:none"><button class="btn" data-rcs="ty:1" style="grid-area:u">▲</button><button class="btn" data-rcs="tx:-1" style="grid-area:l">◀</button><span style="grid-area:c">RCS</span><button class="btn" data-rcs="tx:1" style="grid-area:r">▶</button><button class="btn" data-rcs="ty:-1" style="grid-area:d">▼</button></div>`;
     const cv = $('#fc');
     gestures(cv, {
       zoom: k => { k = Math.pow(k, 0.8); if (F.map) F.mz = clamp(F.mz * k, F.mzMin || 0.05, F.mzMax || 1e9); else F.zoom = clamp(F.zoom * k, 0.01, 6000); },
@@ -323,6 +324,7 @@
     const thr = $('#thr'), setT = e => { const r = thr.getBoundingClientRect(); if (F.w.active) F.w.active.throttle = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); };
     let tdown = false; thr.onpointerdown = e => { tdown = true; thr.setPointerCapture(e.pointerId); setT(e); }; thr.onpointermove = e => { if (tdown) setT(e); }; thr.onpointerup = () => { tdown = false; };
     m.querySelectorAll('[data-hold]').forEach(b => { const v = +b.dataset.hold; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); F.input.rot = v; }; b.onpointerup = b.onpointercancel = () => { F.input.rot = 0; }; });
+    m.querySelectorAll('[data-rcs]').forEach(b => { const [k, val] = b.dataset.rcs.split(':'); b.onpointerdown = e => { b.setPointerCapture(e.pointerId); F.input[k] = +val; }; b.onpointerup = b.onpointercancel = () => { F.input[k] = 0; }; });
     F.last = performance.now(); raf = requestAnimationFrame(loop);
   }
   const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'off'], SASN = { hold: 'MANTER', pro: 'PRÓGRADO', retro: 'RETRÓGRADO', radial: 'RADIAL +', antiradial: 'RADIAL −', off: 'DESLIGADO' };
@@ -436,6 +438,7 @@
       tgt + (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
+    { const rp = $('#rcsp'); if (rp) rp.style.display = v.rcsLin > 0 ? '' : 'none'; }
     { const bd = $('#bdock'), c = Sim.dockCandidate(F.w, v), du = v.parts.some(p => p.docked && !p.fired); bd.style.display = (c || du) ? '' : 'none'; if (c) { bd.textContent = 'ACOPLAR'; bd.dataset.mode = 'dock'; } else if (du) { bd.textContent = 'DESACOPLAR'; bd.dataset.mode = 'undock'; } }
   }
   function drawFlight(now) {
@@ -451,12 +454,13 @@
   window.addEventListener('keydown', e => {
     if (ui.screen !== 'flight' || !F || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; const v = F.w.active; if (!v) return; const k = e.key;
     if (k === 'a' || k === 'ArrowLeft') F.input.rot = 1; else if (k === 'd' || k === 'ArrowRight') F.input.rot = -1;
+    else if (k === 'i') F.input.ty = 1; else if (k === 'k') F.input.ty = -1; else if (k === 'j') F.input.tx = -1; else if (k === 'l') F.input.tx = 1;
     else if (k === 'w') v.throttle = clamp(v.throttle + 0.1, 0, 1); else if (k === 's') v.throttle = clamp(v.throttle - 0.1, 0, 1);
     else if (k === 'Shift') v.throttle = 1; else if (k === 'Control') v.throttle = 0; else if (k === ' ') { e.preventDefault(); fireStage(); }
     else if (k === 'm') { F.map = !F.map; } else if (k === 't') v.sas = SAS[(SAS.indexOf(v.sas) + 1) % SAS.length]; else if (k === '.') F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); else if (k === ',') F.warpI = Math.max(0, F.warpI - 1);
     else if (k === '+' || k === '=') F.zoom /= 1.3; else if (k === '-') F.zoom *= 1.3;
   });
-  window.addEventListener('keyup', e => { if (F && (e.key === 'a' || e.key === 'd' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) F.input.rot = 0; });
+  window.addEventListener('keyup', e => { if (F && (e.key === 'i' || e.key === 'k')) F.input.ty = 0; if (F && (e.key === 'j' || e.key === 'l')) F.input.tx = 0; if (F && (e.key === 'a' || e.key === 'd' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) F.input.rot = 0; });
 
   // ═════════════════════════ MISSÕES ═════════════════════════
   const atmoH = (w, id) => (w.bodies[id || w.rootId].atmo.height || 0);
