@@ -655,7 +655,7 @@
     const mcx = (left + W) / 2, mcy = (top + H - bot) / 2, half = Math.max(40 * d, Math.min((W - left) / 2, (H - top - bot) / 2) * 0.88);
     if (!F.mz) {
       let ext = focus.radius * 3.2;
-      if (v.body === focus.id) { const e0 = Sim.elements(w, v); ext = Math.max(focus.radius * 1.5, e0.bound ? e0.ap * 1.12 : e0.r * 2, e0.r * 1.3); }
+      if (v.body === focus.id) { const e0 = Sim.elements(w, v); ext = Math.max(focus.radius * 1.5, e0.bound ? e0.ap * 1.12 : e0.r * 2, e0.r * 1.3); if (focus.parent && focus.soi && isFinite(focus.soi) && (!e0.bound || e0.ap > focus.soi)) ext = Math.max(ext, Math.min(focus.soi * 1.12, ext * 40)); }
       else for (const Cb of w.list) if (Cb.parent === focus.id && Cb.orbit) ext = Math.max(ext, Cb.orbit.a * 1.08);
       F.mz = ext / half * d; F.pan = [0, 0]; F.mzFit = F.mz;
     }
@@ -682,6 +682,12 @@
       path(); c.strokeStyle = rgba(th.trail, 0.25); c.lineWidth = 7 * d; c.stroke(); path(); c.strokeStyle = th.trail; c.lineWidth = 2.2 * d; c.stroke();
       const mark = (nu, label, alt) => { const r = p0 / (1 + el.e * Math.cos(nu)), ang = el.argPe + s * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); c.fillStyle = th.accent; c.save(); c.translate(pp[0], pp[1]); c.rotate(Math.PI / 4); c.fillRect(-4 * d, -4 * d, 8 * d, 8 * d); c.restore(); pill(pp[0] + 10 * d, pp[1] - 14 * d, label + ' ' + X.fmtD(alt), th.accent); };
       if (el.e > 1e-4) { mark(0, 'Pe', el.peAlt); if (el.bound) mark(Math.PI, 'Ap', el.apAlt); }
+      if (el.e > 1e-4 && focus.parent && focus.soi && isFinite(focus.soi) && (!el.bound || el.ap > focus.soi)) { // marcador de saída da esfera de influência
+        const cs = (p0 / focus.soi - 1) / el.e;
+        if (cs >= -1 && cs <= 1) { const nuS = Math.acos(cs), rs = focus.soi, angS = el.argPe + s * nuS, pe2 = P(rs * Math.cos(angS), rs * Math.sin(angS));
+          c.strokeStyle = '#ffb347'; c.lineWidth = 2 * d; c.beginPath(); c.arc(pe2[0], pe2[1], 7 * d, 0, 7); c.moveTo(pe2[0] - 11 * d, pe2[1]); c.lineTo(pe2[0] - 4 * d, pe2[1]); c.moveTo(pe2[0] + 4 * d, pe2[1]); c.lineTo(pe2[0] + 11 * d, pe2[1]); c.stroke();
+          pill(pe2[0] + 12 * d, pe2[1] - 14 * d, 'Saída da esfera', '#ffb347'); }
+      }
       // nó de manobra: marcador + órbita resultante
       if (F.node) {
         const nd = F.node, e2 = Sim.applyNode(focus, el, nd), q = Sim.stateAtNu(el, nd.nu), pn = P(q.x, q.y);

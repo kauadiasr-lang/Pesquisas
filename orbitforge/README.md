@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.20.2
+- **Mapa:** marcador laranja "Saída da esfera" no ponto em que a trajetória sai da esfera de influência (ejeção para o planeta-pai), e o zoom automático do mapa passa a enquadrá-lo.
+
 ## Novidades 0.20.1
 - **Aviso de bateria fraca:** abaixo de 15 % com consumo maior que a geração, o voo avisa para desligar o SAS ou usar painel solar/RTG (descoberto no piloto Terra-Luna-Terra: o SAS ligado esvaziou a bateria numa viagem de 12 h).
 

@@ -94,7 +94,7 @@
     'Nome do campo (ex.: cdMul, genW, torque, atmo.height)': 'Field name (e.g. cdMul, genW, torque, atmo.height)', 'Valor (JSON: número, "texto", true…)': 'Value (JSON: number, "text", true…)',
     'JSON inválido': 'Invalid JSON', 'Item criado por você: excluir?': 'Item created by you: delete?', 'Excluir este mod?': 'Delete this mod?', 'Importar mod': 'Import mod',
     'JSON deve ser um objeto': 'JSON must be an object', 'Mod importado': 'Mod imported', 'Script salvo (vale no próximo voo)': 'Script saved (applies next flight)',
-    'Projeto vazio': 'Empty project', 'Limpo': 'Clear', 'Nublado': 'Cloudy', 'Chuva': 'Rain', 'Você': 'You', 'SUA NAVE': 'YOUR CRAFT', 'Apoastro': 'Apoapsis', 'Periastro': 'Periapsis', 'Período': 'Period',
+    'Projeto vazio': 'Empty project', 'Limpo': 'Clear', 'Nublado': 'Cloudy', 'Chuva': 'Rain', 'Você': 'You', 'Saída da esfera': 'SOI exit', 'SUA NAVE': 'YOUR CRAFT', 'Apoastro': 'Apoapsis', 'Periastro': 'Periapsis', 'Período': 'Period',
     'Até Pe': 'To Pe', 'Até Ap': 'To Ap', 'escape / aberta': 'escape / open', 'Dica': 'Tip', 'toque em “Nave”': 'tap “Craft”',
     // peças
     'Cápsula': 'Capsule', 'Controle, bateria e rodas de reação.': 'Control, battery and reaction wheels.', 'Tanque pequeno': 'Small tank', 'Tanque grande': 'Large tank', 'Tanque largo': 'Wide tank', 'Tanque gigante': 'Giant tank', 'Tanque médio': 'Medium tank',
