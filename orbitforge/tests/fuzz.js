@@ -4,7 +4,7 @@ const cfg = S.buildConfig(D, []);
 let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const defs = cfg.parts, pick = a => a[Math.floor(rnd() * a.length)];
 let bad = 0, flights = 0, rejected = 0;
-for (let n = 0; n < 150; n++) {
+for (let n = 0; n < (+process.env.N || 150); n++) {
   const w = S.makeWorld(cfg), parts = []; let y = 0;
   const k = 2 + Math.floor(rnd() * 8);
   for (let i = 0; i < k; i++) { const d = i === 0 ? defs.find(p => p.id === 'pod') : pick(defs.filter(p => p.w <= 4)); parts.push({ pid: d.id, x: 0, y, stage: rnd() < 0.3 ? 99 : Math.floor(rnd() * 4) + 1 }); y += d.h; if (rnd() < 0.2) parts.push({ pid: pick(defs).id, x: 2, y: y - 2, stage: Math.floor(rnd() * 3) + 1 }); }
