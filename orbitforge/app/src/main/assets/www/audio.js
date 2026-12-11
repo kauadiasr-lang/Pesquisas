@@ -1,8 +1,8 @@
 /* Orbitforge — áudio procedural (WebAudio): motor, vento, estágio, explosão, pouso, conquista. Sem arquivos de som. */
 (function (root) {
   'use strict';
-  let ctx = null, master, eng, engLp, rumble, wind, windBp, noiseBuf, muted = false;
-  try { muted = localStorage.getItem('orbitforge.snd') === '0'; } catch (e) { }
+  let vol = 0.7, ctx = null, master, eng, engLp, rumble, wind, windBp, noiseBuf, muted = false;
+  try { muted = localStorage.getItem('orbitforge.snd') === '0'; const sv = parseFloat(localStorage.getItem('orbitforge.vol')); if (sv >= 0 && sv <= 1) vol = sv; } catch (e) { }
   const last = { eng: 0, rumble: 0, wind: 0, lp: 0 };
   function mkNoise(c) {
     const len = c.sampleRate * 2, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); let l = 0;
@@ -14,7 +14,7 @@
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (root.AudioContext || root.webkitAudioContext)(); } catch (e) { ctx = null; return; }
     noiseBuf = mkNoise(ctx);
-    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = muted ? 0 : vol; master.connect(ctx.destination);
     engLp = ctx.createBiquadFilter(); engLp.type = 'lowpass'; engLp.frequency.value = 200; eng = ctx.createGain(); eng.gain.value = 0; engLp.connect(eng); eng.connect(master); loopNoise(ctx, engLp);
     const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 41; rumble = ctx.createGain(); rumble.gain.value = 0; const rl = ctx.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 120; o.connect(rl); rl.connect(rumble); rumble.connect(master); o.start();
     windBp = ctx.createBiquadFilter(); windBp.type = 'bandpass'; windBp.frequency.value = 900; windBp.Q.value = 0.6; wind = ctx.createGain(); wind.gain.value = 0; windBp.connect(wind); wind.connect(master); loopNoise(ctx, windBp);
@@ -49,7 +49,8 @@
     else if (n === 'chime') chime();
     else if (n === 'click') burst(3000, 1500, 'bandpass', 0.05, 0.15, 3);
   }
-  function setMuted(m) { muted = !!m; try { localStorage.setItem('orbitforge.snd', muted ? '0' : '1'); } catch (e) { } if (ctx) master.gain.setTargetAtTime(muted ? 0 : 0.7, ctx.currentTime, 0.05); }
-  root.OFAudio = { init, update, sfx, setMuted, isMuted: () => muted, debug: () => ({ ctx: !!ctx, state: ctx && ctx.state, muted, ...last }) };
+  function setMuted(m) { muted = !!m; try { localStorage.setItem('orbitforge.snd', muted ? '0' : '1'); } catch (e) { } if (ctx) master.gain.setTargetAtTime(muted ? 0 : vol, ctx.currentTime, 0.05); }
+  function setVolume(x) { vol = Math.max(0, Math.min(1, x)); try { localStorage.setItem('orbitforge.vol', String(vol)); } catch (e) { } if (ctx && !muted) master.gain.setTargetAtTime(vol, ctx.currentTime, 0.05); }
+  root.OFAudio = { setVolume, getVolume: () => vol, init, update, sfx, setMuted, isMuted: () => muted, debug: () => ({ ctx: !!ctx, state: ctx && ctx.state, muted, ...last }) };
   if (root.document) { const g = () => init(); ['pointerdown', 'keydown', 'touchstart'].forEach(e => root.document.addEventListener(e, g, { passive: true })); }
 })(typeof window !== 'undefined' ? window : this);

@@ -103,9 +103,9 @@
       <div class="palette" id="pal"></div>`;
     const pal = $('#pal');
     cfg.parts.forEach(p => {
-      const el = document.createElement('div'); el.className = 'pitem' + (ui.tool === p.id ? ' on' : ''); el.dataset.part = p.id;
+      const el = document.createElement('div'); el.className = 'pitem' + (ui.tool === p.id ? ' on' : '') + (isLocked(p.id) ? ' locked' : ''); el.dataset.part = p.id;
       const cv = document.createElement('canvas'); cv.width = 84; cv.height = 46; el.appendChild(cv);
-      const t = document.createElement('div'); t.textContent = p.name; el.appendChild(t); pal.appendChild(el);
+      const t = document.createElement('div'); t.textContent = (isLocked(p.id) ? '🔒 ' : '') + p.name; el.appendChild(t); pal.appendChild(el);
       const c = cv.getContext('2d'), s = Math.min(70 / p.w, 40 / p.h); c.translate((84 - p.w * s) / 2, 43); c.scale(s, -s); drawPartShape(c, p, p.w, p.h);
     });
     const cv = $('#bc');
@@ -203,6 +203,9 @@
   }
   const money = n => '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const career = () => save.mode !== 'free';
+  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', adapter: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_return' };
+  const isLocked = id => career() && UNLOCK[id] && !save.missions[UNLOCK[id]];
+  const lockMsg = id => { const m = MISSIONS.find(x => x.id === UNLOCK[id]); return 'Bloqueado: complete a missão “' + (m ? m.name : '?') + '”'; };
   const REWARD = { m_alt1: 2000, m_alt10: 5000, m_alt50: 8000, m_stage3: 4000, m_space: 12000, m_orbit: 25000, m_return: 20000, m_alt200: 15000, m_luna_soi: 30000, m_luna_orbit: 50000, m_luna_land: 80000, m_mira_land: 100000 };
   function partsValue(v) { return v.parts.reduce((a, p) => a + (p.def.cost || 0), 0); }
   function stats() {
@@ -434,7 +437,7 @@
   function viewMissions(m) {
     const done = MISSIONS.filter(x => save.missions[x.id]).length;
     m.innerHTML = `<div class="scroll"><div class="card"><h2>Missões · ${done}/${MISSIONS.length}</h2>${career() ? '<p>Fundos: <b>' + money(save.funds) + '</b></p>' : ''}<div style="height:4px;background:#1b2430;border-radius:2px;margin:4px 0 10px"><div style="height:4px;width:${done / MISSIONS.length * 100}%;background:var(--acc);border-radius:2px"></div></div>` +
-      MISSIONS.map(x => `<div class="item"><div class="sw" style="background:${save.missions[x.id] ? 'var(--good)' : '#1b2430'}"></div><div class="meta"><b>${esc(x.name)}</b><small>${esc(x.desc)}${career() && REWARD[x.id] ? ' · Recompensa ' + money(REWARD[x.id]) : ''}</small></div><span style="color:${save.missions[x.id] ? 'var(--good)' : 'var(--mut)'};font:600 10px system-ui;letter-spacing:.1em">${save.missions[x.id] ? 'CONCLUÍDA' : 'PENDENTE'}</span></div>`).join('') +
+      MISSIONS.map(x => `<div class="item"><div class="sw" style="background:${save.missions[x.id] ? 'var(--good)' : '#1b2430'}"></div><div class="meta"><b>${esc(x.name)}</b><small>${esc(x.desc)}${career() && REWARD[x.id] ? '<span> · Recompensa ' + money(REWARD[x.id]) + '</span>' : ''}${career() && Object.keys(UNLOCK).some(k => UNLOCK[k] === x.id) ? '<br><span>Desbloqueia:</span> ' + Object.keys(UNLOCK).filter(k => UNLOCK[k] === x.id).map(k => '<i>' + esc((partDef(k) || {}).name || k) + '</i>').join(' · ') : ''}</small></div><span style="color:${save.missions[x.id] ? 'var(--good)' : 'var(--mut)'};font:600 10px system-ui;letter-spacing:.1em">${save.missions[x.id] ? 'CONCLUÍDA' : 'PENDENTE'}</span></div>`).join('') +
       `<div class="row" style="margin-top:10px"><button class="btn dng" data-act="mreset">Reiniciar progresso</button></div><p class="hint">As missões são concluídas durante o voo e ficam salvas no aparelho.</p></div></div>`;
   }
 
@@ -500,7 +503,7 @@
 
   // ═════════════════════════ AJUDA ═════════════════════════
   function viewHelp(m) {
-    m.innerHTML = `<div class="scroll"><div class="card"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="lang">Português / English</button></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
+    m.innerHTML = `<div class="scroll"><div class="card"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><h2>Física que importa</h2><p><b>Peso e equilíbrio:</b> o círculo branco no editor é o <b>centro de massa (CM)</b>, o losango azul é o <b>centro de pressão (CP)</b> e o triângulo âmbar é o <b>empuxo</b>. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela <b>tomba</b> na plataforma (use pernas e equilibre os tanques).</p>
     <p><b>Aerodinâmica:</b> com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado. <b>Aletas</b> na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.</p>
     <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
@@ -509,6 +512,7 @@
     <p><b>Voar:</b> arraste a barra GÁS, use as setas circulares para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial. Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor). 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
     <p><b>Extras:</b> <i>Desfazer/Refazer</i> na montagem; <i>Trajetória</i> mostra a órbita prevista (sem arrasto) e o ponto de impacto; <i>Som</i> liga/desliga o áudio; <i>Missões</i> acompanha seus objetivos. Pernas de pouso aumentam em 4 m/s a velocidade de pouso suportada, cada.</p>
     <p>Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de ${'45'} km.</p></div>
+    <div class="card"><h2>Carreira e salvamento</h2><p><b>Fundos:</b> cada lançamento custa o valor das peças; ao pousar inteiro no planeta de origem você recupera 70% do valor. Missões pagam recompensas. Troque para o <b>Modo Livre</b> (sem custos) no botão no topo desta aba.</p><p><b>Salvamento:</b> o voo é salvo automaticamente (a cada 5 s, ao pausar e ao sair do app). Ao abrir o jogo, escolha <b>Continuar voo</b>.</p><p><b>Mapa:</b> mostra o Δv para circularizar e para a transferência à Luna (queime prógrado no periastro).</p></div>
     <div class="card"><h2>Personalização</h2><p>Na <b>Oficina</b> cada peça tem dezenas de campos (massa, empuxo, ISP, formato, cor, bateria, painéis, paraquedas…), cada planeta tem raio, gravidade, atmosfera, rotação, órbita e cores, e a <b>Física</b> tem multiplicadores para quase tudo. Crie peças e corpos novos (copiando outros), importe/exporte mods em JSON e escreva scripts que rodam durante o voo.</p>
     <p class="hint">Formato do mod e dos campos: veja <code>README.md</code> do projeto. Tudo é salvo no aparelho.</p></div></div>`;
   }
@@ -525,9 +529,10 @@
     if (t.classList.contains('overlay') || (t.dataset.act === 'mclose')) { if (e.target.closest('[data-stop]') && t.dataset.act !== 'mclose') return; closeModal(); return; }
     if (t.dataset.go) return go(t.dataset.go);
     if (t.dataset.shop) { ui.shop = t.dataset.shop; ui.edit = null; return render(); }
-    if (t.dataset.part) { ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
+    if (t.dataset.part) { if (isLocked(t.dataset.part)) return toast(lockMsg(t.dataset.part)); ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
     act(t.dataset.act, t, e);
   });
+  document.addEventListener('input', e => { if (e.target.id === 'volr' && window.OFAudio) { OFAudio.setVolume(e.target.value / 100); const v = $('#volv'); if (v) v.textContent = e.target.value + '%'; } });
   document.addEventListener('change', e => { if (ui.screen === 'shop') onShopChange(e.target); });
   function act(a, t) {
     const d = design();
@@ -555,7 +560,7 @@
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();
       case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); pushUndo(d); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
-      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
+      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       // voo
       case 'map': F.map = !F.map; if (F.map) { F.mz = 0; F.pan = [0, 0]; F.focus = null; } return;
       case 'mfocus': F.focus = t.dataset.id; F.mz = 0; F.pan = [0, 0]; return;

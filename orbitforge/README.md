@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.9.2
+- **Progressão por desbloqueios** (Modo Carreira): peças avançadas liberadas por missões (ex.: Motor Íon na missão Órbita); lista de desbloqueios na aba MISSÕES.
+- Controle de **volume** nas configurações (aba AJUDA) e seção de ajuda sobre carreira/salvamento.
+
 ## Novidades 0.9.1
 - **Economia de carreira**: fundos, custo por lançamento, recuperação de 70% ao pousar em casa, recompensas por missão e subsídio de emergência. Alternável para Modo Livre na aba AJUDA.
 - **Mapa**: Δv para circularizar no apoastro/periastro e Δv da transferência para a Luna.
