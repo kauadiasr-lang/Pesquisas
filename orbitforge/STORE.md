@@ -34,7 +34,9 @@ Orbitforge é um simulador 2D de foguetes com física realista. Projete naves no
 • Combustível por estágio, desacopladores radiais e boosters sólidos
 • Mapa orbital com trajetória, apoastro/periastro e foco em corpos
 • Clima (chuva, nuvens), ciclo dia/noite, calor de reentrada
-• Missões com recompensas, loja de peças e Oficina de mods (JSON)
+• Acoplamento orbital com portas, propulsores RCS e piloto SAS com alvo
+• Quatro luas para visitar (órbita e pouso), 19 missões e modo Carreira com fundos e peças desbloqueáveis
+• Loja de peças e Oficina de mods (JSON)
 • 100% offline, sem anúncios, sem compras, sem coleta de dados
 
 **Categoria:** Jogos › Simulação. **Classificação etária:** Livre (sem violência/conteúdo sensível; confirme no questionário IARC).
@@ -47,7 +49,7 @@ Orbitforge é um simulador 2D de foguetes com física realista. Projete naves no
 - App novo de conta pessoal: a Play exige teste fechado com 12+ testadores por 14 dias antes da produção.
 
 ## 5. Materiais gráficos
-Já gerados em `orbitforge/store/` (icon-512.png, feature-1024x500.png, shot*.png — capturas do navegador 1280×720; prefira capturas reais do celular). O jogo já tem inglês (automático pelo idioma do aparelho). Ainda faltam: capturas em aparelho real e a versão em inglês da ficha.
+Já gerados em `orbitforge/store/` (icon-512.png, feature-1024x500.png, shot*.png — capturas do navegador 1280×720; prefira capturas reais do celular). O jogo já tem inglês (automático pelo idioma do aparelho) e a ficha em inglês está na seção 6. Ainda faltam: capturas em aparelho real.
 
 Lista de requisitos:
 - Ícone 512×512 PNG (exporte `ic_bg`+`ic_fg` de `app/src/main/res/drawable`)
@@ -65,7 +67,9 @@ Orbitforge is a 2D rocket simulator with realistic physics. Design craft in the 
 • Per-stage fuel, radial decouplers and solid boosters
 • Orbital map with trajectory, apoapsis/periapsis and body focus
 • Weather (rain, clouds), day/night, re-entry heating
-• Missions, parts shop and a Workshop for JSON mods
+• Orbital docking with ports, RCS thrusters and a target-tracking SAS pilot
+• Four moons to visit (orbit and land), 19 missions and a Career mode with funds and unlockable parts
+• Parts shop and a Workshop for JSON mods
 • 100% offline, no ads, no purchases, no data collection
 
 ## Nível de API alvo
