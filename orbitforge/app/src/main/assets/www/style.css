@@ -150,6 +150,6 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 }
 /* alvos de toque ≥ 44 px (recomendação de acessibilidade) em telas de toque com altura confortável */
 @media (pointer:coarse) and (min-height:431px){
-  .btn,#nav button{min-height:44px}
+  .btn,#nav button{min-height:44px;min-width:44px}
   #ctl .btn,.tpanel .btn,.toolbar .btn{padding-top:11px;padding-bottom:11px}
 }

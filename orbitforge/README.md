@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.6
+
+- Todos os botões visíveis (build e voo, 412×915) têm agora pelo menos 44×44 px em telas de toque (largura mínima também).
+
 ## Novidades 0.16.5
 
 - **Acessibilidade**: botões e abas têm no mínimo 44 px de altura em telas de toque (antes 32–36 px, abaixo da recomendação de ~48 dp). Em paisagem muito baixa (≤430 px) os botões continuam compactos para caber. Layout conferido em 360×640 e 412×915.
