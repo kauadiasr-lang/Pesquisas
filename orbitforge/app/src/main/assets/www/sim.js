@@ -152,7 +152,8 @@
       const f = (d, o) => d.fired && d.def.type === 'decoupler' && (d.def.radial
         ? (((d.gx + d.w / 2) < 0 ? -1 : 1) * ((o.gx + o.w / 2) - (d.gx + d.w / 2)) > 0.01)
         : (o.gy + o.h / 2) > (d.gy + d.h / 2));
-      return f(a, b) || f(b, a);
+      const ring = d => d.fired && d.def.type === 'decoupler' && !d.def.radial && !d.def.port; // o anel do conector se solta como peça própria
+      return ring(a) || ring(b) || f(a, b) || f(b, a);
     };
     for (let i = 0; i < n; i++) {
       if (seen[i]) continue;
@@ -691,6 +692,7 @@
       let ddx = cx - mainCom[0], ddy = cy - mainCom[1]; const dn = Math.hypot(ddx, ddy); if (dn < 1e-6) { ddx = 0; ddy = -1; } else { ddx /= dn; ddy /= dn; }
       const [ux, uy] = rot(ddx, ddy, v.ang), sep = push * (M - m) / M;
       k.x = v.x + ox; k.y = v.y + oy; k.vx = v.vx - v.angVel * oy + ux * sep; k.vy = v.vy + v.angVel * ox + uy * sep;
+      if (c.length === 1 && c[0].def.type === 'decoupler') { const side = (c[0].gx + c[0].w / 2 < 0 ? -1 : 1) * 0.9 + 0.5, [lx, ly] = rot(side, 0, v.ang); k.vx += lx; k.vy += ly; k.angVel += 0.6; k.name = 'Anel do conector'; } // cai de lado, girando devagar
       // reposiciona relativo ao próprio CoM
       for (const p of c) { p.lx -= cx; p.ly -= cy; }
       computeProps(k); k.charge = Math.min(k.batCap, v.charge * (k.batCap / Math.max(1, v.batCap)));
