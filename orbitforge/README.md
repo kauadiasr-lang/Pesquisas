@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.30
+
+- Ajuda atualizada (pt/en): modos do SAS incluem ALVO e MANOBRA (e quando aparecem).
+
 ## Novidades 0.16.29
 
 - **SAS MANOBRA**: novo modo do botão SAS (aparece no ciclo só quando existe um nó de manobra). Aponta a nave para a direção da queima do nó (prógrado×Δv prógrado + radial×Δv radial na posição do nó), em passo fino e grosso; se o nó for apagado, volta a MANTER com aviso. Teste `tests/ui/sn.js` (nó retrógrado no apoastro → a nave gira até o ângulo certo; a nave padrão gira devagar, ≈ 20 s para meia volta, por causa da inércia).
