@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.13
+
+- Compatibilidade com WebView antigo: a propriedade CSS `inset` (Chrome 87+) agora tem fallback com `top/right/bottom/left`, para que a tela de jogo e os painéis não quebrem em aparelhos com WebView desatualizado. (O `minSdk` é 23; o WebView normalmente se atualiza pela Play Store, mas nem sempre.) Também usamos `gap` em flexbox (Chrome 84+), sem fallback.
+
 ## Novidades 0.16.12
 
 - **Construtor**: o painel de ferramentas da peça selecionada e o botão LANÇAR se sobrepunham de 3 a 15 px à paleta de peças em vários tamanhos de tela (o pior caso, 15 px, em 740×340); ajustados. `lay.js` agora verifica o construtor nos 6 tamanhos.
