@@ -43,3 +43,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 
 - `pn.js` — Pintura do foguete: editor persiste casco/destaque/padrão/emblema/texto, só 1 peça leva letreiro, Duplicar mantém, "Automática" limpa.
 - `ex.js` exportar/importar progresso · `ac.js` controles e acessibilidade · `gd.js` tutorial guiado · `tl.js` telemetria · `ct.js` contratos · `tr2.js` árvore de progresso.
+- `wn.js` — aviso antes de lançar (usa ?warn=1).

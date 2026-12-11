@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.19.0
+- **Aviso antes de lançar** (a partir do estudo do vídeo de referência): ao tocar em Lançar, se faltar paraquedas, escudo térmico, empuxo para decolar (TWR < 1) ou a nave for aerodinamicamente instável (CP à frente do CM), aparece uma janela com as pendências e as opções "Cancelar" e "Lançar mesmo assim". Não impede o lançamento. Novo teste `tests/ui/wn.js` (os testes automáticos pulam o aviso, exceto com `?warn=1`).
+
 ## Novidades 0.18.3
 - **Anel do conector solto na separação:** ao acionar o desacoplador axial, o anel do conector deixa de ficar preso ao estágio de baixo e cai de lado como uma peça própria, girando devagar. O estágio de cima fica com o motor exposto. Novo teste `tests/ring.js`.
 
