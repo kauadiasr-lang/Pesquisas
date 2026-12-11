@@ -626,7 +626,7 @@
         const mi = MISSIONS.find(x => x.id === id); if (!mi) return '';
         const done = !!save.missions[id], st = done ? 'done' : !nextFound ? (nextFound = true, 'next') : 'lock';
         const un = Object.keys(UNLOCK).filter(k => UNLOCK[k] === id).map(k => (partDef(k) || {}).name || k);
-        return `<div class="tn ${st}"><b>${done ? '✓ ' : ''}${esc(mi.name)}</b>${un.length ? '<small>' + un.map(n => '<i>' + esc(n) + '</i>').join(' · ') + '</small>' : ''}${career() && REWARD[id] ? '<em>' + money(REWARD[id]) + '</em>' : ''}</div>`;
+        return `<div class="tn ${st}"><b>${done ? '<span>✓ </span>' : ''}<span>${esc(mi.name)}</span></b>${un.length ? '<small>' + un.map(n => '<i>' + esc(n) + '</i>').join(' · ') + '</small>' : ''}${career() && REWARD[id] ? '<em>' + money(REWARD[id]) + '</em>' : ''}</div>`;
       }).join('<span class="tarr">›</span>');
       return `<div class="tbr"><span class="tbn">${nm}</span><div class="trow">${nodes}</div></div>`;
     }).join('');

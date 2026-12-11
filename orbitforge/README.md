@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.19.3
+- **Correção de tradução:** na árvore de progresso, o nome do nó concluído ("Decolagem") ficava em português no modo inglês porque o "✓" dividia o texto; agora traduz ("Liftoff").
+- Capturas de reserva da loja (`store/phone-*.png`) regeneradas com a versão atual.
+
 ## Novidades 0.19.2
 - **Janela de transferência no mapa:** o cartão da órbita mostra "Janela → Luna" (e as outras luas), com o tempo aproximado até a posição certa da lua para a queima de transferência de Hohmann (órbita ~circular e prógrada). O teste `tests/window.js` confere: queimando na janela a nave passa a ~2700 km da Luna; queimando 25 min depois, erra por ~15000 km. Em telas baixas em retrato o cartão corta as linhas extras.
 
