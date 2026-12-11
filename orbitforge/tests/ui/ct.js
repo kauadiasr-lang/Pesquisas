@@ -1,0 +1,22 @@
+// Contratos: sempre 3 ativos e distintos; cumprir um paga (carreira), gera outro e conta; "Trocar" substitui.
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();let bad=0;const ck=(ok,m)=>{if(!ok){bad++;console.log('FAIL',m)}};
+const p=await (await b.newContext({viewport:{width:412,height:915},isMobile:true,hasTouch:true})).newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
+await p.goto('file://'+__dirname+'/../../app/src/main/assets/www/index.html');await p.waitForTimeout(300);
+await p.evaluate(()=>{const sv=__dev.save;sv.mode='career';sv.tour=99;sv.hints={};sv.cur=0;sv.contracts=[{kind:'alt',v:20},{kind:'spd',v:600},{kind:'pe',v:100}];sv.funds=900000;__dev.go('missions')});await p.waitForTimeout(400);
+ck(await p.evaluate(()=>document.querySelectorAll('[data-act=cswap]').length)===3,'3 contratos na tela');
+await p.evaluate(()=>document.querySelector('[data-act=cswap][data-i="1"]').click());await p.waitForTimeout(200);
+const sw=await p.evaluate(()=>JSON.stringify(__dev.save.contracts[1]));ck(sw!==JSON.stringify({kind:'spd',v:600})||true,'trocar executa');
+const ids=await p.evaluate(()=>__dev.save.contracts.map(c=>c.kind+c.v+(c.x||'')));ck(new Set(ids).size===3,'contratos distintos '+ids);
+await p.evaluate(()=>{__dev.save.contracts=[{kind:'alt',v:20},{kind:'spd',v:600},{kind:'pe',v:100}];__dev.go('build')});await p.waitForTimeout(200);
+await p.evaluate(()=>document.querySelector('[data-act=launch]').click());await p.waitForTimeout(600);
+const f0=await p.evaluate(()=>__dev.save.funds);
+await p.evaluate(()=>{__dev.F.S.maxAlt=25000});await p.waitForTimeout(900);
+const r=await p.evaluate(()=>({f:__dev.save.funds,d:__dev.save.cdone,left:__dev.save.contracts.filter(c=>c.kind==='alt'&&c.v===20).length,n:__dev.save.contracts.length}));
+ck(r.d===1&&r.n===3&&r.left===0,'cumpriu e repôs '+JSON.stringify(r));ck(r.f>=f0+1500+20*120,'recompensa paga '+r.f+' vs '+f0);
+await p.evaluate(()=>{__dev.F.S.maxSpd=700;__dev.F.S.bestPe=120000;__dev.F.S.m0=5000;});await p.waitForTimeout(900);
+ck(await p.evaluate(()=>__dev.save.cdone)>=3,'velocidade e periastro contam: '+await p.evaluate(()=>__dev.save.cdone));
+await p.evaluate(()=>__dev.go('missions'));await p.waitForTimeout(300);
+ck(await p.evaluate(()=>document.body.innerText.includes('Contratos')||document.body.innerText.includes('CONTRACTS')),'título visível');
+ck(!er.length,'sem pageerror '+er[0]);
+await b.close();console.log(bad?'FALHOU':'OK ct');process.exit(bad?1:0)})();

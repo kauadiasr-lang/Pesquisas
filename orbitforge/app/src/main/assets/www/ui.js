@@ -355,8 +355,52 @@
     ['h_orbit', (v, el) => el.stable, 'Órbita estável! Abra MISSÕES para coletar recompensas, ou use MAPA para planejar a viagem à Lua.'],
     ['h_chute', (v, el) => !v.landed && el.alt < 9000 && v.vy * v.y / Math.max(1, Math.hypot(v.x, v.y)) + v.vx * v.x / Math.max(1, Math.hypot(v.x, v.y)) < -40 && v.parts.some(p => p.def.type === 'chute'), 'Descendo rápido: o paraquedas abre sozinho abaixo da altitude dele. Reduza a velocidade para pousar a menos de 8 m/s.']
   ];
+  // tutorial guiado: anel de destaque no controle certo e avanço automático quando o jogador faz a ação
+  const GUIDE = [
+    { sel: '#bstage', t: 'Toque em ESTÁGIO para acender o motor e decolar.', ok: v => !v.landed },
+    { sel: '.rotpan', t: 'Acima de 1 km, gire devagar para o horizonte com estes dois botões.', ok: v => Math.abs(v.ang) > 0.25 },
+    { sel: '#thr', t: 'Arraste a barra GÁS para baixo para reduzir a potência.', ok: v => !v.landed && v.throttle < 0.85 },
+    { sel: '#bmap', t: 'Abra o MAPA para ver a sua órbita.', ok: () => F.map },
+    { sel: '#bmap', t: 'Muito bem! Toque em MAPA de novo para voltar. As MISSÕES dão as próximas metas.', ok: () => !F.map, last: true }
+  ];
+  function guideTick(v) {
+    let g = $('#guide');
+    const active = !save.guide && ui.screen === 'flight' && F && !F.over && (!navigator.webdriver || /[?&]guide=1/.test(location.search));
+    if (!active) { if (g) g.remove(); const r = $('#gring'); if (r) r.remove(); return false; }
+    F.guideI = F.guideI || 0; const st = GUIDE[F.guideI];
+    if (!st) { save.guide = 1; persist(); return false; }
+    if (!g) { $('#main').insertAdjacentHTML('beforeend', '<div id="gring"></div><div id="guide" class="panel"><div id="gtxt"></div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn" data-act="gskip">Pular treino</button></div></div>'); g = $('#guide'); }
+    if (g.dataset.i !== String(F.guideI)) { g.dataset.i = F.guideI; $('#gtxt').textContent = st.t; }
+    const el = document.querySelector(st.sel), ring = $('#gring');
+    if (el && el.offsetWidth) { const q = el.getBoundingClientRect(), m = $('#main').getBoundingClientRect(); Object.assign(ring.style, { display: 'block', left: q.left - m.left - 6 + 'px', top: q.top - m.top - 6 + 'px', width: q.width + 12 + 'px', height: q.height + 12 + 'px' }); } else ring.style.display = 'none';
+    if (st.ok(v, F)) { if (st.last) { save.guide = 1; persist(); toast('Treino concluído'); } else F.guideI++; }
+    return true;
+  }
+  // telemetria: amostras a cada 0,5 s de simulação (decimadas se passar de 1200), mostradas em gráficos depois do voo
+  function sampleTel(w, v) {
+    const T = F.tel = F.tel || { t: [], alt: [], spd: [], g: [], last: -1e9, step: 0.5, t0: w.t };
+    if (w.t - T.last < T.step) return; T.last = w.t; const Bd = w.bodies[v.body];
+    T.t.push(w.t - T.t0); T.alt.push(Math.hypot(v.x, v.y) - Bd.radius); T.spd.push(Math.hypot(v.vx + (Bd.omega || 0) * v.y, v.vy - (Bd.omega || 0) * v.x)); T.g.push((v.thrustN || 0) / (v.m || 1) / 9.81);
+    if (T.t.length > 1200) { for (const k of ['t', 'alt', 'spd', 'g']) T[k] = T[k].filter((_, i) => i % 2 === 0); T.step *= 2; }
+  }
+  function drawChart(cv, xs, ys, col, fmtY) {
+    const c = cv.getContext('2d'), W = cv.width, H = cv.height, pl = 46, pr = 8, pt = 6, pb = 16; c.clearRect(0, 0, W, H);
+    const x0 = xs[0] || 0, x1 = Math.max(xs[xs.length - 1] || 1, x0 + 1), ymax = Math.max(...ys, 1e-9), ymin = Math.min(0, ...ys), sx = x => pl + (x - x0) / (x1 - x0) * (W - pl - pr), sy = y => H - pb - (y - ymin) / (ymax - ymin || 1) * (H - pb - pt);
+    c.strokeStyle = 'rgba(120,150,190,.22)'; c.lineWidth = 1; c.font = '10px system-ui'; c.fillStyle = '#8a97a8'; c.textAlign = 'right';
+    for (let k = 0; k <= 3; k++) { const y = ymin + (ymax - ymin) * k / 3, yy = sy(y); c.beginPath(); c.moveTo(pl, yy); c.lineTo(W - pr, yy); c.stroke(); c.fillText(fmtY(y), pl - 4, yy + 3); }
+    c.textAlign = 'center'; c.fillText(fmtT(x0), pl, H - 3); c.fillText(fmtT(x1), W - pr - 10, H - 3);
+    if (xs.length < 2) return; c.beginPath(); xs.forEach((x, i) => (i ? c.lineTo(sx(x), sy(ys[i])) : c.moveTo(sx(x), sy(ys[i])))); c.strokeStyle = col; c.lineWidth = 2; c.stroke();
+    c.lineTo(sx(x1), sy(ymin)); c.lineTo(sx(x0), sy(ymin)); c.closePath(); c.fillStyle = rgba2(col, 0.14); c.fill();
+  }
+  const rgba2 = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+  function openTel() {
+    const T = F && F.tel; if (!T || T.t.length < 2) return toast('Sem dados de telemetria ainda');
+    const mx = a => Math.max(...a), rows = [['Altitude', T.alt, '#6fbf73', v => fmtD(v)], ['Velocidade', T.spd, '#d9a441', v => v.toFixed(0) + ' m/s'], ['Aceleração do motor', T.g, '#e8602c', v => v.toFixed(1) + ' g']];
+    modal('<h2>Telemetria</h2><p>Máx. altitude <b>' + fmtD(mx(T.alt)) + '</b> · máx. velocidade <b>' + mx(T.spd).toFixed(0) + ' m/s</b> · máx. aceleração <b>' + mx(T.g).toFixed(1) + ' g</b> · duração <b>' + fmtT(T.t[T.t.length - 1]) + '</b></p>' + rows.map((r, i) => '<h3>' + r[0] + '</h3><canvas id="tc' + i + '" width="320" height="104" style="position:static;width:100%;height:104px;background:#0b1017;border-radius:6px"></canvas>').join('') + '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="mclose">Fechar</button></div>');
+    rows.forEach((r, i) => drawChart($('#tc' + i), T.t, r[1], r[2], r[3]));
+  }
   function trackHints(now, w) {
-    const v = w.active; if (!v || v.dead || F.over) return;
+    const v = w.active; if (!v || v.dead || F.over) return; if (guideTick(v)) return;
     if (F.map) { const cc = $('#coach'); if (cc && cc.classList.contains('show')) cc.classList.remove('show'); return; }
     save.hints = save.hints || {}; if (F.coachId === 'h_stage' && !v.landed) { $('#coach').classList.remove('show'); F.coachUntil = 0; F.coachId = null; }
     if (F.coachUntil && now < F.coachUntil) return;
@@ -376,7 +420,7 @@
     if (!ui.qFixed && F.ema > 0.036 && (ui.q || 2) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || 2) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
     if (F.paused && !F.over && !F.pauseModal && !$('.overlay')) {
       F.pauseModal = true; saveFlight();
-      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
+      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
     }
     if (!F.paused && !F.over) {
       const a = w.active;
@@ -399,7 +443,7 @@
         const Bd = w.bodies[a.body], r = Math.hypot(a.x, a.y) || 1, alt = r - Bd.radius, fineAlt = Math.max((Bd.atmo.height || 0) + 3000, 4000), vr = (a.x * a.vx + a.y * a.vy) / r;
         if (vr < -1 && alt > fineAlt) { const lim = Math.max(5, 0.25 * ((alt - fineAlt) / -vr) / Math.max(dt, 1e-3)); if (warp > lim) { warp = lim; if (!F.warpLim || now - F.warpLim > 15000) toast('Aceleração reduzida: aproximando do solo'); F.warpLim = now; } }
       }
-      Sim.stepWorld(w, dt * warp, F.input);
+      Sim.stepWorld(w, dt * warp, F.input); if (w.active && !w.active.dead) sampleTel(w, w.active);
       if (w.active) { const X = gx(now); window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); }
       for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.7); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; }
       for (const q of w.vessels) if (q.dead && !q._snd) { q._snd = true; window.OFAudio && OFAudio.sfx('boom'); }
@@ -408,7 +452,7 @@
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
     if (F.over && !F.overT) { F.overT = now; clearFlight(); if (career() && save.funds < 8000) { save.funds = 8000; persist(); F.msgs.push({ t: now, text: 'Subsídio de emergência: fundos repostos para ' + money(8000) }); } }
-    if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
+    if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     if (window.OFAudio && w.active) {
       const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
       OFAudio.update({ rcs: (F.input.tx || F.input.ty) ? 1 : (a.rcsBurn || 0), active: !F.paused && !F.over && warp <= 1.5 && !a.dead, thr: a.thrustN > 0 ? a.throttle : 0, air: clamp(rho / 1.2, 0, 1), q: 0.5 * rho * sp * sp });
@@ -524,17 +568,63 @@
     { id: 'm_luna_return', name: 'Retorno da Luna', desc: 'Visite a Luna e volte para pousar inteiro no planeta de origem.', chk: S => S.landedHome && S.visited.luna },
     { id: 'm_mira_land', name: 'Pouso em Mira', desc: 'Pouse na pequena lua Mira.', chk: S => S.landedOn.mira },
   ];
+  // contratos aleatórios: sempre 3 ativos, trocados por novos ao concluir; reaproveitam as estatísticas do voo (S)
+  const CTYPES = {
+    alt: { vals: [20, 40, 80, 150], text: c => `Alcance ${c.v} km de altitude.`, chk: (c, S) => S.maxAlt >= c.v * 1000, rew: c => 1500 + c.v * 120 },
+    pe: { vals: [80, 100, 120, 150], text: c => `Entre em órbita estável com o periastro acima de ${c.v} km.`, chk: (c, S) => (S.bestPe || -1e9) >= c.v * 1000, rew: c => 20000 + c.v * 200 },
+    spd: { vals: [600, 1200, 2000, 3000], text: c => `Atinja ${c.v} m/s de velocidade em relação ao solo.`, chk: (c, S) => (S.maxSpd || 0) >= c.v, rew: c => 3000 + c.v * 4 },
+    light: { vals: [6, 8, 10], x: [20, 40, 60], text: c => `Alcance ${c.x} km de altitude com um foguete de até ${c.v} t na decolagem.`, chk: (c, S) => S.maxAlt >= c.x * 1000 && (S.m0 || 1e9) <= c.v * 1000, rew: c => 6000 + c.x * 200 + (12 - c.v) * 800 }
+  };
+  function newContract(taken) {
+    const kinds = Object.keys(CTYPES);
+    for (let k = 0; k < 40; k++) {
+      const kind = kinds[Math.floor(Math.random() * kinds.length)], T = CTYPES[kind], i = Math.floor(Math.random() * T.vals.length), c = { kind, v: T.vals[i] }; if (T.x) c.x = T.x[Math.floor(Math.random() * T.x.length)];
+      if (!taken.some(t => t.kind === c.kind && t.v === c.v && t.x === c.x)) return c;
+    }
+    return { kind: 'alt', v: 20 };
+  }
+  function ensureContracts() {
+    const ok = x => x && CTYPES[x.kind] && isFinite(x.v); save.contracts = (Array.isArray(save.contracts) ? save.contracts : []).filter(ok);
+    while (save.contracts.length < 3) save.contracts.push(newContract(save.contracts));
+  }
+  function trackContracts(S) {
+    ensureContracts();
+    save.contracts.forEach((c, i) => {
+      const T = CTYPES[c.kind]; if (!T.chk(c, S)) return;
+      const rw = T.rew(c); if (career()) { save.funds += rw; }
+      toast('Contrato cumprido' + (career() ? ' · +' + money(rw) : '')); window.OFAudio && OFAudio.sfx('chime');
+      save.contracts[i] = newContract(save.contracts); save.cdone = (save.cdone || 0) + 1; persist();
+    });
+  }
   function trackMissions(now) {
     if (now - F.mT < 400) return; F.mT = now; const w = F.w, v = w.active; if (!v || v.dead) return;
     const S = F.S, B0 = w.bodies[v.body], el = Sim.elements(w, v);
     if (B0.id === w.rootId) { S.maxAlt = Math.max(S.maxAlt, el.alt); if (el.stable && !v.landed) S.orbitedHome = true; if (v.landed && S.maxAlt >= (B0.atmo.height || 0) + 1 && S.maxAlt > 1000) S.landedHome = true; }
     else if (el.stable && !v.landed) S.orbited[B0.id] = true;
     S.visited[B0.id] = true; if (v.landed) S.landedOn[B0.id] = true;
+    if (S.m0 == null) S.m0 = v.m; S.maxSpd = Math.max(S.maxSpd || 0, Math.hypot(v.vx + (B0.omega || 0) * v.y, v.vy - (B0.omega || 0) * v.x)); if (B0.id === w.rootId && el.stable && !v.landed) S.bestPe = Math.max(S.bestPe == null ? -1e9 : S.bestPe, el.peAlt);
+    trackContracts(S);
     for (const m of MISSIONS) if (!save.missions[m.id] && m.chk(S, w)) { save.missions[m.id] = Date.now(); persist(); { const rw = career() ? (REWARD[m.id] || 0) : 0; if (rw) { save.funds += rw; persist(); } toast('Missão concluída: ' + m.name + (rw ? ' · +' + money(rw) : '')); } window.OFAudio && OFAudio.sfx('chime'); }
+  }
+  // árvore de progresso: ramos de missões; cada nó mostra o estado e as peças que libera
+  const BRANCHES = [['Subida', ['m_alt1', 'm_alt10', 'm_alt50', 'm_space', 'm_alt200']], ['Estágios', ['m_stage3']], ['Órbita', ['m_orbit', 'm_dock', 'm_return']], ['Lua', ['m_luna_soi', 'm_luna_orbit', 'm_luna_land', 'm_luna_return']], ['Mundos', ['m_mira_orbit', 'm_mira_land', 'm_nix_orbit', 'm_nix_land', 'm_eos_orbit', 'm_eos_land']]];
+  function treeHtml() {
+    return '<h2>Árvore de progresso</h2>' + BRANCHES.map(([nm, ids]) => {
+      let nextFound = false;
+      const nodes = ids.map(id => {
+        const mi = MISSIONS.find(x => x.id === id); if (!mi) return '';
+        const done = !!save.missions[id], st = done ? 'done' : !nextFound ? (nextFound = true, 'next') : 'lock';
+        const un = Object.keys(UNLOCK).filter(k => UNLOCK[k] === id).map(k => (partDef(k) || {}).name || k);
+        return `<div class="tn ${st}"><b>${done ? '✓ ' : ''}${esc(mi.name)}</b>${un.length ? '<small>' + un.map(esc).join(' · ') + '</small>' : ''}${career() && REWARD[id] ? '<em>' + money(REWARD[id]) + '</em>' : ''}</div>`;
+      }).join('<span class="tarr">›</span>');
+      return `<div class="tbr"><span class="tbn">${nm}</span><div class="trow">${nodes}</div></div>`;
+    }).join('');
   }
   function viewMissions(m) {
     const done = MISSIONS.filter(x => save.missions[x.id]).length;
-    m.innerHTML = `<div class="scroll"><div class="card"><h2>Missões · ${done}/${MISSIONS.length}</h2>${career() ? '<p>Fundos: <b>' + money(save.funds) + '</b></p>' : ''}<div style="height:4px;background:#1b2430;border-radius:2px;margin:4px 0 10px"><div style="height:4px;width:${done / MISSIONS.length * 100}%;background:var(--acc);border-radius:2px"></div></div>` +
+    ensureContracts();
+    const ctr = '<h2>Contratos</h2>' + save.contracts.map((c, i) => `<div class="item"><div class="sw" style="background:var(--acc)"></div><div class="meta"><b>${esc(CTYPES[c.kind].text(c))}</b><small>${career() ? 'Recompensa ' + money(CTYPES[c.kind].rew(c)) : 'Modo livre: sem recompensa'}</small></div><button class="btn" data-act="cswap" data-i="${i}">Trocar</button></div>`).join('') + '<p class="hint">Cumpra no voo; um novo contrato aparece ao concluir. Concluídos: ' + (save.cdone || 0) + '</p>';
+    m.innerHTML = `<div class="scroll"><div class="card">${ctr}${treeHtml()}<h2>Missões · ${done}/${MISSIONS.length}</h2>${career() ? '<p>Fundos: <b>' + money(save.funds) + '</b></p>' : ''}<div style="height:4px;background:#1b2430;border-radius:2px;margin:4px 0 10px"><div style="height:4px;width:${done / MISSIONS.length * 100}%;background:var(--acc);border-radius:2px"></div></div>` +
       MISSIONS.map(x => `<div class="item"><div class="sw" style="background:${save.missions[x.id] ? 'var(--good)' : '#1b2430'}"></div><div class="meta"><b>${esc(x.name)}</b><small>${esc(x.desc)}${career() && REWARD[x.id] ? '<span> · Recompensa ' + money(REWARD[x.id]) + '</span>' : ''}${career() && Object.keys(UNLOCK).some(k => UNLOCK[k] === x.id) ? '<br><span>Desbloqueia:</span> ' + Object.keys(UNLOCK).filter(k => UNLOCK[k] === x.id).map(k => '<i>' + esc((partDef(k) || {}).name || k) + '</i>').join(' · ') : ''}</small></div><span style="color:${save.missions[x.id] ? 'var(--good)' : 'var(--mut)'};font:600 10px system-ui;letter-spacing:.1em">${save.missions[x.id] ? 'CONCLUÍDA' : 'PENDENTE'}</span></div>`).join('') +
       `<div class="row" style="margin-top:10px"><button class="btn dng" data-act="mreset">Reiniciar progresso</button></div><p class="hint">As missões são concluídas durante o voo e ficam salvas no aparelho.</p></div></div>`;
   }
@@ -601,7 +691,7 @@
 
   // ═════════════════════════ AJUDA ═════════════════════════
   function viewHelp(m) {
-    m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
+    m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><h2>Física que importa</h2><p><b>Peso e equilíbrio:</b> o círculo branco no editor é o <b>centro de massa (CM)</b>, o losango azul é o <b>centro de pressão (CP)</b> e o triângulo âmbar é o <b>empuxo</b>. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela <b>tomba</b> na plataforma (use pernas e equilibre os tanques).</p>
     <p><b>Aerodinâmica:</b> com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado. <b>Aletas</b> na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.</p>
     <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
@@ -675,11 +765,26 @@
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
       case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }
       case 'mode': save.mode = career() ? 'free' : 'career'; persist(); toast(career() ? 'Modo Carreira: custos e recompensas' : 'Modo Livre: sem custos'); render(); return;
+      case 'sexp': return copyText(JSON.stringify({ orbitforge: 1, save }));
+      case 'simp': return askPaste('Importar progresso', txt => {
+        const o = JSON.parse(txt), sv = o && o.orbitforge ? o.save : o;
+        if (!sv || !Array.isArray(sv.designs) || !sv.designs.length || !sv.designs.every(d => d && Array.isArray(d.parts))) throw new Error('Não é um progresso do Orbitforge');
+        try { localStorage.setItem(KEY + '.bak', localStorage.getItem(KEY) || ''); localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { throw new Error('Sem espaço para salvar'); }
+        location.reload();
+      });
+      case 'tel': closeModal(); return openTel();
+      case 'gskip': save.guide = 1; persist(); guideTick(null); return;
+      case 'lefty': save.lefty = !save.lefty; persist(); applyPrefs(); return render();
+      case 'csz': save.cs = ((save.cs || 0) + 1) % 3; persist(); applyPrefs(); return render();
+      case 'cop': save.co = ((save.co || 0) + 1) % 3; persist(); applyPrefs(); return render();
+      case 'btxt': save.bigtext = !save.bigtext; persist(); applyPrefs(); return render();
+      case 'cblind': save.cb = !save.cb; persist(); applyPrefs(); return render();
       case 'vib': save.vib = save.vib === false; persist(); if (save.vib) buzz('stage'); render(); return;
       case 'gfxq': { const order = ['auto', 'high', 'low']; save.gfx = order[(order.indexOf(save.gfx || 'auto') + 1) % 3]; persist(); applyGfx(); render(); return; }
-      case 'tour': return showTour(0);
+      case 'tour': save.guide = 0; if (F) F.guideI = 0; persist(); return showTour(0);
       case 'tournext': return showTour(+t.dataset.i);
       case 'lang': window.OFI18n.set(window.OFI18n.lang === 'pt' ? 'en' : 'pt'); return;
+      case 'cswap': { ensureContracts(); const i = +t.dataset.i; save.contracts[i] = newContract(save.contracts); persist(); return render(); }
       case 'mreset': if (confirm('Apagar o progresso das missões?')) { save.missions = {}; persist(); render(); } return;
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();
@@ -736,6 +841,13 @@
   window.addEventListener('resize', () => { if (ui.screen === 'build') drawBuild(); });
   window.__dev = { B, get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
 
+  const CS = [1, 1.2, 0.85], CO = [1, 0.7, 0.45];
+  function applyPrefs() {
+    const b = document.body, r = document.documentElement.style;
+    b.classList.toggle('lefty', !!save.lefty); b.classList.toggle('bigtext', !!save.bigtext); b.classList.toggle('cb', !!save.cb);
+    r.setProperty('--cs', CS[save.cs || 0]); r.setProperty('--co', CO[save.co || 0]);
+  }
+  applyPrefs();
   rebuild(); renderNav(); render();
   applyGfx();
   if (!save.tour && !savedFlight() && (!navigator.webdriver || /[?&]tour=1/.test(location.search))) { save.tour = 1; persist(); showTour(0); }

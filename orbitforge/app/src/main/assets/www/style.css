@@ -184,3 +184,35 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 
 /* pintura do foguete */
 .swr{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}.swb{width:34px;height:34px;border-radius:50%;border:2px solid #2a3442;padding:0;cursor:pointer}.swb.on{border-color:var(--acc);box-shadow:0 0 0 2px rgba(217,164,65,.45)}.box h3{margin:8px 0 2px;font:600 11px system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+
+/* preferências do jogador: mão esquerda, tamanho/opacidade dos controles, texto grande, daltonismo */
+#bstage{transform:scale(var(--cs,1));transform-origin:bottom right}
+[data-act=tmax],[data-act=tcut],#bdock{right:calc(24px + 84px*var(--cs,1))!important}
+#thr{margin-bottom:calc((var(--cs,1) - 1)*84px)}
+.rotpan{transform:scale(var(--cs,1));transform-origin:bottom left}
+#bstage,[data-act=tmax],[data-act=tcut],.rotpan,#thr{opacity:var(--co,1)}
+body.lefty #bstage{right:auto!important;left:12px!important;transform-origin:bottom left}
+body.lefty [data-act=tmax],body.lefty [data-act=tcut],body.lefty #bdock{right:auto!important;left:calc(24px + 84px*var(--cs,1))!important}
+body.lefty .rotpan{left:auto!important;right:8px;transform-origin:bottom right}
+body.lefty #thr{right:auto!important;left:12px}
+body.lefty .fuelbar{left:auto!important;right:10px}
+body.lefty #dial{left:auto!important;right:168px}
+body.cb{--good:#3da5ff;--bad:#ff9f1c}
+body.bigtext .btn{font-size:13px!important}
+body.bigtext .hud,body.bigtext .binfo,body.bigtext .panel,body.bigtext .card,body.bigtext .toast,body.bigtext #toast{font-size:calc(1em + 2px)}
+body.bigtext .hud .tl span{font-size:11px!important}
+
+/* tutorial guiado */
+#gring{position:absolute;display:none;border:3px solid var(--acc);border-radius:14px;pointer-events:none;z-index:40;animation:gpulse 1.1s ease-in-out infinite}
+@keyframes gpulse{0%,100%{box-shadow:0 0 0 0 rgba(217,164,65,.55)}50%{box-shadow:0 0 0 10px rgba(217,164,65,0)}}
+#guide{position:absolute;left:50%;transform:translateX(-50%);bottom:190px;width:min(86%,360px);z-index:41;font-size:14px;line-height:1.35;border-color:var(--acc)}
+@media (orientation:portrait) and (max-width:700px){#guide{bottom:196px}}
+@media (max-height:430px){#guide{bottom:auto;top:56px;width:min(60%,360px)}}
+
+/* árvore de progresso */
+.tbr{margin:6px 0}.tbn{font:600 10px system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.trow{display:flex;gap:4px;align-items:stretch;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none}.trow::-webkit-scrollbar{display:none}
+.tn{flex:0 0 118px;border:1px solid #2a3442;border-radius:9px;padding:7px 8px;background:#0e131b;display:flex;flex-direction:column;gap:3px}
+.tn b{font:600 12px system-ui;color:var(--tx)}.tn small{font-size:10px;color:var(--mut);line-height:1.25}.tn em{font:600 10px system-ui;color:var(--acc);font-style:normal}
+.tn.done{border-color:var(--good);background:#0f1a14}.tn.next{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tn.lock{opacity:.5}
+.tarr{align-self:center;color:var(--mut);flex:0 0 auto}

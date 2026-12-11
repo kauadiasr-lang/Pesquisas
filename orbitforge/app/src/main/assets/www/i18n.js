@@ -11,6 +11,12 @@
 
   // frases completas (comparação exata, espaços normalizados)
   const EXACT = {
+    'Árvore de progresso': 'Progress tree', 'Subida': 'Ascent', 'Estágios': 'Staging', 'Lua': 'Moon', 'Mundos': 'Worlds',
+    'Contratos': 'Contracts', 'Trocar': 'Swap', 'Modo livre: sem recompensa': 'Free mode: no reward', 'Cumpra no voo; um novo contrato aparece ao concluir. Concluídos: ': 'Complete them in flight; a new contract appears when done. Completed: ',
+    'Telemetria': 'Telemetry', 'Sem dados de telemetria ainda': 'No telemetry data yet', 'Altitude': 'Altitude', 'Velocidade': 'Speed', 'Aceleração do motor': 'Engine acceleration', 'Fechar': 'Close',
+    'Toque em ESTÁGIO para acender o motor e decolar.': 'Tap STAGE to ignite the engine and lift off.', 'Acima de 1 km, gire devagar para o horizonte com estes dois botões.': 'Above 1 km, slowly tilt toward the horizon with these two buttons.', 'Arraste a barra GÁS para baixo para reduzir a potência.': 'Drag the THR bar down to reduce power.', 'Abra o MAPA para ver a sua órbita.': 'Open the MAP to see your orbit.', 'Muito bem! Toque em MAPA de novo para voltar. As MISSÕES dão as próximas metas.': 'Well done! Tap MAP again to go back. MISSIONS give you the next goals.', 'Pular treino': 'Skip training', 'Treino concluído': 'Training complete',
+    'Mão: Esquerda': 'Hand: Left', 'Mão: Direita': 'Hand: Right', 'Controles: Normais': 'Controls: Normal', 'Controles: Grandes': 'Controls: Large', 'Controles: Pequenos': 'Controls: Small', 'Opacidade: Total': 'Opacity: Full', 'Opacidade: Média': 'Opacity: Medium', 'Opacidade: Baixa': 'Opacity: Low', 'Texto: Grande': 'Text: Large', 'Texto: Normal': 'Text: Normal', 'Cores: Daltonismo': 'Colors: Colorblind', 'Cores: Padrão': 'Colors: Default',
+    'Exportar progresso': 'Export progress', 'Importar progresso': 'Import progress', 'Não é um progresso do Orbitforge': 'Not an Orbitforge save', 'Sem espaço para salvar': 'Not enough space to save',
     'Pintura': 'Livery', 'Casco': 'Hull', 'Destaque': 'Accent', 'Padrão': 'Pattern', 'Emblema': 'Emblem', 'Texto': 'Text', 'Automática': 'Automatic', 'Pronto': 'Done',
     'Faixa': 'Stripe', 'Setas': 'Chevrons', 'Xadrez': 'Checker', 'Pontos': 'Dots', 'Nenhum': 'None', 'Estrela': 'Star', 'Raio': 'Bolt', 'Anel': 'Ring', 'Bandeira': 'Flag',
     'Cada foguete tem a sua pintura. Letreiro e emblema aparecem uma só vez, no tanque principal.': 'Every rocket has its own livery. Lettering and emblem appear only once, on the main tank.',
@@ -139,7 +145,7 @@
   };
   // fragmentos (substituição dentro de frases dinâmicas), ordem por tamanho
   const FRAG = {
-    'Órbita baixa pede ≈4500 m/s: faltam ': 'Low orbit needs ≈4500 m/s: short by ',
+'Cumpra no voo; um novo contrato aparece ao concluir. Concluídos: ':'Complete them in flight; a new contract appears when done. Completed: ','Alcance ':'Reach ',' km de altitude com um foguete de até ':' km altitude with a rocket up to ',' t na decolagem':' t at liftoff',' km de altitude.':' km altitude.','Entre em órbita estável com o periastro acima de ':'Enter a stable orbit with periapsis above ','Atinja ':'Reach ',' m/s de velocidade em relação ao solo':' m/s relative to the ground','Contrato cumprido':'Contract complete','Recompensa ':'Reward ','Máx. altitude':'Max altitude','máx. velocidade':'max speed','máx. aceleração':'max acceleration','duração':'duration',    'Órbita baixa pede ≈4500 m/s: faltam ': 'Low orbit needs ≈4500 m/s: short by ',
     ' peças · ': ' parts · ', ' corpos': ' bodies',
     'Chão chegando rápido: use SAS “RETRÓGRADO”, acenda o motor e freie até ficar abaixo de ~8 m/s antes de tocar o solo.': 'Ground coming up fast: use SAS “RETROGRADE”, fire the engine and brake below ~8 m/s before touching down.',
     'Pressão máxima: o ar esquenta a cápsula. Reduza um pouco a aceleração até passar de ~25 km, depois volte ao máximo.': 'Max-Q: air friction is heating the capsule. Ease the throttle until past ~25 km, then go back to full.',
