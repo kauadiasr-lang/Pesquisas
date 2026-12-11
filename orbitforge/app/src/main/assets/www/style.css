@@ -136,6 +136,10 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
   .tpanel{top:auto!important;left:6px!important;right:6px!important;bottom:108px!important;width:auto;display:flex!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;gap:4px!important;padding:4px!important}
   .tpanel .btn{flex:0 0 auto;padding:9px 10px;font-size:10.5px}
   [data-act=launch]{bottom:164px!important}
+  /* faixas roláveis: borda direita esmaecida indica que há mais itens; sem barra de rolagem visível */
+  .toolbar,.tpanel,.palette{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+  .toolbar::-webkit-scrollbar,.tpanel::-webkit-scrollbar,.palette::-webkit-scrollbar{display:none}
+  .toolbar::after,.tpanel::after,.palette::after{content:"";flex:0 0 22px}
 }
 
 @media (orientation:portrait) and (max-width:700px){#coach{top:auto;bottom:176px;max-width:86%}}

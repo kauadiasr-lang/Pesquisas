@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.19
+
+- **Acabamento do construtor em retrato**: as faixas roláveis (projetos, ferramentas, paleta) agora esmaecem na borda direita e não mostram barra de rolagem, deixando claro que há mais botões (antes o último aparecia cortado sem indicação). Teste de toques aleatórios `tests/ui/mk.js` (3 sementes × 700 toques em todas as telas, sem nenhum erro JS) adicionado.
+
 ## Novidades 0.16.18
 
 - **Áudio em segundo plano**: ao apertar Home/trocar de app (ou esconder a página), o contexto de áudio é suspenso — o ronco do motor não continua tocando — e é retomado ao voltar. O voo já era pausado e salvo; agora o som também. Teste `tests/ui/au.js`. (Não verificado em aparelho real: só o comportamento do `AudioContext` em Chromium.)
