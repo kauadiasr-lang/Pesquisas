@@ -26,3 +26,4 @@ Veja `STORE.md` (chave, AAB, ficha, declarações) e `PRIVACY.md`. Arte em `stor
 
 ## Medição de desempenho (headless, 0.15.11)
 - 2000 passos de 1 s simulados (órbita circular de 300 km, uma nave) levam ~26 ms em Chromium headless no container; a altitude permanece constante (órbita circular estável). Não representa um celular real — só indica que o custo da física por passo é baixo.
+- Quadros (Chromium headless por software, 412×915 @2x, foguete em voo com motor ligado): ~56 fps em voo e ~60 fps no mapa; pior quadro ~33 ms. Renderização por software no container, portanto não prevê o desempenho de um celular real.
