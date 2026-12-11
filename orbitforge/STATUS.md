@@ -23,3 +23,6 @@ Rodar tudo: `sh tests/run-all.sh` e `NODE_PATH=$(npm root -g) node tests/ui/<tes
 
 ## Para publicar
 Veja `STORE.md` (chave, AAB, ficha, declarações) e `PRIVACY.md`. Arte em `store/`.
+
+## Medição de desempenho (headless, 0.15.11)
+- 2000 passos de 1 s simulados (órbita circular de 300 km, uma nave) levam ~26 ms em Chromium headless no container; a altitude permanece constante (órbita circular estável). Não representa um celular real — só indica que o custo da física por passo é baixo.
