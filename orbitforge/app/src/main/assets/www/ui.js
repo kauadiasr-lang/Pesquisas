@@ -378,6 +378,11 @@
       const a = w.active;
       if (a && warp > 5 && (Sim.fine(w, a) || a.throttle > 0)) { F.warpI = Math.max(0, warpLevels().findIndex(x => x > 5) - 1); warp = warpLevels()[F.warpI]; toast('Warp alto só no espaço, sem empuxo'); }
       if (warp > 10 && a) { a.throttle = 0; }
+      // Aproximação do solo/atmosfera: limita o salto de tempo por quadro a 1/4 do tempo restante até a zona de passo fino (evita atravessar a atmosfera num único quadro).
+      if (a && warp > 5 && !a.landed) {
+        const Bd = w.bodies[a.body], r = Math.hypot(a.x, a.y) || 1, alt = r - Bd.radius, fineAlt = Math.max((Bd.atmo.height || 0) + 3000, 4000), vr = (a.x * a.vx + a.y * a.vy) / r;
+        if (vr < -1 && alt > fineAlt) { const lim = Math.max(5, 0.25 * ((alt - fineAlt) / -vr) / Math.max(dt, 1e-3)); if (warp > lim) { warp = lim; if (!F.warpLim || now - F.warpLim > 15000) toast('Aceleração reduzida: aproximando do solo'); F.warpLim = now; } }
+      }
       Sim.stepWorld(w, dt * warp, F.input);
       if (w.active) { const X = gx(now); window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); }
       for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.7); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; }
