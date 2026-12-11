@@ -77,7 +77,7 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 - Dicas contextuais de encontro: perto de outra nave com porta (SAS ALVO + RCS) e quando as portas estão prontas (ACOPLAR).
 
 ## Novidades 0.14.4
-- App travado em **paisagem** (`sensorLandscape`, vira para os dois lados): o HUD de voo foi desenhado para telas largas e ficava apertado em retrato (360×640), cobrindo o marcador do alvo e os controles.
+- (REVERTIDO na 0.15.5) App travado em **paisagem** (`sensorLandscape`, vira para os dois lados): o HUD de voo foi desenhado para telas largas e ficava apertado em retrato (360×640), cobrindo o marcador do alvo e os controles.
 
 ## Novidades 0.14.3
 - **Marcador do alvo** no voo: seta âmbar na borda (com distância) apontando para a nave mais próxima quando ela sai da tela; vira um quadrado quando visível.

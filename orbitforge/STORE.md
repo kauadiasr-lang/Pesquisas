@@ -52,7 +52,7 @@ Já gerados em `orbitforge/store/` (icon-512.png, feature-1024x500.png, shot*.pn
 Lista de requisitos:
 - Ícone 512×512 PNG (exporte `ic_bg`+`ic_fg` de `app/src/main/res/drawable`)
 - Gráfico de recursos 1024×500
-- ≥2 capturas de tela (paisagem), recomendado 4–8 (tire no celular)
+- ≥2 capturas de tela (retrato e/ou paisagem; o jogo funciona nos dois), recomendado 4–8 (tire no celular)
 
 ## 6. Ficha em inglês (Store listing — English)
 **Title:** Orbitforge — Build & Fly Rockets
