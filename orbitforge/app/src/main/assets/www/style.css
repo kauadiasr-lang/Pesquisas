@@ -154,3 +154,8 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
   #ctl .btn,.tpanel .btn,.toolbar .btn{padding-top:11px;padding-bottom:11px}
 }
 @media (max-width:380px){#dial{left:142px;width:58px;height:58px;bottom:12px}}
+.nodepan{right:56px}
+@media (orientation:portrait) and (max-width:700px){
+  body.nodeedit .mapbar{display:none!important}
+  .nodepan{right:48px!important;left:8px;max-width:none!important}
+}

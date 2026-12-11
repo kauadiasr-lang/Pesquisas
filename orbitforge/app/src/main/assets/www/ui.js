@@ -395,7 +395,7 @@
     return { el, e2, dv, eta, burn: acc > 0 ? dv / acc : null };
   }
   function nodePanelUpdate(v) {
-    const p = $('#nodepan'); if (!p) return; const show = F.map && F.node; p.style.display = show ? 'flex' : 'none'; if (!show) return;
+    const p = $('#nodepan'); if (!p) return; const show = F.map && F.node; p.style.display = show ? 'flex' : 'none'; document.body.classList.toggle('nodeedit', !!show); if (!show) return;
     const ni = nodeInfo(v); if (!ni) { p.style.display = 'none'; return; }
     const sig = (F.nodeCol ? 'c' : 'o') + Math.round(F.node.pro) + '|' + Math.round(F.node.rad) + '|' + F.node.nu.toFixed(3) + '|' + (ni.eta == null ? 'x' : Math.round(ni.eta / 5));
     if (p.dataset.sig === sig) return; p.dataset.sig = sig;

@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.9
+
+- **Nó de manobra em retrato**: o painel do nó cobria a barra de corpos do mapa e a barra de aceleração; agora, em retrato, a barra de corpos se esconde enquanto o nó está aberto e o painel deixa a barra de aceleração livre. Em paisagem o painel também não toca mais a barra de aceleração. `lay.js` verifica isso nos 6 tamanhos de tela.
+
 ## Novidades 0.16.8
 
 - Paisagem baixa (740×340, 900×420): o mostrador de atitude sobrepunha ~6 px o painel de giro; afastado. O teste `lay.js` agora também falha se esses controles se sobrepuserem em qualquer um dos 6 tamanhos de tela testados.
