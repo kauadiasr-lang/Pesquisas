@@ -185,7 +185,7 @@
       m += p.mass; cx += p.mass * p.cx; cy += p.mass * p.cy;
     }
     cx /= m; cy /= m; v.m = m;
-    let I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0, rcsT = 0, rcsF = 0, rcsL = 0;
+    let antR = 0, I = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, tankCap = 0, bat = 0, solar = 0, gen = 0, torque = 0, draw = 0, torqueW = 0, shield = 0, htol = Infinity, legs = 0, rcsT = 0, rcsF = 0, rcsL = 0;
     for (const p of v.parts) {
       p.lx = p.cx - cx; p.ly = p.cy - cy; p.pts = partPts(p);
       I += p.mass * (p.lx * p.lx + p.ly * p.ly + (p.w * p.w + p.h * p.h) / 12);
@@ -194,11 +194,12 @@
       if (d.type === 'tank') tankCap += (d.fuel || 0) * v.w.S.fuelMul;
       bat += d.battery || 0; torque += d.torque || 0; draw += d.drawW || 0; torqueW += d.torqueW || 0;
       if (d.type === 'solar') solar += d.watts || 0;
+      if (d.antenna) antR = Math.max(antR, d.antenna);
       rcsT += d.rcsTorque || 0; rcsF += d.rcsFlow || 0; rcsL += d.rcsThrust || 0;
       gen += d.genW || 0; shield += d.heatResist || 0; legs += d.crashBonus || 0;
       if (d.heatTol) htol = Math.min(htol, d.heatTol);
     }
-    v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
+    v.antR = antR; v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
     v.rcsLin = rcsL; v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
     { let lo = Infinity; for (const p of v.parts) for (const q of p.pts) lo = Math.min(lo, q[1]); let b0 = Infinity, b1 = -Infinity; // base de apoio = pontos reais do contorno rente ao solo
       for (const p of v.parts) for (const q of p.pts) if (q[1] <= lo + 0.2) { b0 = Math.min(b0, q[0]); b1 = Math.max(b1, q[0]); }
@@ -758,17 +759,50 @@
     }
     const mA = a.m, mB = b.m, IA = a.I, IB = b.I;
     let cxA = 0, cyA = 0, mm = 0; for (const p of a.parts) { cxA += p.mass * p.cx; cyA += p.mass * p.cy; mm += p.mass; } cxA /= mm; cyA /= mm;
-    for (const p of b.parts) { p.gx += dgx; p.gy += dgy; if (!p.fired) p.stage = 99; }
+    for (const p of b.parts) { p.gx += dgx; p.gy += dgy; }
     pa.fired = false; pb.fired = false; pa.docked = pb.docked = true; pa.stage = 99; pb.stage = 99;
     a.parts = a.parts.concat(b.parts);
     const vx = (a.vx * mA + b.vx * mB) / (mA + mB), vy = (a.vy * mA + b.vy * mB) / (mA + mB), av = (a.angVel * IA + b.angVel * IB) / (IA + IB), ch = a.charge + b.charge;
-    computeProps(a);
+    computeProps(a); if (a.stageIdx >= 99 && a.stages.length) a.stageIdx = a.stages[0]; // motores/estágios do módulo acoplado voltam a poder ser acionados
     let cxN = 0, cyN = 0, mt = 0; for (const p of a.parts) { cxN += p.mass * p.cx; cyN += p.mass * p.cy; mt += p.mass; } cxN /= mt; cyN /= mt;
     const [ox, oy] = rot(cxN - cxA, cyN - cyA, a.ang);
     a.x += ox; a.y += oy; a.vx = vx; a.vy = vy; a.angVel = av; a.charge = Math.min(a.batCap, ch); a.stageIdx = a.stageIdx; a.throttle = Math.min(a.throttle, 1);
     w.vessels = w.vessels.filter(x => x !== b); if (w.active === b || w.active === a) w.active = a;
     w.events.push({ t: w.t, kind: 'dock', msg: 'Acoplamento concluído: ' + a.name + ' + ' + b.name, vid: a.id });
     return { ok: true, vessel: a };
+  }
+  // ───────────── comunicações ─────────────
+  // Cada nave com energia é um nó (alcance = maior antena, no mínimo o transponder básico). O centro de controle fica na plataforma de
+  // lançamento (gira com o planeta-raiz). Dois nós se ligam se a distância <= sqrt(alcanceA*alcanceB) e nenhum corpo bloqueia a linha.
+  function commsRange(w, v) { if (v.dead || !(v.charge > 0.001)) return 0; return Math.max(w.S.basicRange || 1.5e6, v.antR || 0); }
+  function segBlocked(w, ax, ay, bx, by, bpos) {
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+    for (const C of w.list) {
+      const c = bpos[C.id], t = L2 > 0 ? clamp(((c.x - ax) * dx + (c.y - ay) * dy) / L2, 0, 1) : 0;
+      if (Math.hypot(ax + dx * t - c.x, ay + dy * t - c.y) < C.radius * 0.999) return true;
+    }
+    return false;
+  }
+  function commsNet(w) {
+    if (w._cn && w._cn.t === w.t && w._cn.n === w.vessels.length && w._cn.act === w.active) return w._cn;
+    const bpos = {}; for (const C of w.list) bpos[C.id] = bodyAbs(w, C, w.t);
+    const root = w.bodies[w.rootId], rb = bpos[root.id], ga = Math.PI / 2 + (root.omega || 0) * w.t;
+    const nodes = [{ id: 'gs', x: rb.x + root.radius * Math.cos(ga), y: rb.y + root.radius * Math.sin(ga), r: w.S.groundRange || 8e6, hops: 0, from: null }];
+    for (const v of w.vessels) { const r = commsRange(w, v); if (r > 0) { const b = bpos[v.body]; nodes.push({ id: v.id, x: b.x + v.x, y: b.y + v.y, r, hops: -1, from: null, v }); } }
+    const ok = (A, B) => Math.hypot(A.x - B.x, A.y - B.y) <= Math.sqrt(A.r * B.r) && !segBlocked(w, A.x, A.y, B.x, B.y, bpos);
+    const edges = []; for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) if (ok(nodes[i], nodes[j])) edges.push([i, j]);
+    const q = [0]; while (q.length) { const i = q.shift(); for (const [a, b] of edges) { const j = a === i ? b : b === i ? a : -1; if (j >= 0 && nodes[j].hops < 0) { nodes[j].hops = nodes[i].hops + 1; nodes[j].from = nodes[i].id; q.push(j); } } }
+    const info = {}; for (const n of nodes) if (n.hops >= 0) info[n.id] = { hops: n.hops, from: n.from };
+    w._cn = { t: w.t, n: w.vessels.length, act: w.active, nodes, edges: edges.map(([a, b]) => ({ a: nodes[a], b: nodes[b], live: nodes[a].hops >= 0 && nodes[b].hops >= 0 })), info, gs: nodes[0], bpos };
+    return w._cn;
+  }
+  /** a nave tem enlace (direto ou por cadeia de relés) com o centro de controle? (sempre sim com a regra desligada) */
+  function hasSignal(w, v) { if (w.S.commsMode === false) return true; const n = commsNet(w).info[v.id]; return !!n; }
+  /** nomes da cadeia de sinal da nave até a Terra: ['Terra', 'Estação', 'Relé', ...] */
+  function commsChain(w, v) {
+    const net = commsNet(w); if (!net.info[v.id]) return null;
+    const out = []; let id = v.id; for (let k = 0; k < 20 && id != null; k++) { const vv = id === 'gs' ? null : w.vessels.find(x => x.id === id); out.unshift(id === 'gs' ? w.bodies[w.rootId].name : vv ? vv.name : '?'); const n = net.info[id]; id = n ? n.from : null; }
+    return out;
   }
   /** desacopla na primeira porta acoplada da nave */
   function undock(w, v) {
@@ -817,6 +851,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

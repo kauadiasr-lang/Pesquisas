@@ -172,6 +172,21 @@
       for (let i = 0; i < n; i++) { const u0 = i * seg, u1 = (i + 1) * seg, up = i % 2 === 0, [a0, b0] = A(u0, up ? rail / 2 : T - rail / 2), [a1, b1] = A(u1, up ? T - rail / 2 : rail / 2); c.lineWidth = rail * 0.8; c.beginPath(); c.moveTo(a0, b0); c.lineTo(a1, b1); c.stroke(); }
       c.fillStyle = P.acc; for (let i = 0; i <= n; i++) for (const edge of [rail / 2, T - rail / 2]) { const [x, y] = A(i * seg, edge); c.beginPath(); c.arc(x, y, rail * 0.7, 0, 7); c.fill(); }
       c.restore();
+    } else if (t === 'antenna') { // antena: base com travas + mastro; 'dish' = prato parabólico com alimentador; 'whip' = haste com ponta luminosa
+      const hc = P.hull, cx = w / 2;
+      c.fillStyle = '#2c3347'; c.fillRect(w * 0.08, h * 0.74, w * 0.84, h * 0.26); c.strokeRect(w * 0.08, h * 0.74, w * 0.84, h * 0.26);
+      c.fillStyle = hc; c.fillRect(w * 0.18, h * 0.66, w * 0.64, h * 0.1); c.strokeRect(w * 0.18, h * 0.66, w * 0.64, h * 0.1);
+      if (sh === 'dish') {
+        const R = Math.min(w * 0.46, h * 0.62), oy = h * 0.66;
+        c.fillStyle = '#d6dbe6'; c.beginPath(); c.moveTo(cx - R, oy - R * 0.55); c.quadraticCurveTo(cx, oy + R * 0.25, cx + R, oy - R * 0.55); c.quadraticCurveTo(cx, oy - R * 0.05, cx - R, oy - R * 0.55); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = 'rgba(40,50,80,.55)'; c.lineWidth = 0.025; for (const f of [-0.5, 0, 0.5]) { c.beginPath(); c.moveTo(cx + f * R, oy - R * 0.42); c.lineTo(cx + f * R * 0.3, oy + R * 0.04); c.stroke(); }
+        c.strokeStyle = '#9aa4b8'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(cx, oy + R * 0.02); c.lineTo(cx, oy - R * 1.05); c.stroke();
+        c.fillStyle = PAL.gold; c.beginPath(); c.arc(cx, oy - R * 1.08, 0.07, 0, 7); c.fill();
+      } else {
+        c.strokeStyle = '#9aa4b8'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(cx, h * 0.66); c.lineTo(cx, h * 0.08); c.stroke();
+        c.beginPath(); c.moveTo(cx - 0.2, h * 0.34); c.lineTo(cx + 0.2, h * 0.34); c.moveTo(cx - 0.14, h * 0.2); c.lineTo(cx + 0.14, h * 0.2); c.stroke();
+        c.fillStyle = PAL.gold; c.beginPath(); c.arc(cx, h * 0.08, 0.06, 0, 7); c.fill();
+      }
     } else if (t === 'tank' || (t === 'aero' && sh === 'rect')) {
       const hc = P.hull, cap = Math.min(0.17, h * 0.08);
       c.fillStyle = cyl(c, 0, w, hc); c.fillRect(0, 0, w, h);
@@ -577,7 +592,7 @@
       line(c, 15.5, 0, 15.5, 7, dim('#d8d2c2'), 0.14); for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? dim('#f1e6cf') : dim('#e8602c'); c.beginPath(); c.moveTo(15.5 + k * 0.85, 6.9 - Math.sin(now / 600 + k) * 0.15 * k); c.lineTo(16.35 + k * 0.85, 6.9 - Math.sin(now / 600 + k + 1) * 0.15 * k); c.lineTo(16.35 + k * 0.85, 6.15 - Math.sin(now / 600 + k + 1) * 0.1 * k); c.lineTo(15.5 + k * 0.85, 6.3); c.fill(); }
       c.restore();
     }
-    if (F.showPath !== false && !v.landed && !v.dead) pathLine(c, X, toS, d, diag, R, th);
+    if (F.showPath !== false && !v.landed && !v.dead && Sim.hasSignal(w, v)) pathLine(c, X, toS, d, diag, R, th);
     // partículas atrás da nave
     fxDraw(c, X, toS, z, d, day);
     // naves
@@ -676,7 +691,8 @@
       c.strokeStyle = 'rgba(255,255,255,.22)'; c.setLineDash([3 * d, 5 * d]); c.beginPath(); c.arc(p[0], p[1], Cb.soi / z, 0, 7); c.stroke(); c.setLineDash([]); ball(Cb, s.x, s.y); pill(p[0] + 10 * d, p[1] - 12 * d, Cb.name, '#cfd8f0');
     }
     if (focus.parent) { const s = Sim.bodyRel(w, focus, w.t), p = P(-s.x, -s.y); pill(Math.min(Math.max(p[0], 8 * d), W - 90 * d), Math.min(Math.max(p[1], 20 * d), H - 20 * d), '↖ ' + w.bodies[focus.parent].name, '#7da0ff'); }
-    if (v.body === focus.id) {
+    const blind = !Sim.hasSignal(w, v);
+    if (v.body === focus.id && !blind) {
       const el = Sim.elements(w, v), s = el.ccw ? 1 : -1, p0 = el.a * (1 - el.e * el.e), nmax = el.bound ? Math.PI : Math.acos(clamp(-1 / el.e, -1, 1)) * 0.98;
       const path = () => { c.beginPath(); let st = false; for (let i = 0; i <= 260; i++) { const nu = -nmax + 2 * nmax * i / 260, r = p0 / (1 + el.e * Math.cos(nu)); if (r < 0 || !isFinite(r)) continue; const ang = el.argPe + s * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); st ? c.lineTo(pp[0], pp[1]) : c.moveTo(pp[0], pp[1]); st = true; } };
       path(); c.strokeStyle = rgba(th.trail, 0.25); c.lineWidth = 7 * d; c.stroke(); path(); c.strokeStyle = th.trail; c.lineWidth = 2.2 * d; c.stroke();
@@ -702,6 +718,14 @@
       }
     }
     { const p = P(0, 0), r = Math.max(focus.radius / z, 3 * d); pill(clamp(p[0] - 20 * d, 6 * d, W - 70 * d), clamp(p[1] + r + 14 * d, 16 * d, Math.max(40 * d, H - bot - 34 * d)), focus.name, '#e6ecf8'); }
+    if (w.S.commsMode !== false) { // rede de comunicações: elos ativos (laranja) e estação de controle
+      const net = Sim.commsNet(w), fp = net.bpos[focus.id], Q = n => P(n.x - fp.x, n.y - fp.y);
+      c.save(); c.lineWidth = 1.6 * d;
+      for (const e of net.edges) { const A = Q(e.a), B = Q(e.b); c.strokeStyle = e.live ? 'rgba(111,224,255,.75)' : 'rgba(255,255,255,.10)'; c.setLineDash(e.live ? [2 * d, 5 * d] : [1 * d, 7 * d]); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); }
+      c.restore();
+      if (focus.id === w.rootId) { const gp = Q(net.gs); c.fillStyle = '#6fe0ff'; c.strokeStyle = '#06101f'; c.lineWidth = d; c.beginPath(); c.moveTo(gp[0], gp[1] - 7 * d); c.lineTo(gp[0] + 5 * d, gp[1] + 3 * d); c.lineTo(gp[0] - 5 * d, gp[1] + 3 * d); c.closePath(); c.fill(); c.stroke(); pill(gp[0] + 10 * d, gp[1] - 12 * d, 'Controle', '#6fe0ff'); }
+      for (const n of net.nodes) if (n.v && n.v.body === focus.id && n.v !== v) { const p = P(n.v.x, n.v.y); pill(p[0] + 8 * d, p[1] - 12 * d, n.v.name, n.hops >= 0 ? '#6fe0ff' : '#8a8f9c'); }
+    }
     for (const q of w.vessels) if (!q.dead && q.body === focus.id) {
       const p = P(q.x, q.y), a = Math.atan2(q.vy, q.vx), me = q === v;
       if (me) { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5 * d; c.beginPath(); c.arc(p[0], p[1], 12 * d, 0, 7); c.stroke(); }
@@ -709,8 +733,9 @@
       if (me) pill(p[0] + 16 * d, p[1] + 14 * d, 'Você', '#ffffff');
     }
     // cartão da órbita
-    { const L = [], el = v.body === focus.id ? Sim.elements(w, v) : null, T = X.fmtT || (s => s.toFixed(0) + 's');
+    { const L = [], el = v.body === focus.id && !blind ? Sim.elements(w, v) : null, T = X.fmtT || (s => s.toFixed(0) + 's');
       L.push(['SUA NAVE', v.body === focus.id ? focus.name : '(em ' + w.bodies[v.body].name + ')']);
+      if (blind) { L.push(['SINAL', 'SEM SINAL']); L.push(['Dados', 'indisponíveis']); } else if (w.S.commsMode !== false) { const ch = Sim.commsChain(w, v); if (ch) L.push(['Sinal', ch.length > 2 ? ch.length - 2 + ' relé' + (ch.length > 3 ? 's' : '') : 'direto']); }
       if (el) {
         L.push(['Apoastro', el.bound ? X.fmtD(el.apAlt) : '—']); L.push(['Periastro', X.fmtD(el.peAlt)]);
         if (el.bound) {

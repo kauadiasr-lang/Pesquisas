@@ -6,6 +6,10 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.21.0
+- **Comunicações e relés:** a telemetria (apoastro, periastro, combustível, Δv, energia) só aparece enquanto a nave tem sinal até o centro de controle na Terra. Cada nave com energia é um nó de rede (transponder básico ~1 500 km); as novas peças *Antena de rádio* (2 500 km, 6 W) e *Antena parabólica* (30 000 km, 30 W) ampliam o alcance, e qualquer nave com energia e antena faz de **relé** (cadeia Terra → estação → satélite → sonda). Alcance de um elo = √(alcance A × alcance B); a linha de visada é bloqueada pela Terra, pela Luna e outros corpos. Sem sinal: HUD mostra SEM SINAL e esconde órbita/combustível/Δv (altitude e velocidade ficam, como instrumentos locais) e a trajetória some do mapa. O mapa desenha os elos e a estação de controle; aviso de sinal perdido/restabelecido. Desligável com `commsMode` (Oficina). Testes: `tests/comms.js`, `tests/station.js` (estação montada por acoplagem fecha a cadeia até a Luna).
+- **Acoplagem:** a porta acoplada passa a conduzir combustível entre as naves (0.20.3) e motores ainda não acesos de um módulo acoplado voltam a poder ser acionados (`tests/dock4.js`).
+
 ## Novidades 0.20.2
 - **Mapa:** marcador laranja "Saída da esfera" no ponto em que a trajetória sai da esfera de influência (ejeção para o planeta-pai), e o zoom automático do mapa passa a enquadrá-lo.
 
