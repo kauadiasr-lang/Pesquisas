@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.14.5
+- Dicas contextuais de encontro: perto de outra nave com porta (SAS ALVO + RCS) e quando as portas estão prontas (ACOPLAR).
+
 ## Novidades 0.14.4
 - App travado em **paisagem** (`sensorLandscape`, vira para os dois lados): o HUD de voo foi desenhado para telas largas e ficava apertado em retrato (360×640), cobrindo o marcador do alvo e os controles.
 

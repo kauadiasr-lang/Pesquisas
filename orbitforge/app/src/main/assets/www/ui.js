@@ -334,6 +334,8 @@
     ['h_turn', (v, el) => !v.landed && el.alt > 800 && el.alt < 30000, 'Acima de 1 km, incline devagar com os botões de giro (↺ ↻) rumo ao horizonte. SAS “MANTER” segura o ângulo.'],
     ['h_ap', (v, el) => el.bound && el.apAlt > 60000 && el.peAlt < 0 && v.throttle > 0, 'Quando o APOASTRO passar de ~100 km, corte o motor (CORTA) e deixe a nave subir.'],
     ['h_circ', (v, el) => el.bound && el.apAlt > 90000 && el.peAlt < 0 && v.throttle === 0 && el.alt > 70000, 'Perto do apoastro, aponte para o horizonte (SAS “PROGRADE”) e acenda o motor até o PERIASTRO passar de 80 km.'],
+    ['h_dock', (v, el) => !!Sim.dockCandidate(F.w, v), 'Portas alinhadas e devagar: toque em ACOPLAR para unir as naves.'],
+    ['h_near', (v, el) => { const o = Sim.nearestVessel(F.w, v, 300); return !!o && !v.landed && v.parts.some(p => p.def.port) && o.parts.some(p => p.def.port); }, 'Outra nave com porta por perto: use SAS “ALVO” para alinhar e o direcional RCS (▲◀▶▼) para aproximar devagar.'],
     ['h_orbit', (v, el) => el.stable, 'Órbita estável! Abra MISSÕES para coletar recompensas, ou use MAPA para planejar a viagem à Lua.'],
     ['h_chute', (v, el) => !v.landed && el.alt < 9000 && v.vy * v.y / Math.max(1, Math.hypot(v.x, v.y)) + v.vx * v.x / Math.max(1, Math.hypot(v.x, v.y)) < -40 && v.parts.some(p => p.def.type === 'chute'), 'Descendo rápido: o paraquedas abre sozinho abaixo da altitude dele. Reduza a velocidade para pousar a menos de 8 m/s.']
   ];
