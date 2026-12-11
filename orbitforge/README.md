@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.11.1
+- **Reentrada realista**: aquecimento aerodinâmico ~20x mais forte (`heatK`). Sem escudo térmico a cápsula superaquece ao voltar da órbita; com escudo (agora liberado pela missão "Acima das nuvens") + paraquedas pousa. Teste `tests/reentry.js`.
+
 ## Novidades 0.11.0
 - **Nix**, nova lua laranja com atmosfera (g 3,2 m/s², 30 km de atmosfera): pouso exige paraquedas. Missões "Órbita de Nix" e "Pouso em Nix". Teste `tests/nix.js`.
 

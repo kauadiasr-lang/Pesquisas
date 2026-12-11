@@ -52,6 +52,7 @@
     'Decolagem': 'Liftoff', 'Alcance 1 km de altitude.': 'Reach 1 km altitude.', 'Quase lá': 'Almost there', 'Alcance 50 km de altitude.': 'Reach 50 km altitude.',
     'Acima das nuvens': 'Above the clouds', 'Alcance 10 km de altitude.': 'Reach 10 km altitude.', 'Três estágios': 'Three stages', 'Acione 3 estágios em um mesmo voo.': 'Trigger 3 stages in a single flight.',
     'Espaço': 'Space', 'Ultrapasse o limite da atmosfera.': 'Pass the edge of the atmosphere.', 'Órbita': 'Orbit', 'Entre em órbita estável do planeta de origem.': 'Enter a stable orbit around your home planet.',
+    'Volte do espaço e pouse inteiro no planeta de origem (use escudo térmico e paraquedas).': 'Come back from space and land intact on your home planet (use a heat shield and parachutes).',
     'Retorno seguro': 'Safe return', 'Volte do espaço e pouse inteiro no planeta de origem.': 'Come back from space and land intact on your home planet.',
     'Altitude extrema': 'Extreme altitude', 'Alcance 200 km de altitude.': 'Reach 200 km altitude.',
     'Rumo à Luna': 'Bound for Luna', 'Entre na esfera de influência da Luna.': "Enter Luna's sphere of influence.", 'Órbita lunar': 'Lunar orbit', 'Entre em órbita estável da Luna.': 'Enter a stable orbit around Luna.',

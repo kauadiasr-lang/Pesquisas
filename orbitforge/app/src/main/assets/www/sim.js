@@ -34,7 +34,7 @@
       if (m.script && String(m.script).trim()) cfg.scripts.push({ mod: m.name || m.id || 'mod', code: String(m.script) });
     }
     if (!isFinite(cfg.settings.cd)) cfg.settings.cd = 0.4;
-    if (!isFinite(cfg.settings.heatK)) cfg.settings.heatK = 4e-8;
+    if (!isFinite(cfg.settings.heatK)) cfg.settings.heatK = 8e-7;
     if (!isFinite(cfg.settings.cool)) cfg.settings.cool = 0.02;
     return cfg;
   }
