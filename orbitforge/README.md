@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.15.1
+- O cartão do mapa mostra o Δv de transferência (Hohmann, a partir do periastro) para **todas** as luas, não só a Luna.
+
 ## Novidades 0.15.0
 - **Eos**, nova lua gelada e distante (raio 60 km, g 0,55 m/s², sem atmosfera, órbita a 100 000 km): missão "Pouso em Eos" (recompensa 220 000), o destino mais distante da campanha. Cálculo (Hohmann a partir de órbita de 300 km): ~810 m/s para sair + ~160 m/s para capturar + ~180 m/s para pousar, mas a viagem leva ~166 h de tempo de jogo (use o aceleramento de tempo). Teste: `tests/eos.js`.
 

@@ -487,8 +487,7 @@
           const mu = el.mu, vc = r => Math.sqrt(mu / r), va = (r, a) => Math.sqrt(Math.max(0, mu * (2 / r - 1 / a)));
           L.push(['Δv circ. Ap', (vc(el.ap) - va(el.ap, el.a)).toFixed(0) + ' m/s']);
           if (el.pe > focus.radius) L.push(['Δv circ. Pe', (va(el.pe, el.a) - vc(el.pe)).toFixed(0) + ' m/s']);
-          const moon = w.list.find(C => C.parent === focus.id && C.id === 'luna');
-          if (moon && moon.orbit && el.pe > focus.radius + (focus.atmo.height || 0)) { const rm = moon.orbit.a, at = (el.pe + rm) / 2; L.push(['Δv → Luna (no Pe)', (va(el.pe, at) - va(el.pe, el.a)).toFixed(0) + ' m/s']); }
+          if (el.pe > focus.radius + (focus.atmo.height || 0)) for (const moon of w.list.filter(C => C.parent === focus.id && C.orbit)) { const rm = moon.orbit.a, at = (el.pe + rm) / 2; L.push(['Δv → ' + moon.name + ' (no Pe)', (va(el.pe, at) - va(el.pe, el.a)).toFixed(0) + ' m/s']); }
         }
       } else L.push(['Dica', 'toque em “Nave”']);
       const lh = 16 * d, pw = 168 * d, ph = (L.length * lh + 14 * d), x0 = 8 * d, y0 = 8 * d;
