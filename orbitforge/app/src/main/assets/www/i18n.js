@@ -150,6 +150,8 @@
   };
   // fragmentos (substituição dentro de frases dinâmicas), ordem por tamanho
   const FRAG = {
+    'alterna manter/prógrado/retrógrado/radial/alvo/manobra (ALVO e MANOBRA só aparecem quando há outra nave por perto / um nó criado). Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor); em ⋯ há': 'cycles hold/prograde/retrograde/radial/target/node (TARGET and NODE only appear when another craft is nearby / a node exists). Map opens the map (orbit, Ap, Pe). Time + speeds up time (above x5 only in space, engine off); under ⋯ there is',
+    'que aceleram sozinhos e param perto do ponto. 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.': 'which speed up by themselves and stop near the point. 🛰 switches craft (dropped stages). Keyboard: A/D rotate, W/S throttle, Shift/Ctrl max/cut, Space stage, M map, T SAS, ,/. warp.',
     ' detritos removidos': ' debris removed',
     'Seu foguete não tem paraquedas.': 'Your rocket has no parachute.', 'Seu foguete não tem escudo térmico.': 'Your rocket has no heat shield.',
     'Empuxo insuficiente para decolar (TWR ': 'Not enough thrust to lift off (TWR ', 'Instável: CP à frente do CM.': 'Unstable: CP ahead of CM.',

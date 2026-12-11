@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.19.4
+- **Tradução:** o parágrafo "Voar" da Ajuda ficava parte em português no modo inglês (a chave de tradução incluía tags e espaços finais). Corrigido, e novo teste `tests/ui/i18n-full.js` que percorre as telas em inglês (carreira, missões concluídas, pintura) e falha se sobrar português.
+
 ## Novidades 0.19.3
 - **Correção de tradução:** na árvore de progresso, o nome do nó concluído ("Decolagem") ficava em português no modo inglês porque o "✓" dividia o texto; agora traduz ("Liftoff").
 - Capturas de reserva da loja (`store/phone-*.png`) regeneradas com a versão atual.
