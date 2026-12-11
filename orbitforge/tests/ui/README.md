@@ -31,3 +31,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tests/ui/tw.js`: o TWR do painel de montagem bate com a aceleração real na plataforma.
 - `tests/ui/lw.js`: aviso de TWR baixo no construtor (pt/en).
 - `tests/ui/ns.js`: aviso de nenhum motor em estágio.
+- `tests/ui/nf.js`: aviso de motor sem combustível.

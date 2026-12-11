@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.24
+
+- Construtor avisa (vermelho) quando há motor em estágio mas **sem combustível alimentando-o** (sem tanque ligado ou tanques vazios): "Motor sem combustível: ligue um tanque a ele". Antes o foguete era "Pronto para lançar" e o motor nunca ligava. Traduzido; teste `tests/ui/nf.js`.
+
 ## Novidades 0.16.23
 
 - Construtor avisa (vermelho) quando o projeto tem motores mas **nenhum está atribuído a um estágio** (Est = —): "Nenhum motor está em um estágio: use Est + ou Auto est." Antes o foguete lançava e o botão ESTÁGIO não acendia nada. Traduzido; teste `tests/ui/ns.js`.
