@@ -39,7 +39,7 @@
     'Sem espaço para girar aqui': 'No room to rotate here', 'Selecione uma peça ou escolha uma na paleta para girar': 'Select a part or pick one from the palette to rotate',
     'Sem encaixe — chegue mais perto de uma peça': 'No snap — get closer to a part',
     '°) — toque ou arraste para ver o encaixe; solte para colocar': '°) — tap or drag to preview the snap; release to place',
-    'Vai tombar (peso fora da base)': 'Will tip over (weight outside the base)', 'TWR abaixo de 1: não sai do chão': 'TWR below 1: will not lift off', 'TWR baixo: decolagem muito lenta': 'Low TWR: very slow liftoff', 'Motor sem combustível: ligue um tanque a ele': 'Engine has no fuel: connect a tank to it', 'Nenhum motor está em um estágio: use Est + ou Auto est.': 'No engine is assigned to a stage: use Stg + or Auto stg.', 'Empuxo': 'Thrust',
+    'Vai tombar (peso fora da base)': 'Will tip over (weight outside the base)', 'TWR abaixo de 1: não sai do chão': 'TWR below 1: will not lift off', 'TWR baixo: decolagem muito lenta': 'Low TWR: very slow liftoff', 'Δv suficiente para órbita baixa': 'Enough Δv for low orbit', 'Motor sem combustível: ligue um tanque a ele': 'Engine has no fuel: connect a tank to it', 'Nenhum motor está em um estágio: use Est + ou Auto est.': 'No engine is assigned to a stage: use Stg + or Auto stg.', 'Empuxo': 'Thrust',
     'Instável: CP à frente do CM': 'Unstable: CP ahead of CM', 'Pronto para lançar': 'Ready to launch',
     'Scripts de mods ativos:': 'Active mod scripts:', 'Nenhum voo ativo.': 'No active flight.', 'GÁS': 'THR',
     'Mapa': 'Map', 'Tempo −': 'Time −', 'Tempo +': 'Time +', 'Nave': 'Craft', 'Trajetória': 'Path', 'Som': 'Sound',
@@ -136,6 +136,7 @@
   };
   // fragmentos (substituição dentro de frases dinâmicas), ordem por tamanho
   const FRAG = {
+    'Órbita baixa pede ≈4500 m/s: faltam ': 'Low orbit needs ≈4500 m/s: short by ',
     ' peças · ': ' parts · ', ' corpos': ' bodies',
     'Chão chegando rápido: use SAS “RETRÓGRADO”, acenda o motor e freie até ficar abaixo de ~8 m/s antes de tocar o solo.': 'Ground coming up fast: use SAS “RETROGRADE”, fire the engine and brake below ~8 m/s before touching down.',
     'Pressão máxima: o ar esquenta a cápsula. Reduza um pouco a aceleração até passar de ~25 km, depois volte ao máximo.': 'Max-Q: air friction is heating the capsule. Ease the throttle until past ~25 km, then go back to full.',

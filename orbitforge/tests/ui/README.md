@@ -37,3 +37,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tests/ui/ap.js`: Ir ao Apoastro/Periastro.
 - `tests/ui/an.js`: Ir ao Nó.
 - `tests/ui/sn.js`: SAS MANOBRA.
+- `tests/ui/dvo.js`: indicador de Δv para órbita no construtor.
