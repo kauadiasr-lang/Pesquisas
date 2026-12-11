@@ -1,0 +1,15 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({locale:'en-US',viewport:{width:800,height:360}});const p=await ctx.newPage();
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html'));await p.waitForTimeout(400);
+await p.click('[data-act=launch]');await p.waitForTimeout(500);
+await p.evaluate(()=>{const v=__dev.F.w.active;const R=600000,r=R+120000,a=Math.PI/2,sp=Math.sqrt(9.8*R*R/r);v.x=r*Math.cos(a);v.y=r*Math.sin(a);v.vx=-sp;v.vy=0;v.landed=false;v.age=20;__dev.F.paused=false;});
+await p.waitForTimeout(500);
+await p.click('[data-act=map]');await p.waitForTimeout(400);
+await p.click('#bnode');await p.waitForTimeout(400);await p.click('[data-act=ncol]');await p.waitForTimeout(300);
+for(const [k,v,n] of [['pro',100,3],['rad',10,1],['nu',10,2]]) for(let i=0;i<n;i++) await p.click(`[data-act=nd][data-k=${k}][data-v="${v}"]`);
+await p.waitForTimeout(500);await p.screenshot({path:'nd1.png'});
+console.log(await p.textContent('#nodepan'));
+await p.click('[data-act=nd][data-k=del]');await p.waitForTimeout(300);
+console.log('painel após remover:',await p.evaluate(()=>getComputedStyle(document.querySelector('#nodepan')).display),'node',await p.evaluate(()=>__dev.F.node));
+console.log(errs);await b.close();})();

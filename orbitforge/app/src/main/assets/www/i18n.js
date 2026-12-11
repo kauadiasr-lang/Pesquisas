@@ -135,6 +135,7 @@
   function tr(s) {
     if (typeof s !== 'string' || s.length < 2 || !/[A-Za-zÀ-ú]/.test(s)) return s;
     const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2], dec = core.replace(/&(amp|lt|gt|quot|#39);/g, x => ENT[x]);
+    if (dec.indexOf('🔒 ') >= 0) return m[1] + '🔒 ' + tr(dec.replace('🔒 ', '')) + m[3];
     const key = norm(dec);
     if (Object.prototype.hasOwnProperty.call(EXACT, key)) return m[1] + EXACT[key] + m[3];
     let out = dec, ch = false;

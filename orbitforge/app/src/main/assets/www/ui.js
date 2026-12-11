@@ -15,7 +15,16 @@
   // ───────────── dados salvos ─────────────
   function userMod() { let m = save.mods.find(x => x.id === 'user'); if (!m) { m = { id: 'user', name: 'Minhas alterações', enabled: true, settings: {}, bodies: [], parts: [], script: '' }; save.mods.unshift(m); } m.settings = m.settings || {}; m.bodies = m.bodies || []; m.parts = m.parts || []; return m; }
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.designs) && s.designs.length) return s; } catch (e) { }
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.designs) && s.designs.length) {
+        s.designs = s.designs.filter(d => d && Array.isArray(d.parts)); if (!s.designs.length) throw new Error('sem projetos válidos');
+        s.designs.forEach(d => { d.name = String(d.name || 'Projeto'); d.parts = d.parts.filter(p => p && typeof p.pid === 'string' && isFinite(p.x) && isFinite(p.y)); });
+        if (!Array.isArray(s.mods)) s.mods = []; s.mods = s.mods.filter(m => m && typeof m === 'object');
+        if (!(s.cur >= 0 && s.cur < s.designs.length)) s.cur = 0; if (!isObj(s.missions)) s.missions = {}; if (!isFinite(s.funds)) s.funds = 60000;
+        return s;
+      }
+    } catch (e) { }
     return { designs: clone(D.designs), mods: [], cur: 0 };
   }
   let save = load(); userMod(); save.missions = save.missions || {}; if (save.funds == null) save.funds = 60000; if (!save.mode) save.mode = 'career';

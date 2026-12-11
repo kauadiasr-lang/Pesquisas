@@ -363,6 +363,7 @@
   }
   /** análise estática para o editor: centro de massa, de pressão e de empuxo */
   function analyze(w, design) {
+    if (design.parts.some(p => !w.parts[p.pid])) design = Object.assign({}, design, { parts: design.parts.filter(p => w.parts[p.pid]) });
     const ps = instParts(w, design); if (!ps.length) return null;
     let m = 0, cx = 0, cy = 0; for (const p of ps) { p.mass = (p.def.dryMass || 0) + p.fuel; p.cx = p.gx + p.w / 2; p.cy = p.gy + p.h / 2; m += p.mass; cx += p.mass * p.cx; cy += p.mass * p.cy; }
     cx /= m; cy /= m; let F = 0, tx = 0, ty = 0, tau = 0, lw = 0, lx = 0, ly = 0, hasFin = false, Fh = 0, Fv = 0, gim = 0;

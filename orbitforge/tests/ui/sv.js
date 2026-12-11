@@ -1,0 +1,23 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({locale:'pt-BR',viewport:{width:900,height:420}});const p=await ctx.newPage();
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const U='file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html');
+await p.goto(U);await p.waitForTimeout(400);
+await p.click('[data-act=launch]');await p.waitForTimeout(400);
+await p.evaluate(()=>{__dev.F.w.active.throttle=1});await p.click('#bstage');await p.waitForTimeout(4000);
+await p.click('[data-act=pause]');await p.waitForTimeout(400);
+const t1=await p.evaluate(()=>__dev.F.w.t);console.log('modal pausa:',await p.evaluate(()=>!!document.querySelector('.overlay')), 'paused',await p.evaluate(()=>__dev.F.paused));
+await p.screenshot({path:'sv1.png'});
+await p.click('.overlay [data-act=mclose]');await p.waitForTimeout(1500);
+const t2=await p.evaluate(()=>__dev.F.w.t);console.log('t avançou após continuar:',t2>t1+0.5, t1.toFixed(1), t2.toFixed(1));
+// salva e recarrega
+await p.waitForTimeout(5500);
+const alt=await p.evaluate(()=>{const v=__dev.F.w.active;return Math.hypot(v.x,v.y)-600000});
+await p.reload();await p.waitForTimeout(600);
+console.log('modal voo salvo:',await p.evaluate(()=>document.querySelector('.overlay')&&document.querySelector('.overlay').textContent.slice(0,40)));
+await p.screenshot({path:'sv2.png'});
+await p.click('[data-act=fresume]');await p.waitForTimeout(800);
+console.log('restaurado: tela',await p.evaluate(()=>__dev.ui.screen),'alt antes',alt.toFixed(0),'depois',await p.evaluate(()=>{const v=__dev.F.w.active;return (Math.hypot(v.x,v.y)-600000).toFixed(0)}), 'pausado',await p.evaluate(()=>__dev.F.paused));
+await p.click('.overlay [data-act=mclose]');await p.waitForTimeout(1200);
+console.log('voando de novo, t=',await p.evaluate(()=>__dev.F.w.t.toFixed(1)),'thr',await p.evaluate(()=>__dev.F.w.active.throttle));
+console.log('errs',errs);await b.close();})();

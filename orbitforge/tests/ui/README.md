@@ -1,0 +1,12 @@
+# Testes de interface (Playwright, navegador headless)
+Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
+`NODE_PATH=$(npm root -g) node tests/ui/sv.js`
+
+- `cr.js` salvamento corrompido/incompleto não quebra o jogo
+- `sv.js` pausa, salvar e retomar voo
+- `ec.js` economia (custo, recompensa, recuperação)
+- `lk.js` peças bloqueadas por missão
+- `nd.js` nó de manobra
+- `en.js` varre telas em inglês procurando texto não traduzido
+- `tc.js` entrada por toque (montar, slider de gás, botões de giro)
+- `an.js`, `co.js`, `ms.js` capturas de análise, dicas e missões

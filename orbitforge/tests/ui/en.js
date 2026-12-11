@@ -1,0 +1,16 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({locale:'en-US',viewport:{width:900,height:420}});const p=await ctx.newPage();
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html'));await p.waitForTimeout(500);
+const seen=new Set();
+const scan=async(tag)=>{const t=await p.evaluate(()=>{const o=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const s=n.nodeValue.trim();if(s)o.push(s)}document.querySelectorAll('[title],[placeholder]').forEach(e=>{o.push(e.title||e.placeholder)});return o});
+ for(const s of t) if(/[À-ú]|\b(de|do|da|para|com|Nave|peça|nave|Peso|Tanque|Motor|Mapa|voo|Alcance|estágio|Selecione)\b/.test(s)&&!seen.has(s)){seen.add(s);console.log(tag,'|',s.slice(0,120))}};
+await scan('build');await p.screenshot({path:'en1.png'});
+await p.click('[data-act=dana]');await scan('ana');await p.keyboard.press('Escape');await p.evaluate(()=>__dev.go('build'));
+await p.evaluate(()=>__dev.go('missions'));await scan('miss');
+await p.evaluate(()=>__dev.go('workshop'));await scan('ws');
+await p.evaluate(()=>__dev.go('help'));await scan('help');
+await p.evaluate(()=>__dev.go('build'));await p.click('[data-act=launch]');await p.waitForTimeout(500);await scan('fly');
+await p.evaluate(()=>{__dev.F.w.active.throttle=1;});await p.click('#bstage');await p.waitForTimeout(3000);await scan('fly2');await p.screenshot({path:'en2.png'});
+await p.evaluate(()=>{__dev.F.map=true});await p.waitForTimeout(600);await scan('map');await p.screenshot({path:'en3.png'});
+console.log('errs',errs);await b.close();})();

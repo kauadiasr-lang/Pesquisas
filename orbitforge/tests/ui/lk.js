@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({locale:'pt-BR',viewport:{width:900,height:420}});const p=await ctx.newPage();
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html'));await p.waitForTimeout(400);
+console.log('locked items:',await p.evaluate(()=>[...document.querySelectorAll('.pitem.locked')].map(e=>e.textContent)));
+await p.evaluate(()=>document.querySelector('[data-part=eng_ion]').click());await p.waitForTimeout(200);
+console.log('toast:',await p.textContent('#toast'),'tool',await p.evaluate(()=>__dev.ui.tool));
+await p.evaluate(()=>{__dev.save.missions.m_orbit=1;__dev.go('build')});await p.waitForTimeout(300);
+console.log('locked após orbit:',await p.evaluate(()=>[...document.querySelectorAll('.pitem.locked')].map(e=>e.textContent)));
+await p.evaluate(()=>{__dev.save.mode='free';__dev.go('missions');__dev.go('build')});
+console.log('livre:',await p.evaluate(()=>document.querySelectorAll('.pitem.locked').length));
+console.log(errs);await b.close();})();

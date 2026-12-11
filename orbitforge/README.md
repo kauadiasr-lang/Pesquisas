@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.10.1
+- **Robustez**: salvamentos corrompidos/incompletos são saneados (não travam mais o jogo); projetos com peças removidas de mods não quebram o editor.
+- Testes de interface reproduzíveis em `tests/ui/` (Playwright).
+
 ## Novidades 0.10.0
 - **Nós de manobra** no mapa (botão Nó): ajuste Δv prógrado/radial e a posição na órbita; mostra a órbita resultante (tracejada), novo Ap/Pe, tempo até o nó e duração estimada da queima. Validado contra a simulação (`tests/node.js`).
 - `Sim.elementsFrom`, `stateAtNu`, `applyNode` na API de simulação.
