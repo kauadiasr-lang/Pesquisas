@@ -6,6 +6,13 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.22.0
+- **Reentrada com fogo:** a nave em reentrada deixa uma esteira contínua de plasma (brilho branco-amarelo que esfria para laranja e vermelho), sem as listras amarelas. A chama é emitida ao longo do caminho, então fica contínua mesmo a km/s.
+- **Desaceleração do ar:** o HUD mostra `DESACEL.` em g (fica vermelho acima de 4 g) e a tela treme levemente conforme o freio aerodinâmico.
+- **Terra deixou de ser uma bola verde:** na vista afastada do voo o planeta mostra oceanos, continentes, gelo e nuvens (e crateras nos outros corpos); o relevo gira com o planeta, também no mapa.
+- **Correção (fundo escorregando):** colinas, nuvens e detalhes do chão ficavam parados enquanto a Terra gira; com o foguete no chão o cenário deslizava a até ~465 m/s. Agora giram com o planeta e ficam parados em relação à nave.
+- **Correção (spawn):** ao lançar uma nave depois de o mundo andar (ex.: "Lançar no mesmo mundo"), ela nascia longe da plataforma, que gira com a Terra. Agora nasce sobre ela. Teste: `tests/spawn.js`.
+
 ## Novidades 0.21.4
 - **Correção (texto da pintura):** tocar no campo de texto da janela Pintura fechava a janela, então não dava para escrever. O toque em áreas sem botão dentro de qualquer janela agora é ignorado; só o fundo escuro e os botões fecham. Teste: `tests/ui/ptext.js`.
 

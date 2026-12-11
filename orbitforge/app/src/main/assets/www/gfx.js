@@ -322,6 +322,18 @@
         F.fx.push({ k: 'smoke', x: v.x + o[0], y: v.y + o[1], vx: v.vx + dx * sp, vy: v.vy + dy * sp, life: 0, max: air > 0.02 ? 2.2 + Math.random() * 3 : 0.9, s0: p.def.w * 0.5, s1: p.def.w * (2.6 + 3 * (1 - air)), a: 0.05 + 0.15 * air });
       }
     }
+    if (!v.dead && !v.landed && air > 0 || rho > 1e-6 && !v.dead && !v.landed) { // reentrada: chama e brasas na esteira (o ar fica parado, a nave passa e deixa o rastro)
+      const rvx = v.vx + Bd.omega * v.y, rvy = v.vy - Bd.omega * v.x, sp = Math.hypot(rvx, rvy), q = 0.5 * rho * sp * sp, gl = Math.max(clamp((v.T - 520) / 1500, 0, 1), clamp((q - 25000) / 90000, 0, 1));
+      if (gl > 0.03 && sp > 200) {
+        const ux = rvx / sp, uy = rvy / sp, nx = -uy, ny = ux, sz = Math.max(3, v.b ? Math.max(v.b.x1 - v.b.x0, v.b.y1 - v.b.y0) : 6), wx = -Bd.omega * v.y, wy = Bd.omega * v.x;
+        const dist = sp * dt, n = Math.min(40, Math.ceil(dist / (sz * 0.22) * (0.5 + gl)) + (Math.random() < 0.5 ? 1 : 0)); // emite ao longo do caminho percorrido no quadro: chama contínua mesmo a km/s
+        for (let i = 0; i < n && F.fx.length < 700; i++) {
+          const tail = Math.random() < 0.22, lat = (Math.random() + Math.random() - 1) * sz * 0.7, lead = sz * (0.1 + Math.random() * 0.3) - Math.random() * dist, edge = 1 - Math.abs(lat) / (sz * 0.7), core = !tail && Math.random() < 0.35;
+          const sdx = (Math.random() - 0.5) * 0.04 * sp, sdy = (Math.random() - 0.5) * 0.04 * sp, life = clamp((tail ? 18 : 7) * sz / sp, 0.03, 2.5) * (0.6 + Math.random() * 0.6);
+          F.fx.push({ k: 'plasma', x: v.x + ux * lead + nx * lat, y: v.y + uy * lead + ny * lat, vx: wx + nx * sdx, vy: wy + ny * sdy, life: 0, max: life, s0: sz * (core ? 0.3 : 0.45), s1: sz * (core ? 0.8 : tail ? 2 + gl : 1.3 + 0.7 * gl), a: (core ? 0.6 : tail ? 0.14 : 0.3) * (0.5 + 0.5 * gl) * (0.6 + 0.4 * edge) });
+        }
+      }
+    }
     for (const q of w.vessels) if (q.dead && !q._boom && q.body === v.body) { q._boom = true; boom(F, q); }
   }
   function boom(F, q) {
@@ -351,6 +363,7 @@
     for (const p of F.fx) {
       const t = p.life / p.max, s = toS(p.x, p.y), px = (p.s0 + (p.s1 - p.s0) * t) / z; if (p.k === 'smoke') continue;
       if (p.k === 'glow') { c.fillStyle = `rgba(255,${150 + 80 * (1 - t) | 0},60,${p.a * (1 - t)})`; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.5 * d), 0, 7); c.fill(); }
+      else if (p.k === 'plasma') { const rr = Math.max(px, 2 * d), al = p.a * Math.pow(1 - t, 1.2), g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], rr); g.addColorStop(0, `rgba(255,${235 - 60 * t | 0},${190 - 150 * t | 0},${al})`); g.addColorStop(0.35, `rgba(255,${150 - 70 * t | 0},40,${al * 0.7})`); g.addColorStop(1, 'rgba(110,20,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(s[0], s[1], rr, 0, 7); c.fill(); }
       else if (p.k === 'fire') { const g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], Math.max(px, 2)); g.addColorStop(0, `rgba(255,240,180,${p.a * (1 - t)})`); g.addColorStop(0.5, `rgba(255,120,30,${p.a * 0.6 * (1 - t)})`); g.addColorStop(1, 'rgba(120,20,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 2), 0, 7); c.fill(); }
       else { c.fillStyle = `rgba(255,${190 - 120 * t | 0},70,${1 - t})`; c.fillRect(s[0], s[1], Math.max(px * 3, 2 * d), Math.max(px * 3, 2 * d)); }
     }
@@ -478,9 +491,11 @@
   }
   function world(c, W, H, d, X) {
     const { F, w, v, cfg, Sim, now } = X, Bd = w.bodies[v.body], z = F.zoom / d, R = Bd.radius, ah = Bd.atmo.height || 0, th = cfg.settings.theme;
-    const alt = Math.hypot(v.x, v.y) - R, phi = Math.atan2(v.y, v.x), camAng = phi - Math.PI / 2, sa = cfg.settings.sunAngle || 0;
+    const alt = Math.hypot(v.x, v.y) - R, phi = Math.atan2(v.y, v.x), rotA = (Bd.omega || 0) * w.t, camAng = phi - Math.PI / 2, sa = cfg.settings.sunAngle || 0;
     const day = sstep(-0.2, 0.3, Math.cos(phi - sa)), cy0 = H * 0.5, cx0 = W / 2, diag = Math.hypot(W, H) * z;
     const toS = (x, y) => { const r = Sim.rot(x - v.x, y - v.y, -camAng); return [cx0 + r[0] / z, cy0 - r[1] / z]; };
+    const shk = Math.min(1, Math.max(0, ((v.aeroG || 0) - 0.5) / 5)) * 5 * d; // tremor leve proporcional à desaceleração do ar
+    c.save(); if (shk > 0.05) { c.translate(W / 2 + (Math.random() - 0.5) * 2 * shk, H / 2 + (Math.random() - 0.5) * 2 * shk); c.scale(1.02, 1.02); c.translate(-W / 2, -H / 2); }
     const skyC = Bd.colors.sky || '#4aa3ff', gcol = Bd.colors.ground || th.ground, g2 = Bd.colors.ground2 || shade(gcol, -0.3);
     // céu: a cor depende da ALTITUDE de cada ponto da tela (afastar o zoom no chão mostra o céu escurecendo até o espaço)
     const fAt = a => ah ? Math.pow(clamp(a / (ah * 0.85), 0, 1), 0.7) : 1;
@@ -531,15 +546,15 @@
     const hl = alt < (ah ? 7000 : 3500) ? clamp(1 - alt / (ah ? 7000 : 3500), 0, 1) : 0;
     if (hl > 0.01) {
       const base = ah ? Hc : '#15151a', lamMin = W * z * 0.9, L = [{ amp: Math.min(1100, R * 0.0018, H * z * 0.16), fq: 2 * Math.PI / Math.max(16000, lamMin * 1.4), col: mix(base, g2, 0.4), ph: 0 }, { amp: Math.min(520, R * 0.0009, H * z * 0.09), fq: 2 * Math.PI / Math.max(6000, lamMin * 0.7), col: mix(base, g2, 0.68), ph: 5 }, { amp: Math.min(240, R * 0.0004, H * z * 0.05), fq: 2 * Math.PI / Math.max(2600, lamMin * 0.35), col: mix(base, gcol, 0.82), ph: 11 }];
-      for (const l of L) { polyPath(R, a => l.amp * (0.5 + 0.5 * ridge(a * R * l.fq + l.ph))); c.globalAlpha = hl; c.fillStyle = l.col; c.fill(); c.strokeStyle = rgba(shade(l.col, 0.3), 0.55 * (0.3 + 0.7 * day)); c.lineWidth = 2 * d; c.stroke(); }
+      for (const l of L) { polyPath(R, a => l.amp * (0.5 + 0.5 * ridge((a - rotA) * R * l.fq + l.ph))); c.globalAlpha = hl; c.fillStyle = l.col; c.fill(); c.strokeStyle = rgba(shade(l.col, 0.3), 0.55 * (0.3 + 0.7 * day)); c.lineWidth = 2 * d; c.stroke(); }
       c.globalAlpha = 1;
     }
     // nuvens (camadas finas e suaves)
     if (ah && alt < ah * 0.6) {
-      const sp = Math.max(1400, diag / 26), k0 = Math.floor((phi * R - diag * 1.3) / sp), k1 = Math.ceil((phi * R + diag * 1.3) / sp), vis2 = clamp(1 - alt / (ah * 0.6), 0, 1) * (0.2 + 0.8 * day) * (0.55 + 0.45 * WX.cloud);
+      const sp = Math.max(1400, diag / 26), k0 = Math.floor(((phi - rotA) * R - diag * 1.3) / sp), k1 = Math.ceil(((phi - rotA) * R + diag * 1.3) / sp), vis2 = clamp(1 - alt / (ah * 0.6), 0, 1) * (0.2 + 0.8 * day) * (0.55 + 0.45 * WX.cloud);
       for (let k = k0; k <= k1; k++) {
         if (hash(k) < 0.78 - 0.55 * Math.min(1, WX.cloud)) continue;
-        const cAlt = (1500 + hash(k * 1.7) * 6500) * (ah / 45000), cw = 900 + hash(k * 2.3) * 2600, ang = (k * sp + (hash(k * 3.1) - 0.5) * sp * 0.8) / R, p = toS((R + cAlt) * Math.cos(ang), (R + cAlt) * Math.sin(ang)), px = cw / z;
+        const cAlt = (1500 + hash(k * 1.7) * 6500) * (ah / 45000), cw = 900 + hash(k * 2.3) * 2600, ang = (k * sp + (hash(k * 3.1) - 0.5) * sp * 0.8) / R + rotA, p = toS((R + cAlt) * Math.cos(ang), (R + cAlt) * Math.sin(ang)), px = cw / z;
         if (px < 3 || px > 9000 || p[0] < -px || p[0] > W + px) continue;
         for (let j = 0; j < 7; j++) {
           const ox = (j - 3) * cw * 0.15 / z + (hash(k + j * 0.7) - 0.5) * cw * 0.1 / z, oy = -(hash(k + j) * 0.3) * cw * 0.05 / z, rx = cw * (0.16 + 0.1 * hash(k + j * 1.3)) / z, ry = rx * (0.2 + 0.1 * hash(k + j));
@@ -553,12 +568,16 @@
     // chão
     polyPath(R); const sp0 = toS(R * Math.cos(phi), R * Math.sin(phi)), lit = 0.25 + 0.75 * day;
     g = c.createLinearGradient(sp0[0], sp0[1], sp0[0], sp0[1] + Math.min(H * 0.8, 9000 / z)); g.addColorStop(0, mix('#05070a', shade(gcol, 0.1), lit)); g.addColorStop(1, mix('#05070a', g2, lit)); c.fillStyle = g; c.fill();
+    if (Rpx < Math.max(W, H) * 4) { // vista afastada: continentes, crateras e gelo em vez de uma bola lisa
+      const fade = clamp(1 - (Rpx - Math.max(W, H) * 1.2) / (Math.max(W, H) * 2.8), 0, 1);
+      if (fade > 0.01) { c.save(); c.globalAlpha = fade; planetFeatures(c, Bd, pc[0], pc[1], Rpx, d, sdx, sdy, camAng - (Bd.omega || 0) * w.t); c.restore(); }
+    }
     if (z < 3) {
       c.save(); polyPath(R); c.clip();
-      const cs = Math.pow(2, Math.round(Math.log2(Math.max(1.5, z * 16)))), k0 = Math.floor((phi * R - diag * 0.9) / cs), k1 = Math.ceil((phi * R + diag * 0.9) / cs);
+      const cs = Math.pow(2, Math.round(Math.log2(Math.max(1.5, z * 16)))), k0 = Math.floor(((phi - rotA) * R - diag * 0.9) / cs), k1 = Math.ceil(((phi - rotA) * R + diag * 0.9) / cs);
       if (k1 - k0 < 300) for (let k = k0; k <= k1; k++) for (let j = 0; j < 3; j++) {
         const hh = hash(k * 3.1 + j * 17.7); if (hh < 0.35) continue;
-        const dep = cs * (0.25 + j * 1.1 + hash(k + j) * 0.8), a = (k + hash(k * 5 + j)) * cs / R, p = toS((R - dep) * Math.cos(a), (R - dep) * Math.sin(a)), len = cs * (0.5 + hash(k + 9 + j) * 1.2) / z;
+        const dep = cs * (0.25 + j * 1.1 + hash(k + j) * 0.8), a = (k + hash(k * 5 + j)) * cs / R + rotA, p = toS((R - dep) * Math.cos(a), (R - dep) * Math.sin(a)), len = cs * (0.5 + hash(k + 9 + j) * 1.2) / z;
         c.strokeStyle = hh > 0.72 ? `rgba(255,255,255,${0.06 * lit})` : 'rgba(0,0,0,.14)'; c.lineWidth = Math.max(1, cs * 0.12 / z); c.beginPath(); c.moveTo(p[0] - len / 2, p[1]); c.lineTo(p[0] + len / 2, p[1]); c.stroke();
       }
       c.restore();
@@ -617,7 +636,6 @@
       const vs = Sim.rot(v.vx, v.vy, -camAng), n = Math.hypot(vs[0], vs[1]) || 1, ux = vs[0] / n, uy = -vs[1] / n, sz = Math.max(4, (v.b ? Math.max(v.b.x1 - v.b.x0, v.b.y1 - v.b.y0) : 6) * 0.55), p = toS(v.x, v.y);
       c.globalCompositeOperation = 'lighter';
       const px = p[0] + ux * sz / z * 0.6, py = p[1] + uy * sz / z * 0.6; g = c.createRadialGradient(px, py, 0, px, py, sz * 2.2 / z); g.addColorStop(0, `rgba(255,235,200,${0.75 * glow})`); g.addColorStop(0.35, `rgba(255,140,50,${0.5 * glow})`); g.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = g; c.beginPath(); c.arc(px, py, sz * 2.2 / z, 0, 7); c.fill();
-      for (let i = 0; i < 7; i++) { const off = (i - 3) * sz * 0.3 / z, len = sz * (3 + 5 * hash(i + Math.floor(now / 70))) / z; const nx = -uy, ny = ux; c.strokeStyle = `rgba(255,${150 + 60 * hash(i) | 0},60,${0.5 * glow})`; c.lineWidth = Math.max(1, sz * 0.18 / z); c.beginPath(); c.moveTo(p[0] + nx * off, p[1] + ny * off); c.lineTo(p[0] + nx * off - ux * len, p[1] + ny * off - uy * len); c.stroke(); }
       c.globalCompositeOperation = 'source-over';
     }
     if (ah && alt < ah) { // cobertura de nuvens (sobre o céu) e chuva ocasional
@@ -636,12 +654,14 @@
           for (let i = 0; i < 14; i++) { const x = hash(i + Math.floor(now / 60) * 0.37) * W, y = hash(i * 2.1 + Math.floor(now / 60)) * H, len = clamp(rsp * 0.08, 14, 110) * d; c.moveTo(x, y); c.lineTo(x - ux * len, y - uy * len); }
           c.stroke(); } } }
     g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.38)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.restore();
   }
 
   /** relevo ilustrado por corpo: oceanos e continentes, crateras, faixas de poeira, gelo (só desenho, determinístico) */
-  function planetFeatures(c, b, x, y, r, d, lx, ly) {
+  function planetFeatures(c, b, x, y, r, d, lx, ly, rot) {
     if (r < 9 * d) return; const G = b.colors.ground || '#888', G2 = b.colors.ground2 || shade(G, -0.3), id = b.id, sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 1000;
     c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+    c.save(); if (rot) { c.translate(x, y); c.rotate(rot); c.translate(-x, -y); }
     const blob = (cx, cy, rad, col, al) => { c.fillStyle = rgba(col, al); c.beginPath(); for (let k = 0; k < 5; k++) { const a = k * 1.2 + hash(sd + cx * 9 + k) * 2, rr = rad * (0.55 + hash(sd + cy * 7 + k * 3) * 0.6); c.moveTo(x + (cx + Math.cos(a) * rr * 0.6) * r + rr * r * 0.0, y + (cy + Math.sin(a) * rr * 0.6) * r); c.arc(x + (cx + Math.cos(a) * rr * 0.6) * r, y + (cy + Math.sin(a) * rr * 0.6) * r, rr * r * 0.5, 0, 7); } c.fill(); };
     if (id === 'terra') {
       const og = c.createRadialGradient(x + lx * r * 0.4, y + ly * r * 0.4, r * 0.05, x, y, r); og.addColorStop(0, '#4f93c0'); og.addColorStop(0.65, '#2b5f8e'); og.addColorStop(1, '#16304f'); c.fillStyle = og; c.fillRect(x - r, y - r, 2 * r, 2 * r);
@@ -659,6 +679,7 @@
       for (let k = 0; k < 3; k++) blob((hash(sd + k * 3) - 0.5) * 1.2, (hash(sd + k * 7) - 0.5) * 1.1, 0.2 + hash(sd + k) * 0.18, G2, id === 'luna' ? 0.55 : 0.45);
       const nc = id === 'mira' ? 9 : 16; for (let k = 0; k < nc; k++) { const cx = x + (hash(sd + k * 13) - 0.5) * 1.7 * r, cy = y + (hash(sd + k * 17) - 0.5) * 1.7 * r, cr = r * (0.05 + hash(sd + k * 19) * 0.11); c.fillStyle = rgba(shade(G2, -0.25), 0.7); c.beginPath(); c.arc(cx, cy, cr, 0, 7); c.fill(); c.strokeStyle = rgba(shade(G, 0.4), 0.6); c.lineWidth = Math.max(1, cr * 0.18); c.beginPath(); c.arc(cx - cr * 0.12, cy - cr * 0.12, cr * 1.02, 0, 7); c.stroke(); }
     }
+    c.restore();
     // terminador: devolve a sombra do lado escuro por cima do relevo
     const sh = c.createRadialGradient(x + lx * r * 0.45, y + ly * r * 0.45, r * 0.05, x, y, r); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.55, 'rgba(0,0,10,.1)'); sh.addColorStop(1, 'rgba(2,3,12,.78)'); c.fillStyle = sh; c.fillRect(x - r, y - r, 2 * r, 2 * r);
     c.restore();
@@ -683,7 +704,7 @@
     const ball = (b, x, y) => {
       const p = P(x, y), r = Math.max(b.radius / z, 3 * d), lx = Math.cos(sa), ly = -Math.sin(sa);
       if (b.atmo.height) { const rr = (b.radius + b.atmo.height) / z, hg = c.createRadialGradient(p[0], p[1], r * 0.9, p[0], p[1], Math.max(rr, r + 3 * d)); hg.addColorStop(0, rgba(b.colors.atmo || '#7ec8ff', 0.5)); hg.addColorStop(1, rgba(b.colors.atmo || '#7ec8ff', 0)); c.fillStyle = hg; c.beginPath(); c.arc(p[0], p[1], Math.max(rr, r + 3 * d), 0, 7); c.fill(); }
-      const bg = c.createRadialGradient(p[0] + lx * r * 0.45, p[1] + ly * r * 0.45, r * 0.05, p[0], p[1], r); bg.addColorStop(0, shade(b.colors.ground || '#888', 0.35)); bg.addColorStop(0.6, b.colors.ground || '#888'); bg.addColorStop(1, shade(b.colors.ground || '#888', -0.7)); c.fillStyle = bg; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); planetFeatures(c, b, p[0], p[1], r, d, lx, ly);
+      const bg = c.createRadialGradient(p[0] + lx * r * 0.45, p[1] + ly * r * 0.45, r * 0.05, p[0], p[1], r); bg.addColorStop(0, shade(b.colors.ground || '#888', 0.35)); bg.addColorStop(0.6, b.colors.ground || '#888'); bg.addColorStop(1, shade(b.colors.ground || '#888', -0.7)); c.fillStyle = bg; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); planetFeatures(c, b, p[0], p[1], r, d, lx, ly, -(b.omega || 0) * w.t);
     };
     ball(focus, 0, 0);
     for (const Cb of w.list) if (Cb.parent === focus.id) {

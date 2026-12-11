@@ -235,7 +235,7 @@
     const B = w.bodies[opts.body || w.rootId];
     const v = newVessel(w, instParts(w, design), design.name); v.body = B.id;
     { const pr = v.parts.filter(p => p.def.port); for (const a of pr) for (const b of pr) if (a !== b && Math.abs((a.gy + a.h) - b.gy) < 0.01 && Math.min(a.gx + a.w, b.gx + b.w) - Math.max(a.gx, b.gx) > 0.5) a.docked = b.docked = true; } // portas encostadas no projeto já saem acopladas
-    const ph = opts.angle != null ? opts.angle : Math.PI / 2;
+    const ph = opts.angle != null ? opts.angle : Math.PI / 2 + B.omega * w.t; // a plataforma gira com o planeta: nasce sobre ela mesmo com o mundo em andamento
     v.landed = true; v.surf = ph - B.omega * w.t; v.tilt = 0;
     placeLanded(w, v, B);
     w.vessels.push(v); w.active = v; v.holdAng = v.ang;
@@ -505,6 +505,7 @@
     v.y = y0 + dt * w0 + dt * dt / 6 * (a1[1] + a2[1] + a3[1]);
     v.vx = u0 + dt / 6 * (a1[0] + 2 * a2[0] + 2 * a3[0] + a4[0]);
     v.vy = w0 + dt / 6 * (a1[1] + 2 * a2[1] + 2 * a3[1] + a4[1]);
+    { const [qx, qy] = relVel(w, B, x0, y0, u0, w0), qs = Math.hypot(qx, qy); v.aeroG = rho > 0 ? 0.5 * rho * qs * qs * S.dragMul * (cdA + chuteA) / v.m / S.g0 : 0; } // desaceleração do ar em g (HUD e tremor)
     lowT(v, dt, F, rho);
     if (v.dead) return;
     // paraquedas automáticos (depois de armados pelo estágio)
