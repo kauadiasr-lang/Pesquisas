@@ -180,3 +180,4 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 @media (orientation:portrait) and (max-width:700px){body.inmap #toast{bottom:236px}}
 /* Ajuda em retrato: botões de configuração em grade de 2 colunas (antes empilhavam desalinhados à direita) */
 @media (orientation:portrait) and (max-width:700px){.helprow{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.helprow .btn{width:100%}.helprow [data-act=lang]{grid-column:1/-1}}
+@media (orientation:portrait) and (max-width:700px){body.nodeedit #toast{bottom:auto;top:262px}}
