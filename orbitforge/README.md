@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.0
+
+- 3 novas missões de carreira (agora 19): **Órbita de Mira** (60 000), **Órbita de Eos** (130 000) e **Retorno da Luna** (120 000: visitar a Luna e pousar inteiro na Terra). Traduzidas para o inglês.
+- Condições verificadas por simulação do verificador de missões (marcar o estado de voo e checar que são concluídas); o cumprimento em voo real depende de executar as órbitas/viagens.
+
 ## Novidades 0.15.11
 
 - Ícone monocromático (Android 13+ "ícones temáticos"), silhueta do foguete.
