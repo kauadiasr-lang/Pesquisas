@@ -600,6 +600,24 @@
     const F = act.reduce((a, e) => a + (e.def.thrust || 0), 0), md = act.reduce((a, e) => a + (e.def.thrust || 0) / ((e.def.ispVac || e.def.ispSL || 250) * g0), 0);
     if (!F || !md) return null; return (F / md) * Math.log(v.m / Math.max(1, v.m - fuel));
   }
+  /** atribui estágios automaticamente: motores/boosters do solo = 1, depois cada desacoplador abre um novo estágio
+   *  (desacoplador n, e em seguida os motores acima dele), radiais logo após o 1, paraquedas por último */
+  function autoStage(w, design) {
+    const ps = design.parts.filter(p => w.parts[p.pid]), def = p => w.parts[p.pid];
+    const axial = ps.filter(p => def(p).type === 'decoupler' && !def(p).radial).sort((a, b) => a.y - b.y);
+    const engines = ps.filter(p => def(p).type === 'engine' || def(p).type === 'srb');
+    const out = new Map(); let st = 1;
+    const band = p => axial.filter(d => d.y < p.y).length;               // quantos desacopladores axiais estão abaixo
+    const maxBand = axial.length;
+    // índice de estágio de cada banda: banda 0 → 1; banda k → 2k+1 ; desacoplador k (1..) → 2k
+    for (const e of engines) out.set(e, def(e).type === 'srb' ? 1 : 2 * band(e) + 1);
+    axial.forEach((d, i) => out.set(d, 2 * (i + 1)));
+    const radialSt = 2;
+    for (const p of ps) if (def(p).type === 'decoupler' && def(p).radial) out.set(p, radialSt);
+    const top = 2 * maxBand + 2; for (const p of ps) if (def(p).type === 'chute') out.set(p, Math.max(top, radialSt + 1));
+    for (const p of design.parts) p.stage = out.has(p) ? out.get(p) : (def(p) && def(p).type === 'engine' ? 1 : 99);
+    return design;
+  }
   function stage(w, v) {
     if (!v || v.dead || v.stageIdx == null || v.stageIdx >= 99) return false;
     const idx = v.stageIdx; let did = false, split = false;
@@ -681,6 +699,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

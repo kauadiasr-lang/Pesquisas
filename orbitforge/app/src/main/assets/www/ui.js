@@ -101,11 +101,12 @@
         <button class="btn" data-act="dcopy">Copiar</button><button class="btn" data-act="dpaste">Colar</button>
       </div>
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
-      <div class="panel" style="right:6px;top:50px;bottom:98px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+      <div class="panel tpanel" style="right:6px;top:50px;bottom:98px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
         <button class="btn pri" data-act="rot">Girar ⟳</button>
         <button class="btn ${ui.mirror ? 'on' : ''}" data-act="mirror">Espelho</button>
         <button class="btn" data-act="zoom+">Zoom +</button><button class="btn" data-act="zoom-">Zoom −</button>
         <button class="btn" data-act="undo">Desfazer</button><button class="btn" data-act="redo">Refazer</button><button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est +</button>
+        <button class="btn" data-act="dauto">Auto est.</button>
         <button class="btn dng" data-act="pdel">Remover</button>
       </div>
       <button class="btn pri" style="position:absolute;left:8px;bottom:104px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
@@ -584,6 +585,7 @@
     const d = design();
     switch (a) {
       case 'dnew': save.designs.push({ name: 'Novo projeto ' + (save.designs.length + 1), parts: [] }); save.cur = save.designs.length - 1; persist(); ui.sel = -1; return render();
+      case 'dauto': { const d = design(); pushUndo(d); Sim.autoStage(bw, d); persist(); toast('Estágios atribuídos automaticamente'); return render(); }
       case 'dana': {
         const rows = Sim.stageAnalysis(Sim.makeWorld(cfg), d); let tot = 0;
         const fmtT = s => s >= 90 ? Math.floor(s / 60) + 'min ' + Math.round(s % 60) + 's' : s.toFixed(0) + 's';

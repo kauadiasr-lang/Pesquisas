@@ -97,3 +97,9 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
   .tl{font-size:10.5px;padding:5px 9px}
   .slider{bottom:108px}
 }
+@media (max-width:900px){
+  .toolbar{flex-wrap:wrap;gap:4px}
+  .toolbar .btn{padding:7px 8px;font-size:10px;letter-spacing:.04em}
+  .toolbar select{max-width:38%!important}
+}
+@media (max-height:430px){.tpanel{display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important;align-content:start;padding:4px!important;top:46px!important;bottom:92px!important}.tpanel .btn{padding:7px 6px;font-size:9.5px;letter-spacing:.02em;white-space:nowrap}}
