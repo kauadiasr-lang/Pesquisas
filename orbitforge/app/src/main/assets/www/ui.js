@@ -425,6 +425,7 @@
     let aoa = '—'; { const Bq = w.bodies[v.body], rvx = v.vx + Bq.omega * v.y, rvy = v.vy - Bq.omega * v.x, sq = Math.hypot(rvx, rvy); if (sq > 20 && Sim.densityAt(Bq, el.alt) > 1e-4) { const dif = Math.abs(((v.ang + Math.PI / 2 - Math.atan2(rvy, rvx)) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); aoa = (dif * 180 / Math.PI).toFixed(0) + '°'; } }
     let mach = '—', qdyn = '—'; { const Bq = w.bodies[v.body]; if (Bq.atmo && Bq.atmo.height) { const rv = Sim.relVel(w, Bq, v.x, v.y, v.vx, v.vy), sq = Math.hypot(rv[0], rv[1]), rho = Sim.densityAt(Bq, el.alt); if (rho > 1e-5) { mach = (sq / Sim.speedOfSound(el.alt)).toFixed(2); qdyn = (0.5 * rho * sq * sq / 1000).toFixed(1) + ' kPa'; } } }
     const fp = liquid / cap * 100, bp = v.batCap ? v.charge / v.batCap * 100 : 0, hot = v.T / v.heatTol > 0.8;
+    let tgt = ''; { let bo = null, bd = 5000; for (const o of w.vessels) { if (o === v || o.dead || o.body !== v.body) continue; const d = Math.hypot(o.x - v.x, o.y - v.y); if (d < bd) { bd = d; bo = o; } } if (bo) { const rv = Math.hypot(bo.vx - v.vx, bo.vy - v.vy); tgt = '<div class="msgs" style="color:var(--acc,#f0a830)">ALVO ' + esc(bo.name) + ' · ' + (bd < 1000 ? bd.toFixed(0) + ' m' : (bd / 1000).toFixed(1) + ' km') + ' · Δv ' + rv.toFixed(1) + ' m/s</div>'; } }
     const r = (k, val, c) => `<span>${k}</span><b class="${c || ''}">${val}</b>`;
     h.innerHTML = `<div class="tl"><div class="ttl">${esc(B0.name)} · ${esc(v.name)}</div>` +
       r('ALTITUDE', fmtD(alt)) + r('VEL. SUP.', Sim.surfaceSpeed(w, v).toFixed(0) + ' m/s') + r('VEL. VERT.', vs.toFixed(0) + ' m/s') +
@@ -432,7 +433,7 @@
       `<div class="tl tl4">` + r('COMB.', fp.toFixed(0) + '%', fp < 10 ? 'r' : '') + r('BAT.', bp.toFixed(0) + '%', bp < 10 && v.batCap ? 'r' : '') +
       r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') +
       r('PQD', chs, chs === 'ABERTO' ? 'g' : '') + r('AOA', aoa) + r('Δv', (() => { const dv = Sim.currentDv(w, v); return dv == null ? '—' : dv.toFixed(0) + ' m/s'; })()) + r('MACH', mach) + r('Q', qdyn) + r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
-      (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
+      tgt + (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
     { const bd = $('#bdock'), c = Sim.dockCandidate(F.w, v), du = v.parts.some(p => p.docked && !p.fired); bd.style.display = (c || du) ? '' : 'none'; if (c) { bd.textContent = 'ACOPLAR'; bd.dataset.mode = 'dock'; } else if (du) { bd.textContent = 'DESACOPLAR'; bd.dataset.mode = 'undock'; } }
