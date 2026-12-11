@@ -153,3 +153,4 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
   .btn,#nav button{min-height:44px;min-width:44px}
   #ctl .btn,.tpanel .btn,.toolbar .btn{padding-top:11px;padding-bottom:11px}
 }
+@media (max-width:380px){#dial{left:142px;width:58px;height:58px;bottom:12px}}
