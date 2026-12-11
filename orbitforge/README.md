@@ -3,6 +3,16 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.6.0
+
+- **Física de verdade**: centro de massa, centro de pressão e empuxo aparecem no editor (com avisos). Empuxo desalinhado faz a nave girar; peso fora da base faz tombar no solo; torque aerodinâmico (CP × CM) e **aletas** estabilizam; carga lateral alta desintegra a nave; motores com **vetoração** (gimbal). Tudo configurável em *Oficina → Física* (`aeroTorque`, `maxLatG`, `gimbalMul`, `tipOver`).
+- **Combustível por estágio**: cada motor só gasta dos tanques conectados a ele, sem atravessar desacopladores.
+- **Clima**: longos períodos normais; de vez em quando nublado ou chuva (só perto do solo). As "linhas de chuva" falsas (vento relativo calculado errado) foram removidas.
+- **Atmosfera redonda**: vista de longe a atmosfera envolve o planeta e o céu escurece com a altitude (antes era uma faixa reta).
+- Partículas de fumaça agora giram junto com o ar do planeta (não ficam para trás).
+- Botões de girar corrigidos (estavam invertidos); zoom do mapa com limites, controle deslizante e passo suave.
+- Testes: `node tests/physics.js`, `node tests/fuel.js`.
+
 ## Novidades 0.5.0
 
 - **Girar peças**: botão *Girar ⟳* (peça selecionada ou da paleta). Motores girados empurram de lado; o espelho gira junto.

@@ -143,6 +143,9 @@
     }
     v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
     v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
+    { let lo = Infinity; for (const p of v.parts) lo = Math.min(lo, p.ly - p.h / 2); let b0 = Infinity, b1 = -Infinity;
+      for (const p of v.parts) if (p.ly - p.h / 2 <= lo + 0.51) { b0 = Math.min(b0, p.lx - p.w / 2); b1 = Math.max(b1, p.lx + p.w / 2); }
+      v.baseX0 = b0; v.baseX1 = b1; }
     v.hasPod = v.parts.some(p => (p.def.torque || 0) > 0);
     const top = v.parts.reduce((a, p) => (!a || p.gy + p.h > a.gy + a.h) ? p : a, null);
     v.cdMul = top && top.def.cdMul ? top.def.cdMul : 1;
@@ -204,36 +207,50 @@
     const A = B.atmo; if (!A || !A.height || alt >= A.height || alt < -100) return 0;
     return A.density0 * Math.exp(-Math.max(alt, 0) / A.scaleHeight);
   }
+  /** tanques que alimentam cada motor: conectados por contato, sem atravessar desacopladores (alimentação por estágio) */
+  function feedTanks(v, eng) {
+    const ps = v.parts, seen = new Set([eng]), q = [eng], out = [];
+    while (q.length) {
+      const a = q.pop();
+      for (const b of ps) {
+        if (seen.has(b) || !rects(a, b)) continue;
+        if (b.def.type === 'decoupler') continue;
+        seen.add(b); q.push(b); if (b.def.type === 'tank') out.push(b);
+      }
+    }
+    return out;
+  }
   function engineState(w, v, thr, pressure) {
     // retorna empuxo total (N), torque (N·m) e consumo (kg/s) de líquido; srb retorna lista
-    const S = w.S; let F = 0, tau = 0, mdotLiq = 0, Fx = 0, Fy = 0; const srb = [];
+    const S = w.S; let F = 0, tau = 0, mdotLiq = 0, Fx = 0, Fy = 0, gim = 0, Fliq = 0; const srb = [], liq = [];
     for (const p of v.parts) {
       const d = p.def; if (!p.active) continue;
       if (d.type !== 'engine' && d.type !== 'srb') continue;
       const th = d.throttleable === false || d.type === 'srb' ? 1 : thr;
       if (th <= 0) continue;
       if (d.type === 'srb' && p.fuel <= 0) { p.active = false; continue; }
+      if (d.type === 'engine') { p.feed = feedTanks(v, p); if (!p.feed.some(t => t.fuel > 0)) { p.starved = true; continue; } p.starved = false; }
       const isp = d.ispVac + (d.ispSL - d.ispVac) * clamp(pressure, 0, 1);
       const f = d.thrust * S.thrustMul * th, md = f / (isp * S.g0);
       const k = p.rotK || 0, dx = k === 1 ? -1 : k === 3 ? 1 : 0, dy = k === 0 ? 1 : k === 2 ? -1 : 0; // direção do empuxo no referencial da nave
       F += f; Fx += f * dx; Fy += f * dy; tau += p.lx * f * dy - p.ly * f * dx;
-      if (d.type === 'srb') srb.push({ p, md, f }); else mdotLiq += md;
+      if (d.gimbal) gim += f * Math.max(1.5, (k % 2 ? Math.abs(p.lx) : Math.abs(p.ly))) * Math.sin(d.gimbal * Math.PI / 180 * (S.gimbalMul == null ? 1 : S.gimbalMul));
+      if (d.type === 'srb') srb.push({ p, md, f }); else { mdotLiq += md; liq.push({ p, md, f }); Fliq += f; }
     }
-    return { F, Fx, Fy, tau, mdotLiq, srb };
+    return { F, Fx, Fy, tau, mdotLiq, srb, gim, liq, Fliq };
   }
   function burn(v, es, dt) {
-    let scale = 1;
-    if (es.mdotLiq > 0) {
-      let fuel = 0; for (const p of v.parts) if (p.def.type === 'tank') fuel += p.fuel;
-      const need = es.mdotLiq * dt;
-      if (fuel <= 0) scale = 0; else if (need > fuel) scale = fuel / need;
-      const take = Math.min(need, fuel);
-      let left = take; // esvazia primeiro os tanques mais baixos (estágios inferiores acabam antes)
-      const tanks = v.parts.filter(p => p.def.type === 'tank' && p.fuel > 0).sort((p, q) => v.w.S.fuelOrder === 'top' ? q.gy - p.gy : p.gy - q.gy);
-      for (const p of tanks) { const d = Math.min(p.fuel, left); p.fuel -= d; left -= d; if (left <= 1e-9) break; }
+    let ok = es.F - es.Fliq; // empuxo dos sólidos (sempre disponível)
+    const order = v.w.S.fuelOrder === 'top' ? (p, q) => q.gy - p.gy : (p, q) => p.gy - q.gy;
+    for (const e of es.liq) {
+      const tanks = (e.p.feed || []).filter(t => t.fuel > 0).sort(order), need = e.md * dt;
+      let avail = 0; for (const t of tanks) avail += t.fuel;
+      const take = Math.min(need, avail); let left = take;
+      for (const t of tanks) { const d = Math.min(t.fuel, left); t.fuel -= d; left -= d; if (left <= 1e-9) break; }
+      ok += e.f * (need > 0 ? take / need : 1);
     }
     for (const s of es.srb) { s.p.fuel -= s.md * dt; if (s.p.fuel <= 0) { s.p.fuel = 0; s.p.active = false; } }
-    return scale;
+    return es.F > 0 ? clamp(ok / es.F, 0, 1) : 0;
   }
   function accel(w, v, B, x, y, vx, vy, thrustVec, cdA, chuteA) {
     const r2 = x * x + y * y, r = Math.sqrt(r2), g = B.mu / (r2 * r);
@@ -276,6 +293,44 @@
     w.events.push({ t: w.t, kind: v === w.active ? 'crash' : 'info', msg: v.name + ': ' + why, vid: v.id });
   }
 
+  /** cargas aerodinâmicas distribuídas pelas peças: torque (centro de pressão × centro de massa), sustentação das aletas, amortecimento e carga lateral */
+  function aeroLoads(w, v, B, rho) {
+    const S = w.S, out = { tau: 0, fx: 0, fy: 0, lat: 0, damp: 0 };
+    if (rho <= 0) return out;
+    const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy), q = 0.5 * rho * sp * sp, mul = S.aeroTorque == null ? 1 : S.aeroTorque;
+    if (sp > 1) {
+      const [ux, uy] = rot(rvx / sp, rvy / sp, -v.ang); // direção do movimento no referencial da nave
+      let sumW = 0; const ws = v.parts.map(p => { const k = (p.w * Math.abs(uy) + p.h * Math.abs(ux) * (p.def.latMul || 1)) * (p.def.dragMul || 1); sumW += k; return k; });
+      const [cdA] = dragAreas(w, v, B), D = q * S.dragMul * cdA; let latF = 0;
+      if (sumW > 0) v.parts.forEach((p, i) => { const f = D * ws[i] / sumW, Fx = -ux * f, Fy = -uy * f; out.tau += p.lx * Fy - p.ly * Fx; latF += Fx; });
+      for (const p of v.parts) {
+        if (p.deployed && p.def.type === 'chute') { const f = q * S.dragMul * (p.def.chuteArea || 0) * 1.2, Fx = -ux * f, Fy = -uy * f; out.tau += p.lx * Fy - p.ly * Fx; }
+        if (p.def.lift) {
+          const odd = (p.rotK || 0) % 2 === 1, un = odd ? uy : ux, ut = odd ? ux : uy, A = p.def.w * p.def.h * p.def.lift, Fn = -q * A * un * Math.abs(ut) * 2.2;
+          const Fx = odd ? 0 : Fn, Fy = odd ? Fn : 0; out.fx += Fx; out.fy += Fy; out.tau += p.lx * Fy - p.ly * Fx; latF += Fx;
+        }
+      }
+      out.lat = Math.abs(latF); out.tau *= mul;
+    }
+    // amortecimento aerodinâmico da rotação
+    let td = 0; for (const p of v.parts) { const vt = v.angVel * p.ly, vn = -v.angVel * p.lx; td += -p.ly * (-0.5 * rho * 0.9 * p.h * vt * Math.abs(vt)) + p.lx * (-0.5 * rho * 0.9 * p.w * vn * Math.abs(vn)); }
+    out.damp = td * mul; return out;
+  }
+  /** análise estática para o editor: centro de massa, de pressão e de empuxo */
+  function analyze(w, design) {
+    const ps = instParts(w, design); if (!ps.length) return null;
+    let m = 0, cx = 0, cy = 0; for (const p of ps) { p.mass = (p.def.dryMass || 0) + p.fuel; p.cx = p.gx + p.w / 2; p.cy = p.gy + p.h / 2; m += p.mass; cx += p.mass * p.cx; cy += p.mass * p.cy; }
+    cx /= m; cy /= m; let F = 0, tx = 0, ty = 0, tau = 0, lw = 0, lx = 0, ly = 0, hasFin = false, Fh = 0, Fv = 0, gim = 0;
+    for (const p of ps) {
+      const d = p.def; if (d.type === 'engine' || d.type === 'srb') { const f = d.thrust * w.S.thrustMul, k = p.rotK, dx = k === 1 ? -1 : k === 3 ? 1 : 0, dy = k === 0 ? 1 : k === 2 ? -1 : 0; F += f; tx += f * p.cx; ty += f * p.cy; Fh += f * dx; Fv += f * dy; tau += (p.cx - cx) * f * dy - (p.cy - cy) * f * dx; if (d.gimbal) gim += f * Math.max(1.5, Math.abs(p.cy - cy)) * Math.sin(d.gimbal * Math.PI / 180); }
+      const k = p.h * (d.latMul || 1) * (d.dragMul || 1); lw += k; lx += k * p.cx; ly += k * p.cy; if (d.lift) hasFin = true;
+    }
+    const grav = w.bodies[w.rootId].surfaceG * w.S.gravityMul;
+    let lowY = Infinity; for (const p of ps) lowY = Math.min(lowY, p.gy); let b0 = Infinity, b1 = -Infinity; for (const p of ps) if (p.gy <= lowY + 0.51) { b0 = Math.min(b0, p.gx); b1 = Math.max(b1, p.gx + p.w); }
+    return { m, base: [b0, b1], tips: w.S.tipOver !== false && (cx < b0 - 0.02 || cx > b1 + 0.02), com: [cx, cy], thrust: F ? [tx / F, ty / F] : null, F, cop: lw ? [lx / lw, ly / lw] : null, torque: tau, gimbal: gim, twr: F ? Math.hypot(Fh, Fv) / (m * grav) : 0, hasFin,
+      offset: F ? Math.abs(tau) / F : 0, aeroMargin: lw ? cy - ly / lw : 0 };
+  }
+
   function stepVessel(w, v, dt, ctl) {
     if (v.dead) return;
     const S = w.S; let B = w.bodies[v.body]; v.age += dt;
@@ -302,11 +357,22 @@
       if (F > 0 && (tw[0] * radial[0] + tw[1] * radial[1]) > v.m * g * 1.0005) {
         v.landed = false; placeLanded(w, v, B); v.vx += radial[0] * 0.5; v.vy += radial[1] * 0.5; // solta do solo
         v.x += radial[0] * 0.05; v.y += radial[1] * 0.05;
-      } else { placeLanded(w, v, B); lowT(v, dt, 0, rho); return; }
+      } else {
+        if (S.tipOver !== false && F <= 0 && v.baseX0 != null) { // tombar: centro de massa fora da base de apoio
+          const off = v.baseX0 > 0.02 ? 1 : v.baseX1 < -0.02 ? -1 : 0;
+          if (off) { v.tipV = (v.tipV || 0) + 0.35 * dt; v.tilt += off * v.tipV * dt; if (Math.abs(v.tilt) > S.crashTilt * Math.PI / 180) { placeLanded(w, v, B); destroy(w, v, 'tombou: centro de massa fora da base de apoio (adicione pernas ou equilibre o peso)'); return; } }
+          else v.tipV = 0;
+        }
+        placeLanded(w, v, B); lowT(v, dt, 0, rho); return;
+      }
     }
+    // aerodinâmica (torque, aletas, carga lateral)
+    const aero = (!v.landed && rho > 0) ? aeroLoads(w, v, B, rho) : { tau: 0, fx: 0, fy: 0, lat: 0, damp: 0 };
+    const maxLat = (S.maxLatG == null ? 14 : S.maxLatG) * S.g0;
+    if (aero.lat > 0 && aero.lat / v.m > maxLat && v.age > 1) { destroy(w, v, 'desintegrou: carga aerodinâmica lateral de ' + (aero.lat / v.m / S.g0).toFixed(0) + ' g'); return; }
     // atitude
     if (dt <= 0.1) {
-      let alpha = 0; const tmax = (hasPower ? v.torqueMax : 0) / v.I;
+      let alpha = 0; const tmax = ((hasPower ? v.torqueMax : 0) + (hasPower && v.hasPod ? es.gim * scale : 0)) / v.I;
       if (wasActive && ctl && tmax > 0) {
         if (ctl.rot !== 0) { alpha = clamp(ctl.rot, -1, 1) * tmax; v.holdAng = v.ang; }
         else if (v.sas !== 'off') {
@@ -319,7 +385,7 @@
           alpha = clamp((want - v.angVel) / 0.35, -tmax, tmax);
         }
       }
-      alpha += tau / v.I;
+      alpha += (tau + aero.tau) / v.I; if (aero.damp) alpha += clamp(aero.damp / v.I, -Math.abs(v.angVel) / dt * 0.9, Math.abs(v.angVel) / dt * 0.9);
       v.angVel += alpha * dt; v.ang += v.angVel * dt;
     } else { // passo grosso: segue o alvo do SAS instantaneamente, sem giro
       v.angVel = 0;
@@ -330,7 +396,7 @@
     }
     // translação (RK4)
     const [cdA, chuteA] = dragAreas(w, v, B);
-    const tv = rot(es.Fx * scale, es.Fy * scale, v.ang);
+    const tv = rot(es.Fx * scale + aero.fx, es.Fy * scale + aero.fy, v.ang);
     const f = (x, y, vx, vy) => accel(w, v, B, x, y, vx, vy, tv, cdA, chuteA);
     const x0 = v.x, y0 = v.y, u0 = v.vx, w0 = v.vy;
     const a1 = f(x0, y0, u0, w0);
@@ -485,6 +551,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

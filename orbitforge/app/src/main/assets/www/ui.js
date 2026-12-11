@@ -219,6 +219,15 @@
       if (i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
       if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
     });
+    const an = dd.parts.length ? Sim.analyze(bw, dd) : null;
+    if (an) {
+      const X = gx => B.ox + gx * cell, Y = gy => B.oy - gy * cell, r = Math.max(4, cell * 0.28);
+      c.save(); c.lineWidth = 1.5;
+      if (an.cop) { const x = X(an.cop[0]), y = Y(an.cop[1]); c.fillStyle = 'rgba(90,170,255,.9)'; c.strokeStyle = '#06101f'; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.fill(); c.stroke(); }
+      if (an.thrust) { const x = X(an.thrust[0]), y = Y(an.thrust[1] - 0.6); c.fillStyle = cfg.settings.theme.accent; c.strokeStyle = '#06101f'; c.beginPath(); c.moveTo(x, y + r); c.lineTo(x + r, y - r * 0.8); c.lineTo(x - r, y - r * 0.8); c.closePath(); c.fill(); c.stroke(); }
+      { const x = X(an.com[0]), y = Y(an.com[1]); c.fillStyle = '#fff'; c.strokeStyle = '#06101f'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#06101f'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, 0, Math.PI / 2); c.closePath(); c.fill(); c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, Math.PI, Math.PI * 1.5); c.closePath(); c.fill(); }
+      c.restore();
+    }
     const ghostDraw = (def, rk, pos, alpha) => {
       const [gw, gh] = fp(def, rk), ok = !!pos; const gx0 = ok ? pos[0] : 0, gy0 = ok ? pos[1] : 0; if (!ok) return;
       c.save(); c.globalAlpha = alpha; c.translate(B.ox + gx0 * cell, B.oy - gy0 * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, rk, { img: spriteImg(def) }); c.restore();
@@ -229,7 +238,7 @@
     if (B.drag && B.drag.on && B.drag.pos) { const p = dd.parts[B.drag.idx]; ghostDraw(partDef(p.pid), p.rot || 0, B.drag.pos, 0.9); }
     if (ui.tool && !B.ghost) { c.fillStyle = 'rgba(157,178,202,.85)'; c.font = `${12 * d}px system-ui`; c.textAlign = 'center'; c.fillText(`${(partDef(ui.tool) || {}).name} (giro ${curRot() * 90}°) — toque ou arraste para ver o encaixe; solte para colocar`, W / 2, 62 * d); }
     const s = stats(), errs = Sim.validateDesign(bw, dd), info = $('#binfo');
-    if (info) info.innerHTML = `${(s.m / 1000).toFixed(2)} t · comb. ${(s.fuel / 1000).toFixed(2)} t<br>${(s.F0 / 1000).toFixed(0)} kN · TWR ${s.twr.toFixed(2)}<br>Δv ≈ ${s.dv.toFixed(0)} m/s<br>Bat ${s.bat} Wh · Solar ${s.sol} W` + (ui.sel >= 0 && dd.parts[ui.sel] ? `<br><span style="color:var(--acc)">${esc((partDef(dd.parts[ui.sel].pid) || {}).name)} · est. ${dd.parts[ui.sel].stage >= 99 ? '—' : dd.parts[ui.sel].stage}${(dd.parts[ui.sel].rot || 0) ? ' · ' + (dd.parts[ui.sel].rot * 90) + '°' : ''}</span>` : '') + (errs.length ? `<br><span class="err">${esc(errs[0])}</span>` : '<br><span class="ok">Pronto para lançar</span>');
+    if (info) info.innerHTML = `${(s.m / 1000).toFixed(2)} t · comb. ${(s.fuel / 1000).toFixed(2)} t<br>${(s.F0 / 1000).toFixed(0)} kN · TWR ${s.twr.toFixed(2)} · Δv ${s.dv.toFixed(0)}<br>Bat ${s.bat} Wh · Solar ${s.sol} W` + (ui.sel >= 0 && dd.parts[ui.sel] ? `<br><span style="color:var(--acc)">${esc((partDef(dd.parts[ui.sel].pid) || {}).name)} · est. ${dd.parts[ui.sel].stage >= 99 ? '—' : dd.parts[ui.sel].stage}${(dd.parts[ui.sel].rot || 0) ? ' · ' + (dd.parts[ui.sel].rot * 90) + '°' : ''}</span>` : '') + (an ? (an.tips ? '<br><span class="err">Vai tombar (peso fora da base)</span>' : '') + (an.F && an.offset > 0.25 ? `<br><span class="warn">Empuxo ${an.offset.toFixed(1)} m fora do CM</span>` : '') + (an.cop && an.aeroMargin < -0.3 && !an.hasFin ? '<br><span class="warn">Instável: CP à frente do CM</span>' : '') + '<br><span class="lg"><i style="background:#fff"></i>CM <i style="background:#5aaaff;border-radius:0"></i>CP <i style="background:var(--acc);border-radius:0"></i>Empuxo</span>' : '') + (errs.length ? `<br><span class="err">${esc(errs[0])}</span>` : '<br><span class="ok">Pronto para lançar</span>');
   }
 
   // ═════════════════════════ VOO ═════════════════════════
@@ -246,7 +255,7 @@
     if (!F) { m.innerHTML = '<div class="scroll"><div class="card">Nenhum voo ativo.</div></div>'; return; }
     m.innerHTML = `<canvas id="fc"></canvas><div class="hud" id="hud"></div><canvas id="dial" width="176" height="176"></canvas>
       <div class="panel rotpan" style="left:8px;bottom:8px;padding:4px;display:flex;gap:8px">
-        <button class="btn fbtn" style="position:static" data-hold="-1"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button><button class="btn fbtn" style="position:static" data-hold="1"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg></button></div>
+        <button class="btn fbtn" style="position:static" data-hold="1"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button><button class="btn fbtn" style="position:static" data-hold="-1"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg></button></div>
       <div class="slider" id="thr"><span>GÁS</span><div class="fill" id="thrf"></div></div>
       <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
         <button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="sas" id="bsas">SAS</button>
@@ -257,7 +266,7 @@
       <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>`;
     const cv = $('#fc');
     gestures(cv, {
-      zoom: k => { if (F.map) F.mz = clamp(F.mz * k, 1, 1e9); else F.zoom = clamp(F.zoom * k, 0.01, 6000); },
+      zoom: k => { k = Math.pow(k, 0.8); if (F.map) F.mz = clamp(F.mz * k, F.mzMin || 0.05, F.mzMax || 1e9); else F.zoom = clamp(F.zoom * k, 0.01, 6000); },
       pan: (dx, dy) => { if (F.map) { F.pan = F.pan || [0, 0]; F.pan[0] += dx * dpr(); F.pan[1] += dy * dpr(); } }
     });
     const thr = $('#thr'), setT = e => { const r = thr.getBoundingClientRect(); if (F.w.active) F.w.active.throttle = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); };
@@ -291,10 +300,26 @@
     }
     drawFlight(now);
   }
+  function mapBarUpdate(h, v) {
+    const mb = $('#mapbar'), dl2 = $('#dial'); h.style.display = F.map ? 'none' : '';
+    const ctl = $('#ctl'), fcv = $('#fc'); if (ctl && fcv) F.mTop = ctl.getBoundingClientRect().bottom - fcv.getBoundingClientRect().top + 6;
+    if (!mb) return;
+    F.mBot = F.map ? mb.offsetHeight + (parseFloat(getComputedStyle(mb).bottom) || 8) + 8 : 0; mb.style.display = F.map ? 'flex' : 'none'; if (dl2) dl2.style.display = F.map ? 'none' : ''; const rp = document.querySelector('.rotpan'); if (rp) rp.style.display = F.map ? 'none' : 'flex';
+    if (!F.map) return;
+    const fid = F.focus && F.w.bodies[F.focus] ? F.focus : v.body, key = fid + '|' + v.body;
+    if (mb.dataset.k !== key) {
+      mb.dataset.k = key;
+      mb.innerHTML = F.w.list.map(b => `<button class="btn ${b.id === fid ? 'on' : ''}" data-act="mfocus" data-id="${b.id}">${esc(b.name)}</button>`).join('') + '<button class="btn pri" data-act="mship">Minha nave</button><button class="btn" data-act="mfit">Enquadrar</button><label class="mzl">−<input type="range" id="mzs" min="0" max="1000" value="500">+</label>';
+      const zs = $('#mzs'); zs.oninput = () => { zs.dataset.drag = 1; if (F.mzMin && F.mzMax) F.mz = F.mzMax * Math.pow(F.mzMin / F.mzMax, zs.value / 1000); }; zs.onchange = () => { delete zs.dataset.drag; };
+    }
+    const zs = $('#mzs'); if (zs && !zs.dataset.drag && F.mzMin && F.mzMax && F.mz) zs.value = Math.round(1000 * Math.log(F.mz / F.mzMax) / Math.log(F.mzMin / F.mzMax));
+  }
   function hudUpdate() {
     const w = F.w, v = w.active, h = $('#hud'); if (!v || !h) return;
     const B0 = w.bodies[v.body], el = Sim.elements(w, v), alt = el.alt;
-    const liquid = v.parts.filter(p => p.def.type === 'tank').reduce((s, p) => s + p.fuel, 0), cap = v.tankCap || 1;
+    let tk = v.parts.filter(p => p.def.type === 'tank'); const act = v.parts.filter(p => p.active && p.def.type === 'engine');
+    if (act.length) { const set = new Set(); for (const e of act) for (const t of Sim.feedTanks(v, e)) set.add(t); if (set.size) tk = [...set]; }
+    const liquid = tk.reduce((s, p) => s + p.fuel, 0), cap = tk.reduce((s, p) => s + (p.def.fuel || 0) * cfg.settings.fuelMul, 0) || v.tankCap || 1;
     const orb = v.landed ? ['POUSADO', 'g'] : el.stable ? ['ÓRBITA', 'g'] : el.bound ? (el.peAlt < 0 ? ['SUBORBITAL', 'a'] : ['ÓRBITA BAIXA', 'a']) : ['FUGA', 'a'];
     const vs = (v.vx * v.x + v.vy * v.y) / Math.max(1, el.r), warp = warpLevels()[F.warpI] || 1, stg = v.stageIdx >= 99 ? '—' : v.stageIdx;
     const fp = liquid / cap * 100, bp = v.batCap ? v.charge / v.batCap * 100 : 0, hot = v.T / v.heatTol > 0.8;
@@ -306,7 +331,7 @@
       r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') +
       r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
       (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
-    $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); { const mb = $('#mapbar'), dl2 = $('#dial'); h.style.display = F.map ? 'none' : ''; const ctl = $('#ctl'), fcv = $('#fc'); if (ctl && fcv) { F.mTop = ctl.getBoundingClientRect().bottom - fcv.getBoundingClientRect().top + 6; } if (mb) { F.mBot = F.map ? mb.offsetHeight + (parseFloat(getComputedStyle(mb).bottom) || 8) + 8 : 0; mb.style.display = F.map ? 'flex' : 'none'; if (dl2) dl2.style.display = F.map ? 'none' : ''; if (F.map) { const fid = F.focus && F.w.bodies[F.focus] ? F.focus : v.body, key = fid + '|' + v.body; if (mb.dataset.k !== key) { mb.dataset.k = key; mb.innerHTML = F.w.list.map(b => `<button class="btn ${b.id === fid ? 'on' : ''}" data-act="mfocus" data-id="${b.id}">${esc(b.name)}</button>`).join('') + '<button class="btn pri" data-act="mship">Minha nave</button><button class="btn" data-act="mfit">Enquadrar</button>'; } } } } $('#bpath').classList.toggle('on', F.showPath !== false); $('#bsnd').textContent = 'Som: ' + (window.OFAudio && OFAudio.isMuted() ? 'off' : 'on');
+    $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
   }
   function drawFlight(now) {
@@ -421,6 +446,10 @@
   // ═════════════════════════ AJUDA ═════════════════════════
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
+    <div class="card"><h2>Física que importa</h2><p><b>Peso e equilíbrio:</b> o círculo branco no editor é o <b>centro de massa (CM)</b>, o losango azul é o <b>centro de pressão (CP)</b> e o triângulo âmbar é o <b>empuxo</b>. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela <b>tomba</b> na plataforma (use pernas e equilibre os tanques).</p>
+    <p><b>Aerodinâmica:</b> com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado. <b>Aletas</b> na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.</p>
+    <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
+    <p><b>Vetoração:</b> motores como o Hawk movem o bocal e ajudam a controlar a nave enquanto queimam.</p></div>
     <div class="card"><h2>Como jogar</h2><p><b>Montar:</b> escolha uma peça na barra de baixo e toque na grade (a célula tocada é o centro da base). Peças precisam se tocar. <b>Arraste</b> uma peça da paleta: uma sombra verde mostra onde ela vai encaixar; solte para colocar. <b>Arraste uma peça já colocada</b> para movê-la. <b>Girar ⟳</b> gira a peça selecionada (ou a da paleta) 90° — motores girados empurram para o lado. Dois dedos: mover e dar zoom. "Espelho" cria o par simétrico. <b>Booster sólido:</b> prenda-o ao lado com o <i>Desacoplador radial</i> (estágio maior que o do booster) e acione o estágio para soltá-lo. <b>Paraquedas:</b> coloque em cima da cápsula (ou use o pequeno e gire para o lado). Selecione uma peça e use <i>Est −/＋</i> para definir em que estágio ela ativa (motores acendem, desacopladores soltam, paraquedas armam). Estágio “—” = nunca.</p>
     <p><b>Voar:</b> arraste a barra GÁS, use as setas circulares para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial. Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor). 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
     <p><b>Extras:</b> <i>Desfazer/Refazer</i> na montagem; <i>Trajetória</i> mostra a órbita prevista (sem arrasto) e o ponto de impacto; <i>Som</i> liga/desliga o áudio; <i>Missões</i> acompanha seus objetivos. Pernas de pouso aumentam em 4 m/s a velocidade de pouso suportada, cada.</p>
@@ -473,8 +502,8 @@
       case 'wup': F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); return;
       case 'wdn': F.warpI = Math.max(0, F.warpI - 1); return;
       case 'w1': F.warpI = 0; return;
-      case 'fz+': if (F.map) F.mz /= 1.4; else F.zoom /= 1.4; return;
-      case 'fz-': if (F.map) F.mz *= 1.4; else F.zoom *= 1.4; return;
+      case 'fz+': if (F.map) F.mz = Math.max(F.mzMin || 0.05, F.mz / 1.5); else F.zoom = Math.max(0.01, F.zoom / 1.5); return;
+      case 'fz-': if (F.map) F.mz = Math.min(F.mzMax || 1e9, F.mz * 1.5); else F.zoom = Math.min(6000, F.zoom * 1.5); return;
       case 'stage': return fireStage();
       case 'tmax': if (F.w.active) F.w.active.throttle = 1; return;
       case 'tcut': if (F.w.active) F.w.active.throttle = 0; return;

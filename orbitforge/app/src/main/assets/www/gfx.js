@@ -52,6 +52,10 @@
       c.fillStyle = 'rgba(20,20,30,.55)'; c.fillRect(0, h * 0.3, w, h * 0.04); c.fillRect(0, h * 0.62, w, h * 0.04);
       c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(0, h * 0.38, w, h * 0.12);
       c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 0, w, h * 0.07); c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h * 0.84);
+    } else if (t === 'fin') {
+      const col = def.color || '#8b93a3'; c.beginPath(); c.moveTo(0.02 * w, 0); c.lineTo(0.98 * w, 0); c.lineTo(0.98 * w, h * 0.62); c.lineTo(0.5 * w, h); c.lineTo(0.02 * w, h * 0.62); c.closePath();
+      c.fillStyle = col; c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0.02 * w, 0, w * 0.46, h * 0.62); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(w * 0.5, 0, w * 0.48, h * 0.62);
+      c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.03; c.beginPath(); c.moveTo(w * 0.5, h * 0.05); c.lineTo(w * 0.5, h * 0.9); c.stroke();
     } else if (t === 'decoupler') {
       c.fillStyle = cyl(c, 0, w, shade(col, 0.02)); c.fillRect(0, 0, w, h);
       c.fillStyle = 'rgba(0,0,0,.42)'; c.fillRect(0, h * 0.38, w, h * 0.24); c.fillStyle = 'rgba(217,164,65,.65)'; c.fillRect(0, h * 0.46, w, h * 0.06);
@@ -162,9 +166,10 @@
     const { F, w, v } = X; if (!F.fx) return; const Bd = w.bodies[v.body], R = Bd.radius;
     for (const p of F.fx) {
       p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.k === 'smoke') { const k = Math.exp(-dt * 1.1); p.vx *= k; p.vy *= k; }
+      const rr0 = Math.hypot(p.x, p.y), inAir = Bd.atmo && Bd.atmo.height && rr0 < R + Bd.atmo.height, wx = inAir ? -Bd.omega * p.y : 0, wy = inAir ? Bd.omega * p.x : 0; // o ar gira junto com o planeta
+      if (p.k === 'smoke') { const k = Math.exp(-dt * 1.1); p.vx = wx + (p.vx - wx) * k; p.vy = wy + (p.vy - wy) * k; }
       const r = Math.hypot(p.x, p.y);
-      if (r < R) { const ux = p.x / r, uy = p.y / r, vr = p.vx * ux + p.vy * uy; p.x = ux * R; p.y = uy * R; if (vr < 0) { p.vx -= vr * ux; p.vy -= vr * uy; } if (p.k === 'spark') { p.vx *= 0.6; p.vy *= 0.6; } }
+      if (r < R) { const ux = p.x / r, uy = p.y / r, vr = p.vx * ux + p.vy * uy; p.x = ux * R; p.y = uy * R; if (vr < 0) { p.vx -= vr * ux; p.vy -= vr * uy; } if (Bd.omega) { p.vx = p.vx * 0.5 - Bd.omega * p.y * 0.5; p.vy = p.vy * 0.5 + Bd.omega * p.x * 0.5; } if (p.k === 'spark') { p.vx *= 0.6; p.vy *= 0.6; } }
     }
     F.fx = F.fx.filter(p => p.life < p.max);
   }
@@ -239,18 +244,51 @@
   }
 
   // ───────────── mundo (voo) ─────────────
+  /** clima: longos períodos normais (limpo) e, de vez em quando, nublado ou chuva; muda devagar com o tempo do mundo */
+  function weatherAt(t) {
+    const SL = 900, s = Math.floor(t / SL), f = t / SL - s;
+    const kindOf = n => { if (n <= 0) return 0; const h = hash(n * 7.13 + 3.1); return h < 0.6 ? 0 : h < 0.82 ? 1 : 2; }; // 0 limpo, 1 nublado, 2 chuva
+    const cl = [0.3, 1, 1.15], ov = [0, 0.55, 0.85];
+    const a = kindOf(s), b = kindOf(s + 1), m = sstep(0.82, 1, f);
+    const rainA = a === 2 ? Math.sin(Math.PI * Math.min(1, f * 1.0)) : 0, rainB = b === 2 ? 0 : 0;
+    const mix2 = (x, y) => x + (y - x) * m;
+    const rain = a === 2 ? clamp(Math.sin(Math.PI * f) * 1.6, 0, 1) * (1 - m) : 0;
+    return { kind: a, cloud: mix2(cl[a], cl[b]), over: mix2(ov[a], ov[b]), rain: rain, name: ['Limpo', 'Nublado', 'Chuva'][a] };
+  }
   function world(c, W, H, d, X) {
     const { F, w, v, cfg, Sim, now } = X, Bd = w.bodies[v.body], z = F.zoom / d, R = Bd.radius, ah = Bd.atmo.height || 0, th = cfg.settings.theme;
     const alt = Math.hypot(v.x, v.y) - R, phi = Math.atan2(v.y, v.x), camAng = phi - Math.PI / 2, sa = cfg.settings.sunAngle || 0;
     const day = sstep(-0.2, 0.3, Math.cos(phi - sa)), cy0 = H * 0.5, cx0 = W / 2, diag = Math.hypot(W, H) * z;
     const toS = (x, y) => { const r = Sim.rot(x - v.x, y - v.y, -camAng); return [cx0 + r[0] / z, cy0 - r[1] / z]; };
     const skyC = Bd.colors.sky || '#4aa3ff', gcol = Bd.colors.ground || th.ground, g2 = Bd.colors.ground2 || shade(gcol, -0.3);
-    // céu
-    const f = ah ? Math.pow(clamp(alt / (ah * 0.85), 0, 1), 0.7) : 1;
-    let Zc = ah ? mix(mix(skyC, '#000010', 0.25), '#010208', f) : '#010208', Hc = ah ? mix(shade(skyC, 0.55), '#010208', Math.pow(f, 1.1)) : '#010208';
-    if (ah) { Zc = mix('#02030a', Zc, day); Hc = mix('#0a0c18', Hc, day); const tw = clamp(1 - Math.abs(day - 0.4) / 0.4, 0, 1) * (1 - f); Hc = mix(Hc, '#ff8a3d', tw * 0.55); Zc = mix(Zc, '#2a2250', tw * 0.25); }
-    let g = c.createLinearGradient(0, 0, 0, H * 0.9); g.addColorStop(0, Zc); g.addColorStop(1, Hc); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    const starA = ah ? clamp(Math.max(f * 1.1, (1 - day) * 0.9), 0, 1) : 1;
+    // céu: a cor depende da ALTITUDE de cada ponto da tela (afastar o zoom no chão mostra o céu escurecendo até o espaço)
+    const fAt = a => ah ? Math.pow(clamp(a / (ah * 0.85), 0, 1), 0.7) : 1;
+    const f = fAt(alt), fTop = fAt(alt + cy0 * z);
+    const skyAt = (a, rel) => {
+      const fa = fAt(a);
+      let Zc = ah ? mix(mix(skyC, '#000010', 0.25), '#010208', fa) : '#010208', Hc = ah ? mix(shade(skyC, 0.55), '#010208', Math.pow(fa, 1.1)) : '#010208';
+      if (ah) { Zc = mix('#02030a', Zc, day); Hc = mix('#0a0c18', Hc, day); const tw = clamp(1 - Math.abs(day - 0.4) / 0.4, 0, 1) * (1 - fa); Hc = mix(Hc, '#ff8a3d', tw * 0.55); Zc = mix(Zc, '#2a2250', tw * 0.25); }
+      return mix(Zc, Hc, clamp(rel, 0, 1));
+    };
+    let Hc = skyAt(alt, 1), Zc = skyAt(alt + cy0 * z, 0);
+    let g;
+    const pc = toS(0, 0), Rpx = R / z;
+    if (ah && Rpx < 4e4) { // vista afastada: espaço + atmosfera CIRCULAR em volta do planeta
+      c.fillStyle = '#010208'; c.fillRect(0, 0, W, H);
+      const r0 = Rpx, r1 = (R + ah) / z;
+      g = c.createRadialGradient(pc[0], pc[1], r0, pc[0], pc[1], r1);
+      for (let k = 0; k <= 12; k++) { const t = k / 12, a = ah * t, fa = fAt(a), col = skyAt(a, 0.55 + 0.45 * (1 - t)), al = Math.pow(1 - t, 0.8) * (0.35 + 0.65 * day) + (1 - day) * 0.0; g.addColorStop(t, rgba(col, clamp(al, 0, 1))); }
+      c.fillStyle = g; c.beginPath(); c.arc(pc[0], pc[1], r1, 0, 7); c.fill();
+      // brilho suave logo acima do limbo
+      g = c.createRadialGradient(pc[0], pc[1], r0 * 0.995, pc[0], pc[1], r0 + Math.max(4, (r1 - r0) * 0.25)); g.addColorStop(0, rgba(Bd.colors.atmo || '#8fb0d4', 0.35 * (0.3 + 0.7 * day))); g.addColorStop(1, rgba(Bd.colors.atmo || '#8fb0d4', 0));
+      c.fillStyle = g; c.beginPath(); c.arc(pc[0], pc[1], r0 + Math.max(4, (r1 - r0) * 0.25), 0, 7); c.fill();
+    } else {
+    g = c.createLinearGradient(0, 0, 0, H * 0.9);
+    for (let k = 0; k <= 10; k++) { const t = k / 10, y = t * H * 0.9, a = Math.max(0, alt + (cy0 - y) * z); g.addColorStop(t, skyAt(a, t)); }
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
+    const WX = ah ? weatherAt(w.t) : { kind: 0, cloud: 0.3, over: 0, rain: 0 }; F.wx = WX;
+    const starA = ah ? clamp(Math.max(fTop * 1.1, (1 - day) * 0.9), 0, 1) * (1 - 0.8 * WX.over * (1 - f)) : 1;
     if (starA > 0.02) {
       for (let i = 0; i < F.stars.length; i++) { const s = F.stars[i], x = (((Math.abs(s[0]) * W + camAng * W * 0.12) % W) + W) % W, y = Math.abs(s[1]) * H * 0.9; c.globalAlpha = starA * s[2] * (0.65 + 0.35 * Math.sin(now / 420 + i * 3.7)); c.fillStyle = i % 7 === 0 ? '#ffd9b0' : i % 11 === 0 ? '#b8d0ff' : '#fff'; const sz = (1 + s[2] * (i % 13 === 0 ? 2.6 : 1.3)) * d; c.fillRect(x, y, sz, sz); }
       c.globalAlpha = 1;
@@ -276,9 +314,9 @@
     }
     // nuvens (camadas finas e suaves)
     if (ah && alt < ah * 0.6) {
-      const sp = Math.max(1400, diag / 26), k0 = Math.floor((phi * R - diag * 1.3) / sp), k1 = Math.ceil((phi * R + diag * 1.3) / sp), vis2 = clamp(1 - alt / (ah * 0.6), 0, 1) * (0.2 + 0.8 * day);
+      const sp = Math.max(1400, diag / 26), k0 = Math.floor((phi * R - diag * 1.3) / sp), k1 = Math.ceil((phi * R + diag * 1.3) / sp), vis2 = clamp(1 - alt / (ah * 0.6), 0, 1) * (0.2 + 0.8 * day) * (0.55 + 0.45 * WX.cloud);
       for (let k = k0; k <= k1; k++) {
-        if (hash(k) < 0.5) continue;
+        if (hash(k) < 0.78 - 0.55 * Math.min(1, WX.cloud)) continue;
         const cAlt = (1500 + hash(k * 1.7) * 6500) * (ah / 45000), cw = 900 + hash(k * 2.3) * 2600, ang = (k * sp + (hash(k * 3.1) - 0.5) * sp * 0.8) / R, p = toS((R + cAlt) * Math.cos(ang), (R + cAlt) * Math.sin(ang)), px = cw / z;
         if (px < 3 || px > 9000 || p[0] < -px || p[0] > W + px) continue;
         for (let j = 0; j < 7; j++) {
@@ -333,12 +371,21 @@
       for (let i = 0; i < 7; i++) { const off = (i - 3) * sz * 0.3 / z, len = sz * (3 + 5 * hash(i + Math.floor(now / 70))) / z; const nx = -uy, ny = ux; c.strokeStyle = `rgba(255,${150 + 60 * hash(i) | 0},60,${0.5 * glow})`; c.lineWidth = Math.max(1, sz * 0.18 / z); c.beginPath(); c.moveTo(p[0] + nx * off, p[1] + ny * off); c.lineTo(p[0] + nx * off - ux * len, p[1] + ny * off - uy * len); c.stroke(); }
       c.globalCompositeOperation = 'source-over';
     }
-    if (ah && alt < ah && sp > 120 && rho > 1e-4) {
-      const vs = Sim.rot(v.vx, v.vy, -camAng), n = Math.hypot(vs[0], vs[1]) || 1, ux = vs[0] / n, uy = -vs[1] / n, a = clamp(rho * sp / 600, 0, 0.35) * day;
-      c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = d; c.beginPath();
-      for (let i = 0; i < 22; i++) { const x = hash(i + Math.floor(now / 60) * 0.37) * W, y = hash(i * 2.1 + Math.floor(now / 60)) * H, len = clamp(sp * 0.12, 20, 160) * d; c.moveTo(x, y); c.lineTo(x - ux * len, y - uy * len); }
-      c.stroke();
+    if (ah && alt < ah) { // cobertura de nuvens (sobre o céu) e chuva ocasional
+      const ovk = WX.over * (1 - fAt(alt)) * 0.45; if (ovk > 0.01) { c.fillStyle = `rgba(70,78,88,${ovk})`; c.fillRect(0, 0, W, H); }
+      if (WX.rain > 0.05 && alt < 5000) {
+        const a = WX.rain * (1 - alt / 5000), n = Math.floor(90 * a), rvx = v.vx + Bd.omega * v.y, rvy = v.vy - Bd.omega * v.x, rs = Sim.rot(rvx, rvy, -camAng), tilt = clamp(rs[0] / 120, -1.5, 1.5) * 0.35 + 0.18;
+        c.strokeStyle = `rgba(190,205,225,${0.32 * a})`; c.lineWidth = d; c.beginPath();
+        for (let i = 0; i < n; i++) { const x = (hash(i * 1.7) * (W + 200 * d) + now * 0.05 * (i % 3) * 0) % (W + 200 * d), y = ((hash(i * 3.3) * H * 1.2 + now * (0.9 + 0.6 * hash(i))) % (H * 1.2)) - H * 0.1, len = (12 + 18 * hash(i * 5.9)) * d; c.moveTo(x - 100 * d, y); c.lineTo(x - 100 * d - tilt * len, y + len); }
+        c.stroke();
+      }
     }
+    { const rvx = v.vx + Bd.omega * v.y, rvy = v.vy - Bd.omega * v.x, rsp = Math.hypot(rvx, rvy); // linhas de vento relativo: só em alta velocidade REAL em relação ao ar
+      if (ah && alt < ah && rsp > 220 && rho > 2e-3) {
+        const vs = Sim.rot(rvx, rvy, -camAng), n = Math.hypot(vs[0], vs[1]) || 1, ux = vs[0] / n, uy = -vs[1] / n, a = clamp((rho * rsp - 0.6 * 220) / 900, 0, 0.22) * day;
+        if (a > 0.01) { c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = d; c.beginPath();
+          for (let i = 0; i < 14; i++) { const x = hash(i + Math.floor(now / 60) * 0.37) * W, y = hash(i * 2.1 + Math.floor(now / 60)) * H, len = clamp(rsp * 0.08, 14, 110) * d; c.moveTo(x, y); c.lineTo(x - ux * len, y - uy * len); }
+          c.stroke(); } } }
     g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.38)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
 
@@ -351,8 +398,9 @@
       let ext = focus.radius * 3.2;
       if (v.body === focus.id) { const e0 = Sim.elements(w, v); ext = Math.max(focus.radius * 1.5, e0.bound ? e0.ap * 1.12 : e0.r * 2, e0.r * 1.3); }
       else for (const Cb of w.list) if (Cb.parent === focus.id && Cb.orbit) ext = Math.max(ext, Cb.orbit.a * 1.08);
-      F.mz = ext / half * d; F.pan = [0, 0];
+      F.mz = ext / half * d; F.pan = [0, 0]; F.mzFit = F.mz;
     }
+    { let far = focus.radius * 4; for (const Cb of w.list) if (Cb.parent === focus.id && Cb.orbit) far = Math.max(far, Cb.orbit.a * 1.2); const fit = F.mzFit || F.mz; F.mzMin = Math.min(fit, focus.radius * 0.02 / half * d) ; F.mzMin = Math.max(F.mzMin, 0.05); F.mzMax = Math.max(fit * 3, far / half * d); F.mz = clamp(F.mz, F.mzMin, F.mzMax); }
     const z = F.mz / d; F.pan = F.pan || [0, 0]; const ox = mcx + F.pan[0], oy = mcy + F.pan[1], P = (x, y) => [ox + x / z, oy - y / z], sa = cfg.settings.sunAngle || 0;
     let g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 1.6); g.addColorStop(0, '#0d1430'); g.addColorStop(1, '#02030a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     for (let i = 0; i < F.stars.length; i++) { const s = F.stars[i]; c.globalAlpha = s[2] * 0.8; c.fillStyle = '#fff'; c.fillRect(Math.abs(s[0]) * W, Math.abs(s[1]) * H, 1.6 * d, 1.6 * d); } c.globalAlpha = 1;
