@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.13.1
+- Nova missão **Encontro orbital** (acople duas naves; recompensa 40 000).
+
 ## Novidades 0.13.0
 - **Acoplamento entre naves** (peça *Porta de acoplamento*, desbloqueio: missão de órbita). Duas naves com portas alinhadas (mesma orientação, uma sobre a outra, <2,5 m/s) mostram o botão ACOPLAR e se fundem conservando massa e momento; DESACOPLAR separa de novo. Projetos com duas portas encostadas já saem acoplados. Limitação: só acopla com as duas naves na mesma orientação (sem rotação de 180°). Testes: `tests/dock.js`, `tests/dock2.js`.
 

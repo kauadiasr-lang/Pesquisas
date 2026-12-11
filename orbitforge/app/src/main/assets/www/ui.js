@@ -216,7 +216,7 @@
   const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', port: 'm_orbit', adapter: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10' };
   const isLocked = id => career() && UNLOCK[id] && !save.missions[UNLOCK[id]];
   const lockMsg = id => { const m = MISSIONS.find(x => x.id === UNLOCK[id]); return 'Bloqueado: complete a missão “' + (m ? m.name : '?') + '”'; };
-  const REWARD = { m_alt1: 2000, m_alt10: 5000, m_alt50: 8000, m_stage3: 4000, m_space: 12000, m_orbit: 25000, m_return: 20000, m_alt200: 15000, m_luna_soi: 30000, m_luna_orbit: 50000, m_luna_land: 80000, m_mira_land: 100000, m_nix_orbit: 90000, m_nix_land: 150000 };
+  const REWARD = { m_alt1: 2000, m_alt10: 5000, m_alt50: 8000, m_stage3: 4000, m_space: 12000, m_orbit: 25000, m_dock: 40000, m_return: 20000, m_alt200: 15000, m_luna_soi: 30000, m_luna_orbit: 50000, m_luna_land: 80000, m_mira_land: 100000, m_nix_orbit: 90000, m_nix_land: 150000 };
   function partsValue(v) { return v.parts.reduce((a, p) => a + (p.def.cost || 0), 0); }
   function stats() {
     const d = design(); let m = 0, fuel = 0, F0 = 0, ispv = 0, n = 0, bat = 0, sol = 0, cost = 0;
@@ -363,7 +363,7 @@
       if (warp > 10 && a) { a.throttle = 0; }
       Sim.stepWorld(w, dt * warp, F.input);
       if (w.active) { const X = gx(now); window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); }
-      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.7); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; }
+      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.7); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; }
       for (const q of w.vessels) if (q.dead && !q._snd) { q._snd = true; window.OFAudio && OFAudio.sfx('boom'); }
       trackMissions(now); trackHints(now, w);
       if (now - (F.sv || 0) > 5000) { F.sv = now; saveFlight(); }
@@ -466,6 +466,7 @@
     { id: 'm_stage3', name: 'Três estágios', desc: 'Acione 3 estágios em um mesmo voo.', chk: S => S.stages >= 3 },
     { id: 'm_space', name: 'Espaço', desc: 'Ultrapasse o limite da atmosfera.', chk: (S, w) => S.maxAlt >= atmoH(w) && atmoH(w) > 0 },
     { id: 'm_orbit', name: 'Órbita', desc: 'Entre em órbita estável do planeta de origem.', chk: S => S.orbitedHome },
+    { id: 'm_dock', name: 'Encontro orbital', desc: 'Acople duas naves em órbita (use a Porta de acoplamento).', chk: S => !!S.docked },
     { id: 'm_return', name: 'Retorno seguro', desc: 'Volte do espaço e pouse inteiro no planeta de origem (use escudo térmico e paraquedas).', chk: S => S.landedHome },
     { id: 'm_alt200', name: 'Altitude extrema', desc: 'Alcance 200 km de altitude.', chk: S => S.maxAlt >= 200000 },
     { id: 'm_luna_soi', name: 'Rumo à Luna', desc: 'Entre na esfera de influência da Luna.', chk: S => S.visited.luna },

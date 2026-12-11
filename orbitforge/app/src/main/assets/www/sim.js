@@ -721,7 +721,7 @@
     const [ox, oy] = rot(cxN - cxA, cyN - cyA, a.ang);
     a.x += ox; a.y += oy; a.vx = vx; a.vy = vy; a.angVel = av; a.charge = Math.min(a.batCap, ch); a.stageIdx = a.stageIdx; a.throttle = Math.min(a.throttle, 1);
     w.vessels = w.vessels.filter(x => x !== b); if (w.active === b || w.active === a) w.active = a;
-    w.events.push({ t: w.t, kind: 'info', msg: 'Acoplamento concluído: ' + a.name + ' + ' + b.name, vid: a.id });
+    w.events.push({ t: w.t, kind: 'dock', msg: 'Acoplamento concluído: ' + a.name + ' + ' + b.name, vid: a.id });
     return { ok: true, vessel: a };
   }
   /** desacopla na primeira porta acoplada da nave */
