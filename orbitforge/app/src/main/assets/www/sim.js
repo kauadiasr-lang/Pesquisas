@@ -640,7 +640,7 @@
     for (const p of v.parts) {
       if (p.stage !== idx || p.fired) continue;
       const t = p.def.type;
-      if (t === 'engine' || t === 'srb') { p.active = true; p.fired = true; did = true; if (t === 'engine' && !v.throttle && v.throttle !== 0) v.throttle = 1; }
+      if (t === 'engine' || t === 'srb') { p.active = true; p.fired = true; did = true; if (t === 'engine' && (v.throttle == null || (v.landed && v.throttle === 0))) v.throttle = 1; }
       else if (t === 'decoupler') { p.fired = true; split = true; did = true; }
       else if (t === 'chute') { p.fired = true; did = true; w.events.push({ t: w.t, kind: 'info', msg: 'Paraquedas armado: abre abaixo de ' + ((p.def.deployAlt || 5000) / 1000).toFixed(1) + ' km ao cair', vid: v.id }); }
       else { p.fired = true; did = true; }
