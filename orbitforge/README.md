@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.17
+
+- Nova dica de **pressão máxima (Max-Q)**: entre 2 e 22 km, acima de 350 m/s, com motor a >85% e a cápsula passando de 45% da tolerância de calor, o jogo avisa para reduzir a aceleração antes do superaquecimento crítico (a dica antiga só aparecia aos 75%). Em simulação, sem limitar a aceleração a cápsula se destrói por volta de 30 km. Teste `tests/ui/mq.js`; tradução em inglês incluída.
+
 ## Novidades 0.16.16
 
 - Oficina › Mods: "0 peças · 0 corpos" aparecia em português no modo inglês; traduzido. Novo teste `tests/ui/pt.js` varre construtor, missões, abas da oficina, ajuda, voo, mapa, nó e pausa em busca de português no modo inglês.
