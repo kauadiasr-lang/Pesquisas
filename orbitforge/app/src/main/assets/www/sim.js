@@ -271,7 +271,12 @@
       const Wd = v.b.x1 - v.b.x0, L = v.b.y1 - v.b.y0;
       cdA = w.S.cd * v.cdMul * (Wd * Math.abs(ly) + L * Math.abs(lx));
     }
-    let chuteA = 0; for (const p of v.parts) if (p.deployed && p.def.type === 'chute') chuteA += (p.def.chuteArea || 0) * 1.2;
+    let chuteA = 0; for (const p of v.parts) if (p.deployed && p.def.type === 'chute') { const k = clamp((w.t - (p.depT == null ? -99 : p.depT)) / 4, 0, 1); p.infl = k * k; chuteA += (p.def.chuteArea || 0) * 1.2 * p.infl; } // infla em ~4 s
+    v.chuteScale = 1;
+    if (chuteA > 0 && sp > 1) { // o paraquedas aguenta no máximo ~25 g de desaceleração (senão a abertura seria infinita)
+      const alt = Math.hypot(v.x, v.y) - B.radius, rho = densityAt(B, alt), q = 0.5 * rho * sp * sp * w.S.dragMul;
+      if (q > 0) { const cap = 25 * w.S.g0 * v.m / q; if (chuteA > cap) { v.chuteScale = cap / chuteA; chuteA = cap; } }
+    }
     return [cdA, chuteA];
   }
   function sunFactor(w, v, B) {
@@ -304,7 +309,7 @@
       const [cdA] = dragAreas(w, v, B), D = q * S.dragMul * cdA; let latF = 0;
       if (sumW > 0) v.parts.forEach((p, i) => { const f = D * ws[i] / sumW, Fx = -ux * f, Fy = -uy * f; out.tau += p.lx * Fy - p.ly * Fx; latF += Fx; });
       for (const p of v.parts) {
-        if (p.deployed && p.def.type === 'chute') { const f = q * S.dragMul * (p.def.chuteArea || 0) * 1.2, Fx = -ux * f, Fy = -uy * f; out.tau += p.lx * Fy - p.ly * Fx; }
+        if (p.deployed && p.def.type === 'chute') { const f = q * S.dragMul * (p.def.chuteArea || 0) * 1.2 * (p.infl == null ? 1 : p.infl) * (v.chuteScale || 1), Fx = -ux * f, Fy = -uy * f; out.tau += p.lx * Fy - p.ly * Fx; }
         if (p.def.lift) {
           const odd = (p.rotK || 0) % 2 === 1, un = odd ? uy : ux, ut = odd ? ux : uy, A = p.def.w * p.def.h * p.def.lift, Fn = -q * A * un * Math.abs(ut) * 2.2;
           const Fx = odd ? 0 : Fn, Fy = odd ? Fn : 0; out.fx += Fx; out.fy += Fy; out.tau += p.lx * Fy - p.ly * Fx; latF += Fx;
@@ -313,8 +318,9 @@
       out.lat = Math.abs(latF); out.tau *= mul;
     }
     // amortecimento aerodinâmico da rotação
-    let td = 0; for (const p of v.parts) { const vt = v.angVel * p.ly, vn = -v.angVel * p.lx; td += -p.ly * (-0.5 * rho * 0.9 * p.h * vt * Math.abs(vt)) + p.lx * (-0.5 * rho * 0.9 * p.w * vn * Math.abs(vn)); }
-    out.damp = td * mul; return out;
+    let td = 0; for (const p of v.parts) { const vx = -v.angVel * p.ly, vy = v.angVel * p.lx, Fx = -0.5 * rho * 0.9 * p.h * vx * Math.abs(vx), Fy = -0.5 * rho * 0.9 * p.w * vy * Math.abs(vy); td += p.lx * Fy - p.ly * Fx; }
+    for (const p of v.parts) if (p.deployed && p.def.type === 'chute') { const arm = p.ly + 3, vx = -v.angVel * arm, Fx = -0.5 * rho * S.dragMul * (p.def.chuteArea || 0) * (p.infl || 0) * vx * Math.abs(vx); td += -arm * Fx; }
+    if (!isFinite(td)) td = 0; out.damp = td * mul; return out;
   }
   /** análise estática para o editor: centro de massa, de pressão e de empuxo */
   function analyze(w, design) {
@@ -479,8 +485,13 @@
   }
   function autoChutes(w, v) {
     if (v.dead || v.landed) return;
-    const B = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - B.radius;
-    for (const p of v.parts) if (p.def.type === 'chute' && p.fired && !p.deployed && alt < (p.def.deployAlt || 5000) && densityAt(B, alt) > 0) { p.deployed = true; w.events.push({ t: w.t, kind: 'info', msg: 'Paraquedas aberto', vid: v.id }); }
+    const B = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - B.radius, auto = w.S.autoChutes !== false;
+    const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, vr = (rvx * v.x + rvy * v.y) / Math.hypot(v.x, v.y); // velocidade radial relativa ao ar
+    for (const p of v.parts) {
+      if (p.def.type !== 'chute' || p.deployed) continue;
+      const armed = p.fired || (auto && p.stage < 99); // com 'autoChutes' ligado, qualquer paraquedas com estágio abre sozinho ao cair
+      if (armed && vr < -3 && alt < (p.def.deployAlt || 5000) && densityAt(B, alt) > 0) { p.deployed = true; p.depT = w.t; w.events.push({ t: w.t, kind: 'info', msg: 'Paraquedas aberto', vid: v.id }); }
+    }
   }
 
   // ───────────── estágios ─────────────
@@ -492,7 +503,7 @@
       const t = p.def.type;
       if (t === 'engine' || t === 'srb') { p.active = true; p.fired = true; did = true; if (t === 'engine' && !v.throttle && v.throttle !== 0) v.throttle = 1; }
       else if (t === 'decoupler') { p.fired = true; split = true; did = true; }
-      else if (t === 'chute') { p.fired = true; did = true; }
+      else if (t === 'chute') { p.fired = true; did = true; w.events.push({ t: w.t, kind: 'info', msg: 'Paraquedas armado: abre abaixo de ' + ((p.def.deployAlt || 5000) / 1000).toFixed(1) + ' km ao cair', vid: v.id }); }
       else { p.fired = true; did = true; }
     }
     if (split) separate(w, v);

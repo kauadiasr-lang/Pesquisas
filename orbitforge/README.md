@@ -3,6 +3,12 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.6.1
+
+- **Paraquedas corrigido**: abre sozinho ao cair abaixo da altitude (peças com estágio), infla em ~4 s e é bem mais forte (antes a cápsula ainda chegava a ~8 m/s e explodia). Novo **Paraquedas grande** para naves pesadas. HUD mostra `PQD` (ARMADO/ABERTO) e `AOA` (ângulo de ataque).
+- Bug de física corrigido: o amortecimento aerodinâmico da rotação tinha o sinal trocado (amplificava o giro) e fazia a nave disparar a girar quando o paraquedas abria.
+- Teste: `node tests/chute.js`.
+
 ## Novidades 0.6.0
 
 - **Física de verdade**: centro de massa, centro de pressão e empuxo aparecem no editor (com avisos). Empuxo desalinhado faz a nave girar; peso fora da base faz tombar no solo; torque aerodinâmico (CP × CM) e **aletas** estabilizam; carga lateral alta desintegra a nave; motores com **vetoração** (gimbal). Tudo configurável em *Oficina → Física* (`aeroTorque`, `maxLatG`, `gimbalMul`, `tipOver`).

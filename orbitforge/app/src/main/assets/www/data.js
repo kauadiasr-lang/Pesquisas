@@ -16,6 +16,7 @@
       aeroTorque: 1,          // intensidade do torque aerodinâmico (centro de pressão × centro de massa)
       maxLatG: 14,            // g lateral aerodinâmico máximo antes de a nave se desintegrar
       gimbalMul: 1,           // multiplica o ângulo de vetoração dos motores
+      autoChutes: true,       // paraquedas com estágio abrem sozinhos ao cair abaixo da altitude de abertura
       tipOver: true,          // naves com centro de massa fora da base tombam no solo
       sunAngle: 0.6,          // direção do Sol (rad) no referencial do mundo
       warp: [1, 2, 5, 10, 50, 100, 1000, 10000, 100000],
@@ -51,12 +52,13 @@
         color: '#c8553d', shape: 'rect', throttleable: false, stage: 0, desc: 'Empuxo fixo; queima até acabar.' },
       { id: 'dec', name: 'Desacoplador', type: 'decoupler', w: 2, h: 1, dryMass: 60, cost: 100, color: '#555b6b', shape: 'rect', stage: 1, push: 2.5 },
       { id: 'dec_r', name: 'Desacoplador radial', type: 'decoupler', radial: true, w: 1, h: 2, dryMass: 40, cost: 120, color: '#555b6b', shape: 'rect', stage: 1, push: 3.5, desc: 'Solta o que estiver do lado de fora (boosters laterais).' },
-      { id: 'chute_s', name: 'Paraquedas pequeno', type: 'chute', w: 1, h: 1, dryMass: 35, cost: 120, color: '#ff8c42', shape: 'rect', chuteArea: 70, deployAlt: 5000, stage: 2, desc: 'Cabe em cima da cápsula ou no lado (gire a peça).' },
+      { id: 'chute_l', name: 'Paraquedas grande', type: 'chute', w: 4, h: 1, dryMass: 160, cost: 480, color: '#ff8c42', shape: 'rect', chuteArea: 4200, deployAlt: 7000, stage: 2, desc: 'Para naves pesadas (vários toneladas).' },
+      { id: 'chute_s', name: 'Paraquedas pequeno', type: 'chute', w: 1, h: 1, dryMass: 35, cost: 120, color: '#ff8c42', shape: 'rect', chuteArea: 450, deployAlt: 5000, stage: 2, desc: 'Cabe em cima da cápsula ou no lado (gire a peça).' },
       { id: 'fin', name: 'Aleta', type: 'fin', w: 1, h: 3, dryMass: 60, cost: 150, color: '#8b93a3', shape: 'rect', latMul: 6, lift: 1.4, stage: 99, desc: 'Estabiliza o voo na atmosfera: coloque na base (atrás do centro de massa).' },
       { id: 'cone', name: 'Cone', type: 'aero', w: 2, h: 2, dryMass: 60, cost: 80, color: '#cfd5e6', shape: 'cone', cdMul: 0.55, stage: 99 },
       { id: 'solar', name: 'Painel solar', type: 'solar', w: 3, h: 1, dryMass: 40, cost: 250, color: '#2a4d9b', shape: 'rect', watts: 260, stage: 99 },
       { id: 'battery', name: 'Bateria', type: 'battery', w: 2, h: 1, dryMass: 90, cost: 150, color: '#35c46a', shape: 'rect', battery: 900, stage: 99 },
-      { id: 'chute', name: 'Paraquedas', type: 'chute', w: 2, h: 1, dryMass: 70, cost: 200, color: '#ff8c42', shape: 'rect', chuteArea: 160, deployAlt: 6000, stage: 2 },
+      { id: 'chute', name: 'Paraquedas', type: 'chute', w: 2, h: 1, dryMass: 70, cost: 200, color: '#ff8c42', shape: 'rect', chuteArea: 1000, deployAlt: 6000, stage: 2 },
       { id: 'tank_xl', name: 'Tanque gigante', type: 'tank', w: 4, h: 6, dryMass: 1000, fuel: 10500, cost: 1800, color: '#e6e8ec', shape: 'rect', stage: 99 },
       { id: 'eng_big', name: 'Motor Titã', type: 'engine', gimbal: 5, w: 4, h: 2, dryMass: 1500, thrust: 620000, ispSL: 270, ispVac: 312, cost: 3200,
         color: '#6f7683', shape: 'trap', throttleable: true, stage: 0, desc: 'Motor pesado para o primeiro estágio.' },
@@ -83,7 +85,7 @@
         { pid: 'tank_l', x: -1, y: 1, stage: 99 },
         { pid: 'tank_l', x: -1, y: 5, stage: 99 },
         { pid: 'pod', x: -1, y: 9, stage: 99 },
-        { pid: 'chute', x: -1, y: 11, stage: 3 },
+        { pid: 'chute_l', x: -2, y: 11, stage: 3 },
         { pid: 'dec_r', x: 1, y: 2, stage: 2 },
         { pid: 'srb', x: 2, y: 1, stage: 1 },
         { pid: 'dec_r', x: -2, y: 2, stage: 2 },
