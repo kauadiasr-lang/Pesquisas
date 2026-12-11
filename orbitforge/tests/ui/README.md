@@ -15,3 +15,5 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `en.js` varre telas em inglês procurando texto não traduzido
 - `tc.js` entrada por toque (montar, slider de gás, botões de giro)
 - `an.js`, `co.js`, `ms.js` capturas de análise, dicas e missões
+
+- `lay.js` — guarda de layout: botão LANÇAR/ESTÁGIO/⋯ dentro da tela e sem rolagem horizontal em 6 tamanhos (retrato, paisagem baixa, tablet).
