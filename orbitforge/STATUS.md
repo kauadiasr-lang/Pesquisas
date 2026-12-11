@@ -4,7 +4,7 @@
 | Área | Itens | Verificação |
 |---|---|---|
 | Física | gravidade multi‑corpo (SOI), arrasto com curva de Mach, vento de altitude, CM/CP, aletas, cardan, tombamento, carga lateral, aquecimento de reentrada | `tests/physics, ascent, reentry, chute` |
-| RCS e acoplamento | peça RCS (giro sem energia, gasta combustível), porta de acoplamento, botão ACOPLAR/DESACOPLAR, missão *Encontro orbital* | `tests/rcs, dock, dock2`, `tests/ui/dk.js` |
+| RCS e acoplamento | peça RCS (giro sem energia + translação ▲◀▶▼ / I J K L, gasta combustível), porta de acoplamento, botão ACOPLAR/DESACOPLAR, SAS ALVO, linha ALVO no HUD, missão *Encontro orbital* | `tests/rcs, dock, dock2, rendezvous, sastarget`, `tests/ui/dk.js, rc.js` |
 | Foguetes | construtor com encaixe, espelho, rotação, estágios, desacopladores radiais, combustível por estágio, boosters, paraquedas, análise de Δv por estágio | `tests/fuel, radial, legs, hull` + UI |
 | Órbitas | mapa, Ap/Pe, Δv de circularização e para a Luna, nós de manobra | `tests/node, luna` |
 | Exploração | Terra, Luna, Mira, Nix (com atmosfera) | `tests/luna, nix` |
