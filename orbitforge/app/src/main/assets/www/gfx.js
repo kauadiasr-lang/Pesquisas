@@ -373,6 +373,20 @@
     fxDraw(c, X, toS, z, d, day);
     // naves
     for (const q of w.vessels) if (q.body === v.body && !q.dead) vessel(c, q, toS, z, camAng, q === v, d, X);
+    // indicador do alvo (nave mais próxima): marcador na tela ou seta na borda com distância
+    { const o = Sim.nearestVessel ? Sim.nearestVessel(w, v, 5000) : null;
+      if (o) {
+        const p = toS(o.x, o.y), dist = Math.hypot(o.x - v.x, o.y - v.y), txt = dist < 1000 ? dist.toFixed(0) + ' m' : (dist / 1000).toFixed(1) + ' km';
+        const narrow = W < 700, x0 = narrow ? 20 : 262, x1 = W - (narrow ? 20 : 74), y0 = narrow ? 120 : 122, y1 = H - 34; // área livre dos painéis do HUD
+        const inside = p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1;
+        c.save(); c.strokeStyle = '#f0a830'; c.fillStyle = '#f0a830'; c.lineWidth = 1.6; c.font = '600 11px system-ui'; c.textAlign = 'center';
+        if (inside) { const r = Math.max(10, 3 / z); c.strokeRect(p[0] - r, p[1] - r, 2 * r, 2 * r); c.fillText(txt, p[0], p[1] - r - 5); }
+        else {
+          const ox = (x0 + x1) / 2, oy = (y0 + y1) / 2, dx = p[0] - ox, dy = p[1] - oy, k = Math.min(dx ? (x1 - x0) / 2 / Math.abs(dx) : 1e9, dy ? (y1 - y0) / 2 / Math.abs(dy) : 1e9), ex = ox + dx * k, ey = oy + dy * k, a = Math.atan2(dy, dx);
+          c.translate(ex, ey); c.rotate(a); c.beginPath(); c.moveTo(10, 0); c.lineTo(-7, -7); c.lineTo(-7, 7); c.closePath(); c.fill(); c.rotate(-a); c.fillText(txt, 0, dy > 0 ? -14 : 22);
+        }
+        c.restore();
+      } }
     // reentrada e linhas de vento
     const sp = Math.hypot(v.vx, v.vy), rho = Sim.densityAt(Bd, alt), q = 0.5 * rho * sp * sp, glow = Math.max(clamp((v.T - 520) / 1500, 0, 1), clamp((q - 25000) / 90000, 0, 1));
     if (glow > 0.02 && sp > 50) {

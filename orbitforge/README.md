@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.14.3
+- **Marcador do alvo** no voo: seta âmbar na borda (com distância) apontando para a nave mais próxima quando ela sai da tela; vira um quadrado quando visível.
+
 ## Novidades 0.14.2
 - Novo modo de SAS **ALVO** (botão SAS/tecla T, só aparece no ciclo com outra nave a até 5 km): gira a nave para a mesma orientação da nave mais próxima, facilitando o acoplamento. Teste: `tests/sastarget.js`.
 
