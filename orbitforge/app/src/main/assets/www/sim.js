@@ -268,7 +268,7 @@
       const a = q.pop();
       for (const b of ps) {
         if (seen.has(b) || !rects(a, b)) continue;
-        if (b.def.type === 'decoupler') continue;
+        if (b.def.type === 'decoupler' && !(b.docked && !b.fired)) continue; // porta acoplada conduz combustível
         seen.add(b); q.push(b); if (b.def.type === 'tank') out.push(b);
       }
     }
