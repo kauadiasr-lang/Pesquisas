@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.37
+
+- Retrato: com o **mapa aberto**, o aviso (toast) sobrepunha a barra de foco (TERRA/LUNA/…/MINHA NAVE); agora aparece acima dela (`body.inmap`).
+
 ## Novidades 0.16.36
 
 - Status do HUD mais claro: **REENTRADA** (órbita com periastro ≥ 0 mas descendo dentro da atmosfera) e **ÓRBITA INSTÁVEL** (periastro dentro da atmosfera, ainda fora dela) no lugar de "ÓRBITA BAIXA", que confundia (uma nave caindo a 36 km aparecia como órbita baixa). Teste `tests/ui/st2.js`; inglês REENTRY / UNSTABLE ORBIT.

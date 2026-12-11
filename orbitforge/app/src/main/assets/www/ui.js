@@ -82,7 +82,7 @@
   }
   function go(s) {
     if (s === 'flight' && !F) { if (!startFlight()) return; }
-    ui.screen = s; ui.modal = null; renderNav(); render();
+    ui.screen = s; ui.modal = null; document.body.classList.remove('inmap'); renderNav(); render();
   }
   function render() {
     const m = $('#main'); stopLoops(); if (window.OFAudio) OFAudio.update({ active: false });
@@ -438,6 +438,7 @@
     nodePanelUpdate(v);
     const mb = $('#mapbar'), dl2 = $('#dial'); h.style.display = F.map ? 'none' : '';
     const ctl = $('#ctl'), fcv = $('#fc'); if (ctl && fcv) { F.mTop = ctl.getBoundingClientRect().bottom - fcv.getBoundingClientRect().top + 6; const sl = $('#thr'); if (sl) sl.style.top = Math.round(F.mTop + 14) + 'px'; }
+    document.body.classList.toggle('inmap', !!F.map);
     if (!mb) return;
     F.mBot = F.map ? mb.offsetHeight + (parseFloat(getComputedStyle(mb).bottom) || 8) + 8 : 0; mb.style.display = F.map ? 'flex' : 'none'; if (dl2) dl2.style.display = F.map ? 'none' : ''; const rp = document.querySelector('.rotpan'); if (rp) rp.style.display = F.map ? 'none' : 'flex';
     if (!F.map) return;

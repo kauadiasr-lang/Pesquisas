@@ -177,3 +177,4 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 }
 /* retrato: aviso (toast) acima dos botões CORTA/MÁX/ESTÁGIO em vez de sobrepô-los */
 @media (orientation:portrait) and (max-width:700px){#toast{bottom:112px}}
+@media (orientation:portrait) and (max-width:700px){body.inmap #toast{bottom:236px}}
