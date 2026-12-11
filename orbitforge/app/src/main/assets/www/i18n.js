@@ -11,7 +11,7 @@
 
   // frases completas (comparação exata, espaços normalizados)
   const EXACT = {
-    'Aviso': 'Warning', 'Lançar mesmo assim': 'Launch anyway',
+    'Aviso': 'Warning', 'Limpar detritos': 'Clear debris', 'Nenhum detrito para limpar': 'No debris to clear', 'Lançar mesmo assim': 'Launch anyway',
 
     'Tanque colossal': 'Colossal tank', 'Adaptador colossal': 'Colossal adapter', 'Motor Colosso': 'Colossus engine', 'Diâmetro de 6: para lançadores pesados. Reduza para 4 com o Adaptador colossal.': 'Diameter 6: for heavy launchers. Step down to 4 with the Colossal adapter.', 'Reduz de 6 para 4 de largura.': 'Steps down from width 6 to 4.', 'Motor de 6 de largura para o primeiro estágio de um lançador pesado.': 'Width-6 engine for the first stage of a heavy launcher.',
     'Igual ao foguete': 'Same as rocket', 'Selecione uma peça no construtor para pintá-la separadamente.': 'Select a part in the builder to paint it separately.',
@@ -149,6 +149,7 @@
   };
   // fragmentos (substituição dentro de frases dinâmicas), ordem por tamanho
   const FRAG = {
+    ' detritos removidos': ' debris removed',
     'Seu foguete não tem paraquedas.': 'Your rocket has no parachute.', 'Seu foguete não tem escudo térmico.': 'Your rocket has no heat shield.',
     'Empuxo insuficiente para decolar (TWR ': 'Not enough thrust to lift off (TWR ', 'Instável: CP à frente do CM.': 'Unstable: CP ahead of CM.',
 'Só a peça selecionada: ':'Selected part only: ','Cumpra no voo; um novo contrato aparece ao concluir. Concluídos: ':'Complete them in flight; a new contract appears when done. Completed: ','Alcance ':'Reach ',' km de altitude com um foguete de até ':' km altitude with a rocket up to ',' t na decolagem':' t at liftoff',' km de altitude.':' km altitude.','Entre em órbita estável com o periastro acima de ':'Enter a stable orbit with periapsis above ','Atinja ':'Reach ',' m/s de velocidade em relação ao solo':' m/s relative to the ground','Contrato cumprido':'Contract complete','Recompensa ':'Reward ','Máx. altitude':'Max altitude','máx. velocidade':'max speed','máx. aceleração':'max acceleration','duração':'duration',    'Órbita baixa pede ≈4500 m/s: faltam ': 'Low orbit needs ≈4500 m/s: short by ',
