@@ -343,24 +343,36 @@
   }
   /** carenagem de junção: quando duas peças empilhadas têm larguras diferentes (ex.: motor estreito sob tanque largo) cobre o vão com uma saia cônica da cor do casco.
    *  js = Sim.joints(partes); coordenadas em metros, y para cima (mesmo referencial em que as peças são desenhadas). */
-  function skirts(c, js) {
-    // conector de estágios (desacoplador axial): vira um anel que acompanha a largura do tanque acima e do motor/tanque abaixo, sem "pescoço"
-    const isConn = p => p.def.type === 'decoupler' && !p.def.radial && !p.def.port, cn = new Map();
-    for (const j of js) { if (isConn(j.down)) { const r = cn.get(j.down) || {}; r.top = j.a; r.yT = j.y; cn.set(j.down, r); } if (isConn(j.up)) { const r = cn.get(j.up) || {}; r.bot = j.b; r.yB = j.y; cn.set(j.up, r); } }
+  function skirts(c, js, opt) {
+    // conector de estágios (desacoplador axial): anel que acompanha a largura dos tanques. Se há um motor logo acima dele, vira uma carenagem oca
+    // que envolve o motor e liga o combustível de cima ao estágio de baixo (visão interior = translúcida, só no editor).
+    const isConn = p => p.def.type === 'decoupler' && !p.def.radial && !p.def.port, cn = new Map(), hide = new Set(), xr = opt && opt.xray;
+    for (const j of js) { if (isConn(j.down)) { const r = cn.get(j.down) || {}; r.top = j.a; r.yT = j.y; r.upj = j; cn.set(j.down, r); } if (isConn(j.up)) { const r = cn.get(j.up) || {}; r.bot = j.b; r.yB = j.y; cn.set(j.up, r); } }
     const drawn = new Set();
     for (const [p, r] of cn) {
-      if (!r.top || !r.bot) continue; const wt = r.top[1] - r.top[0], wb = r.bot[1] - r.bot[0]; if (Math.abs(wt - p.w) < 0.3 && Math.abs(wb - p.w) < 0.3) continue;
-      drawn.add(p); const P = resolvePaint(p.paint), yT = r.yT, yB = r.yB, h = yT - yB, wide = Math.max(wt, wb), x0 = Math.min(r.top[0], r.bot[0]), x1 = Math.max(r.top[1], r.bot[1]);
+      let sh = null; // carenagem sobre o motor acima do conector
+      if (r.upj && r.upj.up.def.type === 'engine') { const eng = r.upj.up, j0 = js.find(q => q.down === eng); if (j0) { sh = { eng, y0: j0.y, y1: r.upj.y, iv: [Math.min(j0.a[0], j0.b[0], r.upj.a[0]), Math.max(j0.a[1], j0.b[1], r.upj.a[1])] }; } }
+      if (sh) { r.top = sh.iv; r.yT = sh.y1; if (!r.bot) r.bot = sh.iv; if (r.yB == null) r.yB = r.yT - p.h; }
+      if (!r.top || !r.bot) continue; const wt = r.top[1] - r.top[0], wb = r.bot[1] - r.bot[0]; if (!sh && Math.abs(wt - p.w) < 0.3 && Math.abs(wb - p.w) < 0.3) continue;
+      drawn.add(p); if (sh) { hide.add(sh.eng); drawn.add(sh.eng); }
+      if (sh) { // casco oco com nervuras entre o fundo do tanque e o conector
+        const [x0, x1] = sh.iv, hh = sh.y0 - sh.y1, a = xr ? 0.34 : 1, Pn = resolvePaint(p.paint);
+        c.save(); c.globalAlpha = a; const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, shade(Pn.hull, -0.3)); g.addColorStop(0.3, Pn.hull); g.addColorStop(0.55, shade(Pn.hull, 0.16)); g.addColorStop(1, shade(Pn.hull, -0.36));
+        c.fillStyle = xr ? '#9fd0ff' : g; c.fillRect(x0, sh.y1, x1 - x0, hh); c.strokeStyle = xr ? 'rgba(235,245,255,.7)' : 'rgba(14,18,34,.35)'; c.lineWidth = 0.045;
+        const n = Math.max(5, Math.round((x1 - x0) * 2.4)); for (let k = 1; k < n; k++) { const x = x0 + (x1 - x0) * k / n; c.beginPath(); c.moveTo(x, sh.y1); c.lineTo(x, sh.y0); c.stroke(); }
+        c.strokeStyle = 'rgba(14,18,34,.8)'; c.lineWidth = 0.05; c.strokeRect(x0, sh.y1, x1 - x0, hh); c.restore();
+      }
+      const P = resolvePaint(p.paint), yT = r.yT, yB = r.yB, h = yT - yB, wide = Math.max(wt, wb), x0 = Math.min(r.top[0], r.bot[0]), x1 = Math.max(r.top[1], r.bot[1]);
       c.save(); c.beginPath(); c.moveTo(r.top[0], yT); c.lineTo(r.top[1], yT); c.lineTo(r.bot[1], yB); c.lineTo(r.bot[0], yB); c.closePath();
       const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#0d1226'); g.addColorStop(0.3, '#2a3558'); g.addColorStop(0.55, '#3a4a78'); g.addColorStop(1, '#0d1226'); c.fillStyle = g; c.fill(); c.clip();
       const a = yB + h * 0.32, b = yB + h * 0.68, st = Math.max(0.3, wide * 0.09); c.fillStyle = '#e8b53a'; c.fillRect(x0, a, x1 - x0, b - a); c.fillStyle = '#14182c';
       for (let x = x0 - (b - a); x < x1; x += st * 2) { c.beginPath(); c.moveTo(x, a); c.lineTo(x + st, a); c.lineTo(x + st + (b - a) * 0.6, b); c.lineTo(x + (b - a) * 0.6, b); c.closePath(); c.fill(); }
       c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x0, a - 0.04, x1 - x0, 0.06); c.fillRect(x0, b - 0.02, x1 - x0, 0.06);
-      c.fillStyle = '#c9a24a'; const n = Math.max(4, Math.round(wide * 2.2)); for (let i = 0; i < n; i++) { const f = (i + 0.5) / n; for (const [yy, ww] of [[yT - h * 0.14, wt], [yB + h * 0.14, wb]]) { const lx = (yy === yT - h * 0.14 ? r.top[0] : r.bot[0]); c.beginPath(); c.arc(lx + ww * f, yy, 0.05, 0, 7); c.fill(); } }
+      c.fillStyle = '#c9a24a'; const n = Math.max(4, Math.round(wide * 2.2)); for (let i = 0; i < n; i++) { const f = (i + 0.5) / n; for (const [yy, ww, lx] of [[yT - h * 0.14, wt, r.top[0]], [yB + h * 0.14, wb, r.bot[0]]]) { c.beginPath(); c.arc(lx + ww * f, yy, 0.05, 0, 7); c.fill(); } }
       c.restore(); c.strokeStyle = 'rgba(14,18,34,.85)'; c.lineWidth = 0.05; c.lineJoin = 'round'; c.beginPath(); c.moveTo(r.top[0], yT); c.lineTo(r.top[1], yT); c.lineTo(r.bot[1], yB); c.lineTo(r.bot[0], yB); c.closePath(); c.stroke();
     }
     for (const j of js) {
-      if (drawn.has(j.up) || drawn.has(j.down)) continue;
+      if (drawn.has(j.up) || drawn.has(j.down) || hide.has(j.up) || hide.has(j.down)) continue;
       const d = Math.abs(j.wA - j.wB); if (d < 0.3) continue;
       const wideTop = j.wA > j.wB, wide = wideTop ? j.a : j.b, nar = wideTop ? j.b : j.a, host = wideTop ? j.up : j.down, tgt = wideTop ? j.down : j.up;
       const hs = Math.min(clamp(d * 0.5, 0.25, 0.9), tgt.h * 0.5), ys = j.y + (wideTop ? -hs : hs), P = resolvePaint(host.paint);

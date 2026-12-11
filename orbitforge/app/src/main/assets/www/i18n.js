@@ -40,7 +40,7 @@
     'Em VOAR, toque no botão ESTÁGIO para acender o motor. Depois de 1 km incline devagar para o horizonte com as setas de giro e deixe o SAS segurar o ângulo. Corte o motor quando o apoastro chegar a ~100 km.': 'In FLY, tap the STAGE button to ignite the engine. After 1 km tilt slowly toward the horizon with the rotation arrows and let SAS hold the angle. Cut the engine when apoapsis reaches ~100 km.',
     'No apoastro aponte para o horizonte e queime até o periastro passar de 80 km. Use o MAPA e o botão Nó para planejar manobras; o Δv para a Luna aparece no cartão da órbita.': 'At apoapsis point at the horizon and burn until periapsis passes 80 km. Use the MAP and the Node button to plan maneuvers; the Δv to Luna shows on the orbit card.',
     'Para voltar, freie até o periastro entrar na atmosfera. Use escudo térmico e paraquedas. Missões pagam fundos e liberam peças novas.': 'To return, brake until periapsis dips into the atmosphere. Use a heat shield and parachutes. Missions pay funds and unlock new parts.',
-    'Auto est.': 'Auto stg.', 'Estágios atribuídos automaticamente': 'Stages assigned automatically',
+    'Auto est.': 'Auto stg.', 'Visão interior': 'Interior view', 'Estágios atribuídos automaticamente': 'Stages assigned automatically',
     'Minhas alterações': 'My changes', 'Sem espaço para salvar': 'Out of storage space',
     'MONTAR': 'BUILD', 'VOAR': 'FLY', 'MISSÕES': 'MISSIONS', 'OFICINA': 'WORKSHOP', 'AJUDA': 'HELP',
     'Novo': 'New', 'Duplicar': 'Duplicate', 'Análise': 'Analysis', 'Nome': 'Rename', 'Excluir': 'Delete', 'Copiar': 'Copy', 'Colar': 'Paste',

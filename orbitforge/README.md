@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.18.2
+- **Conector de estágios como carenagem oca:** quando há um motor logo acima de um desacoplador, o conector vira uma carenagem do mesmo diâmetro do tanque que envolve o motor e liga o combustível de cima ao estágio de baixo, tampando o que há entre os dois (como um "interstage" real). Ao separar, o motor fica exposto.
+- **Visão interior** (botão no editor): mostra o motor por dentro da carenagem, em translúcido; desligada, a carenagem aparece opaca e nervurada. A escolha fica salva.
+
 ## Novidades 0.18.1
 - **Conector de estágios visível:** o desacoplador (conector de estágios) agora vira um anel que acompanha a largura do tanque acima e do motor abaixo, com faixa de aviso e parafusos, sem o "pescoço" que deixava o vão aberto (editor e voo).
 - **Junção entre larguras diferentes:** tanque estreito sobre largo (ou motor sob tanque) ganha uma saia cônica da cor do casco que tampa o degrau.

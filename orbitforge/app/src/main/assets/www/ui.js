@@ -112,6 +112,7 @@
         <button class="btn" data-act="undo">Desfazer</button><button class="btn" data-act="redo">Refazer</button><button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est +</button>
         <button class="btn" data-act="dauto">Auto est.</button>
         <button class="btn" data-act="dpaint">Pintura</button>
+        <button class="btn ${save.xray !== false ? 'on' : ''}" data-act="xray">Visão interior</button>
         <button class="btn dng" data-act="pdel">Remover</button>
       </div>
       <button class="btn pri" style="position:absolute;left:8px;bottom:110px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
@@ -247,7 +248,7 @@
       if (i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
       if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
     });
-    try { if (dd.parts.length) { c.save(); c.translate(B.ox, B.oy); c.scale(cell, -cell); window.OFGfx.skirts(c, Sim.joints(Sim.instParts(bw, dd))); c.restore(); } } catch (e) { } // carenagem de junção (larguras diferentes)
+    try { if (dd.parts.length) { c.save(); c.translate(B.ox, B.oy); c.scale(cell, -cell); window.OFGfx.skirts(c, Sim.joints(Sim.instParts(bw, dd)), { xray: save.xray !== false }); c.restore(); } } catch (e) { } // carenagem de junção (larguras diferentes)
     const an = dd.parts.length ? Sim.analyze(bw, dd) : null;
     if (an) {
       const X = gx => B.ox + gx * cell, Y = gy => B.oy - gy * cell, r = Math.max(4, cell * 0.28);
@@ -749,6 +750,7 @@
     switch (a) {
       case 'dnew': save.designs.push({ name: 'Novo projeto ' + (save.designs.length + 1), parts: [] }); save.cur = save.designs.length - 1; persist(); ui.sel = -1; return render();
       case 'dpaint': return openPaint();
+      case 'xray': save.xray = save.xray === false; persist(); if (t && t.classList) t.classList.toggle('on', save.xray !== false); return drawBuild();
       case 'pp': { paintSet(t.dataset.k, t.dataset.v); closeModal(); openPaint(); return drawBuild(); }
       case 'ppp': { const pp = design().parts[ui.sel]; if (!pp) return; pp.col = Object.assign({}, pp.col, { [t.dataset.k]: t.dataset.v }); persist(); closeModal(); openPaint(); return drawBuild(); }
       case 'pclr': { const pp = design().parts[ui.sel]; if (pp) { delete pp.col; persist(); } closeModal(); openPaint(); return drawBuild(); }
