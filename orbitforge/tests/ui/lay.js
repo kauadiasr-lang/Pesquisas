@@ -1,7 +1,7 @@
 // Guarda de layout: em vários tamanhos, botões-chave do voo/construtor ficam dentro da tela e sem rolagem horizontal.
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();let bad=0;
-for(const [W,H] of [[360,640],[412,915],[740,340],[900,420],[800,1280],[1280,800]]){
+for(const [W,H] of [[320,568],[360,640],[412,915],[740,340],[900,420],[800,1280],[1280,800]]){
  const p=await (await b.newContext({viewport:{width:W,height:H},isMobile:true,hasTouch:true})).newPage();const e=[];p.on('pageerror',x=>e.push(x.message));
  await p.goto('file://'+__dirname+'/../../app/src/main/assets/www/index.html');await p.waitForTimeout(300);
  await p.evaluate(()=>{const sv=__dev.save;sv.mode='free';sv.tour=99;sv.designs.push({name:'R',parts:[{pid:'pod',x:0,y:0,stage:99},{pid:'tank_l',x:0,y:2,stage:99},{pid:'port',x:0,y:6,stage:99},{pid:'port',x:0,y:7,stage:99},{pid:'tank_l',x:0,y:8,stage:99},{pid:'rcs',x:2,y:0,stage:99}]});sv.cur=sv.designs.length-1;__dev.go('build')});await p.waitForTimeout(200);
@@ -12,6 +12,8 @@ for(const [W,H] of [[360,640],[412,915],[740,340],[900,420],[800,1280],[1280,800
  if(ovb.length){bad++;console.log('FAIL sobreposição (construtor)',W+'x'+H,ovb.join('; '))}
  await p.click('[data-act=launch]');await p.waitForTimeout(700);
  await chk('flight',['#bstage','#bmore']);
+ const hov=await p.evaluate(()=>{const h=document.querySelector('.hud');return h&&h.scrollWidth>h.clientWidth+1?h.scrollWidth+'>'+h.clientWidth:''});
+ if(hov){bad++;console.log('FAIL HUD transborda',W+'x'+H,hov)}
  const ov=await p.evaluate(()=>{const sels=['#bdock','#rcsp','#dial','[data-act=tcut]','[data-act=tmax]','#bstage','.rotpan','#thr'];const rs=sels.map(s=>{const el=document.querySelector(s);if(!el||!el.offsetWidth)return null;const r=el.getBoundingClientRect();return [s,r]}).filter(Boolean);const out=[];for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const a=rs[i][1],b=rs[j][1];if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)out.push(rs[i][0]+' x '+rs[j][0]);}return out});
  if(ov.length){bad++;console.log('FAIL sobreposição',W+'x'+H,ov.join('; '))}
  await p.evaluate(()=>{__dev.F.map=true});await p.waitForTimeout(500);

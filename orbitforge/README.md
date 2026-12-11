@@ -3,6 +3,12 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.14
+
+- HUD de voo em retrato: valores como "-599.9 km" quebravam de linha; agora ficam em uma linha, e em telas de 320 px a fonte reduz para caber (antes o painel transbordava ~34 px).
+- Telas muito estreitas (≤340 px, ex.: 320×568): o mostrador de atitude é escondido, porque não há espaço sem sobrepor CORTA/MÁX e o giro.
+- `lay.js` passou a incluir 320×568 e a falhar se o HUD transbordar na horizontal. Nova captura de voo para a ficha da loja (`store/phone-2-flight.png`).
+
 ## Novidades 0.16.13
 
 - Compatibilidade com WebView antigo: a propriedade CSS `inset` (Chrome 87+) agora tem fallback com `top/right/bottom/left`, para que a tela de jogo e os painéis não quebrem em aparelhos com WebView desatualizado. (O `minSdk` é 23; o WebView normalmente se atualiza pela Play Store, mas nem sempre.) Também usamos `gap` em flexbox (Chrome 84+), sem fallback.
