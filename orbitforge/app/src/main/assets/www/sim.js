@@ -99,6 +99,21 @@
     const hu = hullOf(p.def), k = p.rotK || 0, dw = p.def.w, dh = p.def.h;
     return hu.map(([u, v]) => { const [x, y] = rot((u - 0.5) * dw, (v - 0.5) * dh, k * Math.PI / 2); return [p.lx + x, p.ly + y]; });
   }
+  /** junções entre peças empilhadas no mesmo eixo: largura da base da peça de cima (A) e do topo da de baixo (B); serve ao arrasto e à carenagem visual.
+   *  Usa p.pts (contorno em coordenadas da nave) ou, no editor, calcula a partir de gx/gy. */
+  function joints(parts) {
+    const E = parts.map(p => {
+      const q = { def: p.def, rotK: p.rotK || 0, lx: p.gx + p.w / 2, ly: p.gy + p.h / 2 }, pts = p.pts || partPts(q); if (!pts || pts.length < 3) return null;
+      let y0 = Infinity, y1 = -Infinity; for (const a of pts) { y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]); }
+      const wd = (y, up) => { let a = Infinity, b = -Infinity; for (const r of pts) if (up ? r[1] >= y - 0.06 : r[1] <= y + 0.06) { a = Math.min(a, r[0]); b = Math.max(b, r[0]); } return [a, b]; };
+      return { p, y0, y1, bot: wd(y0, false), top: wd(y1, true) };
+    }).filter(Boolean), out = [];
+    for (const A of E) for (const B of E) if (A !== B && Math.abs(A.y0 - B.y1) < 0.15) {
+      const ov = Math.min(A.bot[1], B.top[1]) - Math.max(A.bot[0], B.top[0]); if (ov < 0.5 * Math.min(A.bot[1] - A.bot[0], B.top[1] - B.top[0])) continue; // só peças no mesmo eixo (não boosters laterais)
+      out.push({ y: (A.y0 + B.y1) / 2, up: A.p, down: B.p, a: A.bot, b: B.top, wA: A.bot[1] - A.bot[0], wB: B.top[1] - B.top[0] });
+    }
+    return out;
+  }
   function rects(a, b) { // adjacência por aresta compartilhada
     const ox = Math.min(a.gx + a.w, b.gx + b.w) - Math.max(a.gx, b.gx);
     const oy = Math.min(a.gy + a.h, b.gy + b.h) - Math.max(a.gy, b.gy);
@@ -177,6 +192,7 @@
       for (const p of v.parts) for (const q of p.pts) if (q[1] <= lo + 0.2) { b0 = Math.min(b0, q[0]); b1 = Math.max(b1, q[0]); }
       v.baseX0 = b0; v.baseX1 = b1; }
     v.hasPod = v.parts.some(p => (p.def.torque || 0) > 0);
+    { const js = joints(v.parts); Object.defineProperty(v, 'jts', { value: js, writable: true, enumerable: false, configurable: true }); const cn = p => p.def.type === 'decoupler' && !p.def.radial && !p.def.port; v.stepW = js.reduce((a, j) => a + (cn(j.up) || cn(j.down) ? 0 : Math.max(0, j.wB - j.wA)), 0); } // degraus de largura (ombro exposto ao escoamento); jts = junções p/ a carenagem visual
     const top = v.parts.reduce((a, p) => (!a || p.gy + p.h > a.gy + a.h) ? p : a, null);
     v.cdMul = top && top.def.cdMul ? top.def.cdMul : 1;
     v.stages = [...new Set(v.parts.filter(p => p.stage < 99 && !p.fired && !(p.def.type === 'engine' && p.active) && !(p.def.type === 'srb' && p.active) && !(p.def.type === 'chute' && p.deployed)).map(p => p.stage))].sort((a, b) => a - b);
@@ -309,7 +325,7 @@
     if (sp > 0.01) {
       const [lx, ly] = rot(rvx / sp, rvy / sp, -v.ang); // direção do escoamento no referencial da nave
       const Wd = v.b.x1 - v.b.x0, L = v.b.y1 - v.b.y0;
-      cdA = w.S.cd * v.cdMul * (Wd * Math.abs(ly) + L * Math.abs(lx));
+      cdA = w.S.cd * v.cdMul * ((Wd + 0.3 * (v.stepW || 0)) * Math.abs(ly) + L * Math.abs(lx));
       if (w.S.machDrag !== false) cdA *= machFactor(sp / speedOfSound(Math.hypot(v.x, v.y) - B.radius));
     }
     let chuteA = 0; for (const p of v.parts) if (p.deployed && p.def.type === 'chute') { const k = clamp((w.t - (p.depT == null ? -99 : p.depT)) / 4, 0, 1); p.infl = k * k; chuteA += (p.def.chuteArea || 0) * 1.2 * p.infl; } // infla em ~4 s
@@ -788,6 +804,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

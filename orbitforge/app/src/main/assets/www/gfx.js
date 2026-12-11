@@ -341,6 +341,36 @@
     if (d.thrust > 400000) return { c0: '#fffbe8', c1: '#ffd36a', c2: '#f08a2c', c3: '#b8441a', core: '#ffe9a8', glow: '#ffb050', wk: 1.1, lk: 1.25, diamonds: true };
     return { c0: '#fff6de', c1: '#ffc670', c2: '#e87834', c3: '#be4618', core: '#b4dcff', glow: '#ffcd82', wk: 1, lk: 1 };
   }
+  /** carenagem de junção: quando duas peças empilhadas têm larguras diferentes (ex.: motor estreito sob tanque largo) cobre o vão com uma saia cônica da cor do casco.
+   *  js = Sim.joints(partes); coordenadas em metros, y para cima (mesmo referencial em que as peças são desenhadas). */
+  function skirts(c, js) {
+    // conector de estágios (desacoplador axial): vira um anel que acompanha a largura do tanque acima e do motor/tanque abaixo, sem "pescoço"
+    const isConn = p => p.def.type === 'decoupler' && !p.def.radial && !p.def.port, cn = new Map();
+    for (const j of js) { if (isConn(j.down)) { const r = cn.get(j.down) || {}; r.top = j.a; r.yT = j.y; cn.set(j.down, r); } if (isConn(j.up)) { const r = cn.get(j.up) || {}; r.bot = j.b; r.yB = j.y; cn.set(j.up, r); } }
+    const drawn = new Set();
+    for (const [p, r] of cn) {
+      if (!r.top || !r.bot) continue; const wt = r.top[1] - r.top[0], wb = r.bot[1] - r.bot[0]; if (Math.abs(wt - p.w) < 0.3 && Math.abs(wb - p.w) < 0.3) continue;
+      drawn.add(p); const P = resolvePaint(p.paint), yT = r.yT, yB = r.yB, h = yT - yB, wide = Math.max(wt, wb), x0 = Math.min(r.top[0], r.bot[0]), x1 = Math.max(r.top[1], r.bot[1]);
+      c.save(); c.beginPath(); c.moveTo(r.top[0], yT); c.lineTo(r.top[1], yT); c.lineTo(r.bot[1], yB); c.lineTo(r.bot[0], yB); c.closePath();
+      const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#0d1226'); g.addColorStop(0.3, '#2a3558'); g.addColorStop(0.55, '#3a4a78'); g.addColorStop(1, '#0d1226'); c.fillStyle = g; c.fill(); c.clip();
+      const a = yB + h * 0.32, b = yB + h * 0.68, st = Math.max(0.3, wide * 0.09); c.fillStyle = '#e8b53a'; c.fillRect(x0, a, x1 - x0, b - a); c.fillStyle = '#14182c';
+      for (let x = x0 - (b - a); x < x1; x += st * 2) { c.beginPath(); c.moveTo(x, a); c.lineTo(x + st, a); c.lineTo(x + st + (b - a) * 0.6, b); c.lineTo(x + (b - a) * 0.6, b); c.closePath(); c.fill(); }
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x0, a - 0.04, x1 - x0, 0.06); c.fillRect(x0, b - 0.02, x1 - x0, 0.06);
+      c.fillStyle = '#c9a24a'; const n = Math.max(4, Math.round(wide * 2.2)); for (let i = 0; i < n; i++) { const f = (i + 0.5) / n; for (const [yy, ww] of [[yT - h * 0.14, wt], [yB + h * 0.14, wb]]) { const lx = (yy === yT - h * 0.14 ? r.top[0] : r.bot[0]); c.beginPath(); c.arc(lx + ww * f, yy, 0.05, 0, 7); c.fill(); } }
+      c.restore(); c.strokeStyle = 'rgba(14,18,34,.85)'; c.lineWidth = 0.05; c.lineJoin = 'round'; c.beginPath(); c.moveTo(r.top[0], yT); c.lineTo(r.top[1], yT); c.lineTo(r.bot[1], yB); c.lineTo(r.bot[0], yB); c.closePath(); c.stroke();
+    }
+    for (const j of js) {
+      if (drawn.has(j.up) || drawn.has(j.down)) continue;
+      const d = Math.abs(j.wA - j.wB); if (d < 0.3) continue;
+      const wideTop = j.wA > j.wB, wide = wideTop ? j.a : j.b, nar = wideTop ? j.b : j.a, host = wideTop ? j.up : j.down, tgt = wideTop ? j.down : j.up;
+      const hs = Math.min(clamp(d * 0.5, 0.25, 0.9), tgt.h * 0.5), ys = j.y + (wideTop ? -hs : hs), P = resolvePaint(host.paint);
+      const g = c.createLinearGradient(wide[0], 0, wide[1], 0); g.addColorStop(0, shade(P.hull, -0.28)); g.addColorStop(0.3, P.hull); g.addColorStop(0.55, shade(P.hull, 0.14)); g.addColorStop(1, shade(P.hull, -0.34));
+      c.beginPath(); c.moveTo(wide[0], j.y); c.lineTo(wide[1], j.y); c.lineTo(nar[1], ys); c.lineTo(nar[0], ys); c.closePath();
+      c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(14,18,34,.8)'; c.lineWidth = 0.05; c.lineJoin = 'round'; c.stroke();
+      c.strokeStyle = P.acc; c.lineWidth = 0.07; c.beginPath(); c.moveTo(wide[0] + 0.03, j.y); c.lineTo(wide[1] - 0.03, j.y); c.stroke(); // costura na junção
+      c.strokeStyle = 'rgba(14,18,34,.55)'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(nar[0], ys); c.lineTo(nar[1], ys); c.stroke();
+    }
+  }
   function vessel(c, v, toS, z, camAng, active, d, X) {
     const { Sim, w, now } = X, Bd = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - Bd.radius, air = clamp(Sim.densityAt(Bd, alt) / 1.2, 0, 1);
     const s = toS(v.x, v.y); c.save(); c.translate(s[0], s[1]); c.rotate(-(v.ang - camAng)); c.scale(1 / z, -1 / z);
@@ -369,6 +399,7 @@
       }
       c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark }); c.restore();
     }
+    if (v.jts) skirts(c, v.jts);
     c.restore();
     if (!active && z > 0.5) { c.fillStyle = '#fff'; c.beginPath(); c.arc(s[0], s[1], 3 * d, 0, 7); c.fill(); }
   }
@@ -699,5 +730,5 @@
     c.restore();
   }
 
-  root.OFGfx = { PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, buildBG, world, map, dial, emit, fxUpdate, mix, shade, rgba, hash };
+  root.OFGfx = { PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, buildBG, world, map, dial, emit, fxUpdate, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);
