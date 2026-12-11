@@ -1,4 +1,4 @@
-# Orbitforge — estado do projeto (v0.16.25)
+# Orbitforge — estado do projeto (v0.16.26)
 
 ## O que está implementado e testado (simulação/navegador)
 | Área | Itens | Verificação |
@@ -9,7 +9,7 @@
 | Órbitas | mapa, Ap/Pe, Δv de circularização e para a Luna, nós de manobra | `tests/node, luna` |
 | Exploração | Terra, Luna, Mira, Nix (com atmosfera), Eos (lua gelada distante) | `tests/luna, nix, eos` |
 | Progressão | fundos, custo/recuperação, recompensas, desbloqueio de peças por missão, modo livre | `tests/ui/ec, lk` |
-| Qualidade de vida | salvar/retomar voo, pausa, tutorial, dicas de voo (Max-Q, calor, pouso, estágio vazio), avisos de montagem (TWR, motor sem estágio/combustível), áudio suspende em segundo plano, volume, gráficos, pt/en | `tests/ui/*`, `tests/save` |
+| Qualidade de vida | salvar/retomar voo, pausa, tutorial, dicas de voo (Max-Q, calor, pouso, estágio vazio), avisos de montagem (TWR, motor sem estágio/combustível), warp limitado na aproximação do solo, áudio suspende em segundo plano, volume, gráficos, pt/en | `tests/ui/*`, `tests/save` |
 | Android | ícone adaptativo, release com R8/AAB, ciclo de vida, WebView resiliente | build |
 
 Rodar tudo: `sh tests/run-all.sh` e `NODE_PATH=$(npm root -g) node tests/ui/<teste>.js`.
