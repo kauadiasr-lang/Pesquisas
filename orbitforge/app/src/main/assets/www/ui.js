@@ -3,6 +3,9 @@
   'use strict';
   const D = window.OF_DEFAULTS, Sim = window.OFSim;
   const $ = (s, r = document) => r.querySelector(s);
+  // Vibração (feedback tátil): estágio, pouso, explosão, conquista. Desligável em Ajuda; sem efeito onde o aparelho não vibra.
+  const BUZZ = { stage: 25, land: 35, boom: [60, 40, 180], chime: 20 };
+  function buzz(n) { try { if (save && save.vib === false) return; const p = BUZZ[n]; if (p && navigator.vibrate) navigator.vibrate(p); } catch (e) { } }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clone = Sim.clone, clamp = Sim.clamp;
   const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
@@ -595,7 +598,7 @@
 
   // ═════════════════════════ AJUDA ═════════════════════════
   function viewHelp(m) {
-    m.innerHTML = `<div class="scroll"><div class="card"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
+    m.innerHTML = `<div class="scroll"><div class="card"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><h2>Física que importa</h2><p><b>Peso e equilíbrio:</b> o círculo branco no editor é o <b>centro de massa (CM)</b>, o losango azul é o <b>centro de pressão (CP)</b> e o triângulo âmbar é o <b>empuxo</b>. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela <b>tomba</b> na plataforma (use pernas e equilibre os tanques).</p>
     <p><b>Aerodinâmica:</b> com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado. <b>Aletas</b> na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.</p>
     <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
@@ -649,6 +652,7 @@
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
       case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }
       case 'mode': save.mode = career() ? 'free' : 'career'; persist(); toast(career() ? 'Modo Carreira: custos e recompensas' : 'Modo Livre: sem custos'); render(); return;
+      case 'vib': save.vib = save.vib === false; persist(); if (save.vib) buzz('stage'); render(); return;
       case 'gfxq': { const order = ['auto', 'high', 'low']; save.gfx = order[(order.indexOf(save.gfx || 'auto') + 1) % 3]; persist(); applyGfx(); render(); return; }
       case 'tour': return showTour(0);
       case 'tournext': return showTour(+t.dataset.i);
@@ -703,6 +707,7 @@
     }
   }
   window.onBack = () => { if (ui.modal) { closeModal(); return true; } if (ui.screen === 'flight' && F && !F.over) { if (F.map) { F.map = false; return true; } if (!F.paused) { F.paused = true; return true; } } if (ui.screen !== 'build') { go('build'); return true; } return false; };
+  if (window.OFAudio && !OFAudio._buzz) { const sfx0 = OFAudio.sfx; OFAudio.sfx = n => { buzz(n); sfx0(n); }; OFAudio._buzz = true; }
   window.onPauseApp = () => { if (F) { F.paused = true; saveFlight(); } try { window.OFAudio && OFAudio.suspend(); } catch (e) { } };
   window.onResumeApp = () => { try { window.OFAudio && OFAudio.resume(); } catch (e) { } };
   window.addEventListener('resize', () => { if (ui.screen === 'build') drawBuild(); });

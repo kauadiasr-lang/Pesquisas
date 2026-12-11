@@ -42,7 +42,7 @@ Orbitforge é um simulador 2D de foguetes com física realista. Projete naves no
 **Categoria:** Jogos › Simulação. **Classificação etária:** Livre (sem violência/conteúdo sensível; confirme no questionário IARC).
 
 ## 4. Declarações do Play Console
-- Anúncios: **não**. Compras no app: **não**. Permissões: **nenhuma** (sem INTERNET).
+- Anúncios: **não**. Compras no app: **não**. Permissões: apenas **Vibração** (permissão normal, concedida automaticamente; sem INTERNET).
 - Segurança de dados: "O app não coleta nem compartilha dados do usuário". Dados ficam só no aparelho (localStorage).
 - Política de privacidade: use `PRIVACY.md` (publique numa URL — ex.: GitHub Pages).
 - Público-alvo: 10+ (ou 13+ se preferir evitar políticas de crianças).
