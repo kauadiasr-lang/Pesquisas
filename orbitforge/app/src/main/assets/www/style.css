@@ -164,3 +164,4 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 @media (orientation:landscape) and (max-height:430px){#bdock{right:100px!important;bottom:210px!important}}
 @media (orientation:portrait) and (max-width:340px){.hud .tl:not(.tl4){gap:1px 5px;font-size:11px}.hud .tl:not(.tl4) span{font-size:9px;letter-spacing:.04em}}
 @media (orientation:portrait) and (max-width:340px){#dial{display:none}}
+@media (max-width:370px){#nav button{font-size:10px;letter-spacing:.06em;padding-left:0;padding-right:0}}

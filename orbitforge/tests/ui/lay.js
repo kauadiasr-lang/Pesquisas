@@ -8,6 +8,8 @@ for(const [W,H] of [[320,568],[360,640],[412,915],[740,340],[900,420],[800,1280]
  const chk=async(tag,sels)=>{const r=await p.evaluate(sels=>{const o=[];for(const s of sels){const el=document.querySelector(s);if(!el){o.push(s+' ausente');continue}const q=el.getBoundingClientRect();if(q.width&&(q.left<-1||q.top<-1||q.right>innerWidth+1||q.bottom>innerHeight+1))o.push(s+' fora da tela');}
   if(document.documentElement.scrollWidth>innerWidth+1)o.push('rolagem horizontal');return o},sels);if(r.length){bad++;console.log('FAIL',W+'x'+H,tag,r.join('; '))}};
  await chk('build',['[data-act=launch]']);
+ const nv=await p.evaluate(()=>[...document.querySelectorAll('#nav button')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.textContent+' '+b.scrollWidth+'>'+b.clientWidth).join('; '));
+ if(nv){bad++;console.log('FAIL abas transbordam',W+'x'+H,nv)}
  const ovb=await p.evaluate(()=>{const els=[...document.querySelectorAll('[data-act=launch],.tpanel,#binfo,.toolbar,#pal')].filter(e=>e.offsetWidth);const rs=els.map(e=>[e.id||(e.dataset.act)||e.className.split(' ').pop(),e.getBoundingClientRect()]);const out=[];for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const a=rs[i][1],b=rs[j][1];if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)out.push(rs[i][0]+' x '+rs[j][0]);}return out});
  if(ovb.length){bad++;console.log('FAIL sobreposição (construtor)',W+'x'+H,ovb.join('; '))}
  await p.click('[data-act=launch]');await p.waitForTimeout(700);

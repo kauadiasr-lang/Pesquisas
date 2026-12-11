@@ -346,6 +346,7 @@
   ];
   function trackHints(now, w) {
     const v = w.active; if (!v || v.dead || F.over) return;
+    if (F.map) { const cc = $('#coach'); if (cc && cc.classList.contains('show')) cc.classList.remove('show'); return; }
     save.hints = save.hints || {}; if (F.coachId === 'h_stage' && !v.landed) { $('#coach').classList.remove('show'); F.coachUntil = 0; F.coachId = null; }
     if (F.coachUntil && now < F.coachUntil) return;
     const el = Sim.elements(w, v), B = w.bodies[v.body]; el.alt = Math.hypot(v.x, v.y) - B.radius;
