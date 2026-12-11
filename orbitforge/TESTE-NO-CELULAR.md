@@ -20,6 +20,12 @@ Instale `Orbitforge-<versão>-debug.apk` (permita "fontes desconhecidas"). Anote
 - [ ] Acoplagem de dois foguetes.
 - [ ] Fluidez: anote se houver travadas (modelo do aparelho + quando).
 
+## Comunicações e vários lançamentos (novo)
+- [ ] Monte o exemplo "Relé / módulo de estação (antena + porta)" e leve-o à órbita baixa (incline cedo, ~20°; ao circularizar, mantenha a altitude).
+- [ ] Com o voo em andamento, vá em MONTAR e toque em Lançar: deve perguntar "Lançar no mesmo mundo" ou "Novo voo". Lance uma segunda nave no mesmo mundo.
+- [ ] Leve a segunda nave à Luna: atrás da Luna deve aparecer SEM SINAL (órbita/combustível/Δv somem) e voltar quando a estação der visada; o mapa desenha os elos.
+- [ ] Desligue o SAS durante a viagem longa (ele gasta bateria); a bateria baixa gera um aviso.
+
 ## Som e vibração
 - [ ] Motor, separação, colisão têm som; Ajuda → Vibração liga/desliga e vibra de fato.
 
