@@ -6,6 +6,9 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.21.4
+- **Correção (texto da pintura):** tocar no campo de texto da janela Pintura fechava a janela, então não dava para escrever. O toque em áreas sem botão dentro de qualquer janela agora é ignorado; só o fundo escuro e os botões fecham. Teste: `tests/ui/ptext.js`.
+
 ## Novidades 0.21.3
 - **Comunicações:** o centro de controle passa a ser uma rede global de antenas (conta o ponto da superfície da Terra mais próximo da nave), então uma estação em órbita baixa fala com a Terra de qualquer lado do planeta; a Terra só bloqueia a linha entre a estação e a nave distante. Validado ponta a ponta em simulação (`tests/pilot/e2e.js`): estação lançada primeiro, relé lançado depois no mesmo mundo, transferência à Luna e captura; atrás da Luna a sonda só tem sinal pela estação (148 de 240 amostras de 5 s), e sem a estação fica sem sinal.
 

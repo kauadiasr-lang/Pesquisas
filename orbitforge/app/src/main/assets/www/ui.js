@@ -755,7 +755,7 @@
   function uniqueId(base, list) { let id = slug(base), n = 2; while (list.some(x => x.id === id)) id = slug(base) + '_' + n++; return id; }
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-act],[data-go],[data-shop],[data-part]'); if (!t) return;
-    if (t.classList.contains('overlay') || (t.dataset.act === 'mclose')) { if (e.target.closest('[data-stop]') && t.dataset.act !== 'mclose') return; closeModal(); return; }
+    if (t.classList.contains('overlay') || (t.dataset.act === 'mclose')) { if (t.classList.contains('overlay') && e.target.closest('[data-stop]')) return; closeModal(); return; }
     if (t.dataset.go) return go(t.dataset.go);
     if (t.dataset.shop) { ui.shop = t.dataset.shop; ui.edit = null; return render(); }
     if (t.dataset.part) { if (isLocked(t.dataset.part)) return toast(lockMsg(t.dataset.part)); ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
