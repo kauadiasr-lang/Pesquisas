@@ -281,6 +281,12 @@
     try { const an = Sim.analyze(bw, d); if (an && an.cop && an.aeroMargin < -0.3 && !an.hasFin) out.push('Instável: CP à frente do CM.'); } catch (e) { }
     return out;
   }
+  function flightAlive() { return !!(F && !F.over && F.w && F.w.active && !F.w.active.dead && F.w.t > 5); }
+  /** lança a nave do editor na plataforma do mundo atual (estações e satélites em órbita continuam) */
+  function addToFlight() {
+    try { if (F.w.vessels.filter(v => !v.dead).length >= (F.w.S.maxVessels || 12)) throw new Error('Limite de naves no mundo atingido (use Limpar detritos)'); Sim.launch(F.w, design()); } catch (e) { toast(e.message); return false; }
+    F.warpI = 0; F.map = false; F.paused = false; F.over = null; F.focus = null; F.mz = 0; F.zoom = clamp((((F.w.active.b ? F.w.active.b.y1 - F.w.active.b.y0 : 12) + 6) * 1.25) / Math.max(200, window.innerHeight - 70), 0.02, 2); saveFlight(); return true;
+  }
   function startFlight() {
     const errs = Sim.validateDesign(bw, design());
     if (errs.length) { toast(errs[0]); return false; }
@@ -810,8 +816,9 @@
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();
       case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); pushUndo(d); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
-      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const wn = launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchgo">Lançar mesmo assim</button></div>'); } } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
+      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const wn = launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchgo">Lançar mesmo assim</button></div>'); } } if (flightAlive() && !(navigator.webdriver && !/[?&]add=1/.test(location.search))) { return modal('<h2>Já há um voo em andamento</h2><p>Lançar esta nave <b>no mesmo mundo</b> mantém estações, satélites e relés que já estão em órbita (o tempo continua). Um <b>novo voo</b> descarta o voo atual.</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn" data-act="launchgo">Novo voo</button><button class="btn pri" data-act="launchadd">Lançar no mesmo mundo</button></div>'); } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       case 'clrdeb': { if (!F) return; const w = F.w, n0 = w.vessels.length; w.vessels = w.vessels.filter(v => v === w.active || v.parts.some(p => (p.def.torque || 0) > 0)); const n = n0 - w.vessels.length; closeModal(); return toast(n ? n + ' detritos removidos' : 'Nenhum detrito para limpar'); }
+      case 'launchadd': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); if (!flightAlive() || !addToFlight()) return; if (career()) { save.funds -= cst; persist(); } PAID = 0; return go('flight'); }
       case 'launchgo': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       // voo
       case 'map': F.map = !F.map; if (F.map) { F.mz = 0; F.pan = [0, 0]; F.focus = null; } return;
