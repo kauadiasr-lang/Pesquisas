@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.5
+
+- **Acessibilidade**: botões e abas têm no mínimo 44 px de altura em telas de toque (antes 32–36 px, abaixo da recomendação de ~48 dp). Em paisagem muito baixa (≤430 px) os botões continuam compactos para caber. Layout conferido em 360×640 e 412×915.
+
 ## Novidades 0.16.4
 
 - **Dica de pouso motorizado**: ao descer a mais de 30 m/s abaixo de 2,5 km com motor e sem paraquedas, o jogo sugere SAS RETRÓGRADO, acender o motor e frear abaixo de ~8 m/s. Antes só havia dica de pouso com paraquedas, e os pousos nas luas não tinham orientação. Teste: `tests/ui/hl.js`.
