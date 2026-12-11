@@ -1,0 +1,2 @@
+-keepclassmembers class com.orbitforge.game.MainActivity$Bridge { @android.webkit.JavascriptInterface <methods>; }
+-keepattributes JavascriptInterface

@@ -29,7 +29,15 @@ public class MainActivity extends Activity {
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClient());
+        web.setBackgroundColor(0xFF0B1020);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setLongClickable(false);
+        web.setOnLongClickListener(v -> true);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail d) { recreate(); return true; }
+        });
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/www/index.html");
     }
@@ -50,7 +58,13 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onPause() { super.onPause(); web.evaluateJavascript("window.onPauseApp&&window.onPauseApp()", null); }
+    protected void onResume() { super.onResume(); web.onResume(); web.evaluateJavascript("window.onResumeApp&&window.onResumeApp()", null); }
+
+    @Override
+    protected void onDestroy() { if (web != null) { web.removeJavascriptInterface("Android"); web.destroy(); } super.onDestroy(); }
+
+    @Override
+    protected void onPause() { super.onPause(); web.evaluateJavascript("window.onPauseApp&&window.onPauseApp()", null); web.onPause(); }
 
     class Bridge {
         @JavascriptInterface

@@ -88,7 +88,7 @@
     m.innerHTML = `<canvas id="bc"></canvas>
       <div class="toolbar">
         <select id="dsel" style="width:auto;max-width:46%">${save.designs.map((x, i) => `<option value="${i}" ${i === save.cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="ddup">Duplicar</button><button class="btn" data-act="drename">Nome</button><button class="btn dng" data-act="ddel">Excluir</button>
+        <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="ddup">Duplicar</button><button class="btn" data-act="dana">Análise</button><button class="btn" data-act="drename">Nome</button><button class="btn dng" data-act="ddel">Excluir</button>
         <button class="btn" data-act="dcopy">Copiar</button><button class="btn" data-act="dpaste">Colar</button>
       </div>
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
@@ -276,6 +276,23 @@
   }
   const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'off'], SASN = { hold: 'MANTER', pro: 'PRÓGRADO', retro: 'RETRÓGRADO', radial: 'RADIAL +', antiradial: 'RADIAL −', off: 'DESLIGADO' };
   function warpLevels() { return cfg.settings.warp || [1]; }
+  const HINTS = [
+    ['h_stage', (v, el) => v.landed && v.age < 3 && v.stageIdx < 99, 'Toque em ESTÁGIO (botão redondo) para acender o motor e decolar.'],
+    ['h_turn', (v, el) => !v.landed && el.alt > 800 && el.alt < 30000, 'Acima de 1 km, incline devagar com os botões de giro (↺ ↻) rumo ao horizonte. SAS “MANTER” segura o ângulo.'],
+    ['h_ap', (v, el) => el.bound && el.apAlt > 60000 && el.peAlt < 0 && v.throttle > 0, 'Quando o APOASTRO passar de ~100 km, corte o motor (CORTA) e deixe a nave subir.'],
+    ['h_circ', (v, el) => el.bound && el.apAlt > 90000 && el.peAlt < 0 && v.throttle === 0 && el.alt > 70000, 'Perto do apoastro, aponte para o horizonte (SAS “PROGRADE”) e acenda o motor até o PERIASTRO passar de 80 km.'],
+    ['h_orbit', (v, el) => el.stable, 'Órbita estável! Abra MISSÕES para coletar recompensas, ou use MAPA para planejar a viagem à Lua.'],
+    ['h_chute', (v, el) => !v.landed && el.alt < 9000 && v.vy * v.y / Math.max(1, Math.hypot(v.x, v.y)) + v.vx * v.x / Math.max(1, Math.hypot(v.x, v.y)) < -40 && v.parts.some(p => p.def.type === 'chute'), 'Descendo rápido: o paraquedas abre sozinho abaixo da altitude dele. Reduza a velocidade para pousar a menos de 8 m/s.']
+  ];
+  function trackHints(now, w) {
+    const v = w.active; if (!v || v.dead || F.over) return;
+    save.hints = save.hints || {}; if (F.coachUntil && now < F.coachUntil) return;
+    const el = Sim.elements(w, v), B = w.bodies[v.body]; el.alt = Math.hypot(v.x, v.y) - B.radius;
+    for (const [id, cond, text] of HINTS) {
+      if (save.hints[id]) continue; let ok = false; try { ok = cond(v, el); } catch (e) { }
+      if (ok) { save.hints[id] = 1; persist(); const c = $('#coach'); c.textContent = text; c.classList.add('show'); F.coachUntil = now + 7000; clearTimeout(trackHints.t); trackHints.t = setTimeout(() => c.classList.remove('show'), 7000); return; }
+    }
+  }
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (ui.screen !== 'flight' || !F) return;
@@ -289,7 +306,7 @@
       if (w.active) { const X = gx(now); window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); }
       for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; }
       for (const q of w.vessels) if (q.dead && !q._snd) { q._snd = true; window.OFAudio && OFAudio.sfx('boom'); }
-      trackMissions(now);
+      trackMissions(now); trackHints(now, w);
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
     if (F.over && !F.overT) F.overT = now;
@@ -361,11 +378,13 @@
   const atmoH = (w, id) => (w.bodies[id || w.rootId].atmo.height || 0);
   const MISSIONS = [
     { id: 'm_alt1', name: 'Decolagem', desc: 'Alcance 1 km de altitude.', chk: S => S.maxAlt >= 1000 },
+    { id: 'm_alt50', name: 'Quase lá', desc: 'Alcance 50 km de altitude.', chk: S => S.maxAlt >= 50000 },
     { id: 'm_alt10', name: 'Acima das nuvens', desc: 'Alcance 10 km de altitude.', chk: S => S.maxAlt >= 10000 },
     { id: 'm_stage3', name: 'Três estágios', desc: 'Acione 3 estágios em um mesmo voo.', chk: S => S.stages >= 3 },
     { id: 'm_space', name: 'Espaço', desc: 'Ultrapasse o limite da atmosfera.', chk: (S, w) => S.maxAlt >= atmoH(w) && atmoH(w) > 0 },
     { id: 'm_orbit', name: 'Órbita', desc: 'Entre em órbita estável do planeta de origem.', chk: S => S.orbitedHome },
     { id: 'm_return', name: 'Retorno seguro', desc: 'Volte do espaço e pouse inteiro no planeta de origem.', chk: S => S.landedHome },
+    { id: 'm_alt200', name: 'Altitude extrema', desc: 'Alcance 200 km de altitude.', chk: S => S.maxAlt >= 200000 },
     { id: 'm_luna_soi', name: 'Rumo à Luna', desc: 'Entre na esfera de influência da Luna.', chk: S => S.visited.luna },
     { id: 'm_luna_orbit', name: 'Órbita lunar', desc: 'Entre em órbita estável da Luna.', chk: S => S.orbited.luna },
     { id: 'm_luna_land', name: 'Pouso lunar', desc: 'Pouse na Luna.', chk: S => S.landedOn.luna },
@@ -481,6 +500,12 @@
     const d = design();
     switch (a) {
       case 'dnew': save.designs.push({ name: 'Novo projeto ' + (save.designs.length + 1), parts: [] }); save.cur = save.designs.length - 1; persist(); ui.sel = -1; return render();
+      case 'dana': {
+        const rows = Sim.stageAnalysis(Sim.makeWorld(cfg), d); let tot = 0;
+        const fmtT = s => s >= 90 ? Math.floor(s / 60) + 'min ' + Math.round(s % 60) + 's' : s.toFixed(0) + 's';
+        const body = rows.length ? rows.map(r => { tot += r.dv; return `<tr><td>${r.stage}</td><td>${(r.m0 / 1000).toFixed(2)} t</td><td>${(r.fuel / 1000).toFixed(2)} t</td><td>${r.twrSL.toFixed(2)}</td><td>${r.ispVac.toFixed(0)} s</td><td>${fmtT(r.burn)}</td><td><b>${r.dv.toFixed(0)}</b> m/s</td></tr>`; }).join('') : '<tr><td colspan="7">Sem motores com combustível acoplado.</td></tr>';
+        modal(`<h2>Análise por estágio</h2><table class="tbl"><tr><th>Est.</th><th>Massa</th><th>Comb.</th><th>TWR</th><th>Isp vác.</th><th>Queima</th><th>Δv</th></tr>${body}</table><p>Δv total: <b>${tot.toFixed(0)} m/s</b> · chegar à órbita baixa de Terra exige ≈ 4000 m/s (2250 de velocidade orbital + perdas por gravidade e arrasto).</p><p style="opacity:.7;font-size:12px">Estimativa: motores do mesmo estágio queimam juntos até acabar o combustível.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Fechar</button></div>`);
+        return; }
       case 'ddup': save.designs.push({ name: d.name + ' (cópia)', parts: clone(d.parts) }); save.cur = save.designs.length - 1; persist(); return render();
       case 'drename': { const n = prompt('Nome do projeto', d.name); if (n) { d.name = n; persist(); render(); } return; }
       case 'ddel': if (save.designs.length > 1 && confirm('Excluir este projeto?')) { save.designs.splice(save.cur, 1); save.cur = 0; persist(); render(); } else if (save.designs.length <= 1) toast('Mantenha ao menos um projeto'); return;

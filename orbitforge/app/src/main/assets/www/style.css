@@ -86,3 +86,6 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 .binfo{max-width:230px;white-space:normal}
 .binfo{max-width:250px;white-space:nowrap;max-height:calc(100% - 50px - 104px - 56px);overflow:hidden}
 .binfo .err{white-space:nowrap}
+
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.tbl th{opacity:.6;font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.15)}.tbl td{text-align:right;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.07)}.tbl th:first-child,.tbl td:first-child{text-align:left}
+#coach{position:fixed;left:50%;top:58px;transform:translateX(-50%) translateY(-8px);background:linear-gradient(#1b2a44,#14203a);border:1px solid #3b5a8c;color:#dbe8ff;padding:9px 16px;border-radius:6px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:9;max-width:80%;text-align:center;font-size:13px;box-shadow:0 6px 24px #0008}#coach.show{opacity:1;transform:translateX(-50%)}

@@ -71,6 +71,10 @@
       { id: 'nose', impactTol: 5, name: 'Ogiva', type: 'aero', w: 1, h: 2, dryMass: 25, cost: 60, color: '#d5d9e0', shape: 'cone', cdMul: 0.4, stage: 99 },
       { id: 'ogive', impactTol: 5, name: 'Ogiva aerodinâmica', type: 'aero', w: 2, h: 3, dryMass: 60, cost: 140, color: '#e3e6ec', shape: 'ogive', cdMul: 0.3, stage: 99, desc: 'Cone suave de baixo arrasto para foguetes largos.' },
       { id: 'adapter', impactTol: 8, name: 'Adaptador cônico', type: 'aero', w: 4, h: 2, dryMass: 90, cost: 160, color: '#cfd3da', shape: 'taper', cdMul: 0.7, stage: 99, desc: 'Reduz de 4 para 2 de largura entre tanques.' },
+      { id: 'probe', impactTol: 9, name: 'Núcleo robótico', type: 'pod', w: 1, h: 1, dryMass: 120, cost: 700, color: '#c8ccd6', shape: 'poly', poly: [[0.05,0],[0.95,0],[1,0.55],[0.75,1],[0.25,1],[0,0.55]],
+        torque: 600, battery: 120, drawW: 8, torqueW: 20, heatTol: 1500, stage: 99, desc: 'Controle leve sem tripulação: giroscópio e bateria pequenos.' },
+      { id: 'tank_m', impactTol: 9, name: 'Tanque médio', type: 'tank', w: 2, h: 3, dryMass: 210, fuel: 1800, cost: 450, color: '#eceef4', shape: 'rect', stage: 99 },
+      { id: 'eng_spark', impactTol: 6.5, name: 'Motor Fagulha', type: 'engine', gimbal: 7, w: 1, h: 1, dryMass: 90, thrust: 28000, ispSL: 230, ispVac: 310, cost: 650, color: '#8d7a62', shape: 'trap', throttleable: true, stage: 1, desc: 'Motor compacto e ágil para sondas e pouso.' },
       { id: 'leg', impactTol: 16, name: 'Perna de pouso', type: 'leg', w: 1, h: 2, dryMass: 45, cost: 150, color: '#8f969f', shape: 'rect', crashBonus: 4, stage: 99, desc: 'Absorve impacto: +4 m/s de tolerância por perna.' },
       { id: 'solar_l', impactTol: 2.5, name: 'Painel grande', type: 'solar', w: 5, h: 1, dryMass: 70, cost: 420, color: '#243a6e', shape: 'rect', watts: 620, stage: 99 },
       { id: 'shield', name: 'Escudo térmico', type: 'shield', w: 2, h: 1, dryMass: 200, cost: 350, color: '#6b4f3a', shape: 'trap', heatResist: 0.9, stage: 99 }
@@ -85,7 +89,9 @@
         { pid: 'eng_vac', x: -1, y: 14, stage: 3 },
         { pid: 'tank_l', x: -1, y: 15, stage: 99 },
         { pid: 'pod', x: -1, y: 19, stage: 99 },
-        { pid: 'solar', x: 1, y: 18, stage: 99 }
+        { pid: 'solar', x: 1, y: 18, stage: 99 },
+        { pid: 'fin', x: 1, y: 0, stage: 99 },
+        { pid: 'fin', x: -2, y: 0, stage: 99 }
       ] },
       { name: 'Foguete Beta (boosters + paraquedas)', parts: [
         { pid: 'eng_hawk', x: -1, y: 0, stage: 1 },

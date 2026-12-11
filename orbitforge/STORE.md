@@ -1,0 +1,52 @@
+# Orbitforge — guia de publicação na Google Play
+
+> O Orbitforge é um jogo **original** (código, arte e sons próprios). Não usa código, arte ou nome do Spaceflight Simulator.
+
+## 1. Gerar a chave de assinatura (uma vez, guarde em local seguro — sem ela não dá para atualizar o app)
+```
+keytool -genkeypair -v -keystore orbitforge-upload.jks -alias orbitforge -keyalg RSA -keysize 2048 -validity 10000
+```
+Crie `orbitforge/keystore.properties` (NÃO commitar; já está no .gitignore):
+```
+storeFile=orbitforge-upload.jks
+storePassword=SUA_SENHA
+keyAlias=orbitforge
+keyPassword=SUA_SENHA
+```
+
+## 2. Gerar o pacote para a loja (AAB)
+```
+cd orbitforge
+export ANDROID_HOME=/caminho/do/sdk
+gradle bundleRelease      # app/build/outputs/bundle/release/app-release.aab
+gradle assembleRelease    # APK assinado, para testar
+```
+Use Play App Signing (recomendado) ao criar o app no Play Console.
+
+## 3. Ficha da loja (rascunho)
+**Nome:** Orbitforge — Construa e Voe Foguetes
+**Descrição curta (80):** Monte foguetes peça por peça, decole, entre em órbita e explore a Lua. Offline.
+**Descrição completa:**
+Orbitforge é um simulador 2D de foguetes com física realista. Projete naves no hangar, estagie motores e tanques, enfrente atmosfera, vento e gravidade, entre em órbita e viaje até a Lua.
+
+• Construtor com encaixe magnético, espelhamento e rotação de peças
+• Física: gravidade, arrasto por Mach, vento, centro de massa/pressão, cardan, aletas, paraquedas
+• Combustível por estágio, desacopladores radiais e boosters sólidos
+• Mapa orbital com trajetória, apoastro/periastro e foco em corpos
+• Clima (chuva, nuvens), ciclo dia/noite, calor de reentrada
+• Missões com recompensas, loja de peças e Oficina de mods (JSON)
+• 100% offline, sem anúncios, sem compras, sem coleta de dados
+
+**Categoria:** Jogos › Simulação. **Classificação etária:** Livre (sem violência/conteúdo sensível; confirme no questionário IARC).
+
+## 4. Declarações do Play Console
+- Anúncios: **não**. Compras no app: **não**. Permissões: **nenhuma** (sem INTERNET).
+- Segurança de dados: "O app não coleta nem compartilha dados do usuário". Dados ficam só no aparelho (localStorage).
+- Política de privacidade: use `PRIVACY.md` (publique numa URL — ex.: GitHub Pages).
+- Público-alvo: 10+ (ou 13+ se preferir evitar políticas de crianças).
+- App novo de conta pessoal: a Play exige teste fechado com 12+ testadores por 14 dias antes da produção.
+
+## 5. Materiais gráficos que você precisa produzir
+- Ícone 512×512 PNG (exporte `ic_bg`+`ic_fg` de `app/src/main/res/drawable`)
+- Gráfico de recursos 1024×500
+- ≥2 capturas de tela (paisagem), recomendado 4–8 (tire no celular)

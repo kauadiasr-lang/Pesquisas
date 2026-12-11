@@ -549,6 +549,31 @@
   }
 
   // ───────────── estágios ─────────────
+  /** Δv, TWR e tempo de queima por estágio (simula o estagiamento numa cópia do mundo) */
+  function stageAnalysis(w0, design) {
+    const w = makeWorld(w0.cfg), g0 = 9.80665, rows = []; let v;
+    try { v = launch(w, design); } catch (e) { return rows; }
+    const fm = (w.S.fuelMul == null ? 1 : w.S.fuelMul);
+    let guard = 0;
+    while (v.stageIdx < 99 && guard++ < 30) {
+      const idx = v.stageIdx; stage(w, v);
+      const act = v.parts.filter(p => p.active && (p.def.type === 'engine' || p.def.type === 'srb') && !p.spent);
+      if (!act.length) continue;
+      const tanks = new Set();
+      for (const e of act) { if (e.def.type === 'srb') tanks.add(e); else feedTanks(v, e).forEach(t => tanks.add(t)); }
+      const fuel = [...tanks].reduce((a, t) => a + (t.fuel || 0), 0), m0 = v.m;
+      const F = act.reduce((a, e) => a + (e.def.thrust || 0), 0);
+      const mdotV = act.reduce((a, e) => a + (e.def.thrust || 0) / ((e.def.ispVac || e.def.ispSL || 250) * g0), 0);
+      const mdotS = act.reduce((a, e) => a + (e.def.thrust || 0) / ((e.def.ispSL || e.def.ispVac || 250) * g0), 0);
+      if (!F || !mdotV || fuel <= 0) continue;
+      const ispV = F / mdotV / g0, m1 = Math.max(1, m0 - fuel);
+      rows.push({ stage: idx, m0, m1, fuel, F, ispVac: ispV, ispSL: F / mdotS / g0, dv: ispV * g0 * Math.log(m0 / m1), dvSL: (F / mdotS) * Math.log(m0 / m1), twrSL: F / (m0 * 9.81), twrVac: F / (m0 * 9.81), burn: fuel / mdotV });
+      for (const t of tanks) t.fuel = 0;
+      for (const e of act) { e.active = false; e.spent = true; }
+      computeProps(v);
+    }
+    return rows;
+  }
   function stage(w, v) {
     if (!v || v.dead || v.stageIdx == null || v.stageIdx >= 99) return false;
     const idx = v.stageIdx; let did = false, split = false;
@@ -616,6 +641,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

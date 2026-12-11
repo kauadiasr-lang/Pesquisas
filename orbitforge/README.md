@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.8.0 (rumo à Play Store)
+- **Análise por estágio** no construtor (Δv, TWR, Isp, tempo de queima).
+- **Dicas contextuais** no primeiro voo (estagiar, inclinar, circularizar, paraquedas).
+- Novas peças: Núcleo robótico (sonda), Motor Fagulha, Tanque médio; novas missões (50 km, 200 km).
+- Foguete Alfa agora estável (aletas).
+- Ícone adaptativo, build de release assinável (`keystore.properties`), AAB, R8, ciclo de vida do app (pausa/retoma, tela ligada), `STORE.md` e `PRIVACY.md`.
+
 ## Novidades 0.7.0
 - **Colisão por contorno real**: cada peça tem um casco (motor com bocal, cápsula arredondada, cone, ogiva, adaptador…) usado no apoio, tombamento e impacto.
 - **Quebra progressiva no pouso**: pouso duro arranca primeiro as peças mais frágeis (motores, painéis) em vez de destruir tudo; pernas absorvem o impacto.
