@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.31
+
+- **Compatibilidade com WebView antigo**: trocados `??` (Chrome 80+) e spread de objeto (`...last`, Chrome 60+) por equivalentes ES2017; um `SyntaxError` num arquivo derrubaria o jogo inteiro em WebViews antigos. Novo teste `tests/es2017.js` (parser acorn) na suíte. Não cobre CSS (`gap` em flexbox exige Chrome 84+; sem ele só some o espaçamento).
+
 ## Novidades 0.16.30
 
 - Ajuda atualizada (pt/en): modos do SAS incluem ALVO e MANOBRA (e quando aparecem).

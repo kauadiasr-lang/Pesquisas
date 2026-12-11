@@ -3,7 +3,7 @@
   'use strict';
   const D = window.OF_DEFAULTS, Sim = window.OFSim;
   const $ = (s, r = document) => r.querySelector(s);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clone = Sim.clone, clamp = Sim.clamp;
   const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
   const N = window.Android || null;
