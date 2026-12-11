@@ -760,7 +760,7 @@
     const v = { x, y, vx, vy }, mu = B.mu, r = Math.hypot(v.x, v.y), v2 = v.vx * v.vx + v.vy * v.vy;
     const hz = v.x * v.vy - v.y * v.vx, eps = v2 / 2 - mu / r;
     const rv = v.x * v.vx + v.y * v.vy;
-    const ex = ((v2 - mu / r) * v.x - rv * v.vx) / mu, ey = ((v2 - mu / r) * v.y - rv * v.vy) / mu, e = Math.hypot(ex, ey);
+    const ex = ((v2 - mu / r) * v.x - rv * v.vx) / mu, ey = ((v2 - mu / r) * v.y - rv * v.vy) / mu, e0 = Math.hypot(ex, ey), e = (eps < 0 && e0 >= 1) ? 1 - 1e-12 : e0; // queda radial: e numericamente ≥1 mas a energia é negativa (órbita ligada)
     const a = Math.abs(eps) < 1e-12 ? Infinity : -mu / (2 * eps);
     const o = { body: B.id, r, alt: r - B.radius, speed: Math.sqrt(v2), e, a, hz, argPe: e > 1e-9 ? Math.atan2(ey, ex) : Math.atan2(v.y, v.x), mu, ccw: hz >= 0 };
     o.pe = a * (1 - e); o.peAlt = o.pe - B.radius;
