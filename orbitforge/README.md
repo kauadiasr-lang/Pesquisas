@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.36
+
+- Status do HUD mais claro: **REENTRADA** (órbita com periastro ≥ 0 mas descendo dentro da atmosfera) e **ÓRBITA INSTÁVEL** (periastro dentro da atmosfera, ainda fora dela) no lugar de "ÓRBITA BAIXA", que confundia (uma nave caindo a 36 km aparecia como órbita baixa). Teste `tests/ui/st2.js`; inglês REENTRY / UNSTABLE ORBIT.
+
 ## Novidades 0.16.35
 
 - **Correção: queda vertical aparecia como "ESCAPE"/sem apoastro.** Numa trajetória puramente radial (sem velocidade lateral, p. ex. descendo reto sobre uma lua) a excentricidade calculada dava ≥ 1 por ruído de ponto flutuante e a órbita era classificada como aberta, embora a energia seja negativa. Agora uma energia negativa sempre é órbita ligada (periastro dentro do corpo, apoastro na altitude atual). Teste `tests/radial2.js` (falhava antes).

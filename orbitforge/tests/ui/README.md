@@ -39,3 +39,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tests/ui/sn.js`: SAS MANOBRA.
 - `tests/ui/dvo.js`: indicador de Δv para órbita no construtor.
 - `tests/ui/vb.js`: vibração e botão na Ajuda.
+- `tests/ui/st2.js`: status REENTRADA / ÓRBITA INSTÁVEL.

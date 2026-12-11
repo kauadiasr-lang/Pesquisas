@@ -53,7 +53,7 @@
     'Descendo rápido: o paraquedas abre sozinho abaixo da altitude dele. Reduza a velocidade para pousar a menos de 8 m/s.': 'Falling fast: the parachute opens by itself below its deploy altitude. Slow down to land under 8 m/s.',
     'Warp alto só no espaço, sem empuxo': 'High warp only in space, with no thrust', 'Nave destruída': 'Craft destroyed',
     'Repetir voo': 'Retry flight', 'Voltar à montagem': 'Back to build', 'Minha nave': 'My craft', 'Enquadrar': 'Frame',
-    'POUSADO': 'LANDED', 'ÓRBITA': 'ORBIT', 'SUBORBITAL': 'SUBORBITAL', 'ÓRBITA BAIXA': 'LOW ORBIT', 'FUGA': 'ESCAPE', 'ABERTO': 'OPEN', 'ARMADO': 'ARMED', 'OFF': 'OFF',
+    'POUSADO': 'LANDED', 'ÓRBITA': 'ORBIT', 'SUBORBITAL': 'SUBORBITAL', 'ÓRBITA BAIXA': 'LOW ORBIT', 'REENTRADA': 'REENTRY', 'ÓRBITA INSTÁVEL': 'UNSTABLE ORBIT', 'FUGA': 'ESCAPE', 'ABERTO': 'OPEN', 'ARMADO': 'ARMED', 'OFF': 'OFF',
     'ALTITUDE': 'ALTITUDE', 'VEL. SUP.': 'SURF. SPD', 'VEL. VERT.': 'VERT. SPD', 'APOASTRO': 'APOAPSIS', 'PERIASTRO': 'PERIAPSIS', 'ESTADO': 'STATUS',
     'COMB.': 'FUEL', 'BAT.': 'BAT.', 'ACEL.': 'THR.', 'ENERG.': 'POWER', 'EST.': 'STG.', 'TEMP.': 'TEMP.', 'PQD': 'CHUTE', 'TEMPO': 'TIME',
     'Nada neste estágio': 'Nothing in this stage',

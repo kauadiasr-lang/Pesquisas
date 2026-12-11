@@ -455,7 +455,7 @@
     let tk = v.parts.filter(p => p.def.type === 'tank'); const act = v.parts.filter(p => p.active && p.def.type === 'engine');
     if (act.length) { const set = new Set(); for (const e of act) for (const t of Sim.feedTanks(v, e)) set.add(t); if (set.size) tk = [...set]; }
     const liquid = tk.reduce((s, p) => s + p.fuel, 0), cap = tk.reduce((s, p) => s + (p.def.fuel || 0) * cfg.settings.fuelMul, 0) || v.tankCap || 1;
-    const orb = v.landed ? ['POUSADO', 'g'] : el.stable ? ['ÓRBITA', 'g'] : el.bound ? (el.peAlt < 0 ? ['SUBORBITAL', 'a'] : ['ÓRBITA BAIXA', 'a']) : ['FUGA', 'a'];
+    const orb = v.landed ? ['POUSADO', 'g'] : el.stable ? ['ÓRBITA', 'g'] : el.bound ? (el.peAlt < 0 ? ['SUBORBITAL', 'a'] : (alt < (B0.atmo.height || 0) && (v.vx * v.x + v.vy * v.y) < 0) ? ['REENTRADA', 'a'] : ['ÓRBITA INSTÁVEL', 'a']) : ['FUGA', 'a'];
     const vs = (v.vx * v.x + v.vy * v.y) / Math.max(1, el.r), warp = warpLevels()[F.warpI] || 1, stg = v.stageIdx >= 99 ? '—' : v.stageIdx;
     const chutes = v.parts.filter(p => p.def.type === 'chute'), chs = !chutes.length ? '—' : chutes.some(p => p.deployed) ? 'ABERTO' : chutes.some(p => p.fired || (cfg.settings.autoChutes !== false && p.stage < 99)) ? 'ARMADO' : 'OFF';
     let aoa = '—'; { const Bq = w.bodies[v.body], rvx = v.vx + Bq.omega * v.y, rvy = v.vy - Bq.omega * v.x, sq = Math.hypot(rvx, rvy); if (sq > 20 && Sim.densityAt(Bq, el.alt) > 1e-4) { const dif = Math.abs(((v.ang + Math.PI / 2 - Math.atan2(rvy, rvx)) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); aoa = (dif * 180 / Math.PI).toFixed(0) + '°'; } }
