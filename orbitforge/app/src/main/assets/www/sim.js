@@ -68,6 +68,17 @@
     const a = B.orbit.a, th = (B.orbit.phase || 0) + B.n * t;
     return { x: a * Math.cos(th), y: a * Math.sin(th), vx: -a * B.n * Math.sin(th), vy: a * B.n * Math.cos(th) };
   }
+  /** tempo (s) até a janela de transferência de Hohmann da nave (órbita ~circular, prógrada) para uma lua do corpo em que ela orbita; null se não se aplica */
+  function transferWindow(w, v, moon) {
+    const B = w.bodies[v.body]; if (!B || !moon || moon.parent !== B.id || !moon.orbit) return null;
+    const r1 = Math.hypot(v.x, v.y), r2 = moon.orbit.a, mu = B.mu; if (!(r1 > 0) || !(mu > 0) || r1 >= r2) return null;
+    if (v.x * v.vy - v.y * v.vx <= 0) return null; // só órbita prógrada (as luas giram no sentido anti-horário)
+    const nS = Math.sqrt(mu / (r1 * r1 * r1)), nT = moon.n, tH = Math.PI * Math.sqrt(Math.pow((r1 + r2) / 2, 3) / mu);
+    if (!(nS > nT)) return null;
+    const m = bodyRel(w, moon, w.t), need = Math.PI - nT * tH, tw = Math.PI * 2;
+    let cur = Math.atan2(m.y, m.x) - Math.atan2(v.y, v.x); cur = ((cur - need) % tw + tw) % tw;
+    return cur / (nS - nT);
+  }
   function bodyAbs(w, B, t) {
     let s = bodyRel(w, B, t);
     if (B.parent) { const p = bodyAbs(w, w.bodies[B.parent], t); s = { x: s.x + p.x, y: s.y + p.y, vx: s.vx + p.vx, vy: s.vy + p.vy }; }
@@ -806,6 +817,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -11,7 +11,7 @@
 
   // frases completas (comparação exata, espaços normalizados)
   const EXACT = {
-    'Aviso': 'Warning', 'Limpar detritos': 'Clear debris', 'Nenhum detrito para limpar': 'No debris to clear', 'Lançar mesmo assim': 'Launch anyway',
+    'Aviso': 'Warning',  'Limpar detritos': 'Clear debris', 'Nenhum detrito para limpar': 'No debris to clear', 'Lançar mesmo assim': 'Launch anyway',
 
     'Tanque colossal': 'Colossal tank', 'Adaptador colossal': 'Colossal adapter', 'Motor Colosso': 'Colossus engine', 'Diâmetro de 6: para lançadores pesados. Reduza para 4 com o Adaptador colossal.': 'Diameter 6: for heavy launchers. Step down to 4 with the Colossal adapter.', 'Reduz de 6 para 4 de largura.': 'Steps down from width 6 to 4.', 'Motor de 6 de largura para o primeiro estágio de um lançador pesado.': 'Width-6 engine for the first stage of a heavy launcher.',
     'Igual ao foguete': 'Same as rocket', 'Selecione uma peça no construtor para pintá-la separadamente.': 'Select a part in the builder to paint it separately.',
@@ -112,6 +112,7 @@
     'Portas alinhadas e devagar: toque em ACOPLAR para unir as naves.': 'Ports aligned and slow: tap DOCK to join the ships.', 'Outra nave com porta por perto: use SAS “ALVO” para alinhar e o direcional RCS (▲◀▶▼) para aproximar devagar.': 'Another ship with a port is nearby: use SAS “TARGET” to align and the RCS pad (▲◀▶▼) to close in slowly.',
     'Gerador nuclear (RTG)': 'Nuclear generator (RTG)', 'Gera 110 W o tempo todo, mesmo na sombra do planeta. Ideal para sondas e missões longas.': 'Produces 110 W at all times, even in the planet’s shadow. Ideal for probes and long missions.',
     'Pouso em Eos': 'Land on Eos', 'Pouse em Eos, a lua gelada e distante.': 'Land on Eos, the distant icy moon.',
+    'Janela → Luna': 'Window → Luna', 'Janela → Mira': 'Window → Mira', 'Janela → Nix': 'Window → Nix', 'Janela → Eos': 'Window → Eos',
     'Δv → Mira (no Pe)': 'Δv → Mira (at Pe)', 'Δv → Nix (no Pe)': 'Δv → Nix (at Pe)', 'Δv → Eos (no Pe)': 'Δv → Eos (at Pe)',
     'ALVO': 'TARGET',
     'Propulsores RCS': 'RCS thrusters', 'Giro extra sem energia elétrica e empuxo linear (botões RCS no voo) para aproximar e alinhar naves. Gasta combustível dos tanques.': 'Extra turning without electric power and linear thrust (RCS buttons in flight) to approach and align ships. Burns tank fuel.',
