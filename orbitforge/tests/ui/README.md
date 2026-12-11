@@ -26,3 +26,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `jr.js` — jornada: Carreira, foguete padrão, ESTÁGIO por toque, sobe até 1 km; fundos descontam o lançamento e missão "Decolagem" paga 2000.
 - `ht.js` — dica de superaquecimento (h_heat) aparece e é traduzida.
 - `hl.js` — dica de pouso (h_land) para descida rápida com motor e sem paraquedas.
+- `pt.js` — varredura de português restante no modo inglês (telas e abas principais).

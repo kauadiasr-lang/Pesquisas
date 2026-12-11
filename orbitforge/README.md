@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.16
+
+- Oficina › Mods: "0 peças · 0 corpos" aparecia em português no modo inglês; traduzido. Novo teste `tests/ui/pt.js` varre construtor, missões, abas da oficina, ajuda, voo, mapa, nó e pausa em busca de português no modo inglês.
+
 ## Novidades 0.16.15
 
 - **Abas do topo** (MONTAR/VOAR/MISSÕES/OFICINA/AJUDA) transbordavam em telas de ≤370 px ("WORKSHOP" 81 px em 72 px de espaço); fonte e espaçamento reduzidos nessas telas. `lay.js` agora falha se alguma aba transbordar.
