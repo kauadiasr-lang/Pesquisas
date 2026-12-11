@@ -1,0 +1,160 @@
+/* Orbitforge — tradução em tempo de exibição (pt-BR → en). Interceta innerHTML/textContent/canvas/prompt. */
+(function () {
+  'use strict';
+  const KEY = 'orbitforge.lang';
+  let lang = null; try { lang = localStorage.getItem(KEY); } catch (e) { }
+  if (!lang) lang = /^pt/i.test(navigator.language || 'pt') ? 'pt' : 'en';
+  const api = { lang, set(l) { try { localStorage.setItem(KEY, l); } catch (e) { } location.reload(); } };
+  window.OFI18n = api;
+  if (lang === 'pt') return;
+  document.documentElement.lang = 'en';
+
+  // frases completas (comparação exata, espaços normalizados)
+  const EXACT = {
+    'Minhas alterações': 'My changes', 'Sem espaço para salvar': 'Out of storage space',
+    'MONTAR': 'BUILD', 'VOAR': 'FLY', 'MISSÕES': 'MISSIONS', 'OFICINA': 'WORKSHOP', 'AJUDA': 'HELP',
+    'Novo': 'New', 'Duplicar': 'Duplicate', 'Análise': 'Analysis', 'Nome': 'Rename', 'Excluir': 'Delete', 'Copiar': 'Copy', 'Colar': 'Paste',
+    'Girar ⟳': 'Rotate ⟳', 'Espelho': 'Mirror', 'Zoom +': 'Zoom +', 'Zoom −': 'Zoom −', 'Desfazer': 'Undo', 'Refazer': 'Redo',
+    'Est −': 'Stg −', 'Est +': 'Stg +', 'Remover': 'Remove', 'Lançar': 'Launch', 'LANÇAR': 'LAUNCH',
+    'Sem encaixe aqui — aproxime de uma peça': 'No snap here — move closer to a part', 'Sem encaixe aqui': 'No snap here',
+    'Sem espaço para girar aqui': 'No room to rotate here', 'Selecione uma peça ou escolha uma na paleta para girar': 'Select a part or pick one from the palette to rotate',
+    'Sem encaixe — chegue mais perto de uma peça': 'No snap — get closer to a part',
+    '°) — toque ou arraste para ver o encaixe; solte para colocar': '°) — tap or drag to preview the snap; release to place',
+    'Vai tombar (peso fora da base)': 'Will tip over (weight outside the base)', 'Empuxo': 'Thrust',
+    'Instável: CP à frente do CM': 'Unstable: CP ahead of CM', 'Pronto para lançar': 'Ready to launch',
+    'Scripts de mods ativos:': 'Active mod scripts:', 'Nenhum voo ativo.': 'No active flight.', 'GÁS': 'THR',
+    'Mapa': 'Map', 'Tempo −': 'Time −', 'Tempo +': 'Time +', 'Nave': 'Craft', 'Trajetória': 'Path', 'Som': 'Sound',
+    'ESTÁGIO': 'STAGE', 'Máx': 'Max', 'MÁX': 'MAX', 'Corta': 'Cut', 'CORTA': 'CUT',
+    'MANTER': 'HOLD', 'PRÓGRADO': 'PROGRADE', 'RETRÓGRADO': 'RETROGRADE', 'RADIAL +': 'RADIAL +', 'RADIAL −': 'RADIAL −', 'DESLIGADO': 'OFF',
+    'Toque em ESTÁGIO (botão redondo) para acender o motor e decolar.': 'Tap STAGE (the round button) to ignite the engine and lift off.',
+    'Acima de 1 km, incline devagar com os botões de giro (↺ ↻) rumo ao horizonte. SAS “MANTER” segura o ângulo.': 'Above 1 km, slowly tilt toward the horizon with the rotation buttons (↺ ↻). SAS “HOLD” keeps the angle.',
+    'Quando o APOASTRO passar de ~100 km, corte o motor (CORTA) e deixe a nave subir.': 'When APOAPSIS passes ~100 km, cut the engine (CUT) and let the craft coast up.',
+    'Perto do apoastro, aponte para o horizonte (SAS “PROGRADE”) e acenda o motor até o PERIASTRO passar de 80 km.': 'Near apoapsis, point at the horizon (SAS “PROGRADE”) and burn until PERIAPSIS passes 80 km.',
+    'Órbita estável! Abra MISSÕES para coletar recompensas, ou use MAPA para planejar a viagem à Lua.': 'Stable orbit! Open MISSIONS to track goals, or use MAP to plan a trip to the Moon.',
+    'Descendo rápido: o paraquedas abre sozinho abaixo da altitude dele. Reduza a velocidade para pousar a menos de 8 m/s.': 'Falling fast: the parachute opens by itself below its deploy altitude. Slow down to land under 8 m/s.',
+    'Warp alto só no espaço, sem empuxo': 'High warp only in space, with no thrust', 'Nave destruída': 'Craft destroyed',
+    'Repetir voo': 'Retry flight', 'Voltar à montagem': 'Back to build', 'Minha nave': 'My craft', 'Enquadrar': 'Frame',
+    'POUSADO': 'LANDED', 'ÓRBITA': 'ORBIT', 'SUBORBITAL': 'SUBORBITAL', 'ÓRBITA BAIXA': 'LOW ORBIT', 'FUGA': 'ESCAPE', 'ABERTO': 'OPEN', 'ARMADO': 'ARMED', 'OFF': 'OFF',
+    'ALTITUDE': 'ALTITUDE', 'VEL. SUP.': 'SURF. SPD', 'VEL. VERT.': 'VERT. SPD', 'APOASTRO': 'APOAPSIS', 'PERIASTRO': 'PERIAPSIS', 'ESTADO': 'STATUS',
+    'COMB.': 'FUEL', 'BAT.': 'BAT.', 'ACEL.': 'THR.', 'ENERG.': 'POWER', 'EST.': 'STG.', 'TEMP.': 'TEMP.', 'PQD': 'CHUTE', 'TEMPO': 'TIME',
+    'Nada neste estágio': 'Nothing in this stage',
+    'Decolagem': 'Liftoff', 'Alcance 1 km de altitude.': 'Reach 1 km altitude.', 'Quase lá': 'Almost there', 'Alcance 50 km de altitude.': 'Reach 50 km altitude.',
+    'Acima das nuvens': 'Above the clouds', 'Alcance 10 km de altitude.': 'Reach 10 km altitude.', 'Três estágios': 'Three stages', 'Acione 3 estágios em um mesmo voo.': 'Trigger 3 stages in a single flight.',
+    'Espaço': 'Space', 'Ultrapasse o limite da atmosfera.': 'Pass the edge of the atmosphere.', 'Órbita': 'Orbit', 'Entre em órbita estável do planeta de origem.': 'Enter a stable orbit around your home planet.',
+    'Retorno seguro': 'Safe return', 'Volte do espaço e pouse inteiro no planeta de origem.': 'Come back from space and land intact on your home planet.',
+    'Altitude extrema': 'Extreme altitude', 'Alcance 200 km de altitude.': 'Reach 200 km altitude.',
+    'Rumo à Luna': 'Bound for Luna', 'Entre na esfera de influência da Luna.': "Enter Luna's sphere of influence.", 'Órbita lunar': 'Lunar orbit', 'Entre em órbita estável da Luna.': 'Enter a stable orbit around Luna.',
+    'Pouso lunar': 'Lunar landing', 'Pouse na Luna.': 'Land on Luna.', 'Pouso em Mira': 'Mira landing', 'Pouse na pequena lua Mira.': 'Land on the tiny moon Mira.',
+    'Missão concluída:': 'Mission complete:', 'Missões ·': 'Missions ·', 'Reiniciar progresso': 'Reset progress',
+    'As missões são concluídas durante o voo e ficam salvas no aparelho.': 'Missions are completed during flight and saved on the device.',
+    'Peças': 'Parts', 'Corpos': 'Bodies', 'Física': 'Physics', 'Mods': 'Mods', 'Scripts': 'Scripts', '+ Campo': '+ Field', 'Restaurar padrão': 'Restore default', 'Voltar': 'Back',
+    '+ Novo (copia o último)': '+ New (copies the last)', 'Física e regras': 'Physics & rules', 'Mods instalados': 'Installed mods', 'Importar mod (colar JSON)': 'Import mod (paste JSON)',
+    'Script do jogo (JS)': 'Game script (JS)', 'Salvar script': 'Save script', 'JSON inválido neste campo': 'Invalid JSON in this field',
+    'Orbitforge': 'Orbitforge', 'Física que importa': 'Physics that matters', 'Como jogar': 'How to play', 'Personalização': 'Customization', 'Oficina': 'Workshop', 'Missões': 'Missions',
+    'Copiado': 'Copied', 'Copie manualmente:': 'Copy manually:', 'Importar': 'Import', 'Cancelar': 'Cancel', 'Novo projeto': 'New project',
+    'Sem motores com combustível acoplado.': 'No engines with attached fuel.', 'Análise por estágio': 'Stage analysis', 'Massa': 'Mass', 'Comb.': 'Fuel', 'TWR': 'TWR', 'Isp vác.': 'Vac. Isp', 'Queima': 'Burn', 'Est.': 'Stg.',
+    'Δv total:': 'Total Δv:', 'Estimativa: motores do mesmo estágio queimam juntos até acabar o combustível.': 'Estimate: engines in the same stage burn together until the fuel runs out.',
+    'Fechar': 'Close', '(cópia)': '(copy)', 'Nome do projeto': 'Project name', 'Excluir este projeto?': 'Delete this project?', 'Mantenha ao menos um projeto': 'Keep at least one project',
+    'Colar projeto': 'Paste project', 'Não é um projeto': 'Not a project', 'Importado': 'Imported', 'Selecione uma peça': 'Select a part', 'Apagar o progresso das missões?': 'Erase mission progress?',
+    'Nada para desfazer': 'Nothing to undo', 'Nada para refazer': 'Nothing to redo', 'Só há uma nave': 'Only one craft',
+    'Nome do campo (ex.: cdMul, genW, torque, atmo.height)': 'Field name (e.g. cdMul, genW, torque, atmo.height)', 'Valor (JSON: número, "texto", true…)': 'Value (JSON: number, "text", true…)',
+    'JSON inválido': 'Invalid JSON', 'Item criado por você: excluir?': 'Item created by you: delete?', 'Excluir este mod?': 'Delete this mod?', 'Importar mod': 'Import mod',
+    'JSON deve ser um objeto': 'JSON must be an object', 'Mod importado': 'Mod imported', 'Script salvo (vale no próximo voo)': 'Script saved (applies next flight)',
+    'Projeto vazio': 'Empty project', 'Limpo': 'Clear', 'Nublado': 'Cloudy', 'Chuva': 'Rain', 'Você': 'You', 'SUA NAVE': 'YOUR CRAFT', 'Apoastro': 'Apoapsis', 'Periastro': 'Periapsis', 'Período': 'Period',
+    'Até Pe': 'To Pe', 'Até Ap': 'To Ap', 'escape / aberta': 'escape / open', 'Dica': 'Tip', 'toque em “Nave”': 'tap “Craft”',
+    // peças
+    'Cápsula': 'Capsule', 'Controle, bateria e rodas de reação.': 'Control, battery and reaction wheels.', 'Tanque pequeno': 'Small tank', 'Tanque grande': 'Large tank', 'Tanque largo': 'Wide tank', 'Tanque gigante': 'Giant tank', 'Tanque médio': 'Medium tank',
+    'Motor Hawk': 'Hawk Engine', 'Motor líquido de uso geral.': 'General-purpose liquid engine.', 'Motor Vácuo': 'Vacuum Engine', 'Eficiente no vácuo, fraco na atmosfera.': 'Efficient in vacuum, weak in the atmosphere.',
+    'Booster sólido': 'Solid booster', 'Empuxo fixo; queima até acabar.': 'Fixed thrust; burns until empty.', 'Desacoplador': 'Decoupler', 'Desacoplador radial': 'Radial decoupler',
+    'Solta o que estiver do lado de fora (boosters laterais).': 'Releases whatever is on the outside (side boosters).',
+    'Paraquedas grande': 'Large parachute', 'Para naves pesadas (vários toneladas).': 'For heavy craft (several tonnes).', 'Paraquedas pequeno': 'Small parachute', 'Cabe em cima da cápsula ou no lado (gire a peça).': 'Fits on top of the capsule or on the side (rotate the part).',
+    'Paraquedas': 'Parachute', 'Aleta': 'Fin', 'Estabiliza o voo na atmosfera: coloque na base (atrás do centro de massa).': 'Stabilizes flight in the atmosphere: place at the base (behind the center of mass).',
+    'Cone': 'Cone', 'Painel solar': 'Solar panel', 'Painel grande': 'Large panel', 'Bateria': 'Battery', 'Motor Titã': 'Titan Engine', 'Motor pesado para o primeiro estágio.': 'Heavy engine for the first stage.',
+    'Motor Íon': 'Ion Engine', 'Empuxo mínimo, eficiência enorme. Só no vácuo.': 'Tiny thrust, huge efficiency. Vacuum only.', 'Ogiva': 'Nose cone', 'Ogiva aerodinâmica': 'Aero nose cone',
+    'Cone suave de baixo arrasto para foguetes largos.': 'Smooth low-drag cone for wide rockets.', 'Adaptador cônico': 'Tapered adapter', 'Reduz de 4 para 2 de largura entre tanques.': 'Narrows from width 4 to 2 between tanks.',
+    'Núcleo robótico': 'Robotic core', 'Controle leve sem tripulação: giroscópio e bateria pequenos.': 'Light uncrewed control: small gyro and battery.', 'Motor Fagulha': 'Spark Engine', 'Motor compacto e ágil para sondas e pouso.': 'Compact, agile engine for probes and landing.',
+    'Perna de pouso': 'Landing leg', 'Absorve impacto: +4 m/s de tolerância por perna.': 'Absorbs impact: +4 m/s tolerance per leg.', 'Escudo térmico': 'Heat shield',
+    'Foguete Alfa (2 estágios)': 'Rocket Alpha (2 stages)', 'Foguete Beta (boosters + paraquedas)': 'Rocket Beta (boosters + parachutes)',
+    // ajuda
+    'Simulador de foguetes 2D inspirado em jogos de órbita, com': '2D rocket simulator inspired by orbital games, with', 'tudo editável': 'everything editable', ': peças, planetas, física, regras e até scripts.': ': parts, planets, physics, rules and even scripts.',
+    'Peso e equilíbrio:': 'Weight and balance:', 'o círculo branco no editor é o': 'the white circle in the editor is the', 'centro de massa (CM)': 'center of mass (CM)',
+    ', o losango azul é o': ', the blue diamond is the', 'centro de pressão (CP)': 'center of pressure (CP)', 'e o triângulo âmbar é o': 'and the amber triangle is the',
+    '. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela': '. If thrust passes far from the CM the craft spins; if the CM sits outside the support base it',
+    'na plataforma (use pernas e equilibre os tanques).': 'on the pad (use legs and balance the tanks).', 'Aerodinâmica:': 'Aerodynamics:',
+    'com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado.': 'with the CP ahead of the CM the craft is unstable in the atmosphere and tends to tumble sideways.',
+    'Aletas': 'Fins', 'na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.': 'at the base pull the CP backward and stabilize. A large angle of attack at high speed creates huge side loads: above ~14 g the craft disintegrates.',
+    'Combustível por estágio:': 'Per-stage fuel:', 'cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.': 'each engine only drains the tanks connected to it, and the decoupler cuts the link. The first stage does not drain the second stage tanks.',
+    'Vetoração:': 'Gimbal:', 'motores como o Hawk movem o bocal e ajudam a controlar a nave enquanto queimam.': 'engines like the Hawk swivel the nozzle and help steer the craft while burning.',
+    'escolha uma peça na barra de baixo e toque na grade (a célula tocada é o centro da base). Peças precisam se tocar.': 'pick a part in the bottom bar and tap the grid (the tapped cell is the center of the base). Parts must touch.',
+    'Arraste': 'Drag', 'uma peça da paleta: uma sombra verde mostra onde ela vai encaixar; solte para colocar.': 'a part from the palette: a green ghost shows where it will snap; release to place.',
+    'Arraste uma peça já colocada': 'Drag a placed part', 'para movê-la.': 'to move it.',
+    'gira a peça selecionada (ou a da paleta) 90° — motores girados empurram para o lado. Dois dedos: mover e dar zoom. "Espelho" cria o par simétrico.': 'rotates the selected part (or the palette one) 90° — rotated engines push sideways. Two fingers: pan and zoom. "Mirror" creates the symmetric twin.',
+    'Booster sólido:': 'Solid booster:', 'prenda-o ao lado com o': 'attach it to the side with the', 'Desacoplador radial': 'Radial decoupler', '(estágio maior que o do booster) e acione o estágio para soltá-lo.': '(a higher stage number than the booster) and trigger that stage to release it.',
+    'coloque em cima da cápsula (ou use o pequeno e gire para o lado). Selecione uma peça e use': 'put it on top of the capsule (or use the small one and rotate it sideways). Select a part and use',
+    'Est −/＋': 'Stg −/＋', 'para definir em que estágio ela ativa (motores acendem, desacopladores soltam, paraquedas armam). Estágio “—” = nunca.': 'to set the stage it activates in (engines ignite, decouplers release, parachutes arm). Stage “—” = never.',
+    'arraste a barra GÁS, use as setas circulares para girar,': 'drag the THR bar, use the circular arrows to rotate,', 'para o próximo estágio.': 'for the next stage.',
+    'alterna manter/prógrado/retrógrado/radial. Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor). 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.': 'cycles hold/prograde/retrograde/radial. Map opens the map (orbit, Ap, Pe). Time + speeds up time (above x5 only in space, engine off). 🛰 switches craft (dropped stages). Keyboard: A/D rotate, W/S throttle, Shift/Ctrl max/cut, Space stage, M map, T SAS, ,/. warp.',
+    'na montagem;': 'in the builder;', 'mostra a órbita prevista (sem arrasto) e o ponto de impacto;': 'shows the predicted orbit (no drag) and impact point;', 'liga/desliga o áudio;': 'toggles audio;',
+    'acompanha seus objetivos. Pernas de pouso aumentam em 4 m/s a velocidade de pouso suportada, cada.': 'tracks your goals. Each landing leg adds 4 m/s to the survivable landing speed.',
+    'Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de': 'To reach orbit: climb, tilt east, cut the engine at ~100 km apoapsis, wait for apoapsis and burn prograde until periapsis passes',
+    'cada peça tem dezenas de campos (massa, empuxo, ISP, formato, cor, bateria, painéis, paraquedas…), cada planeta tem raio, gravidade, atmosfera, rotação, órbita e cores, e a': 'each part has dozens of fields (mass, thrust, ISP, shape, color, battery, panels, parachutes…), each planet has radius, gravity, atmosphere, rotation, orbit and colors, and the',
+    'tem multiplicadores para quase tudo. Crie peças e corpos novos (copiando outros), importe/exporte mods em JSON e escreva scripts que rodam durante o voo.': 'has multipliers for almost everything. Create new parts and bodies (by copying others), import/export mods as JSON and write scripts that run during flight.',
+    'Formato do mod e dos campos: veja': 'Mod and field format: see', 'do projeto. Tudo é salvo no aparelho.': 'in the project. Everything is saved on the device.',
+    'As alterações são salvas na hora e valem no próximo voo. Qualquer campo numérico pode ser alterado; use "+ Campo" para criar campos novos (ex.:': 'Changes are saved instantly and apply on the next flight. Any numeric field can be edited; use "+ Field" to create new ones (e.g.:',
+    'Um mod é um JSON:': 'A mod is a JSON:', 'Roda a cada quadro com a nave ativa:': 'Runs every frame with the active craft:', 'peças ·': 'parts ·',
+    'Importar mod (colar JSON)': 'Import mod (paste JSON)'
+  };
+  // fragmentos (substituição dentro de frases dinâmicas), ordem por tamanho
+  const FRAG = {
+    'Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de': 'To reach orbit: climb, tilt east, cut the engine at ~100 km apoapsis, wait for apoapsis and burn prograde until periapsis passes',
+    ' · comb.': ' · fuel', '· chegar à órbita baixa de Terra exige ≈ 4000 m/s (2250 de velocidade orbital + perdas por gravidade e arrasto).': '· reaching low Earth-like orbit takes ≈ 4000 m/s (2250 orbital speed + gravity and drag losses).', 'Missões ·': 'Missions ·', 'ESTÁGIO': 'STAGE', 'Foguete Alfa (2 estágios)': 'Rocket Alpha (2 stages)', 'Foguete Beta (boosters + paraquedas)': 'Rocket Beta (boosters + parachutes)', 'Bat ': 'Bat ', 'Wh · Solar': 'Wh · Solar', 'm fora do CM': 'm off the CM', 'Empuxo ': 'Thrust ', ' · est.': ' · stg.',
+    'Estágio solto': 'Stage dropped', 'Estágio': 'Stage', 'ativado': 'activated', 'Impacto: quebraram': 'Impact: broke off', 'colidiu a': 'crashed at', 'inclinação': 'tilt', 'peças perdidas:': 'parts lost:',
+    'Pouso em': 'Landed on', 'superaqueceu (': 'overheated (', 'entrou na influência de': 'entered the influence of', 'saiu para a influência de': 'left for the influence of',
+    'Paraquedas aberto': 'Parachute open', 'Paraquedas armado: abre abaixo de': 'Parachute armed: opens below', 'km ao cair': 'km when falling',
+    'desintegrou: carga aerodinâmica lateral de': 'broke apart: lateral aerodynamic load of', 'tombou: centro de massa fora da base de apoio (adicione pernas ou equilibre o peso)': 'tipped over: center of mass outside the support base (add legs or balance the weight)',
+    'Peças sobrepostas:': 'Overlapping parts:', 'Há ': 'There are ', ' grupos de peças soltos (precisam se tocar).': ' loose part groups (parts must touch).', 'Falta uma cápsula (ou peça com controle).': 'A capsule (or control part) is missing.',
+    'Peça desconhecida no projeto:': 'Unknown part in project:', 'falhou e foi desligado:': 'failed and was shut down:', 'tem pai inexistente:': 'has a nonexistent parent:',
+    'Script do mod': 'Mod script', 'Script ': 'Script ', 'Corpo ': 'Body ', 'Dica': 'Tip', 'Pouse': 'Land', 'pouso': 'landing', 'nave': 'craft',
+    'queimaram': 'burned', 'Impacto': 'Impact', 'destruída': 'destroyed', 'Nave': 'Craft',
+    'batida': 'impact', 'colidiu': 'crashed', 'explodiu': 'exploded', 'Desacoplador': 'Decoupler', 'Chuva': 'Rain', 'Nublado': 'Cloudy', 'Limpo': 'Clear'
+  };
+  const keys = Object.keys(FRAG).sort((a, b) => b.length - a.length);
+  const norm = s => s.replace(/\s+/g, ' ').trim();
+  const ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+  function tr(s) {
+    if (typeof s !== 'string' || s.length < 2 || !/[A-Za-zÀ-ú]/.test(s)) return s;
+    const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2], dec = core.replace(/&(amp|lt|gt|quot|#39);/g, x => ENT[x]);
+    const key = norm(dec);
+    if (Object.prototype.hasOwnProperty.call(EXACT, key)) return m[1] + EXACT[key] + m[3];
+    let out = dec, ch = false;
+    for (const k of keys) { if (out.indexOf(k) >= 0) { out = out.split(k).join(FRAG[k]); ch = true; } }
+    if (!ch) return s;
+    return m[1] + out + m[3];
+  }
+  function trHTML(h) {
+    if (typeof h !== 'string' || h.length < 2) return h;
+    const parts = h.split(/(<[^>]*>)/); let inTA = false, inScript = false;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      if (p[0] === '<') {
+        const t = p.toLowerCase();
+        if (t.startsWith('<textarea')) inTA = true; else if (t.startsWith('</textarea')) inTA = false;
+        if (t.startsWith('<script')) inScript = true; else if (t.startsWith('</script')) inScript = false;
+        parts[i] = p.replace(/\b(title|placeholder|aria-label|alt)="([^"]*)"/g, (a, k, v) => k + '="' + tr(v).replace(/"/g, '&quot;') + '"');
+      } else if (!inTA && !inScript) parts[i] = tr(p);
+    }
+    return parts.join('');
+  }
+  const wrapSetter = (proto, prop, fn) => { const d = Object.getOwnPropertyDescriptor(proto, prop); if (d && d.set) Object.defineProperty(proto, prop, { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { d.set.call(this, fn(v, this)); } }); };
+  wrapSetter(Element.prototype, 'innerHTML', v => trHTML(String(v)));
+  wrapSetter(Node.prototype, 'textContent', (v, el) => (el && el.tagName === 'TEXTAREA') ? v : tr(String(v)));
+  const iah = Element.prototype.insertAdjacentHTML; Element.prototype.insertAdjacentHTML = function (p, h) { return iah.call(this, p, trHTML(h)); };
+  const cp = CanvasRenderingContext2D.prototype;
+  for (const f of ['fillText', 'strokeText', 'measureText']) { const o = cp[f]; cp[f] = function (t, ...r) { return o.call(this, tr(String(t)), ...r); }; }
+  for (const f of ['alert', 'confirm', 'prompt']) { const o = window[f]; window[f] = function (m, ...r) { return o.call(window, tr(String(m)), ...r); }; }
+  api.tr = tr; api.trHTML = trHTML;
+  document.addEventListener('DOMContentLoaded', () => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; const ns = []; while ((n = w.nextNode())) ns.push(n);
+    ns.forEach(x => { const t = tr(x.nodeValue); if (t !== x.nodeValue) x.nodeValue = t; });
+  });
+})();

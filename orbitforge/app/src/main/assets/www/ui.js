@@ -286,11 +286,12 @@
   ];
   function trackHints(now, w) {
     const v = w.active; if (!v || v.dead || F.over) return;
-    save.hints = save.hints || {}; if (F.coachUntil && now < F.coachUntil) return;
+    save.hints = save.hints || {}; if (F.coachId === 'h_stage' && !v.landed) { $('#coach').classList.remove('show'); F.coachUntil = 0; F.coachId = null; }
+    if (F.coachUntil && now < F.coachUntil) return;
     const el = Sim.elements(w, v), B = w.bodies[v.body]; el.alt = Math.hypot(v.x, v.y) - B.radius;
     for (const [id, cond, text] of HINTS) {
       if (save.hints[id]) continue; let ok = false; try { ok = cond(v, el); } catch (e) { }
-      if (ok) { save.hints[id] = 1; persist(); const c = $('#coach'); c.textContent = text; c.classList.add('show'); F.coachUntil = now + 7000; clearTimeout(trackHints.t); trackHints.t = setTimeout(() => c.classList.remove('show'), 7000); return; }
+      if (ok) { save.hints[id] = 1; persist(); const c = $('#coach'); c.textContent = text; c.classList.add('show'); F.coachUntil = now + 7000; F.coachId = id; clearTimeout(trackHints.t); trackHints.t = setTimeout(() => c.classList.remove('show'), 7000); return; }
     }
   }
   function loop(now) {
@@ -467,7 +468,7 @@
 
   // ═════════════════════════ AJUDA ═════════════════════════
   function viewHelp(m) {
-    m.innerHTML = `<div class="scroll"><div class="card"><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
+    m.innerHTML = `<div class="scroll"><div class="card"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="lang">Português / English</button></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><h2>Física que importa</h2><p><b>Peso e equilíbrio:</b> o círculo branco no editor é o <b>centro de massa (CM)</b>, o losango azul é o <b>centro de pressão (CP)</b> e o triângulo âmbar é o <b>empuxo</b>. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela <b>tomba</b> na plataforma (use pernas e equilibre os tanques).</p>
     <p><b>Aerodinâmica:</b> com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado. <b>Aletas</b> na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.</p>
     <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
@@ -516,6 +517,7 @@
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
       case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }
+      case 'lang': window.OFI18n.set(window.OFI18n.lang === 'pt' ? 'en' : 'pt'); return;
       case 'mreset': if (confirm('Apagar o progresso das missões?')) { save.missions = {}; persist(); render(); } return;
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();

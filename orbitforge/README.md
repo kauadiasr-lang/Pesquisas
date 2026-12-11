@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.8.1
+- **Inglês / Português**: o idioma segue o aparelho; botão "Português / English" na aba AJUDA. (Tradução em tempo de exibição em `i18n.js`; textos novos precisam entrar no dicionário.)
+- Dica de decolagem some assim que a nave sai do chão.
+
 ## Novidades 0.8.0 (rumo à Play Store)
 - **Análise por estágio** no construtor (Δv, TWR, Isp, tempo de queima).
 - **Dicas contextuais** no primeiro voo (estagiar, inclinar, circularizar, paraquedas).

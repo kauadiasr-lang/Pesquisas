@@ -47,7 +47,7 @@ Orbitforge é um simulador 2D de foguetes com física realista. Projete naves no
 - App novo de conta pessoal: a Play exige teste fechado com 12+ testadores por 14 dias antes da produção.
 
 ## 5. Materiais gráficos
-Já gerados em `orbitforge/store/` (icon-512.png, feature-1024x500.png, shot*.png — capturas do navegador 1280×720; prefira capturas reais do celular). Ainda faltam: tradução para inglês e capturas em aparelho real.
+Já gerados em `orbitforge/store/` (icon-512.png, feature-1024x500.png, shot*.png — capturas do navegador 1280×720; prefira capturas reais do celular). O jogo já tem inglês (automático pelo idioma do aparelho). Ainda faltam: capturas em aparelho real e a versão em inglês da ficha.
 
 Lista de requisitos:
 - Ícone 512×512 PNG (exporte `ic_bg`+`ic_fg` de `app/src/main/res/drawable`)
