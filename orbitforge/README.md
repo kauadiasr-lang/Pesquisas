@@ -6,6 +6,9 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.23.2
+- **Aviso de lançamento mais claro:** com satélites salvos, a pergunta agora diz "Seus satélites estão salvos" e o botão principal é **Lançar mantendo meus satélites**. Apagar tudo virou um botão vermelho separado ("Apagar tudo e começar do zero"). Antes parecia que a única opção era descartar o voo.
+
 ## Novidades 0.23.1
 - **Correção (SAS prógrado/retrógrado):** com pouco torque o SAS girava depressa demais, passava do alvo e oscilava (erro de 30° a 95° mesmo depois de 80 s). Agora a velocidade de giro é limitada pela capacidade de frenagem e a nave para exatamente no alvo (erro ~0,1°). Vale também para radial/anti-radial. Teste: `tests/sas.js`.
 

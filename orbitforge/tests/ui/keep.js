@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { __dev.F.paused = false; document.querySelectorAll('.modal,.overlay').forEach(m => m.remove()); __dev.act('fexit', document.body); }); await p.waitForTimeout(400);
   const f0 = await p.evaluate(() => ({ F: !!__dev.F, saved: !!localStorage.getItem('orbitforge.flight') }));
   await p.click('[data-act=launch]'); await p.waitForTimeout(600);
-  const modal = await p.evaluate(() => /mesmo mundo/i.test(document.body.innerText));
+  const modal = await p.evaluate(() => /mantendo meus satélites/i.test(document.body.innerText));
   await p.click('[data-act=launchadd]'); await p.waitForTimeout(800);
   const n2 = await p.evaluate(a => ({ alive: __dev.F.w.vessels.filter(v => !v.dead).length, hasA: __dev.F.w.vessels.some(v => v.id === a && !v.dead), act: __dev.F.w.active.id }), A);
   // aba VOAR depois de sair com o voo salvo: retoma o voo (e o satélite), não cria um voo novo
