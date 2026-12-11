@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.3
+
+- **Dica de superaquecimento**: quando a temperatura passa de 75% da tolerância (e acima de 600 K) em voo, o jogo avisa para reduzir a aceleração. Antes a nave era destruída por superaquecimento (1700 K) sem nenhum aviso — a simulação mostrou que subir a pleno empuxo com uma cápsula exposta mata a nave a ~30 km de altitude.
+- Novos testes: `feasible` e `ascent2` (foguete de progressão chega à órbita com Δv de sobra para as luas), `ht`.
+
 ## Novidades 0.16.2
 
 - **Correção (retrato)**: no construtor, o foguete ficava com a ponta (cápsula) escondida atrás do painel de dados em telas pequenas; agora o enquadramento inicial considera a altura do painel e o foguete inteiro aparece.

@@ -333,6 +333,7 @@
   const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'target', 'off'], SASN = { target: 'ALVO', hold: 'MANTER', pro: 'PRÓGRADO', retro: 'RETRÓGRADO', radial: 'RADIAL +', antiradial: 'RADIAL −', off: 'DESLIGADO' };
   function warpLevels() { return cfg.settings.warp || [1]; }
   const HINTS = [
+    ['h_heat', (v, el) => !v.landed && v.heatTol && v.T > 0.75 * v.heatTol && v.T > 600, 'Superaquecendo! Reduza a aceleração (barra ACEL.) até a TEMP. cair, ou a nave será destruída.'],
     ['h_stage', (v, el) => v.landed && v.age < 3 && v.stageIdx < 99, 'Toque em ESTÁGIO (botão redondo) para acender o motor e decolar.'],
     ['h_turn', (v, el) => !v.landed && el.alt > 800 && el.alt < 30000, 'Acima de 1 km, incline devagar com os botões de giro (↺ ↻) rumo ao horizonte. SAS “MANTER” segura o ângulo.'],
     ['h_ap', (v, el) => el.bound && el.apAlt > 60000 && el.peAlt < 0 && v.throttle > 0, 'Quando o APOASTRO passar de ~100 km, corte o motor (CORTA) e deixe a nave subir.'],
