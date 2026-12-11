@@ -101,7 +101,7 @@
     m.innerHTML = `<canvas id="bc"></canvas>
       <div class="toolbar">
         <select id="dsel" style="width:auto;max-width:46%">${save.designs.map((x, i) => `<option value="${i}" ${i === save.cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="ddup">Duplicar</button><button class="btn" data-act="dana">Análise</button><button class="btn" data-act="drename">Nome</button><button class="btn" data-act="dpaint">Pintura</button><button class="btn dng" data-act="ddel">Excluir</button>
+        <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="ddup">Duplicar</button><button class="btn" data-act="dana">Análise</button><button class="btn" data-act="drename">Nome</button><button class="btn dng" data-act="ddel">Excluir</button>
         <button class="btn" data-act="dcopy">Copiar</button><button class="btn" data-act="dpaste">Colar</button>
       </div>
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
@@ -111,6 +111,7 @@
         <button class="btn" data-act="zoom+">Zoom +</button><button class="btn" data-act="zoom-">Zoom −</button>
         <button class="btn" data-act="undo">Desfazer</button><button class="btn" data-act="redo">Refazer</button><button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est +</button>
         <button class="btn" data-act="dauto">Auto est.</button>
+        <button class="btn" data-act="dpaint">Pintura</button>
         <button class="btn dng" data-act="pdel">Remover</button>
       </div>
       <button class="btn pri" style="position:absolute;left:8px;bottom:110px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
