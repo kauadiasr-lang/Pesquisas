@@ -178,3 +178,5 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 /* retrato: aviso (toast) acima dos botões CORTA/MÁX/ESTÁGIO em vez de sobrepô-los */
 @media (orientation:portrait) and (max-width:700px){#toast{bottom:112px}}
 @media (orientation:portrait) and (max-width:700px){body.inmap #toast{bottom:236px}}
+/* Ajuda em retrato: botões de configuração em grade de 2 colunas (antes empilhavam desalinhados à direita) */
+@media (orientation:portrait) and (max-width:700px){.helprow{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.helprow .btn{width:100%}.helprow [data-act=lang]{grid-column:1/-1}}

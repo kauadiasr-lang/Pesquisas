@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.38
+
+- Ajuda em retrato: os botões de configuração (Modo, Gráficos, Vibração, Tutorial, Idioma) agora formam uma **grade de 2 colunas** alinhada (antes empilhavam desalinhados à direita, em 4 linhas).
+
 ## Novidades 0.16.37
 
 - Retrato: com o **mapa aberto**, o aviso (toast) sobrepunha a barra de foco (TERRA/LUNA/…/MINHA NAVE); agora aparece acima dela (`body.inmap`).
