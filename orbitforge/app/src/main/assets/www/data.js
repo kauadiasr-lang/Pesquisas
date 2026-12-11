@@ -67,6 +67,7 @@
       { id: 'fin', impactTol: 5, name: 'Aleta', type: 'fin', w: 1, h: 3, dryMass: 60, cost: 150, color: '#8b93a3', shape: 'rect', latMul: 6, lift: 1.4, stage: 99, desc: 'Estabiliza o voo na atmosfera: coloque na base (atrás do centro de massa).' },
       { id: 'cone', impactTol: 6, name: 'Cone', type: 'aero', w: 2, h: 2, dryMass: 60, cost: 80, color: '#cfd5e6', shape: 'cone', cdMul: 0.55, stage: 99 },
       { id: 'solar', impactTol: 3, name: 'Painel solar', type: 'solar', w: 3, h: 1, dryMass: 40, cost: 250, color: '#2a4d9b', shape: 'rect', watts: 260, stage: 99 },
+      { id: 'rtg', impactTol: 6, name: 'Gerador nuclear (RTG)', type: 'battery', w: 1, h: 1, dryMass: 70, cost: 1200, color: '#8a8f3a', shape: 'rect', battery: 150, genW: 110, stage: 99, desc: 'Gera 110 W o tempo todo, mesmo na sombra do planeta. Ideal para sondas e missões longas.' },
       { id: 'battery', impactTol: 8, name: 'Bateria', type: 'battery', w: 2, h: 1, dryMass: 90, cost: 150, color: '#35c46a', shape: 'rect', battery: 900, stage: 99 },
       { id: 'chute', impactTol: 5, name: 'Paraquedas', type: 'chute', w: 2, h: 1, dryMass: 70, cost: 200, color: '#ff8c42', shape: 'rect', chuteArea: 1000, deployAlt: 6000, stage: 2 },
       { id: 'tank_xl', impactTol: 9, name: 'Tanque gigante', type: 'tank', w: 4, h: 6, dryMass: 1000, fuel: 10500, cost: 1800, color: '#e6e8ec', shape: 'rect', stage: 99 },

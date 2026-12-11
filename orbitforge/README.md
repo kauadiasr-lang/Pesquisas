@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.14.7
+- Peça nova **Gerador nuclear (RTG)** (desbloqueio: missão de órbita): 110 W constantes, também na sombra do planeta, mais 150 Wh de bateria. Teste: `tests/rtg.js`.
+
 ## Novidades 0.14.6
 - Som de jatos do RCS (chiado agudo) ao empurrar ou girar com os propulsores. (Gerado por Web Audio; só dá para avaliar o timbre num aparelho real.)
 
