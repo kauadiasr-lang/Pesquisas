@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.12.0
+- **Tutorial** de 5 passos na primeira abertura (reabrível na aba AJUDA) e opção de **Gráficos** (Auto/Alto/Baixo).
+- Em automação (webdriver) o tutorial não abre sozinho; use `?tour=1` na URL.
+
 ## Novidades 0.11.1
 - **Reentrada realista**: aquecimento aerodinâmico ~20x mais forte (`heatK`). Sem escudo térmico a cápsula superaquece ao voltar da órbita; com escudo (agora liberado pela missão "Acima das nuvens") + paraquedas pousa. Teste `tests/reentry.js`.
 

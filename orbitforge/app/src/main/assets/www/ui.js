@@ -267,6 +267,18 @@
     if (w.scripts.length) toast('Scripts de mods ativos: ' + w.scripts.map(s => s.mod).join(', '));
     return true;
   }
+  function applyGfx() { ui.q = save.gfx === 'low' ? 1 : save.gfx === 'high' ? 2 : 0; ui.qFixed = !!ui.q; if (!ui.q) delete ui.q; document.querySelectorAll('canvas').forEach(c => { if (c.id === 'fc' || c.id === 'bc') fitCanvas(c); }); }
+  const TOUR = [
+    ['1 · Monte', 'Na aba MONTAR escolha peças na barra de baixo e toque na grade. Motor embaixo, tanques acima, cápsula no topo. O círculo branco (CM) deve ficar acima do triângulo âmbar (empuxo) e abaixo do losango azul (CP) para o foguete voar reto.'],
+    ['2 · Estágios', 'Selecione uma peça e use Est −/+ para decidir quando ela ativa. Motores acendem, desacopladores soltam o que está acima, paraquedas armam. Use ANÁLISE para ver o Δv de cada estágio: você precisa de ≈ 4000 m/s para a órbita.'],
+    ['3 · Decole', 'Em VOAR, toque no botão ESTÁGIO para acender o motor. Depois de 1 km incline devagar para o horizonte com as setas de giro e deixe o SAS segurar o ângulo. Corte o motor quando o apoastro chegar a ~100 km.'],
+    ['4 · Órbita', 'No apoastro aponte para o horizonte e queime até o periastro passar de 80 km. Use o MAPA e o botão Nó para planejar manobras; o Δv para a Luna aparece no cartão da órbita.'],
+    ['5 · Volte', 'Para voltar, freie até o periastro entrar na atmosfera. Use escudo térmico e paraquedas. Missões pagam fundos e liberam peças novas.']
+  ];
+  function showTour(i) {
+    closeModal(); if (i >= TOUR.length) { save.tour = 1; persist(); return; }
+    const [h, p] = TOUR[i]; modal(`<h2>${h}</h2><p>${p}</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Pular</button><button class="btn pri" data-act="tournext" data-i="${i + 1}">${i + 1 >= TOUR.length ? 'Começar!' : 'Próximo'}</button></div>`);
+  }
   let PAID = 0; const FKEY = 'orbitforge.flight';
   function saveFlight() {
     try {
@@ -337,7 +349,7 @@
     const w = F.w, dt = Math.min(0.05, (now - F.last) / 1000); F.last = now;
     // qualidade adaptativa: se o aparelho não sustenta ~30 fps, reduz a resolução de desenho
     F.ema = (F.ema || 0.016) * 0.95 + Math.min(0.2, dt) * 0.05;
-    if (F.ema > 0.036 && (ui.q || 2) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || 2) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
+    if (!ui.qFixed && F.ema > 0.036 && (ui.q || 2) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || 2) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
     if (F.paused && !F.over && !F.pauseModal && !$('.overlay')) {
       F.pauseModal = true; saveFlight();
       modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
@@ -537,7 +549,7 @@
 
   // ═════════════════════════ AJUDA ═════════════════════════
   function viewHelp(m) {
-    m.innerHTML = `<div class="scroll"><div class="card"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
+    m.innerHTML = `<div class="scroll"><div class="card"><div class="row" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><h2>Física que importa</h2><p><b>Peso e equilíbrio:</b> o círculo branco no editor é o <b>centro de massa (CM)</b>, o losango azul é o <b>centro de pressão (CP)</b> e o triângulo âmbar é o <b>empuxo</b>. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela <b>tomba</b> na plataforma (use pernas e equilibre os tanques).</p>
     <p><b>Aerodinâmica:</b> com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado. <b>Aletas</b> na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.</p>
     <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
@@ -589,6 +601,9 @@
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
       case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }
       case 'mode': save.mode = career() ? 'free' : 'career'; persist(); toast(career() ? 'Modo Carreira: custos e recompensas' : 'Modo Livre: sem custos'); render(); return;
+      case 'gfxq': { const order = ['auto', 'high', 'low']; save.gfx = order[(order.indexOf(save.gfx || 'auto') + 1) % 3]; persist(); applyGfx(); render(); return; }
+      case 'tour': return showTour(0);
+      case 'tournext': return showTour(+t.dataset.i);
       case 'lang': window.OFI18n.set(window.OFI18n.lang === 'pt' ? 'en' : 'pt'); return;
       case 'mreset': if (confirm('Apagar o progresso das missões?')) { save.missions = {}; persist(); render(); } return;
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
@@ -642,5 +657,7 @@
   window.__dev = { B, get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
 
   rebuild(); renderNav(); render();
+  applyGfx();
+  if (!save.tour && !savedFlight() && (!navigator.webdriver || /[?&]tour=1/.test(location.search))) { save.tour = 1; persist(); showTour(0); }
   if (savedFlight()) modal('<h2>Voo salvo</h2><p>Você tem um voo em andamento. Quer continuar?</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="fresume">Continuar voo</button><button class="btn" data-act="fdiscard2">Descartar</button></div>');
 })();
