@@ -8,6 +8,7 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `dk.js` botão ACOPLAR/DESACOPLAR no voo (acopla de verdade)
 - `i18n-scan.js` varre as telas em inglês e lista texto ainda em português
 - `rc.js` botões de translação RCS (segurar gasta combustível)
+- `dt.js` integridade de dados: peças traduzidas, projetos só com peças existentes
 - `lk.js` peças bloqueadas por missão
 - `nd.js` nó de manobra
 - `en.js` varre telas em inglês procurando texto não traduzido
