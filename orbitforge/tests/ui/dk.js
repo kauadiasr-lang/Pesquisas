@@ -17,5 +17,5 @@ await p.waitForSelector('#bdock',{state:'visible'});await p.screenshot({path:'/t
 await p.waitForTimeout(100);
 await p.tap('#bdock').catch(async()=>{await p.click('#bdock')});
 await p.waitForTimeout(500);
-console.log(await p.evaluate(()=>({n:__dev.F.w.vessels.filter(v=>!v.dead).length,t:document.getElementById('bdock').textContent,d:document.getElementById('bdock').style.display})));
+await p.waitForTimeout(800);console.log('missão m_dock concluída:',await p.evaluate(()=>!!__dev.save.missions.m_dock));console.log(await p.evaluate(()=>({n:__dev.F.w.vessels.filter(v=>!v.dead).length,t:document.getElementById('bdock').textContent,d:document.getElementById('bdock').style.display})));
 await p.screenshot({path:'/tmp/of_dk2.png'});console.log(errs);await b.close();})();
