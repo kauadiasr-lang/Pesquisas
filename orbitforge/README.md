@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.15.5
+
+- **Modo retrato de verdade**: o app volta a girar livremente (`fullSensor`); a trava em paisagem das versões 0.14.4–0.15.4 foi um erro meu.
+- HUD compacto em retrato: faixa de controles em uma linha (botão ⋯ mostra zoom/nave/trajetória/som), telemetria em 4 colunas, barra de combustível vertical à esquerda, aceleração à direita, botão de estágio grande embaixo.
+- Construtor em retrato: ferramentas em faixa horizontal acima da paleta; foguete reposicionado para não ficar sob ela.
+- Ainda **não testado em aparelho real** (apenas Chromium headless).
+
 ## Novidades 0.15.4
 - **Requisito do Google Play**: o app agora usa `targetSdk 36` / `compileSdk 36` (Android 16) com Android Gradle Plugin 8.10.1. A Play Console exige API 36 para apps novos e atualizações desde 31/08/2026 (até 01/11/2026 com extensão); com `targetSdk 34` o envio seria recusado. Compila (APK e AAB release com R8); não testado em aparelho/emulador com Android 16.
 

@@ -106,3 +106,33 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 
 .rcsp{position:absolute;left:468px;bottom:12px;display:grid;grid-template-areas:'. u .' 'l c r' '. d .';grid-template-columns:repeat(3,38px);grid-auto-rows:34px;gap:3px;align-items:center;justify-items:center;touch-action:none}
 .rcsp .btn{width:38px;height:34px;padding:0;font-size:14px}.rcsp span{font:700 9px system-ui;letter-spacing:.1em;color:var(--mut)}
+
+/* ── retrato (celular em pé): HUD compacto ── */
+.fuelbar,#bmore{display:none}
+@media (orientation:portrait) and (max-width:700px){
+  #ctl{left:8px!important;right:8px!important;max-width:none!important;top:8px!important;flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;gap:4px!important}
+  #ctl .btn{flex:0 0 auto;padding:9px 11px;font-size:11px}
+  #ctl [data-more]{display:none}
+  #ctl.more{flex-wrap:wrap!important;overflow:visible}
+  #ctl.more [data-more]{display:inline-flex}
+  #bmore{display:inline-flex;order:-1}
+  #ctl .btn{padding:9px 8px;font-size:10.5px;letter-spacing:.03em}
+  .hud{top:62px;left:8px;width:auto;max-width:calc(100% - 64px)}
+  .hud .tl:not(.tl4){grid-template-columns:auto auto auto auto;gap:1px 10px}
+  .hud .tl .ttl{grid-column:1/5}
+  body:not(.hudmore) .hud .tl4{display:none}
+  .slider{top:196px!important;bottom:150px!important;width:30px;right:10px}
+  .fuelbar{display:block;position:absolute;left:10px;top:200px;bottom:236px;width:14px;background:rgba(10,13,18,.78);border:1px solid #38424f;border-radius:2px;pointer-events:none}
+  .fuelbar .ff{position:absolute;left:2px;right:2px;bottom:2px;background:linear-gradient(0deg,#2c7a45,var(--good));border-radius:1px}
+  .rcsp{left:8px!important;bottom:104px!important}
+  #bdock{right:12px!important;bottom:112px!important}
+  .mapbar{bottom:112px!important;right:48px!important}
+  /* montagem em retrato: barra de ferramentas rolável, painel de edição como faixa acima da paleta */
+  .toolbar{flex-wrap:nowrap;overflow-x:auto;gap:4px}
+  .toolbar .btn,.toolbar select{flex:0 0 auto}
+  .toolbar select{max-width:46%!important}
+  #binfo{top:52px!important;max-width:calc(100% - 12px)!important;font-size:11px!important}
+  .tpanel{top:auto!important;left:6px!important;right:6px!important;bottom:100px!important;width:auto;display:flex!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;gap:4px!important;padding:4px!important}
+  .tpanel .btn{flex:0 0 auto;padding:9px 10px;font-size:10.5px}
+  [data-act=launch]{bottom:156px!important}
+}

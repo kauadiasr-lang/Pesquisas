@@ -130,9 +130,9 @@
   function fitDesign(cv) {
     const d = dpr(), H = cv.height / d, W = cv.width / d; let top = 4, lo = 0;
     for (const p of design().parts) { const q = pbox(p); if (q) { top = Math.max(top, p.y + q.h); } }
-    const availH = Math.max(80, H - 52 - 104), narrow = W < 600;
+    const narrow = W < 600, strip = (narrow && H > W) ? 52 : 0, availH = Math.max(80, H - 52 - 104 - strip);
     B.cell = clamp(availH / (top + 2), 5, cfg.settings.cellPx || 26);
-    B.ox = (narrow ? W / 2 : (196 + (W - 112)) / 2) * d; B.oy = (H - 104 - 6) * d;
+    B.ox = (narrow ? W / 2 : (196 + (W - 112)) / 2) * d; B.oy = (H - 104 - strip - 6) * d;
   }
   const dpr = () => Math.min(window.devicePixelRatio || 1, ui.q || 2);
   function cellAt(x, y) { const d = dpr(); return [Math.floor((x * d - B.ox) / (B.cell * d)), Math.floor((B.oy - y * d) / (B.cell * d))]; }
@@ -309,7 +309,8 @@
       <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
         <button class="btn" data-act="pause">Pausa</button><button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="node" id="bnode">Nó</button><button class="btn" data-act="sas" id="bsas">SAS</button>
         <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
-        <button class="btn" data-act="fz+">Zoom +</button><button class="btn" data-act="fz-">Zoom −</button><button class="btn" data-act="ves">Nave</button><button class="btn" data-act="path" id="bpath">Trajetória</button><button class="btn" data-act="snd" id="bsnd">Som</button></div>
+        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
+      <div class="fuelbar" id="fuelbar"><div class="ff" id="fuelf"></div></div>
       <div class="mapbar" id="mapbar"></div>
       <div class="panel nodepan" id="nodepan" style="display:none"></div>
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
@@ -438,6 +439,7 @@
       r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') +
       r('PQD', chs, chs === 'ABERTO' ? 'g' : '') + r('AOA', aoa) + r('Δv', (() => { const dv = Sim.currentDv(w, v); return dv == null ? '—' : dv.toFixed(0) + ' m/s'; })()) + r('MACH', mach) + r('Q', qdyn) + r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
       tgt + (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
+    { const ff = $('#fuelf'); if (ff) { ff.style.height = Math.max(0, Math.min(100, fp)) + '%'; ff.style.background = fp < 10 ? 'var(--bad)' : ''; } }
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
     { const rp = $('#rcsp'); if (rp) rp.style.display = v.rcsLin > 0 ? '' : 'none'; }
@@ -636,6 +638,7 @@
       case 'w1': F.warpI = 0; return;
       case 'fz+': if (F.map) F.mz = Math.max(F.mzMin || 0.05, F.mz / 1.5); else F.zoom = Math.max(0.01, F.zoom / 1.5); return;
       case 'fz-': if (F.map) F.mz = Math.min(F.mzMax || 1e9, F.mz * 1.5); else F.zoom = Math.min(6000, F.zoom * 1.5); return;
+      case 'ctlmore': { const c = $('#ctl'); c.classList.toggle('more'); document.body.classList.toggle('hudmore', c.classList.contains('more')); return; }
       case 'stage': return fireStage();
       case 'dock': { const v = F.w.active; if (!v) return; if (Sim.dockCandidate(F.w, v)) { const r = Sim.dock(F.w, v); if (!r.ok) toast(r.msg); else { toast('Acoplamento concluído'); window.OFAudio && OFAudio.sfx('stage'); } } else if (Sim.undock(F.w, v)) { toast('Desacoplado'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'tmax': if (F.w.active) F.w.active.throttle = 1; return;

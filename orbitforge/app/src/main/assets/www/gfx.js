@@ -490,8 +490,8 @@
           if (el.pe > focus.radius + (focus.atmo.height || 0)) for (const moon of w.list.filter(C => C.parent === focus.id && C.orbit)) { const rm = moon.orbit.a, at = (el.pe + rm) / 2; L.push(['Δv → ' + moon.name + ' (no Pe)', (va(el.pe, at) - va(el.pe, el.a)).toFixed(0) + ' m/s']); }
         }
       } else L.push(['Dica', 'toque em “Nave”']);
-      { const maxRows = Math.max(6, Math.floor((H - 108 * d - 22 * d) / (16 * d))); if (L.length > maxRows) L.length = maxRows; } // não invade a barra de foco do mapa em telas baixas
-      const lh = 16 * d, pw = 168 * d, ph = (L.length * lh + 14 * d), x0 = 8 * d, y0 = 8 * d;
+      { const maxRows = Math.max(6, Math.floor((H - 108 * d - 22 * d - (H > W && W < 700 * d ? 54 * d : 0)) / (16 * d))); if (L.length > maxRows) L.length = maxRows; } // não invade a barra de foco do mapa em telas baixas
+      const lh = 16 * d, pw = 168 * d, ph = (L.length * lh + 14 * d), x0 = 8 * d, y0 = (H > W && W < 700 * d ? 62 : 8) * d;
       c.fillStyle = 'rgba(8,12,18,.78)'; c.strokeStyle = 'rgba(120,140,170,.35)'; c.lineWidth = d; c.fillRect(x0, y0, pw, ph); c.strokeRect(x0, y0, pw, ph);
       c.textBaseline = 'middle'; L.forEach((r, k) => { const y = y0 + 7 * d + lh * (k + 0.5); c.font = `${(k ? 400 : 700) * 1} ${11 * d}px system-ui`; c.fillStyle = k ? '#8d9db3' : th.accent; c.textAlign = 'left'; c.fillText(r[0], x0 + 8 * d, y); c.fillStyle = '#e6ecf8'; c.textAlign = 'right'; c.fillText(r[1], x0 + pw - 8 * d, y); });
     }
