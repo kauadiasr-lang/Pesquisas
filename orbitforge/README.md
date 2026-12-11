@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.13.3
+- Missões de Nix traduzidas para inglês; novo `tests/ui/i18n-scan.js` procura texto em português no modo inglês.
+
 ## Novidades 0.13.2
 - HUD mostra **ALVO**: nave mais próxima (até 5 km), distância e Δv relativo, para ajudar no encontro orbital.
 

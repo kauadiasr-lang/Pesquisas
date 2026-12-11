@@ -6,6 +6,7 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `sv.js` pausa, salvar e retomar voo
 - `ec.js` economia (custo, recompensa, recuperação)
 - `dk.js` botão ACOPLAR/DESACOPLAR no voo (acopla de verdade)
+- `i18n-scan.js` varre as telas em inglês e lista texto ainda em português
 - `lk.js` peças bloqueadas por missão
 - `nd.js` nó de manobra
 - `en.js` varre telas em inglês procurando texto não traduzido
