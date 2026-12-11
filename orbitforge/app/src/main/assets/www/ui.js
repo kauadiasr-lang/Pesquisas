@@ -345,6 +345,7 @@
     save.hints = save.hints || {}; if (F.coachId === 'h_stage' && !v.landed) { $('#coach').classList.remove('show'); F.coachUntil = 0; F.coachId = null; }
     if (F.coachUntil && now < F.coachUntil) return;
     const el = Sim.elements(w, v), B = w.bodies[v.body]; el.alt = Math.hypot(v.x, v.y) - B.radius;
+    if (F.map) return; // dicas não cobrem a barra do mapa
     for (const [id, cond, text] of HINTS) {
       if (save.hints[id]) continue; let ok = false; try { ok = cond(v, el); } catch (e) { }
       if (ok) { save.hints[id] = 1; persist(); const c = $('#coach'); c.textContent = text; c.classList.add('show'); F.coachUntil = now + 7000; F.coachId = id; clearTimeout(trackHints.t); trackHints.t = setTimeout(() => c.classList.remove('show'), 7000); return; }

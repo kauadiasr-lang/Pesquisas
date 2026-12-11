@@ -136,3 +136,6 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
   .tpanel .btn{flex:0 0 auto;padding:9px 10px;font-size:10.5px}
   [data-act=launch]{bottom:156px!important}
 }
+
+@media (orientation:portrait) and (max-width:700px){#coach{top:auto;bottom:176px;max-width:86%}}
+@media (orientation:landscape) and (max-height:520px){#coach{top:44%}}
