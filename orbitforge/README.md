@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.22
+
+- Construtor avisa antes de lançar: **"TWR abaixo de 1: não sai do chão"** (vermelho) ou **"TWR baixo: decolagem muito lenta"** (TWR < 1,25), usando o empuxo do 1º estágio. Antes só dava para descobrir no voo. Aviso traduzido; teste `tests/ui/lw.js`. (Detalhe técnico: o tradutor trata `<` em texto de HTML como tag — evitar `<` em mensagens de UI.)
+
 ## Novidades 0.16.21
 
 - **Correção: TWR/empuxo do painel de montagem estavam inflados.** O painel somava o empuxo de *todos* os motores (inclusive os de estágios superiores): o foguete padrão mostrava 260 kN e TWR 2,01, mas só o motor do 1º estágio acende na plataforma (190 kN → TWR 1,47; aceleração medida na simulação ≈ 1,50). Agora empuxo, TWR e Δv vêm da análise por estágio (mesma da janela Análise; Δv = soma dos estágios com Isp de vácuo). Projetos que não podem ser lançados continuam usando a soma bruta. Teste `tests/ui/tw.js` compara o painel com a aceleração real.
