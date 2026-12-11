@@ -53,3 +53,17 @@ Lista de requisitos:
 - Ícone 512×512 PNG (exporte `ic_bg`+`ic_fg` de `app/src/main/res/drawable`)
 - Gráfico de recursos 1024×500
 - ≥2 capturas de tela (paisagem), recomendado 4–8 (tire no celular)
+
+## 6. Ficha em inglês (Store listing — English)
+**Title:** Orbitforge — Build & Fly Rockets
+**Short description (80):** Build rockets part by part, launch, reach orbit and explore the Moon. Offline.
+**Full description:**
+Orbitforge is a 2D rocket simulator with realistic physics. Design craft in the hangar, stage engines and tanks, fight atmosphere, wind and gravity, reach orbit and fly to the Moon.
+
+• Builder with magnetic snapping, mirroring and part rotation
+• Physics: gravity, Mach-dependent drag, wind, center of mass/pressure, gimbal, fins, parachutes
+• Per-stage fuel, radial decouplers and solid boosters
+• Orbital map with trajectory, apoapsis/periapsis and body focus
+• Weather (rain, clouds), day/night, re-entry heating
+• Missions, parts shop and a Workshop for JSON mods
+• 100% offline, no ads, no purchases, no data collection
