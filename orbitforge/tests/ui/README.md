@@ -28,3 +28,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `hl.js` — dica de pouso (h_land) para descida rápida com motor e sem paraquedas.
 - `pt.js` — varredura de português restante no modo inglês (telas e abas principais).
 - `tests/ui/mk.js`: teste de toques aleatórios (monkey) — 3 sementes × 700 toques, sem erro de JS (Chromium, não aparelho real).
+- `tests/ui/tw.js`: o TWR do painel de montagem bate com a aceleração real na plataforma.

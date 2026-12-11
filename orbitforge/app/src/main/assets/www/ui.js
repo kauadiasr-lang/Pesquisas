@@ -225,6 +225,10 @@
     for (const p of d.parts) { const q = partDef(p.pid); if (!q) continue; m += (q.dryMass || 0) + (q.fuel || 0) * cfg.settings.fuelMul; fuel += (q.fuel || 0) * cfg.settings.fuelMul; cost += q.cost || 0; bat += q.battery || 0; sol += q.watts || 0; if (q.type === 'engine' || q.type === 'srb') { F0 += q.thrust * cfg.settings.thrustMul; ispv += q.ispVac; n++; } }
     const isp = n ? ispv / n : 0, dv = isp && m ? isp * cfg.settings.g0 * Math.log(m / Math.max(1, m - fuel)) : 0;
     const g = bw.bodies[bw.rootId].surfaceG * cfg.settings.gravityMul;
+    // Empuxo, TWR e Δv de decolagem vêm da análise por estágio (só os motores que acendem primeiro); cai para a soma bruta se o projeto não puder ser lançado.
+    let rows = [];
+    try { const key = JSON.stringify([d.parts, cfg.settings]); if (stats.k !== key) { stats.k = key; stats.rows = Sim.stageAnalysis(bw, d) || []; } rows = stats.rows; } catch (e) { rows = []; }
+    if (rows.length) return { m, fuel, F0: rows[0].F, twr: rows[0].twrSL * 9.81 / g, dv: rows.reduce((a, r) => a + r.dv, 0), cost, bat, sol, staged: true };
     return { m, fuel, F0, twr: m ? F0 / (m * g) : 0, dv, cost, bat, sol };
   }
   function drawBuild() {
