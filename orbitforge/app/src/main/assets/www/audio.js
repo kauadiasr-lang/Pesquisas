@@ -55,5 +55,10 @@
   function setMuted(m) { muted = !!m; try { localStorage.setItem('orbitforge.snd', muted ? '0' : '1'); } catch (e) { } if (ctx) master.gain.setTargetAtTime(muted ? 0 : vol, ctx.currentTime, 0.05); }
   function setVolume(x) { vol = Math.max(0, Math.min(1, x)); try { localStorage.setItem('orbitforge.vol', String(vol)); } catch (e) { } if (ctx && !muted) master.gain.setTargetAtTime(vol, ctx.currentTime, 0.05); }
   root.OFAudio = { setVolume, getVolume: () => vol, init, update, sfx, setMuted, isMuted: () => muted, debug: () => ({ ctx: !!ctx, state: ctx && ctx.state, muted, ...last }) };
+  // Segundo plano (Home/trocar de app): silencia de vez; ao voltar, retoma o contexto.
+  function suspend() { try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) { } }
+  function resume() { try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) { } }
+  root.OFAudio.suspend = suspend; root.OFAudio.resume = resume;
+  if (root.document) root.document.addEventListener('visibilitychange', () => { root.document.hidden ? suspend() : resume(); });
   if (root.document) { const g = () => init(); ['pointerdown', 'keydown', 'touchstart'].forEach(e => root.document.addEventListener(e, g, { passive: true })); }
 })(typeof window !== 'undefined' ? window : this);

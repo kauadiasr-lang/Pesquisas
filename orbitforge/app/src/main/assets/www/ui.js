@@ -681,7 +681,8 @@
     }
   }
   window.onBack = () => { if (ui.modal) { closeModal(); return true; } if (ui.screen === 'flight' && F && !F.over) { if (F.map) { F.map = false; return true; } if (!F.paused) { F.paused = true; return true; } } if (ui.screen !== 'build') { go('build'); return true; } return false; };
-  window.onPauseApp = () => { if (F) { F.paused = true; saveFlight(); } };
+  window.onPauseApp = () => { if (F) { F.paused = true; saveFlight(); } try { window.OFAudio && OFAudio.suspend(); } catch (e) { } };
+  window.onResumeApp = () => { try { window.OFAudio && OFAudio.resume(); } catch (e) { } };
   window.addEventListener('resize', () => { if (ui.screen === 'build') drawBuild(); });
   window.__dev = { B, get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
 

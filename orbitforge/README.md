@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.18
+
+- **Áudio em segundo plano**: ao apertar Home/trocar de app (ou esconder a página), o contexto de áudio é suspenso — o ronco do motor não continua tocando — e é retomado ao voltar. O voo já era pausado e salvo; agora o som também. Teste `tests/ui/au.js`. (Não verificado em aparelho real: só o comportamento do `AudioContext` em Chromium.)
+
 ## Novidades 0.16.17
 
 - Nova dica de **pressão máxima (Max-Q)**: entre 2 e 22 km, acima de 350 m/s, com motor a >85% e a cápsula passando de 45% da tolerância de calor, o jogo avisa para reduzir a aceleração antes do superaquecimento crítico (a dica antiga só aparecia aos 75%). Em simulação, sem limitar a aceleração a cápsula se destrói por volta de 30 km. Teste `tests/ui/mq.js`; tradução em inglês incluída.
