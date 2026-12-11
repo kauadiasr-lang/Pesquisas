@@ -139,3 +139,12 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 
 @media (orientation:portrait) and (max-width:700px){#coach{top:auto;bottom:176px;max-width:86%}}
 @media (orientation:landscape) and (max-height:520px){#coach{top:44%}}
+@media (orientation:landscape) and (max-height:430px){
+  #ctl{flex-wrap:nowrap!important;overflow-x:auto;gap:4px!important}
+  #ctl .btn{flex:0 0 auto;padding:7px 8px;font-size:10.5px}
+  #ctl [data-more]{display:none}
+  #ctl.more{flex-wrap:wrap!important;overflow:visible}
+  #ctl.more [data-more]{display:inline-flex}
+  #bmore{display:inline-flex;order:-1}
+  body:not(.hudmore) .hud .tl4{display:none}
+}

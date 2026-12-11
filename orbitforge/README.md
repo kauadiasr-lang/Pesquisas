@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.15.10
+
+- Paisagem em telas baixas (≤430 px): barra de controles em uma linha com botão ⋯ e painel secundário de telemetria recolhido, liberando a nave na tela.
+
 ## Novidades 0.15.9
 
 - Interface: dicas do tutorial não cobrem mais a barra de controles (em retrato ficam acima do botão de estágio, em paisagem no meio da tela) e não aparecem sobre o mapa; cartão de órbita do mapa mais compacto em retrato.
