@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.15.2
+- Em telas baixas (≈340 px) o cartão do mapa mostra menos linhas de Δv para não cobrir a barra de foco; em telas altas aparecem todas as luas.
+
 ## Novidades 0.15.1
 - O cartão do mapa mostra o Δv de transferência (Hohmann, a partir do periastro) para **todas** as luas, não só a Luna.
 
