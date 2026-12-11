@@ -18,4 +18,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 
 - `lay.js` — guarda de layout: botão LANÇAR/ESTÁGIO/⋯ dentro da tela e sem rolagem horizontal em 6 tamanhos (retrato, paisagem baixa, tablet).
 
-- `tb.js` — montagem por toque em retrato (412×915): toca peça na paleta + célula da grade (motor, tanque, cápsula) e lança.
+- `tb.js` — montagem por toque em retrato (412×915): toca peça na paleta + célula da grade (motor, tanque, cápsula) , desfaz/refaz e lança.

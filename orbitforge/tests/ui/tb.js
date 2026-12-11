@@ -11,8 +11,11 @@ async function put(pid,gx,gy){ // toca na paleta e depois na célula (gx,gy)
 await put('eng_hawk',-1,0);const a=await n();
 await put('tank_s',-1,1);const c=await n();
 await put('pod',-1,3);const d=await n();
-console.log('partes',a,c,d);
-const ok=a===1&&c===2&&d===3&&!errs.length;
+await p.evaluate(()=>document.querySelector('[data-act=undo]').scrollIntoView&&0);
+await p.tap('[data-act=undo]');await p.waitForTimeout(150);const u=await n();
+await p.tap('[data-act=redo]');await p.waitForTimeout(150);const r2=await n();
+console.log('partes',a,c,d,'undo',u,'redo',r2);
+const ok=a===1&&c===2&&d===3&&u===2&&r2===3&&!errs.length;
 if(ok){await p.tap('[data-act=launch]');await p.waitForTimeout(800);}
 const fl=await p.evaluate(()=>__dev.ui.screen);
 console.log(ok&&fl==='flight'?'OK   tb':'FAIL tb '+fl,errs);await b.close();process.exit(ok&&fl==='flight'?0:1)})();
