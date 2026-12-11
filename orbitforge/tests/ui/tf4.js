@@ -1,0 +1,22 @@
+// Multitoque em retrato: segurar o giro enquanto arrasta a barra de aceleração (dois dedos, via CDP).
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:412,height:915},isMobile:true,hasTouch:true});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html'));await p.waitForTimeout(400);
+await p.evaluate(()=>{const s=__dev.save;s.mode='free';s.tour=99;__dev.go('build')});await p.tap('[data-act=launch]');await p.waitForTimeout(700);
+await p.tap('#bstage');await p.waitForTimeout(1500);
+await p.evaluate(()=>{const V=__dev.F.w.active;V.sas='off';V.landed=false;V.throttle=0.2});
+const rot=await (await p.$('[data-hold="1"]')).boundingBox(), sl=await p.locator('.slider').boundingBox();
+const cdp=await ctx.newCDPSession(p);
+const pt=(id,x,y)=>({x,y,id});
+const rx=rot.x+rot.width/2, ry=rot.y+rot.height/2, sx=sl.x+sl.width/2;
+const send=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+const v0=await p.evaluate(()=>__dev.F.w.active.angVel);
+await send('touchStart',[pt(1,rx,ry)]);await p.waitForTimeout(100);
+await send('touchStart',[pt(1,rx,ry),pt(2,sx,sl.y+sl.height*0.9)]);await p.waitForTimeout(100);
+await send('touchMove',[pt(1,rx,ry),pt(2,sx,sl.y+sl.height*0.2)]);await p.waitForTimeout(500);
+const mid=await p.evaluate(()=>({rot:__dev.F.input.rot,thr:__dev.F.w.active.throttle,av:__dev.F.w.active.angVel}));
+await send('touchEnd',[pt(1,rx,ry)]);await p.waitForTimeout(100);await send('touchEnd',[]);await p.waitForTimeout(200);
+const end=await p.evaluate(()=>({rot:__dev.F.input.rot,thr:__dev.F.w.active.throttle}));
+console.log(JSON.stringify({v0,mid,end}),errs);
+const ok=mid.rot===1&&mid.thr>0.6&&Math.abs(mid.av-v0)>0.02&&end.rot===0&&!errs.length;
+console.log(ok?'OK   tf4':'FAIL tf4');await b.close();process.exit(ok?0:1)})();

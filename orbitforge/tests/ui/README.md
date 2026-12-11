@@ -22,3 +22,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tf.js` — voo por toque em retrato: ESTÁGIO acende o motor (e liga a aceleração) e a barra de aceleração responde.
 - `tf2.js` — fluxo de voo por toque em retrato: decolar, SAS, mapa, pausar/continuar, CORTA/MÁX.
 - `tf3.js` — botões de giro ↺/↻ em retrato: sentidos opostos e comando zera ao soltar.
+- `tf4.js` — multitoque (CDP, dois dedos): segurar giro enquanto arrasta a barra de aceleração; ambos respondem e o giro zera ao soltar.
