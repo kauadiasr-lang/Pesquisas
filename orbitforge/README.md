@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.20
+
+- Barra de controles do voo (PAUSA/MAPA/NÓ/…/TEMPO +) em retrato e paisagem baixa: mesma borda esmaecida e sem barra de rolagem, indicando botões além da tela (antes "TEMPO +" aparecia cortado).
+
 ## Novidades 0.16.19
 
 - **Acabamento do construtor em retrato**: as faixas roláveis (projetos, ferramentas, paleta) agora esmaecem na borda direita e não mostram barra de rolagem, deixando claro que há mais botões (antes o último aparecia cortado sem indicação). Teste de toques aleatórios `tests/ui/mk.js` (3 sementes × 700 toques em todas as telas, sem nenhum erro JS) adicionado.

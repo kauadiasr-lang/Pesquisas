@@ -169,3 +169,9 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
 @media (orientation:portrait) and (max-width:340px){.hud .tl:not(.tl4){gap:1px 5px;font-size:11px}.hud .tl:not(.tl4) span{font-size:9px;letter-spacing:.04em}}
 @media (orientation:portrait) and (max-width:340px){#dial{display:none}}
 @media (max-width:370px){#nav button{font-size:10px;letter-spacing:.06em;padding-left:0;padding-right:0}}
+/* barra de controles do voo rolável: esmaecimento na borda + sem barra de rolagem */
+@media (orientation:portrait) and (max-width:700px),(max-height:430px){
+  #ctl{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+  #ctl::-webkit-scrollbar{display:none}
+  #ctl::after{content:"";flex:0 0 22px}
+}
