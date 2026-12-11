@@ -159,3 +159,4 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
   body.nodeedit .mapbar{display:none!important}
   .nodepan{right:48px!important;left:8px;max-width:none!important}
 }
+@media (orientation:landscape) and (max-height:430px){.rcsp{left:auto!important;right:100px;bottom:96px}}
