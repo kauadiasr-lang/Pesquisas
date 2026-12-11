@@ -6,6 +6,9 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.23.1
+- **Correção (SAS prógrado/retrógrado):** com pouco torque o SAS girava depressa demais, passava do alvo e oscilava (erro de 30° a 95° mesmo depois de 80 s). Agora a velocidade de giro é limitada pela capacidade de frenagem e a nave para exatamente no alvo (erro ~0,1°). Vale também para radial/anti-radial. Teste: `tests/sas.js`.
+
 ## Novidades 0.23.0
 - **Colônia dos Luaginigenas na Luna:** pouse a menos de ~700 m da colônia (a faixa “Colônia ◀ km” no painel mostra a direção e a distância) e os luaginigenas vêm até a nave. Joaquim (o comerciante cinza) abre a **Loja alienígena**: 8 itens, todos com mecânica própria (e um defeito), de compra única e caros.
 - **Itens:** Motor Mastiga-Pedra (queima pedra; funil enche sozinho pousado), Tanque-Bomba (bombeia combustível a outra nave < 50 m), Antena Sussurro (funciona sem bateria), Painel Raio-de-Cristal (manda energia a outra nave < 20 km), Escudo Casca-Rocha (queima na reentrada; “Soltar escudo” leva o calor), Pata-Âncora (ancora e colhe Pedras), Núcleo Ciclope (Pouso assistido), Garra de Pedra (captura nave sem porta). Botões novos aparecem à esquerda no voo só quando a nave tem a peça.

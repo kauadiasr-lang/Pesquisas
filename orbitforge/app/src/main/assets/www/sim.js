@@ -513,7 +513,7 @@
           else if (v.sas === 'node') { if (v.nodeAng != null) target = v.nodeAng; }
           else if (v.sas === 'radial') target = Math.atan2(-v.x, v.y);
           else if (v.sas === 'antiradial') target = Math.atan2(-v.x, v.y) + Math.PI;
-          const err = wrap(target - v.ang), want = clamp(err * 2.2, -1.5, 1.5);
+          const err = wrap(target - v.ang), lim = Math.min(1.5, 0.8 * Math.sqrt(2 * tmax * Math.abs(err))), want = clamp(err * 2.2, -lim, lim); // limite pela capacidade de frenagem: sem passar do alvo com pouco torque
           alpha = clamp((want - v.angVel) / 0.35, -tmax, tmax);
         }
       }
