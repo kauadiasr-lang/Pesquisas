@@ -102,7 +102,7 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
   .toolbar .btn{padding:7px 8px;font-size:10px;letter-spacing:.04em}
   .toolbar select{max-width:38%!important}
 }
-@media (max-height:430px){.tpanel{display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important;align-content:start;padding:4px!important;top:46px!important;bottom:92px!important}.tpanel .btn{padding:7px 6px;font-size:9.5px;letter-spacing:.02em;white-space:nowrap}}
+@media (max-height:430px){.tpanel{display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important;align-content:start;padding:4px!important;top:46px!important;bottom:112px!important}.tpanel .btn{padding:7px 6px;font-size:9.5px;letter-spacing:.02em;white-space:nowrap}}
 
 .rcsp{position:absolute;left:468px;bottom:12px;display:grid;grid-template-areas:'. u .' 'l c r' '. d .';grid-template-columns:repeat(3,38px);grid-auto-rows:34px;gap:3px;align-items:center;justify-items:center;touch-action:none}
 .rcsp .btn{width:38px;height:34px;padding:0;font-size:14px}.rcsp span{font:700 9px system-ui;letter-spacing:.1em;color:var(--mut)}
@@ -132,9 +132,9 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
   .toolbar .btn,.toolbar select{flex:0 0 auto}
   .toolbar select{max-width:46%!important}
   #binfo{top:52px!important;max-width:calc(100% - 12px)!important;font-size:11px!important}
-  .tpanel{top:auto!important;left:6px!important;right:6px!important;bottom:100px!important;width:auto;display:flex!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;gap:4px!important;padding:4px!important}
+  .tpanel{top:auto!important;left:6px!important;right:6px!important;bottom:108px!important;width:auto;display:flex!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;gap:4px!important;padding:4px!important}
   .tpanel .btn{flex:0 0 auto;padding:9px 10px;font-size:10.5px}
-  [data-act=launch]{bottom:156px!important}
+  [data-act=launch]{bottom:164px!important}
 }
 
 @media (orientation:portrait) and (max-width:700px){#coach{top:auto;bottom:176px;max-width:86%}}

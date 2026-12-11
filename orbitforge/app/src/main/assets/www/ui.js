@@ -101,7 +101,7 @@
         <button class="btn" data-act="dcopy">Copiar</button><button class="btn" data-act="dpaste">Colar</button>
       </div>
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
-      <div class="panel tpanel" style="right:6px;top:50px;bottom:98px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+      <div class="panel tpanel" style="right:6px;top:50px;bottom:112px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
         <button class="btn pri" data-act="rot">Girar ⟳</button>
         <button class="btn ${ui.mirror ? 'on' : ''}" data-act="mirror">Espelho</button>
         <button class="btn" data-act="zoom+">Zoom +</button><button class="btn" data-act="zoom-">Zoom −</button>
@@ -109,7 +109,7 @@
         <button class="btn" data-act="dauto">Auto est.</button>
         <button class="btn dng" data-act="pdel">Remover</button>
       </div>
-      <button class="btn pri" style="position:absolute;left:8px;bottom:104px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
+      <button class="btn pri" style="position:absolute;left:8px;bottom:110px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
       <div class="palette" id="pal"></div>`;
     const pal = $('#pal');
     cfg.parts.forEach(p => {
