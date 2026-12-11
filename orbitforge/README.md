@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.16.11
+
+- Botão ACOPLAR/DESACOPLAR: em retrato encostava ~6 px na barra de aceleração (que agora termina mais acima) e em paisagem baixa ficava sobre o direcional RCS (agora fica acima dele). `lay.js` passa a lançar uma nave já acoplada, com RCS, e a conferir também esse botão nos 6 tamanhos.
+
 ## Novidades 0.16.10
 
 - **Direcional RCS em paisagem baixa** (740×340, 900×420): o painel ▲◀▶▼ se sobrepunha ao mostrador de atitude e (em 740×340) aos botões CORTA/MÁX; agora fica acima deles, à direita. `lay.js` passa a lançar um foguete com RCS e falha se esse painel sobrepuser outro controle (confirmado: falha sem a correção, passa com ela).
