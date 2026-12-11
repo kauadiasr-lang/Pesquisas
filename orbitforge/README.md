@@ -6,6 +6,9 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.21.2
+- **Exemplo pronto: Relé / módulo de estação (antena + porta):** foguete de 2 estágios que leva ao espaço um núcleo robótico com antena parabólica, bateria, painel solar e porta de acoplamento. O piloto automático de teste (`tests/relay.js`) o deixa em órbita baixa (Pe 90 km, Ap 110 km) com ~3 180 m/s de Δv, o suficiente para seguir à Luna como relé. Dica de voo: incline cedo (~20°) e, ao circularizar, mantenha a altitude (a nave é leve e sobra empuxo).
+
 ## Novidades 0.21.1
 - **Lançar outra nave no mesmo mundo:** com um voo em andamento, o botão Lançar do editor pergunta se a nova nave sai da plataforma **no mesmo mundo** (estações, satélites e relés já em órbita continuam e o tempo segue) ou se começa um **novo voo**. Isso permite montar a cadeia de comunicação aos poucos: lance a estação, depois o relé, depois a sonda. Teste: `tests/ui/add.js`. (Nenhum projeto pronto de estação/relé foi incluído: o piloto automático de teste não conseguiu validar o modelo que tentei, então não o publiquei.)
 

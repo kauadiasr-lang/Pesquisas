@@ -127,6 +127,22 @@
         { pid: 'fin', x: 4, y: 1, stage: 99 },
         { pid: 'fin', x: -5, y: 1, stage: 99 },
         { pid: 'srb', x: -4, y: 1, stage: 1 }
+      ] },
+      { name: 'Relé / módulo de estação (antena + porta)', noAuto: true, parts: [
+        { pid: 'eng_hawk', x: -1, y: 0, stage: 1 },
+        { pid: 'tank_l', x: -1, y: 1, stage: 99 },
+        { pid: 'tank_l', x: -1, y: 5, stage: 99 },
+        { pid: 'tank_l', x: -1, y: 9, stage: 99 },
+        { pid: 'dec', x: -1, y: 13, stage: 2 },
+        { pid: 'eng_vac', x: -1, y: 14, stage: 2 },
+        { pid: 'tank_l', x: -1, y: 15, stage: 99 },
+        { pid: 'battery', x: -1, y: 19, stage: 99 },
+        { pid: 'probe', x: -1, y: 20, stage: 99 },
+        { pid: 'ant_l', x: -1, y: 21, stage: 99 },
+        { pid: 'port', x: -1, y: 22, stage: 99 },
+        { pid: 'solar', x: 1, y: 19, stage: 99 },
+        { pid: 'fin', x: 1, y: 0, stage: 99 },
+        { pid: 'fin', x: -2, y: 0, stage: 99 }
       ] }
     ],
     mods: []

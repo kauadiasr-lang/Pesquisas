@@ -3,7 +3,7 @@ const path='../app/src/main/assets/www/';
 const D=require(path+'data.js'), S=require(path+'sim.js');
 let ok=true; const check=(c,m)=>{ if(!c) ok=false; console.log((c?'PASS ':'FAIL ')+m); };
 const w=S.makeWorld(S.buildConfig(D,[]));
-for(const d0 of D.designs){
+for(const d0 of D.designs){ if(d0.noAuto) continue; // exemplos com numeração própria de estágios
   const orig=d0.parts.map(p=>p.pid+':'+p.stage), d=JSON.parse(JSON.stringify(d0)); d.parts.forEach(p=>{p.stage=99});
   S.autoStage(w,d); const got=d.parts.map(p=>p.pid+':'+p.stage);
   const stagesOnly=a=>a.filter(x=>!/:99$/.test(x));
