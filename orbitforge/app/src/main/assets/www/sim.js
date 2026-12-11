@@ -591,6 +591,15 @@
     if (!w.active) w.active = w.vessels.find(v => !v.dead) || w.vessels[0] || null;
     return w;
   }
+  /** Δv restante do estágio atual (motores ativos e seus tanques), em m/s; null se não há motor ativo */
+  function currentDv(w, v) {
+    const g0 = 9.80665, act = v.parts.filter(p => p.active && (p.def.type === 'engine' || p.def.type === 'srb'));
+    if (!act.length) return null;
+    const tanks = new Set(); for (const e of act) { if (e.def.type === 'srb') tanks.add(e); else feedTanks(v, e).forEach(t => tanks.add(t)); }
+    const fuel = [...tanks].reduce((a, t) => a + (t.fuel || 0), 0); if (fuel <= 0) return 0;
+    const F = act.reduce((a, e) => a + (e.def.thrust || 0), 0), md = act.reduce((a, e) => a + (e.def.thrust || 0) / ((e.def.ispVac || e.def.ispSL || 250) * g0), 0);
+    if (!F || !md) return null; return (F / md) * Math.log(v.m / Math.max(1, v.m - fuel));
+  }
   function stage(w, v) {
     if (!v || v.dead || v.stageIdx == null || v.stageIdx >= 99) return false;
     const idx = v.stageIdx; let did = false, split = false;
@@ -672,6 +681,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

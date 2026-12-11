@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.12.1
+- HUD com **Δv** restante do estágio atual (`tests/dv.js`); barra de comandos e HUD compactos em telas baixas (celular na horizontal); o slider de gás acompanha a barra.
+
 ## Novidades 0.12.0
 - **Tutorial** de 5 passos na primeira abertura (reabrível na aba AJUDA) e opção de **Gráficos** (Auto/Alto/Baixo).
 - Em automação (webdriver) o tutorial não abre sozinho; use `?tour=1` na URL.

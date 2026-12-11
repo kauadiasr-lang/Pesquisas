@@ -399,7 +399,7 @@
   function mapBarUpdate(h, v) {
     nodePanelUpdate(v);
     const mb = $('#mapbar'), dl2 = $('#dial'); h.style.display = F.map ? 'none' : '';
-    const ctl = $('#ctl'), fcv = $('#fc'); if (ctl && fcv) F.mTop = ctl.getBoundingClientRect().bottom - fcv.getBoundingClientRect().top + 6;
+    const ctl = $('#ctl'), fcv = $('#fc'); if (ctl && fcv) { F.mTop = ctl.getBoundingClientRect().bottom - fcv.getBoundingClientRect().top + 6; const sl = $('#thr'); if (sl) sl.style.top = Math.round(F.mTop + 14) + 'px'; }
     if (!mb) return;
     F.mBot = F.map ? mb.offsetHeight + (parseFloat(getComputedStyle(mb).bottom) || 8) + 8 : 0; mb.style.display = F.map ? 'flex' : 'none'; if (dl2) dl2.style.display = F.map ? 'none' : ''; const rp = document.querySelector('.rotpan'); if (rp) rp.style.display = F.map ? 'none' : 'flex';
     if (!F.map) return;
@@ -429,7 +429,7 @@
       r('APOASTRO', el.bound ? fmtD(el.apAlt) : '—') + r('PERIASTRO', fmtD(el.peAlt)) + r('ESTADO', orb[0], orb[1]) + '</div>' +
       `<div class="tl tl4">` + r('COMB.', fp.toFixed(0) + '%', fp < 10 ? 'r' : '') + r('BAT.', bp.toFixed(0) + '%', bp < 10 && v.batCap ? 'r' : '') +
       r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') +
-      r('PQD', chs, chs === 'ABERTO' ? 'g' : '') + r('AOA', aoa) + r('MACH', mach) + r('Q', qdyn) + r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
+      r('PQD', chs, chs === 'ABERTO' ? 'g' : '') + r('AOA', aoa) + r('Δv', (() => { const dv = Sim.currentDv(w, v); return dv == null ? '—' : dv.toFixed(0) + ' m/s'; })()) + r('MACH', mach) + r('Q', qdyn) + r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
       (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
