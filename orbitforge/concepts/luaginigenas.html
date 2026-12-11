@@ -1,0 +1,130 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Luaginigenas — conceitos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#dfe3ea;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:#1b2338}
+.sheet{width:1080px;background:#f4efe2;position:relative;overflow:hidden;margin:0 0 20px;padding:28px 32px}
+h1{margin:0 0 4px;font-size:40px;letter-spacing:.5px}h2{margin:0 0 14px;font-size:22px;font-weight:500;color:#4a526b}
+.tag{display:inline-block;background:#1b2338;color:#f4efe2;border-radius:6px;padding:3px 10px;font-size:15px;margin-left:8px;vertical-align:middle}
+.grid{display:grid;gap:18px}.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:#fffaf0;border:2px solid #1b2338;border-radius:14px;padding:12px 14px;position:relative}
+.card h3{margin:6px 0 2px;font-size:22px}.card .sub{font-size:15px;color:#5b6379;margin-bottom:6px}
+.card p{margin:4px 0;font-size:16px;line-height:1.3}.card .st{font-size:15px;background:#ece5d1;border-radius:8px;padding:6px 8px;margin-top:6px}
+.card .pr{position:absolute;right:12px;top:10px;background:#7a5cd6;color:#fff;border-radius:8px;padding:3px 9px;font-weight:700;font-size:16px}
+.note{font-size:15px;color:#5b6379;margin-top:10px}.row{display:flex;gap:14px;align-items:flex-start}
+svg{display:block}.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}.flow div{background:#fffaf0;border:2px solid #1b2338;border-radius:12px;padding:10px;font-size:15px;line-height:1.3;position:relative}
+.flow b{display:block;font-size:17px;margin-bottom:3px}.flow .n{position:absolute;right:8px;top:6px;font-size:24px;font-weight:800;color:#7a5cd6}
+</style>
+<body>
+<script>
+const INK='#1b2338';
+// Joaquim: silhueta do desenho enviado (cúpula, cinto, corpo, tronco, jatos laterais e jato inferior). Coordenadas do desenho original.
+function lua(o){o=o||{};const c=o.c||'#cfd3da',c2=o.c2||'#9aa1ad',id='g'+Math.random().toString(36).slice(2,7);
+ const side=o.side!==false,eyes=o.eyes!==false;
+ const jet=(m)=>`<g transform="${m}"><polygon points="412,548 612,605 612,690 412,755" fill="${o.j||'#8c93a0'}"/><rect x="590" y="605" width="22" height="90" fill="${c2}"/></g>`;
+ let s=`<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${c2}"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+ <g stroke="${INK}" stroke-width="9" stroke-linejoin="round" fill="url(#${id})">`;
+ if(side)s+=jet('')+jet('translate(1504 0) scale(-1 1)');
+ s+=`<polygon points="553,32 955,32 1117,212 393,212"/>
+ <polygon points="393,212 1117,212 1165,280 335,280"/>
+ <polygon points="335,280 1170,280 1170,485 1135,515 375,515 335,485"/>
+ <polygon points="613,515 890,515 890,735 855,770 657,770 613,735"/>
+ <rect x="708" y="770" width="92" height="27" fill="${c2}"/>
+ <polygon points="708,797 800,797 865,955 645,955" fill="${o.j||'#8c93a0'}"/><rect x="638" y="955" width="237" height="36" fill="${c2}"/></g>`;
+ if(eyes){const er=o.er||42;s+=`<g stroke="${INK}" stroke-width="7"><circle cx="560" cy="400" r="${er}" fill="#fff"/><circle cx="945" cy="400" r="${er}" fill="#fff"/></g><circle cx="${572}" cy="404" r="${er*.5}" fill="${INK}"/><circle cx="${957}" cy="404" r="${er*.5}" fill="${INK}"/><circle cx="583" cy="392" r="9" fill="#fff"/><circle cx="968" cy="392" r="9" fill="#fff"/><path d="M690 455q62 34 124 0" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>`;}
+ return s}
+function fig(x,y,sc,inner){return `<g transform="translate(${x} ${y}) scale(${sc}) translate(-752 0)">${inner}</g>`}
+const ROCKS=(x,y,k)=>`<g stroke="${INK}" stroke-width="2.5" fill="#8d8478"><ellipse cx="${x}" cy="${y}" rx="${14*k}" ry="${9*k}"/><ellipse cx="${x+16*k}" cy="${y+3*k}" rx="${10*k}" ry="${7*k}" fill="#a39a8c"/><ellipse cx="${x-12*k}" cy="${y+5*k}" rx="${8*k}" ry="${6*k}" fill="#6f675d"/></g>`;
+</script>
+
+<!-- FOLHA 1 -->
+<div class="sheet" id="s1"><h1>Luaginigenas <span class="tag">conceito · não está no jogo</span></h1><h2>Raça pacífica que vive dentro da Luna e se alimenta de pedras</h2>
+<svg id="r1" width="1016" height="540" viewBox="0 0 1016 540"></svg>
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><h3>Quem são</h3><p>Seres pequenos e curiosos, parecidos com uma cápsula com cúpula. Vivem em túneis sob a superfície da Luna e saem para colher pedras, que comem. Andam por pulos de jato: os dois jatos laterais e o inferior funcionam como braços e pernas.</p></div>
+<div class="card"><h3>Como se comportam no jogo</h3><p>Pacíficos: não atacam nem bloqueiam a nave. Aparecem andando perto da colônia e se aproximam quando você pousa. Nenhum é um perigo, e eles se afastam dos jatos do seu motor.</p></div></div>
+<div class="note">Joaquim segue o contorno do seu desenho (cúpula, cinto, corpo, tronco, dois jatos laterais, jato inferior). Eu acrescentei olhos e boca, que o desenho não tinha. Dá para tirar.</div></div>
+
+<!-- FOLHA 2 -->
+<div class="sheet" id="s2"><h1>Colônia dos Luaginigenas <span class="tag">conceito</span></h1><h2>Corte do solo da Luna: o que você vê ao pousar e o que existe embaixo</h2>
+<svg id="r2" width="1016" height="640" viewBox="0 0 1016 640"></svg>
+<div class="flow">
+<div><span class="n">1</span><b>Ache a colônia</b>Um marcador na Luna (mapa e voo) indica o ponto. É um local fixo da superfície, perto do equador.</div>
+<div><span class="n">2</span><b>Pouse perto</b>Pouse parado a menos de ~500 m. Os luaginigenas saem da boca da colônia e se aproximam.</div>
+<div><span class="n">3</span><b>Loja do Joaquim</b>Abre a loja de itens alienígenas, paga com os fundos do jogo.</div>
+<div><span class="n">4</span><b>Convidar Joaquim</b>Você paga uma taxa e ele embarca na nave. Precisa de uma cápsula, e a nave precisa voltar inteira à Terra.</div>
+<div><span class="n">5</span><b>Loja permanente</b>Depois de pousar na Terra com ele, a loja alienígena fica para sempre numa seção da aba de loja.</div></div>
+<div class="note">Decisão que preciso de você: se o Joaquim morre/se perde quando a nave cai, ou se você simplesmente pode ir buscá-lo de novo. Eu sugiro a segunda, mais amigável.</div></div>
+
+<!-- FOLHA 3 -->
+<div class="sheet" id="s3"><h1>Itens alienígenas <span class="tag">8 itens · valores provisórios</span></h1><h2>Cada item é uma peça de verdade do jogo (entra na montagem e na física), não um enfeite</h2>
+<div class="grid g2" id="items"></div>
+<div class="note">Os números comparam com a peça comum equivalente. Preços em fundos do jogo e provisórios: eu só ajusto depois de testar a economia. Nada disso existe no jogo ainda.</div></div>
+
+<!-- FOLHA 4 -->
+<div class="sheet" id="s4"><h1>Loja do Joaquim <span class="tag">conceito de tela</span></h1><h2>Como aparece na aba de loja, depois que ele está na Terra</h2>
+<div class="row"><svg id="r4" width="520" height="900" viewBox="0 0 520 900"></svg>
+<div style="flex:1"><div class="card"><h3>Na Luna (antes de convidar)</h3><p>Caixa de diálogo com o Joaquim no balcão. Lista só os 8 itens e o botão <b>Convidar Joaquim para a Terra</b>, com o preço.</p></div>
+<div class="card" style="margin-top:12px"><h3>Na Terra (depois de convidar)</h3><p>Uma seção nova <b>Loja alienígena</b> na aba da loja. Ele fica ali para sempre, com o mesmo estoque, e comenta quando você compra.</p></div>
+<div class="card" style="margin-top:12px"><h3>Pedras como moeda extra (opcional)</h3><p>Luaginigenas comem pedras. Ao pousar na Luna você pode coletar <b>Pedras</b>. Entregar pedras ao Joaquim daria desconto. Se preferir só fundos, eu tiro isso.</p></div>
+<div class="card" style="margin-top:12px"><h3>Itens não vendidos</h3><p>Nada de armas, nada de trapaça: nenhum item dá combustível infinito. Os itens são melhores que os comuns, mas com custo maior.</p></div></div></div></div>
+
+<script>
+// ===== Folha 1: galeria =====
+(function(){let s=`<rect width="1016" height="540" rx="14" fill="#e9e2cf" stroke="${INK}" stroke-width="3"/>`;
+const T=(x,y,t,sz)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz||20}" font-weight="700" fill="${INK}">${t}</text>`;
+const S=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="14" fill="#5b6379">${t}</text>`;
+const pouch=`<g stroke="${INK}" stroke-width="8"><circle cx="752" cy="650" r="52" fill="#7a5cd6"/></g><text x="752" y="672" text-anchor="middle" font-size="70" font-weight="800" fill="#fff">$</text>`;
+s+=fig(150,70,0.27,lua({})+pouch)+T(150,432,'Joaquim',24)+S(150,456,'comerciante · adulto · cinza')+S(150,476,'bolsa de moedas, fala pouco');
+s+=fig(390,235,0.17,lua({c:'#e8c88a',c2:'#c79a55',j:'#b88a48',side:false,er:58}))+T(390,432,'Filhote',24)+S(390,456,'sem jatos laterais ainda')+S(390,476,'olhos grandes, anda aos pulos');
+s+=fig(630,70,0.27,lua({c:'#9bb3a6',c2:'#6d8a7b',j:'#55705f'})+`<g stroke="${INK}" stroke-width="9" stroke-linejoin="round"><polygon points="752,992 705,1070 800,1070" fill="#c9c9d1"/><circle cx="752" cy="110" r="38" fill="#ffe27a"/></g>`)+T(630,432,'Mineiro',24)+S(630,456,'broca embaixo, lanterna na cúpula')+S(630,476,'colhe as pedras que a colônia come');
+s+=fig(870,95,0.27,lua({c:'#c9bfe6',c2:'#9b8ec8',j:'#7e72ad'})+`<g stroke="${INK}" stroke-width="8" stroke-linejoin="round" fill="#b69bff"><polygon points="650,32 690,-95 730,32"/><polygon points="725,32 775,-150 825,32"/><polygon points="810,32 850,-75 890,32"/></g><path d="M660 480q92 60 184 0q-26 90 -92 90q-66 0-92-90z" fill="#f6f2ff" stroke="${INK}" stroke-width="7"/>`)+T(870,432,'Ancião',24)+S(870,456,'cristais e barba de musgo')+S(870,476,'guarda as histórias da colônia');
+document.getElementById('r1').innerHTML=s})();
+
+// ===== Folha 2: corte da colônia =====
+(function(){let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05060f"/><stop offset="1" stop-color="#1a2040"/></linearGradient><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8b4ac"/><stop offset="1" stop-color="#6e6a66"/></linearGradient></defs>
+<rect width="1016" height="640" rx="14" fill="url(#sky)" stroke="${INK}" stroke-width="3"/>`;
+for(let i=0;i<60;i++)s+=`<circle cx="${(i*173)%1000+8}" cy="${(i*97)%170+10}" r="${i%7?1.1:2}" fill="#fff" opacity=".7"/>`;
+s+=`<circle cx="880" cy="62" r="38" fill="#3b78c4" stroke="#8fc4ff" stroke-width="3"/><path d="M852 54q20-20 46-8M858 84q28 10 38-8" fill="none" stroke="#6fbf73" stroke-width="8"/><text x="880" y="118" text-anchor="middle" font-size="14" fill="#cfe6ff">Terra</text>`;
+s+=`<rect x="0" y="230" width="1016" height="410" fill="url(#rg)"/><path d="M0 230 Q120 208 260 232 T520 226 T760 234 T1016 224 V248 H0Z" fill="#d1ccc4" stroke="${INK}" stroke-width="3"/>`;
+s+=`<g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><polygon points="90,226 118,140 142,140 170,226" fill="#e8ecf4"/><rect x="103" y="118" width="52" height="30" rx="10" fill="#cfd5e2"/><polygon points="90,226 66,234 88,234" fill="#8f969f"/><polygon points="170,226 194,234 172,234" fill="#8f969f"/><line x1="130" y1="118" x2="130" y2="92" stroke-width="4"/><polygon points="130,92 156,100 130,108" fill="#e8602c"/></g><text x="130" y="262" text-anchor="middle" font-size="14" fill="#222">sua nave</text>`;
+s+=`<g stroke="${INK}" stroke-width="4"><path d="M470 232 q0-70 80-70 q80 0 80 70z" fill="#9ccbd8" opacity=".9"/><rect x="520" y="198" width="60" height="36" rx="6" fill="#33384a"/></g><text x="550" y="146" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">Boca da colônia</text>`;
+s+=ROCKS(360,238,1.3)+ROCKS(720,238,1.2)+ROCKS(250,242,.8);
+s+=fig(270,150,0.065,lua({c:'#e8c88a',c2:'#c79a55',j:'#b88a48',side:false,er:58}))+fig(390,142,0.075,lua({c:'#9bb3a6',c2:'#6d8a7b'}))+fig(680,148,0.07,lua({}))+fig(800,158,0.05,lua({c:'#c9bfe6',c2:'#9b8ec8',side:false}));
+s+=`<text x="390" y="268" text-anchor="middle" font-size="14" fill="#2a2a30">colhendo pedras</text>`;
+// túneis: poço + corredor, salas ligadas por conectores
+const tun=(d)=>`<path d="${d}" fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#4a4a52" stroke-width="22" stroke-linecap="round"/>`;
+s+=tun('M550 236 V400')+tun('M175 400 H880')+tun('M175 400 V350')+tun('M880 400 V350')+tun('M425 400 V440')+tun('M675 400 V440');
+const room=(x,y,w,h,col,t,sub)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="24" fill="${col}" stroke="${INK}" stroke-width="4"/><text x="${x+w/2}" y="${y+26}" text-anchor="middle" font-size="17" font-weight="700" fill="${INK}">${t}</text><text x="${x+w/2}" y="${y+46}" text-anchor="middle" font-size="13" fill="#3a3f55">${sub}</text>`;
+s+=room(60,270,230,80,'#d9cfb8','Casulos','onde dormem e crescem')+room(780,270,200,80,'#b7d4b3','Refeitório','pilhas de pedras')+room(310,440,230,150,'#c9b5f0','Cristalário','cristais e geodos')+room(560,440,230,150,'#f2d27a','Loja do Joaquim','itens alienígenas');
+s+=ROCKS(860,326,.9)+ROCKS(895,330,.7)+`<g stroke="${INK}" stroke-width="3" fill="#b69bff"><polygon points="360,590 376,520 392,590"/><polygon points="392,590 412,500 432,590"/><polygon points="432,590 448,540 464,590"/></g>`;
+s+=`<g stroke="${INK}" stroke-width="3"><rect x="580" y="548" width="190" height="24" rx="6" fill="#8b5a2b"/><rect x="590" y="508" width="44" height="36" fill="#7a5cd6"/><rect x="644" y="516" width="36" height="28" fill="#4cc9b0"/><rect x="690" y="510" width="44" height="34" fill="#e8602c"/></g>`+fig(745,520,.052,lua({}));
+s+=`<text x="508" y="622" text-anchor="middle" font-size="14" fill="#fff">corte do solo: profundidade de ~30 m</text>`;
+document.getElementById('r2').innerHTML=s})();
+
+// ===== Folha 3: itens =====
+const ST=`stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+const ITEMS=[
+{n:'Tanque de Geodo',pr:650,sk:`<g ${ST}><rect x="62" y="30" width="76" height="140" rx="14" fill="#6b4fb3"/><rect x="72" y="46" width="56" height="108" rx="8" fill="#2a1f55"/><polygon points="80,150 92,90 104,150" fill="#c9b3ff"/><polygon points="100,150 112,70 122,150" fill="#e4d6ff"/><polygon points="88,150 76,112 100,150" fill="#9f85e8"/><rect x="58" y="22" width="84" height="14" rx="4" fill="#9aa1ad"/><rect x="58" y="164" width="84" height="14" rx="4" fill="#9aa1ad"/></g>`,
+ u:'Cristais por dentro do tanque reduzem o peso da casca. É o melhor tanque para a Luna: leve e compacto.',s:'2×3 · 120 kg · 2 100 de combustível<br>vs Tanque médio: 210 kg · 1 800 (−43% massa, +17% combustível)'},
+{n:'Motor Pulso-Pedra',pr:2100,sk:`<g ${ST}><rect x="70" y="26" width="60" height="40" rx="8" fill="#9aa1ad"/><circle cx="84" cy="46" r="9" fill="#8d8478"/><circle cx="116" cy="46" r="9" fill="#a39a8c"/><polygon points="76,66 124,66 150,138 50,138" fill="#4cc9b0"/><rect x="46" y="138" width="108" height="12" rx="4" fill="#9aa1ad"/></g><g fill="none" stroke="#7a5cd6" stroke-width="4" stroke-linecap="round"><path d="M70 162q30 14 60 0"/><path d="M60 174q40 18 80 0" opacity=".7"/><path d="M52 186q48 22 96 0" opacity=".45"/></g>`,
+ u:'Queima combustível comum com eficiência altíssima no vácuo. Ideal para o estágio de transferência Terra → Luna e para a volta.',s:'2×1 · 220 kg · empuxo 60 kN · Isp vácuo 450 s<br>vs Motor Vácuo: 250 kg · 70 kN · 380 s (+18% eficiência)'},
+{n:'Painel de Cristal Lunar',pr:600,sk:`<g ${ST}><rect x="94" y="112" width="12" height="64" fill="#9aa1ad"/><polygon points="14,60 186,60 168,112 32,112" fill="#2c6e8f"/></g><g stroke="${INK}" stroke-width="2" fill="#4cc9b0"><polygon points="32,112 50,60 68,112"/><polygon points="68,112 86,60 104,112"/><polygon points="104,112 122,60 140,112"/><polygon points="140,112 158,60 176,112"/></g><g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M52 70l6 -10M88 72l6 -12M124 70l6 -10"/></g>`,
+ u:'Células de cristal aproveitam melhor a luz e geram muita energia. Bom para sondas e relés que ficam anos em órbita.',s:'3×1 · 35 kg · 420 W<br>vs Painel solar: 40 kg · 260 W (+62% energia)'},
+{n:'Bateria de Geodo',pr:380,sk:`<g ${ST}><rect x="30" y="56" width="140" height="88" rx="22" fill="#b0702a"/><ellipse cx="100" cy="100" rx="52" ry="30" fill="#ffd08a"/><ellipse cx="100" cy="100" rx="40" ry="22" fill="#f1a84b"/><ellipse cx="100" cy="100" rx="28" ry="14" fill="#c46a1e"/><ellipse cx="100" cy="100" rx="14" ry="6" fill="#ffe3b0"/></g><g stroke="${INK}" stroke-width="3" fill="#ff9a3a"><rect x="86" y="40" width="28" height="18" rx="4"/></g>`,
+ u:'Guarda muito mais energia: aguenta a sombra de uma órbita inteira ou a noite lunar de 14 dias com folga.',s:'2×1 · 55 kg · 2 000 de carga<br>vs Bateria: 90 kg · 900 (−39% massa, +122% carga)'},
+{n:'Antena Sussurro',pr:1500,sk:`<g ${ST}><rect x="94" y="86" width="12" height="90" fill="#9aa1ad"/><rect x="82" y="170" width="36" height="12" rx="4" fill="#9aa1ad"/></g><g fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"><path d="M100 86q-26-6-22-22t22-14q18 0 14 16t-20 12"/></g><polygon points="100,18 112,44 100,54 88,44" fill="#b69bff" stroke="${INK}" stroke-width="3"/><g fill="none" stroke="#7a5cd6" stroke-width="3" stroke-linecap="round"><path d="M128 36q14 14 0 28" /><path d="M140 28q24 22 0 44" opacity=".7"/><path d="M72 36q-14 14 0 28"/><path d="M60 28q-24 22 0 44" opacity=".7"/></g>`,
+ u:'Alcance enorme com pouco consumo. Liga Terra e Luna direto, então uma estação com ela quase dispensa uma cadeia de relés.',s:'1×2 · 25 kg · alcance 120 000 km · 12 W<br>vs Parabólica: 55 kg · 30 000 km · 30 W (4× alcance)'},
+{n:'Escudo Casca-Rocha',pr:480,sk:`<g ${ST}><polygon points="30,70 170,70 150,150 50,150" fill="#7a5a44"/><polygon points="40,78 100,78 94,112 46,112" fill="#8d6a50"/><polygon points="106,78 160,78 152,112 100,112" fill="#6b4c38"/><polygon points="52,118 98,118 92,146 58,146" fill="#9a7658"/><polygon points="104,118 148,118 142,146 98,146" fill="#7a5a44"/></g><g fill="none" stroke="#ff9a3a" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M36 156q64 22 128 0"/></g><path d="M70 86l10 12-8 8M130 90l-8 14 10 8" fill="none" stroke="${INK}" stroke-width="2.5"/>`,
+ u:'Camadas de pedra lunar suportam a reentrada com mais folga e pesam menos que o escudo comum.',s:'2×1 · 150 kg · resistência 97%<br>vs Escudo térmico: 200 kg · 90% (−25% massa)'},
+{n:'Pata-de-Pedra',pr:200,sk:`<g ${ST}><rect x="94" y="22" width="12" height="52" fill="#9aa1ad"/><polygon points="100,74 66,142 80,148 100,100 120,148 134,142" fill="#9aa1ad"/><path d="M40 160q4-22 28-16q10-8 32-2q22-6 32 2q24-6 28 16z" fill="#8d8478"/></g><g stroke="${INK}" stroke-width="2.5" fill="#a39a8c"><ellipse cx="62" cy="158" rx="8" ry="5"/><ellipse cx="100" cy="156" rx="9" ry="5"/><ellipse cx="140" cy="158" rx="8" ry="5"/></g>`,
+ u:'Pés de pedra amortecem o pouso e aguentam mais impacto. Pousos na Luna ficam bem mais seguros.',s:'1×2 · 38 kg · +9 m/s de tolerância por perna<br>vs Perna de pouso: 45 kg · +4 m/s'},
+{n:'Núcleo Ciclope',pr:1900,sk:`<g ${ST}><polygon points="40,40 160,40 172,104 140,156 60,156 28,104" fill="#cfd3da"/><circle cx="100" cy="98" r="34" fill="#fff"/><circle cx="104" cy="100" r="18" fill="#7a5cd6"/><circle cx="104" cy="100" r="8" fill="${INK}"/><circle cx="110" cy="92" r="5" fill="#fff"/></g><g stroke="${INK}" stroke-width="3" fill="none"><path d="M100 40V16"/></g><circle cx="100" cy="14" r="7" fill="#4cc9b0" stroke="${INK}" stroke-width="3"/>`,
+ u:'Cérebro de sonda alienígena: gira a nave com mais força, tem bateria própria e gera um pouco de energia sozinho, mesmo na sombra.',s:'1×1 · 90 kg · giro ×1,6 · bateria 400 · gera 20 W<br>vs Núcleo robótico: 120 kg · sem bateria nem geração'}];
+document.getElementById('items').innerHTML=ITEMS.map(it=>`<div class="card"><span class="pr">${it.pr}</span><svg width="200" height="200" viewBox="0 0 200 200" style="background:#efe7d3;border-radius:10px;border:2px solid ${INK}">${it.sk}</svg><h3>${it.n}</h3><p>${it.u}</p><div class="st">${it.s}</div></div>`).join('');
+// ===== Folha 4: tela do celular =====
+(function(){let s=`<rect x="6" y="6" width="508" height="888" rx="38" fill="#10141f" stroke="${INK}" stroke-width="6"/><rect x="22" y="24" width="476" height="852" rx="26" fill="#161c2c"/>`;
+s+=`<text x="260" y="62" text-anchor="middle" font-size="22" font-weight="700" fill="#f0a830">LOJA ALIENÍGENA</text>`;
+s+=`<rect x="40" y="82" width="440" height="150" rx="16" fill="#241d3e" stroke="#7a5cd6" stroke-width="3"/>`+fig(120,100,0.13,lua({}))+`<g><rect x="190" y="104" width="274" height="86" rx="12" fill="#f4efe2"/><polygon points="190,138 174,150 190,160" fill="#f4efe2"/><text x="205" y="132" font-size="17" fill="${INK}">Pedras boas, preço bom!</text><text x="205" y="156" font-size="17" fill="${INK}">Joaquim agradece a visita.</text><text x="205" y="180" font-size="14" fill="#6b7089">Fundos: 24 500</text></g>`;
+ITEMS.slice(0,5).forEach((it,i)=>{const y=252+i*118;s+=`<rect x="40" y="${y}" width="440" height="106" rx="14" fill="#1f2740" stroke="#33405f" stroke-width="2"/><g transform="translate(46 ${y+3}) scale(.5)">${it.sk}</g><text x="160" y="${y+34}" font-size="19" font-weight="700" fill="#fff">${it.n}</text><text x="160" y="${y+58}" font-size="14" fill="#9aa8c7">${it.s.split('<br>')[0].slice(0,46)}</text><rect x="372" y="${y+62}" width="96" height="34" rx="9" fill="#7a5cd6"/><text x="420" y="${y+85}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${it.pr}</text>`});
+s+=`<text x="260" y="866" text-anchor="middle" font-size="14" fill="#6b7089">… mais 3 itens ao rolar</text>`;
+document.getElementById('r4').innerHTML=s})();
+</script></body></html>
