@@ -72,5 +72,17 @@ Orbitforge is a 2D rocket simulator with realistic physics. Design craft in the 
 • Parts shop and a Workshop for JSON mods
 • 100% offline, no ads, no purchases, no data collection
 
+## 7. Notas da versão (campo "O que há de novo", até 500 caracteres cada)
+
+**Português (pt-BR):**
+```
+Primeira versão do Orbitforge: monte foguetes por encaixe, planeje órbitas e manobras, acople naves, pouse em 4 luas e cumpra 19 missões na Carreira. Jogue em retrato ou paisagem, com avisos de montagem (TWR, motor sem combustível) e dicas durante o voo. Português e inglês.
+```
+
+**English (en-US):**
+```
+First release of Orbitforge: snap-build rockets, plan orbits and maneuvers, dock ships, land on 4 moons and complete 19 Career missions. Play in portrait or landscape, with build warnings (TWR, engine without fuel) and in-flight tips. Portuguese and English.
+```
+
 ## Nível de API alvo
 O projeto compila com `targetSdk 36` (Android 16), exigido pelo Google Play para apps novos desde 31/08/2026. Fonte: https://developer.android.com/google/play/requirements/target-sdk — confira a página antes de enviar, pois o prazo muda todo ano. Falta testar num aparelho/emulador Android 16 (comportamento de tela cheia e botão Voltar preditivo).
