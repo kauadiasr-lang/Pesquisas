@@ -25,3 +25,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `tf4.js` — multitoque (CDP, dois dedos): segurar giro enquanto arrasta a barra de aceleração; ambos respondem e o giro zera ao soltar.
 - `jr.js` — jornada: Carreira, foguete padrão, ESTÁGIO por toque, sobe até 1 km; fundos descontam o lançamento e missão "Decolagem" paga 2000.
 - `ht.js` — dica de superaquecimento (h_heat) aparece e é traduzida.
+- `hl.js` — dica de pouso (h_land) para descida rápida com motor e sem paraquedas.
