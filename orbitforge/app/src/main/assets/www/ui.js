@@ -41,7 +41,7 @@
     if (raw) loadNote = 'O salvamento estava danificado e não pôde ser recuperado: começando do zero (cópia guardada)';
     return { designs: clone(D.designs), mods: [], cur: 0, ver: SAVE_VER };
   }
-  let save = load(); userMod(); save.missions = save.missions || {}; if (save.funds == null) save.funds = 60000; if (!save.alien || typeof save.alien !== 'object') save.alien = {}; { const A = save.alien; if (!A.owned || typeof A.owned !== 'object') A.owned = {}; A.joaquim = !!A.joaquim; A.rocks = +A.rocks || 0; A.pending = +A.pending || 0; A.met = !!A.met; } if (!save.mode) save.mode = 'career';
+  let save = load(); userMod(); save.missions = save.missions || {}; if (save.funds == null) save.funds = 40000; if (!save.alien || typeof save.alien !== 'object') save.alien = {}; { const A = save.alien; if (!A.owned || typeof A.owned !== 'object') A.owned = {}; A.joaquim = !!A.joaquim; A.rocks = +A.rocks || 0; A.pending = +A.pending || 0; A.met = !!A.met; } if (!save.mode) save.mode = 'career';
   /** gerador com semente (mulberry32) para sorteios de jogo; o estado vai no salvamento, então recarregar não re-sorteia */
   function rnd() { let t = save.rs = ((save.rs == null ? (Date.now() >>> 0) : save.rs) + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   function persist() {
@@ -324,12 +324,15 @@
   }
   const money = n => '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const career = () => save.mode !== 'free';
-  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', rcs_mini: 'm_alt1', rcs_ring: 'm_alt10', rcs_tank: 'm_alt10', wheel: 'm_alt10', battery_l: 'm_alt10', solar_s: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', truss_h: 'm_alt1', ant_s: 'm_alt1', ant_l: 'm_orbit', truss_v: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200', pod_flat: 'm_alt1', tank_slim: 'm_alt1', tank_foam: 'm_alt1', adp_21: 'm_alt1', collar_2: 'm_alt1', collar_4: 'm_alt1', eng_side: 'm_alt10', tank_steel: 'm_alt10', adp_up: 'm_alt10', eng_cluster: 'm_space', fair_base_2: 'm_alt10', fair_tip_2: 'm_alt10', fair_base_4: 'm_space', fair_tip_4: 'm_space' };
+  const UNLOCK = { plug: 'm_alt10', charger: 'm_orbit', wheel_s: 'm_alt10', rover_cab: 'm_alt10', ant_rv: 'm_alt10', wheel_l: 'm_return', track: 'm_luna_land', tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', rcs_mini: 'm_alt1', rcs_ring: 'm_alt10', rcs_tank: 'm_alt10', wheel: 'm_alt10', battery_l: 'm_alt10', solar_s: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', truss_h: 'm_alt1', ant_s: 'm_alt1', ant_l: 'm_orbit', truss_v: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200', pod_flat: 'm_alt1', tank_slim: 'm_alt1', tank_foam: 'm_alt1', adp_21: 'm_alt1', collar_2: 'm_alt1', collar_4: 'm_alt1', eng_side: 'm_alt10', tank_steel: 'm_alt10', adp_up: 'm_alt10', eng_cluster: 'm_space', fair_base_2: 'm_alt10', fair_tip_2: 'm_alt10', fair_base_4: 'm_space', fair_tip_4: 'm_space' };
   const isLocked = id => career() && ((UNLOCK[id] && !save.missions[UNLOCK[id]]) || (isAlien(id) && !save.alien.owned[id]));
   const isAlien = id => { const d = partDef(id); return !!(d && d.alien); };
   const lockMsg = id => { if (isAlien(id) && !save.alien.owned[id]) return 'Item alienígena: compre na Loja do Joaquim (colônia na Luna)'; return lockMsg0(id); };
   const lockMsg0 = id => { const m = MISSIONS.find(x => x.id === UNLOCK[id]); return 'Bloqueado: complete a missão “' + (m ? m.name : '?') + '”'; };
-  const REWARD = { m_alt1: 2000, m_alt10: 5000, m_alt50: 8000, m_stage3: 4000, m_space: 12000, m_orbit: 25000, m_dock: 40000, m_return: 20000, m_alt200: 15000, m_luna_soi: 30000, m_luna_orbit: 50000, m_luna_land: 80000, m_mira_land: 100000, m_nix_orbit: 90000, m_nix_land: 150000, m_eos_land: 220000, m_mira_orbit: 60000, m_eos_orbit: 130000, m_luna_return: 120000 };
+  // economia: recompensas ≈ 40% das antigas; lançamento custa o valor das peças, 50% volta ao pousar inteiro
+  const REWARD = { m_alt1: 1000, m_alt10: 2000, m_alt50: 3000, m_stage3: 1500, m_space: 5000, m_orbit: 10000, m_dock: 15000, m_return: 8000, m_alt200: 6000, m_luna_soi: 10000, m_luna_orbit: 18000, m_luna_land: 30000, m_mira_land: 40000, m_nix_orbit: 35000, m_nix_land: 55000, m_eos_land: 80000, m_mira_orbit: 22000, m_eos_orbit: 48000, m_luna_return: 45000,
+    m_rv_terra: 3000, m_rv_luna: 12000, m_rv_nix: 20000, m_rv_rusta: 28000, m_rv_titan: 45000,
+    m_vulc_orbit: 70000, m_vulc_land: 110000, m_rusta_orbit: 40000, m_rusta_land: 60000, m_foba_land: 50000, m_dimo_land: 55000, m_jovo_orbit: 100000, m_cinza_land: 90000, m_gelo_land: 100000, m_titan_land: 130000, m_glacia_orbit: 150000, m_nevo_land: 170000, m_sol_orbit: 220000 };
   function partsValue(v) { return v.parts.reduce((a, p) => a + (p.def.cost || 0), 0); }
   function stats() {
     const d = design(); let m = 0, fuel = 0, F0 = 0, ispv = 0, n = 0, bat = 0, sol = 0, cost = 0;
@@ -470,6 +473,7 @@
       <button class="btn ib" style="position:absolute;right:108px;bottom:10px;min-width:40px;min-height:40px;width:40px;height:40px" data-act="tmax" aria-label="Aceleração máxima" title="Aceleração máxima">${IC.max}</button><button class="btn ib" style="position:absolute;right:108px;bottom:54px;min-width:40px;min-height:40px;width:40px;height:40px" data-act="tcut" aria-label="Cortar aceleração" title="Cortar aceleração">${IC.cut}</button>
       <button class="btn pri" style="position:absolute;right:108px;bottom:100px;display:none" data-act="dock" id="bdock">ACOPLAR</button>
       <div id="danger" role="alert" aria-live="assertive"></div><div id="abar" style="position:absolute;left:8px;bottom:84px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;max-width:150px"></div>
+      <div id="drvp" class="panel" style="display:none;left:8px;bottom:8px;padding:4px;gap:8px"><button class="btn fbtn" style="position:static" data-drv="-1" aria-label="Dirigir para a esquerda"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="btn fbtn" style="position:static" data-drv="1" aria-label="Dirigir para a direita"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><span id="drvi" style="align-self:center;font-size:11px;min-width:64px"></span></div>
       <div id="rcsp" class="rcsp" style="display:none"><button class="btn" data-rcs="ty:1" style="grid-area:u">▲</button><button class="btn" data-rcs="tx:-1" style="grid-area:l">◀</button><span style="grid-area:c">RCS</span><button class="btn" data-rcs="tx:1" style="grid-area:r">▶</button><button class="btn" data-rcs="ty:-1" style="grid-area:d">▼</button></div>`;
     const cv = $('#fc');
     gestures(cv, {
@@ -478,6 +482,7 @@
     });
     const thr = $('#thr'), setT = e => { const r = thr.getBoundingClientRect(); if (F.w.active) F.w.active.throttle = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); };
     let tdown = false; thr.onpointerdown = e => { tdown = true; thr.setPointerCapture(e.pointerId); setT(e); }; thr.onpointermove = e => { if (tdown) setT(e); }; thr.onpointerup = () => { tdown = false; };
+    m.querySelectorAll('[data-drv]').forEach(b => { const v = +b.dataset.drv; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); F.input.drive = v; }; b.onpointerup = b.onpointercancel = () => { F.input.drive = 0; }; });
     m.querySelectorAll('[data-hold]').forEach(b => { const v = +b.dataset.hold; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); F.input.rot = v; }; b.onpointerup = b.onpointercancel = () => { F.input.rot = 0; }; });
     m.querySelectorAll('[data-rcs]').forEach(b => { const [k, val] = b.dataset.rcs.split(':'); b.onpointerdown = e => { b.setPointerCapture(e.pointerId); F.input[k] = +val; }; b.onpointerup = b.onpointercancel = () => { F.input[k] = 0; }; });
     F.last = performance.now(); raf = requestAnimationFrame(loop);
@@ -588,7 +593,7 @@
       }
       Sim.stepWorld(w, dt * warp, F.input); if (w.active && !w.active.dead) sampleTel(w, w.active);
       if (w.active) { const X = gx(now); window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); }
-      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.7); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; }
+      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.5); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; }
       { const ca = w.active, A = save.alien;
         if (ca && !ca.dead) {
           const Bc = w.bodies[ca.body];
@@ -680,6 +685,7 @@
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
     { const rp = $('#rcsp'); if (rp) rp.style.display = v.rcsLin > 0 ? '' : 'none'; }
+    { const dp = $('#drvp'), rt = document.querySelector('.rotpan'), on = !!(v.driveF > 0 && v.landed); if (dp) { dp.style.display = on ? 'flex' : 'none'; if (rt) rt.style.display = on ? 'none' : 'flex'; const di = $('#drvi'); if (di && on) di.innerHTML = Math.abs(v.drvV || 0).toFixed(1) + ' m/s<br>' + (v.charge > 0 ? 'Bat ' + Math.round(100 * v.charge / Math.max(1, v.batCap)) + '%' : '<b style="color:var(--bad,#ff6b6b)">SEM ENERGIA</b>'); } }
     { const ab = $('#abar'); if (ab) {
         const bt = [], has = f => v.parts.some(f), Bv = F.w.bodies[v.body];
         if (has(p => p.def.type === 'solar')) { const open = v.solarTarget !== false && v.parts.some(p => p.def.type === 'solar' && (p.ext == null ? 1 : p.ext) > 0.02); bt.push(['a_solar', open ? 'Recolher painéis' : 'Abrir painéis', false]); }
@@ -709,14 +715,15 @@
   function fireStage() { const v = F.w.active; if (v && !v.dead) { if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); else window.OFAudio && OFAudio.sfx('stage'); } }
   window.addEventListener('keydown', e => {
     if (ui.screen !== 'flight' || !F || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; const v = F.w.active; if (!v) return; const k = e.key;
-    if (k === 'a' || k === 'ArrowLeft') F.input.rot = 1; else if (k === 'd' || k === 'ArrowRight') F.input.rot = -1;
+    if ((k === 'a' || k === 'd' || k === 'ArrowLeft' || k === 'ArrowRight') && v.landed && v.driveF > 0) F.input.drive = (k === 'a' || k === 'ArrowLeft') ? -1 : 1;
+    else if (k === 'a' || k === 'ArrowLeft') F.input.rot = 1; else if (k === 'd' || k === 'ArrowRight') F.input.rot = -1;
     else if (k === 'i') F.input.ty = 1; else if (k === 'k') F.input.ty = -1; else if (k === 'j') F.input.tx = -1; else if (k === 'l') F.input.tx = 1;
     else if (k === 'w') v.throttle = clamp(v.throttle + 0.1, 0, 1); else if (k === 's') v.throttle = clamp(v.throttle - 0.1, 0, 1);
     else if (k === 'Shift') v.throttle = 1; else if (k === 'Control') v.throttle = 0; else if (k === ' ') { e.preventDefault(); fireStage(); }
     else if (k === 'm') { F.map = !F.map; } else if (k === 't') nextSas(v); else if (k === '.') F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); else if (k === ',') F.warpI = Math.max(0, F.warpI - 1);
     else if (k === '+' || k === '=') F.zoom /= 1.3; else if (k === '-') F.zoom *= 1.3;
   });
-  window.addEventListener('keyup', e => { if (F && (e.key === 'i' || e.key === 'k')) F.input.ty = 0; if (F && (e.key === 'j' || e.key === 'l')) F.input.tx = 0; if (F && (e.key === 'a' || e.key === 'd' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) F.input.rot = 0; });
+  window.addEventListener('keyup', e => { if (F && (e.key === 'i' || e.key === 'k')) F.input.ty = 0; if (F && (e.key === 'j' || e.key === 'l')) F.input.tx = 0; if (F && (e.key === 'a' || e.key === 'd' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) F.input.rot = 0, F.input.drive = 0; });
 
   // ═════════════════════════ MISSÕES ═════════════════════════
   const atmoH = (w, id) => (w.bodies[id || w.rootId].atmo.height || 0);
@@ -740,13 +747,31 @@
     { id: 'm_eos_orbit', name: 'Órbita de Eos', desc: 'Entre em órbita estável de Eos.', chk: S => S.orbited.eos },
     { id: 'm_luna_return', name: 'Retorno da Luna', desc: 'Visite a Luna e volte para pousar inteiro no planeta de origem.', chk: S => S.landedHome && S.visited.luna },
     { id: 'm_mira_land', name: 'Pouso em Mira', desc: 'Pouse na pequena lua Mira.', chk: S => S.landedOn.mira },
+    { id: 'm_rv_terra', name: 'Primeiro rover', desc: 'Dirija 1 km pelo chão da Terra com rodas (pouse, depois use ◀ ▶).', chk: S => ((S.driven || {}).terra || 0) >= 1000 },
+    { id: 'm_rv_luna', name: 'Rover lunar', desc: 'Dirija 3 km na Luna.', chk: S => ((S.driven || {}).luna || 0) >= 3000 },
+    { id: 'm_rv_nix', name: 'Rover em Nix', desc: 'Dirija 5 km em Nix.', chk: S => ((S.driven || {}).nix || 0) >= 5000 },
+    { id: 'm_rv_rusta', name: 'Rover em Rusta', desc: 'Dirija 8 km no deserto de Rusta.', chk: S => ((S.driven || {}).rusta || 0) >= 8000 },
+    { id: 'm_rv_titan', name: 'Rover em Titã', desc: 'Dirija 6 km em Titã, a lua de bruma de Jovo.', chk: S => ((S.driven || {}).titan || 0) >= 6000 },
+    { id: 'm_vulc_orbit', name: 'Órbita de Vulcano', desc: 'Entre em órbita estável de Vulcano, o mundo de lava.', chk: S => S.orbited.vulc },
+    { id: 'm_vulc_land', name: 'Pouso em Vulcano', desc: 'Pouse em Vulcano (calor extremo: use escudo).', chk: S => S.landedOn.vulc },
+    { id: 'm_rusta_orbit', name: 'Órbita de Rusta', desc: 'Entre em órbita estável de Rusta, o planeta deserto.', chk: S => S.orbited.rusta },
+    { id: 'm_rusta_land', name: 'Pouso em Rusta', desc: 'Pouse em Rusta (atmosfera fina: use paraquedas).', chk: S => S.landedOn.rusta },
+    { id: 'm_foba_land', name: 'Pouso em Foba', desc: 'Pouse em Foba, lua de Rusta.', chk: S => S.landedOn.foba },
+    { id: 'm_dimo_land', name: 'Pouso em Dimo', desc: 'Pouse em Dimo, a lua gelada de Rusta.', chk: S => S.landedOn.dimo },
+    { id: 'm_jovo_orbit', name: 'Órbita de Jovo', desc: 'Entre em órbita estável do gigante gasoso Jovo.', chk: S => S.orbited.jovo },
+    { id: 'm_cinza_land', name: 'Pouso em Cinza', desc: 'Pouse em Cinza, lua vulcânica de Jovo.', chk: S => S.landedOn.cinza },
+    { id: 'm_gelo_land', name: 'Pouso em Gelo', desc: 'Pouse em Gelo, lua de gelo de Jovo.', chk: S => S.landedOn.gelo },
+    { id: 'm_titan_land', name: 'Pouso em Titã', desc: 'Pouse em Titã (atmosfera densa: paraquedas e escudo).', chk: S => S.landedOn.titan },
+    { id: 'm_glacia_orbit', name: 'Órbita de Glacia', desc: 'Entre em órbita estável do gigante de gelo Glacia.', chk: S => S.orbited.glacia },
+    { id: 'm_nevo_land', name: 'Pouso em Nevo', desc: 'Pouse em Nevo, lua de Glacia.', chk: S => S.landedOn.nevo },
+    { id: 'm_sol_orbit', name: 'Órbita do Sol', desc: 'Entre em órbita estável ao redor da estrela Solis (sem chegar perto demais).', chk: S => S.orbited.sol },
   ];
   // contratos aleatórios: sempre 3 ativos, trocados por novos ao concluir; reaproveitam as estatísticas do voo (S)
   const CTYPES = {
-    alt: { vals: [20, 40, 80, 150], text: c => `Alcance ${c.v} km de altitude.`, chk: (c, S) => S.maxAlt >= c.v * 1000, rew: c => 1500 + c.v * 120 },
-    pe: { vals: [80, 100, 120, 150], text: c => `Entre em órbita estável com o periastro acima de ${c.v} km.`, chk: (c, S) => (S.bestPe || -1e9) >= c.v * 1000, rew: c => 20000 + c.v * 200 },
-    spd: { vals: [600, 1200, 2000, 3000], text: c => `Atinja ${c.v} m/s de velocidade em relação ao solo.`, chk: (c, S) => (S.maxSpd || 0) >= c.v, rew: c => 3000 + c.v * 4 },
-    light: { vals: [6, 8, 10], x: [20, 40, 60], text: c => `Alcance ${c.x} km de altitude com um foguete de até ${c.v} t na decolagem.`, chk: (c, S) => S.maxAlt >= c.x * 1000 && (S.m0 || 1e9) <= c.v * 1000, rew: c => 6000 + c.x * 200 + (12 - c.v) * 800 }
+    alt: { vals: [20, 40, 80, 150], text: c => `Alcance ${c.v} km de altitude.`, chk: (c, S) => S.maxAlt >= c.v * 1000, rew: c => 600 + c.v * 50 },
+    pe: { vals: [80, 100, 120, 150], text: c => `Entre em órbita estável com o periastro acima de ${c.v} km.`, chk: (c, S) => (S.bestPe || -1e9) >= c.v * 1000, rew: c => 6000 + c.v * 60 },
+    spd: { vals: [600, 1200, 2000, 3000], text: c => `Atinja ${c.v} m/s de velocidade em relação ao solo.`, chk: (c, S) => (S.maxSpd || 0) >= c.v, rew: c => 1200 + c.v * 2 },
+    light: { vals: [6, 8, 10], x: [20, 40, 60], text: c => `Alcance ${c.x} km de altitude com um foguete de até ${c.v} t na decolagem.`, chk: (c, S) => S.maxAlt >= c.x * 1000 && (S.m0 || 1e9) <= c.v * 1000, rew: c => 2500 + c.x * 80 + (12 - c.v) * 300 }
   };
   function newContract(taken) {
     const kinds = Object.keys(CTYPES);
@@ -764,7 +789,7 @@
     ensureContracts();
     save.contracts.forEach((c, i) => {
       const T = CTYPES[c.kind]; if (!T.chk(c, S)) return;
-      const rw = T.rew(c); if (career()) { save.funds += rw; }
+      const rw = Math.round(T.rew(c) * clamp(1 - 0.04 * (save.cdone || 0), 0.3, 1) / 50) * 50; /* contratos repetidos pagam cada vez menos */ if (career()) { save.funds += rw; }
       toast('Contrato cumprido' + (career() ? ' · +' + money(rw) : '')); window.OFAudio && OFAudio.sfx('chime');
       save.contracts[i] = newContract(save.contracts); save.cdone = (save.cdone || 0) + 1; persist();
     });
@@ -774,13 +799,13 @@
     const S = F.S, B0 = w.bodies[v.body], el = Sim.elements(w, v);
     if (B0.id === w.rootId) { S.maxAlt = Math.max(S.maxAlt, el.alt); if (el.stable && !v.landed) S.orbitedHome = true; if (v.landed && S.maxAlt >= (B0.atmo.height || 0) + 1 && S.maxAlt > 1000) S.landedHome = true; }
     else if (el.stable && !v.landed) S.orbited[B0.id] = true;
-    S.visited[B0.id] = true; if (v.landed) S.landedOn[B0.id] = true;
+    S.visited[B0.id] = true; if (v.landed) S.landedOn[B0.id] = true; S.driven = S.driven || {}; if (v.odo) for (const k in v.odo) S.driven[k] = Math.max(S.driven[k] || 0, v.odo[k]);
     if (S.m0 == null) S.m0 = v.m; S.maxSpd = Math.max(S.maxSpd || 0, Math.hypot(v.vx + (B0.omega || 0) * v.y, v.vy - (B0.omega || 0) * v.x)); if (B0.id === w.rootId && el.stable && !v.landed) S.bestPe = Math.max(S.bestPe == null ? -1e9 : S.bestPe, el.peAlt);
-    trackContracts(S);
+    trackContracts(S); S.driven = S.driven || {};
     for (const m of MISSIONS) if (!save.missions[m.id] && m.chk(S, w)) { save.missions[m.id] = Date.now(); persist(); { const rw = career() ? (REWARD[m.id] || 0) : 0; if (rw) { save.funds += rw; persist(); } toast('Missão concluída: ' + m.name + (rw ? ' · +' + money(rw) : '')); } window.OFAudio && OFAudio.sfx('chime'); }
   }
   // árvore de progresso: ramos de missões; cada nó mostra o estado e as peças que libera
-  const BRANCHES = [['Subida', ['m_alt1', 'm_alt10', 'm_alt50', 'm_space', 'm_alt200']], ['Estágios', ['m_stage3']], ['Órbita', ['m_orbit', 'm_dock', 'm_return']], ['Lua', ['m_luna_soi', 'm_luna_orbit', 'm_luna_land', 'm_luna_return']], ['Mundos', ['m_mira_orbit', 'm_mira_land', 'm_nix_orbit', 'm_nix_land', 'm_eos_orbit', 'm_eos_land']]];
+  const BRANCHES = [['Subida', ['m_alt1', 'm_alt10', 'm_alt50', 'm_space', 'm_alt200']], ['Estágios', ['m_stage3']], ['Órbita', ['m_orbit', 'm_dock', 'm_return']], ['Lua', ['m_luna_soi', 'm_luna_orbit', 'm_luna_land', 'm_luna_return']], ['Mundos', ['m_mira_orbit', 'm_mira_land', 'm_nix_orbit', 'm_nix_land', 'm_eos_orbit', 'm_eos_land']], ['Rovers', ['m_rv_terra', 'm_rv_luna', 'm_rv_nix', 'm_rv_rusta', 'm_rv_titan']], ['Sistema solar', ['m_vulc_orbit', 'm_vulc_land', 'm_rusta_orbit', 'm_rusta_land', 'm_foba_land', 'm_dimo_land', 'm_jovo_orbit', 'm_cinza_land', 'm_gelo_land', 'm_titan_land', 'm_glacia_orbit', 'm_nevo_land', 'm_sol_orbit']]];
   function treeHtml() {
     return '<h2>Árvore de progresso</h2>' + BRANCHES.map(([nm, ids]) => {
       let nextFound = false;
@@ -831,7 +856,7 @@
     const A = save.alien, list = cfg.parts.filter(p => p.alien);
     return list.map(d => {
       const own = A.owned[d.id] || !career(), pr = aPrice(d);
-      return `<div class="item"><div class="sw" style="background:${esc(d.color || '#667')}"></div><div class="meta"><b>${esc(d.name)}</b><small>${esc(d.desc || '')}</small><small>Custo por lançamento: ${money(d.cost || 0)} (70% volta se pousar na Terra)</small></div>${own ? '<span class="pill">' + (career() ? 'Comprado' : 'Livre') + '</span>' : `<button class="btn ${save.funds >= pr ? 'pri' : ''}" data-act="abuy" data-id="${esc(d.id)}">${money(pr)}</button>`}</div>`;
+      return `<div class="item"><div class="sw" style="background:${esc(d.color || '#667')}"></div><div class="meta"><b>${esc(d.name)}</b><small>${esc(d.desc || '')}</small><small>Custo por lançamento: ${money(d.cost || 0)} (50% volta se pousar na Terra)</small></div>${own ? '<span class="pill">' + (career() ? 'Comprado' : 'Livre') + '</span>' : `<button class="btn ${save.funds >= pr ? 'pri' : ''}" data-act="abuy" data-id="${esc(d.id)}">${money(pr)}</button>`}</div>`;
     }).join('');
   }
   function alienHeadHtml(msg) {
@@ -911,7 +936,7 @@
     <p><b>Encontro e acoplamento:</b> peças <b>RCS</b> dão giro sem energia e um direcional ▲◀▶▼ (teclas I/J/K/L) para empurrar a nave sem ligar o motor. Com a <b>Porta de acoplamento</b> em duas naves alinhadas (mesma direção, uma sobre a outra, menos de 2,5 m/s) aparece <b>ACOPLAR</b>; <b>DESACOPLAR</b> separa de novo. A linha <b>ALVO</b> do painel mostra distância e Δv relativo da nave mais próxima.</p>
     <p><b>Extras:</b> <i>Desfazer/Refazer</i> na montagem; <i>Trajetória</i> mostra a órbita prevista (sem arrasto) e o ponto de impacto; <i>Som</i> liga/desliga o áudio; <i>Missões</i> acompanha seus objetivos. Pernas de pouso aumentam em 4 m/s a velocidade de pouso suportada, cada.</p>
     <p>Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de ${'45'} km.</p></div>
-    <div class="card"><h2>Carreira e salvamento</h2><p><b>Fundos:</b> cada lançamento custa o valor das peças; ao pousar inteiro no planeta de origem você recupera 70% do valor. Missões pagam recompensas. Troque para o <b>Modo Livre</b> (sem custos) no botão no topo desta aba.</p><p><b>Salvamento:</b> o voo é salvo automaticamente (a cada 5 s, ao pausar e ao sair do app). Ao abrir o jogo, escolha <b>Continuar voo</b>.</p><p><b>Mapa:</b> mostra o Δv para circularizar e para a transferência à Luna (queime prógrado no periastro). O botão <b>Nó</b> cria um nó de manobra: ajuste o Δv e veja a órbita resultante tracejada.</p></div>
+    <div class="card"><h2>Carreira e salvamento</h2><p><b>Fundos:</b> cada lançamento custa o valor das peças; ao pousar inteiro no planeta de origem você recupera 50% do valor. Missões pagam recompensas. Troque para o <b>Modo Livre</b> (sem custos) no botão no topo desta aba.</p><p><b>Salvamento:</b> o voo é salvo automaticamente (a cada 5 s, ao pausar e ao sair do app). Ao abrir o jogo, escolha <b>Continuar voo</b>.</p><p><b>Mapa:</b> mostra o Δv para circularizar e para a transferência à Luna (queime prógrado no periastro). O botão <b>Nó</b> cria um nó de manobra: ajuste o Δv e veja a órbita resultante tracejada.</p></div>
     <div class="card"><h2>Personalização</h2><p>Na <b>Oficina</b> cada peça tem dezenas de campos (massa, empuxo, ISP, formato, cor, bateria, painéis, paraquedas…), cada planeta tem raio, gravidade, atmosfera, rotação, órbita e cores, e a <b>Física</b> tem multiplicadores para quase tudo. Crie peças e corpos novos (copiando outros), importe/exporte mods em JSON e escreva scripts que rodam durante o voo.</p>
     <p class="hint">Formato do mod e dos campos: veja <code>README.md</code> do projeto. Tudo é salvo no aparelho.</p></div></div>`;
   }

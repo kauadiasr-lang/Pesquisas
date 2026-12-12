@@ -202,9 +202,10 @@
       if (d.passive) passR = Math.max(passR, d.antenna || 0); beamW += d.beamW || 0; if (d.assist) assist = 1; legs += d.crashBonus || 0;
       if (d.heatTol) htol = Math.min(htol, d.heatTol);
     }
-    v.passR = passR; v.beamMax = beamW; v.hasAssist = !!assist;
+    v.passR = passR; v.beamMax = beamW; v.chargeRate = 0; v.hasPlug = false; for (const p of v.parts) { if (p.def.chargeRate) v.chargeRate += p.def.chargeRate; if (p.def.plug) v.hasPlug = true; } v.hasAssist = !!assist;
     v.antR = antR; v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
     v.rcsLin = rcsL; v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
+    { let dF = 0, dV = 0, dW = 0, n = 0; for (const p of v.parts) if (p.def.driveF) { dF += p.def.driveF; dV += p.def.speed || 8; dW += p.def.driveW || 50; n++; } v.driveF = dF; v.driveV = n ? dV / n : 0; v.driveW = dW; v.wheels = n; } // rodas: tração, velocidade média e consumo
     { let lo = Infinity; for (const p of v.parts) for (const q of p.pts) lo = Math.min(lo, q[1]); let b0 = Infinity, b1 = -Infinity; // base de apoio = pontos reais do contorno rente ao solo
       for (const p of v.parts) for (const q of p.pts) if (q[1] <= lo + 0.2) { b0 = Math.min(b0, q[0]); b1 = Math.max(b1, q[0]); }
       v.baseX0 = b0; v.baseX1 = b1; }
@@ -454,7 +455,7 @@
           const tg = want ? 1 : 0, st = dt / 3.5; p.ext = p.ext < tg ? Math.min(tg, p.ext + st) : Math.max(tg, p.ext - st); eff += (p.def.watts || 0) * p.ext * p.ext; }
         v.solarNow = eff; v.solarTarget = anyOpen; } else { v.solarNow = 0; }
     }
-    const prod = (v.solarNow || 0) * sunFactor(w, v, B) * solarDistFactor(w, v) + v.genW, cons = v.drawW + (torquing ? v.torqueW : 0) + (v.assist ? 35 : 0) + (pumpOn ? 40 : 0) + (beamOn ? v.beamMax : 0);
+    const prod = (v.solarNow || 0) * sunFactor(w, v, B) * solarDistFactor(w, v) + v.genW, cons = v.drawW + (torquing ? v.torqueW : 0) + (v.assist ? 35 : 0) + (v.drvOn ? v.driveW : 0) + (pumpOn ? 40 : 0) + (beamOn ? v.beamMax : 0);
     v.charge = clamp(v.charge + (prod - cons) * dt / 3600, 0, v.batCap);
     v.powerW = prod - cons; const hasPower = v.charge > 0.001;
     // pouso assistido (Núcleo Ciclope): segura a razão de descida e freia a velocidade horizontal
@@ -501,6 +502,11 @@
       if (o && o.batCap > 0 && o.charge < o.batCap - 1e-6) { const gain = v.beamMax * 0.8 * dt / 3600; o.charge = Math.min(o.batCap, o.charge + gain); v.beamTo = o.id; }
       else { v.beam = false; v.beamTo = null; }
     } else if (v.beam) { v.beam = false; v.beamTo = null; }
+    // estação de recarga: carrega, por tomada, as naves pousadas por perto (< 25 m) com cabo/tomada
+    if (v.chargeRate > 0 && v.landed && v.charge > 0.002) {
+      let tgt = null, bd = 25; for (const o of w.vessels) if (o !== v && !o.dead && o.body === v.body && o.landed && o.hasPlug && o.batCap > 0 && o.charge < o.batCap - 1e-6) { const dd = Math.hypot(o.x - v.x, o.y - v.y); if (dd < bd) { bd = dd; tgt = o; } }
+      if (tgt) { const gain = Math.min(v.chargeRate * dt / 3600, tgt.batCap - tgt.charge, v.charge * 0.9); tgt.charge += gain; v.charge -= gain / 0.9; v.chargeTo = tgt.id; } else v.chargeTo = null;
+    } else if (v.chargeTo != null) v.chargeTo = null;
     // pouso
     if (v.landed) {
       const ph = v.surf + B.omega * w.t;
@@ -517,6 +523,14 @@
           const off = v.baseX0 > 0.02 ? 1 : v.baseX1 < -0.02 ? -1 : 0;
           if (off) { v.tipV = (v.tipV || 0) + 0.35 * dt; v.tilt += off * v.tipV * dt; if (Math.abs(v.tilt) > S.crashTilt * Math.PI / 180) { placeLanded(w, v, B); destroy(w, v, 'tombou: centro de massa fora da base de apoio (adicione pernas ou equilibre o peso)'); return; } }
           else v.tipV = 0;
+        }
+        { // rover: rodas movem a nave pelo chão (precisa de bateria, estar em pé e sem âncora)
+          const dr = wasActive && ctl ? clamp(ctl.drive || 0, -1, 1) : 0; v.drvV = v.drvV || 0; v.odo = v.odo || {};
+          const can = v.driveF > 0 && !v.anchored && v.charge > 0 && Math.abs(v.tilt) < 0.35 && F <= 0, tgt = can ? dr * v.driveV : 0;
+          const acc = Math.min(v.driveF / v.m, 0.9 * g) * (dr ? 1 : 1.6), dv = tgt - v.drvV; v.drvV += Math.abs(dv) <= acc * dt ? dv : Math.sign(dv) * acc * dt;
+          if (!v.driveF || Math.abs(v.drvV) < 1e-4) v.drvV = 0;
+          v.drvOn = can && dr !== 0;
+          if (v.drvV) { v.surf -= v.drvV * dt / B.radius; v.odo[B.id] = (v.odo[B.id] || 0) + Math.abs(v.drvV) * dt; }
         }
         placeLanded(w, v, B); lowT(v, dt, 0, rho); return;
       }
@@ -652,7 +666,7 @@
     let n = Math.max(1, Math.ceil(dtTotal / maxStep)); if (n > 500) n = 500;
     const dt = dtTotal / n;
     for (let i = 0; i < n; i++) {
-      for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active)) { placeLanded(w, v, w.bodies[v.body]); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
+      for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0)) { placeLanded(w, v, w.bodies[v.body]); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
       w.t += dt;
     }
     for (const v of live) autoChutes(w, v);

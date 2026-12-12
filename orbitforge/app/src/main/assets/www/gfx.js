@@ -108,9 +108,27 @@
   function artNew(c, def, w, h, o) {
     const id = def.id, t = def.type, steel = '#8a93a6', dark = '#4a5266';
     const isRcs = t === 'rcs' && def.look !== 'ring' && def.look !== 'wheel';
-    if (!(id === 'leg' || id === 'eng_side' || isRcs || (t === 'solar' && !def.alien))) return false;
+    if (!(id === 'charger' || id === 'plug' || id === 'leg' || id === 'eng_side' || isRcs || def.wheel || (t === 'solar' && !def.alien))) return false;
     c.save(); c.translate(0, h); c.scale(1, -1); c.lineJoin = 'round'; c.strokeStyle = '#0e1322'; c.lineWidth = 0.04;
-    if (id === 'leg') { // perna articulada: recolhida junto ao casco, aberta em diagonal com amortecedor
+    if (id === 'charger') { // estação de recarga: caixa de baterias, para-raios e tomada
+      metal(c, 0.04, h * 0.1, w - 0.08, h * 0.86, '#6f7a92', 0.05); for (let k = 0; k < 3; k++) { c.fillStyle = '#1f3a2a'; rr(c, w * 0.1, h * (0.2 + k * 0.2), w * 0.8, h * 0.13, 0.03); c.fill(); c.stroke(); c.fillStyle = '#5fe08a'; rr(c, w * 0.13, h * (0.22 + k * 0.2), w * (0.2 + 0.2 * k), h * 0.09, 0.02); c.fill(); }
+      c.fillStyle = '#cfd6e6'; c.fillRect(w / 2 - 0.02, 0, 0.04, h * 0.12); c.beginPath(); c.arc(w / 2, 0.02, 0.05, 0, 7); c.fill(); c.fillStyle = '#d4c36a'; c.beginPath(); c.moveTo(w * 0.52, h * 0.62); c.lineTo(w * 0.42, h * 0.78); c.lineTo(w * 0.5, h * 0.78); c.lineTo(w * 0.46, h * 0.92); c.lineTo(w * 0.62, h * 0.7); c.lineTo(w * 0.54, h * 0.7); c.closePath(); c.fill(); c.stroke();
+    } else if (id === 'plug') { // tomada: placa com encaixe e cabo curto
+      metal(c, w * 0.16, h * 0.18, w * 0.68, h * 0.64, '#7d869a', 0.05); c.fillStyle = '#10141f'; rr(c, w * 0.3, h * 0.34, w * 0.4, h * 0.32, 0.04); c.fill(); c.fillStyle = '#d4c36a'; c.fillRect(w * 0.38, h * 0.42, 0.04, h * 0.16); c.fillRect(w * 0.58, h * 0.42, 0.04, h * 0.16); bolt(c, w * 0.24, h * 0.26, 0.02); bolt(c, w * 0.76, h * 0.74, 0.02); rod(c, w * 0.84, h * 0.5, w, h * 0.5, 0.05, '#2b303d');
+    } else if (def.wheel) { // roda de rover / esteira: suporte de eixo no topo, pneu com banda de rodagem e cubo
+      const ph = o && o.ext != null ? o.ext : 0, track = def.look === 'track';
+      if (track) { const r = h * 0.46, y0 = h * 0.04, belt = c.createLinearGradient(0, y0, 0, h); belt.addColorStop(0, '#2b303d'); belt.addColorStop(1, '#14171f'); c.fillStyle = belt; rr(c, 0.04, y0, w - 0.08, h - y0 - 0.02, r); c.fill(); c.stroke();
+        c.strokeStyle = '#6a7388'; c.lineWidth = 0.035; for (let k = 0; k < 14; k++) { const x = 0.12 + ((k + ph * 1) % 14) / 14 * (w - 0.24); line(c, x, y0 + 0.04, x, y0 + 0.14, '#6a7388', 0.035); line(c, x, h - 0.16, x, h - 0.05, '#6a7388', 0.035); } c.strokeStyle = '#0e1322'; c.lineWidth = 0.04;
+        for (const cx of [r + 0.08, w - r - 0.08]) { c.fillStyle = '#8a93a6'; c.beginPath(); c.arc(cx, h / 2 + y0 / 2, r * 0.55, 0, 7); c.fill(); c.stroke(); bolt(c, cx, h / 2 + y0 / 2, 0.04); }
+        metal(c, w * 0.3, 0, w * 0.4, h * 0.14, '#4a5266', 0.03);
+      } else { const r = Math.min(w, h) * 0.46, cx = w / 2, cy = h - r - 0.01;
+        metal(c, cx - w * 0.14, 0, w * 0.28, cy - r * 0.2, '#4a5266', 0.04); bolt(c, cx, h * 0.08, 0.025);
+        c.fillStyle = '#171a22'; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
+        c.save(); c.translate(cx, cy); c.rotate(ph * Math.PI * 2); c.strokeStyle = '#3a4150'; c.lineWidth = Math.max(0.03, r * 0.07); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; c.beginPath(); c.moveTo(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86); c.lineTo(Math.cos(a) * r * 0.99, Math.sin(a) * r * 0.99); c.stroke(); }
+        c.strokeStyle = '#0e1322'; c.lineWidth = 0.04; c.fillStyle = '#7a8398'; c.beginPath(); c.arc(0, 0, r * 0.6, 0, 7); c.fill(); c.stroke();
+        for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; rod(c, 0, 0, Math.cos(a) * r * 0.52, Math.sin(a) * r * 0.52, r * 0.1, '#aab2c4'); }
+        c.fillStyle = '#d0d6e4'; c.beginPath(); c.arc(0, 0, r * 0.16, 0, 7); c.fill(); c.stroke(); c.restore(); }
+    } else if (id === 'leg') { // perna articulada: recolhida junto ao casco, aberta em diagonal com amortecedor
       const ex = o && o.ext != null ? clamp(o.ext, 0, 1) : 0, hx = w * 0.2, hy = h * 0.16;
       const fx = w * (0.22 + 0.62 * ex), fy = h * (0.9 - 0.02 * ex);
       metal(c, 0, h * 0.04, w * 0.2, h * 0.34, dark, 0.04); bolt(c, w * 0.07, h * 0.1, 0.025); bolt(c, w * 0.07, h * 0.3, 0.025);
@@ -577,7 +595,7 @@
         for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff4e6' : '#ff7e33'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, Math.PI + i * Math.PI / 6, Math.PI + (i + 1) * Math.PI / 6); c.closePath(); c.fill(); }
         c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 0.06; c.beginPath(); c.arc(cx, cy, r, Math.PI, 0); c.stroke();
       }
-      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : p.def.id === 'leg' ? legExt(p, v, alt, now) : undefined, anch: p.def.type === 'solar' ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
+      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : p.def.id === 'leg' ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: p.def.type === 'solar' ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
     }
     if (v.jts) skirts(c, v.jts);
     if (X.Sim && X.Sim.fairingShells) { const sh = X.Sim.fairingShells(v.parts); if (sh.length) fairings(c, sh.map(s => { const off = s.base.lx - (s.base.gx + s.base.w / 2); return { x0: s.x0 + off, x1: s.x1 + off, y0: s.y0 + (s.base.ly - (s.base.gy + s.base.h / 2)), y1: s.y1 + (s.base.ly - (s.base.gy + s.base.h / 2)) }; })); }
@@ -748,6 +766,7 @@
     fxDraw(c, X, toS, z, d, day);
     // naves
     for (const q of w.vessels) if (q.body === v.body && !q.dead) vessel(c, q, toS, z, camAng, q === v, d, X);
+    for (const q of w.vessels) if (q.chargeTo != null && q.body === v.body && !q.dead) { const o = w.vessels.find(x => x.id === q.chargeTo); if (!o) continue; const a = toS(q.x, q.y), e = toS(o.x, o.y); c.save(); c.strokeStyle = 'rgba(120,255,170,.85)'; c.lineWidth = Math.max(1.5, 0.09 / z); c.setLineDash([8 * d, 6 * d]); c.lineDashOffset = -(now / 40) % 28; c.beginPath(); c.moveTo(a[0], a[1] - 0.6 / z); c.quadraticCurveTo((a[0] + e[0]) / 2, Math.max(a[1], e[1]) + 1.2 / z, e[0], e[1] - 0.6 / z); c.stroke(); c.restore(); }
     // indicador do alvo (nave mais próxima): marcador na tela ou seta na borda com distância
     { const o = Sim.nearestVessel ? Sim.nearestVessel(w, v, 5000) : null;
       if (o) {

@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.29.0 (pacote Rover e economia)
+- **Rovers**: Roda de rover, Roda grande, Esteira, Cabine de rover e Antena de rover (8 000 km). Pouse e use ◀ ▶ (ou A/D) para dirigir. Tudo gasta bateria (rodas 60–160 W, antena 12 W): sem energia o rover para e o sinal cai.
+- **Estação de recarga** (bateria de 8 000 Wh com 500 W de saída; ligue painéis a ela) e **Tomada de recarga**: rovers e sondas pousados a menos de 25 m com tomada são recarregados, com um cabo de energia desenhado entre eles.
+- **Missões novas**: 5 de rover (Terra, Luna, Nix, Rusta, Titã) e 13 do sistema solar (órbitas e pousos em Vulcano, Rusta, Foba, Dimo, Jovo, Cinza, Gelo, Titã, Glacia, Nevo e órbita do Sol), com ramos novos na árvore de progresso.
+- **Economia da carreira**: recompensas de missões cortadas para ~40%; contratos pagam bem menos e ficam mais baratos a cada contrato repetido (até 30%); fundos iniciais 40 000 (era 60 000); ao pousar inteiro volta 50% do custo (era 70%). Saves antigos mantêm o dinheiro que já têm.
+- Teste novo: `tests/rover.js`. Só testado em simulação, nunca em aparelho real.
+
 ## Novidades 0.28.1 (família RCS e peças novas)
 - **RCS reformulado**: RCS mini (leve), Anel de RCS (4 bicos, giro forte), Tanque de monopropelente (o RCS gasta este tanque primeiro e não alimenta motores) e Roda de reação (giro elétrico sem combustível). Bateria grande e Painel pequeno.
 - Nuvens de gás nos bicos RCS ao girar e ao transladar.
