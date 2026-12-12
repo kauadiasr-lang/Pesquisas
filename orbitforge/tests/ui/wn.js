@@ -14,7 +14,7 @@ if(loc==='en-US')chk(!/não|Seu foguete/.test(txt),'PT no modo inglês: '+txt.sl
 await p.click('.box button[data-act=mclose]');await p.waitForTimeout(200);
 chk(await p.evaluate(()=>!document.querySelector('.overlay')),loc+' Cancelar não fechou');
 chk(await p.evaluate(()=>__dev.ui.screen==='build'),loc+' saiu do editor ao cancelar');
-await p.click('[data-act=launch]');await p.waitForTimeout(300);await p.click('[data-act=launchgo]');await p.waitForTimeout(500);
+await p.click('[data-act=launch]');await p.waitForTimeout(300);await p.click('[data-act=launchwarn]');await p.waitForTimeout(500);
 chk(await p.evaluate(()=>__dev.ui.screen==='flight'),loc+' "Lançar mesmo assim" não voou');
 chk(!er.length,loc+' pageerror '+er.join('|'));await p.close()}
 console.log(bad?'FAIL wn':'OK   wn');await b.close();process.exit(bad?1:0)})();

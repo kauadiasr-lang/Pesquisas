@@ -19,7 +19,7 @@ await p.evaluate(()=>__dev.act('ainvite',document.body));
 ck(await p.evaluate(()=>__dev.F.w.active.joaquim===true&&__dev.save.alien.pending>0),'Joaquim embarcou (pago)');
 const f1=await p.evaluate(()=>__dev.save.funds);
 // morre: reembolso
-await p.evaluate(()=>{const v=__dev.F.w.active;v.landed=false;v.y*=1;v.dead=true;v.reason='teste'});await p.waitForTimeout(600);
+await p.evaluate(()=>{const v=__dev.F.w.active;v.landed=false;v.y*=1;v.dead=true;v.reason='teste'});await p.waitForFunction(()=>__dev.save.alien.pending===0,null,{timeout:4000}).catch(()=>{});await p.waitForTimeout(200);
 ck(await p.evaluate(f=>__dev.save.alien.pending===0&&__dev.save.funds>f&&!__dev.save.alien.joaquim,f1),'nave destruída: reembolso, Joaquim fica na Lua');
 await p.evaluate(()=>{__dev.F.over=null;__dev.F.overT=0;document.querySelectorAll('.overlay').forEach(m=>m.remove());__dev.ui.modal=null});
 // novo embarque e chegada à Terra

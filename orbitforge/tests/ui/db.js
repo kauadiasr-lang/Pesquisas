@@ -10,6 +10,6 @@ for(let i=0;i<2;i++){await p.click('#bstage');await p.waitForTimeout(1500)}
 const n1=await p.evaluate(()=>__dev.F.w.vessels.length);chk(n1>=3,'separação não gerou detritos: '+n1);
 await p.evaluate(()=>__dev.act('pause'));await p.waitForTimeout(300);
 const has=await p.evaluate(()=>!!document.querySelector('[data-act=clrdeb]'));chk(has,'sem botão Limpar detritos');
-if(has){await p.click('[data-act=clrdeb]');await p.waitForTimeout(300);const n2=await p.evaluate(()=>__dev.F.w.vessels.length);chk(n2===1,'restaram '+n2+' naves');}
+if(has){await p.evaluate(()=>__dev.act('clrdeb',document.body));await p.waitForTimeout(300);await p.evaluate(()=>document.querySelector('[data-act=clrdebgo]').click());await p.waitForTimeout(300);const n2=await p.evaluate(()=>__dev.F.w.vessels.length);chk(n2===1,'restaram '+n2+' naves');}
 chk(!er.length,'pageerror '+er.join('|'));
 console.log(bad?'FAIL db':'OK   db');await b.close();process.exit(bad?1:0)})();

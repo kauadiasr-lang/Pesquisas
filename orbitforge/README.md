@@ -6,6 +6,12 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.27.0 (interface limpa e correções de naves salvas)
+
+- **Interface:** botões de ação viraram ícones redondos (pausa, mapa, tempo mais lento/rápido, aceleração máxima/cortar, girar, espelho, desfazer…). Escolhas menos óbvias abrem **menus suspensos**: *Estágios* (peça −/+, automáticos), *Manobra* (criar nó, seguir a manobra, avançar até nó/apoastro/periastro), *SAS* (lista de modos), *Mais* (nave, frota, trajetória, som…) e *Projeto* (duplicar, renomear, copiar, colar, excluir). Zoom por botões saiu (pinça/roda); **Limpar detritos** fica só no menu de pausa. As telas de informação podem ser **ocultadas** (botão ⓘ) no construtor e em voo; a escolha é lembrada. Vertical (celular em pé) conferido por captura.
+- **Oficina** só aparece no Modo Livre.
+- **Corrigido (perda de naves salvas):** "Lançar mesmo assim" no aviso de lançamento apagava todas as naves salvas; agora só ignora o aviso e continua para a pergunta "manter minhas naves". Limpar detritos agora pede confirmação, lista o que vai apagar e **nunca** remove naves com cápsula ou núcleo robótico, nem satélites/estações (antena, painel, bateria, porta…). Testes `keepwarn.js` e `db.js`.
+
 ## Novidades 0.26.0 (carenagem e painéis dobráveis)
 
 - **Sistema de carenagem:** 4 peças novas — Base de carenagem (largura 2 ou 4) e Ponta de carenagem (2 ou 4). Tudo que ficar entre a base e a ponta, na mesma largura, fica dentro do casco: no construtor aparece o casco (translúcido com a Visão interior ligada), em voo ele esconde a carga. Enquanto fechada a carenagem dá **blindagem térmica** (+55%) e a ponta aerodinâmica reduz o arrasto. Solta pelo estágio da base (padrão: estágio 2) ou pelo botão **Soltar carenagem**; a ponta cai, o casco some e a nave fica mais leve (e a carga fica exposta).

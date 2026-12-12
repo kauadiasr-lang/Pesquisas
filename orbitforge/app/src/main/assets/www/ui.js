@@ -94,14 +94,52 @@
   const QDEF = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 1.5 : 2; /* celular: resolução de desenho limitada a 1,5x (o toque em 3x custa 4x mais pixels) */
   function fitCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, ui.q || QDEF); const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return d; }
 
+  const IC = {
+    pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
+    map: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5.5" transform="rotate(-25 12 12)"/></svg>',
+    slow: '<svg viewBox="0 0 24 24"><path d="M12 6L4 12l8 6zM20 6l-8 6 8 6z"/></svg>', fast: '<svg viewBox="0 0 24 24"><path d="M12 6l8 6-8 6zM4 6l8 6-8 6z"/></svg>',
+    max: '<svg viewBox="0 0 24 24"><path d="M5 11l7-6 7 6M5 19l7-6 7 6"/></svg>', cut: '<svg viewBox="0 0 24 24"><path d="M12 4v11M6 11l6 6 6-6M5 20h14"/></svg>',
+    maneuver: '<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 17c3-1 5-4 6-8M14 9l-3 1m3-1l1 3"/><circle cx="18" cy="5" r="2"/></svg>',
+    more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
+    rot: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>', mirror: '<svg viewBox="0 0 24 24"><path d="M12 3v18M8 7L3 12l5 5zM16 7l5 5-5 5z"/></svg>',
+    undo: '<svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 8"/></svg>', redo: '<svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 8"/></svg>',
+    del: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>', multi: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="9" height="9" stroke-dasharray="3 2"/><rect x="11" y="11" width="9" height="9"/></svg>',
+    stage: '<svg viewBox="0 0 24 24"><path d="M12 3v7M8 6l4-3 4 3M6 14h12v3H6zM8 20h8"/></svg>', center: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>',
+    info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+    sas: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/></svg>'
+  };
+  const ibtn = (act, ic, label, extra) => `<button class="btn ib ${extra || ''}" data-act="${act}" aria-label="${label}" title="${label}">${IC[ic]}</button>`;
+  // ── menus suspensos (um botão abre as escolhas) ──
+  function closePop() { document.querySelectorAll('.popm').forEach(e => e.remove()); document.querySelectorAll('[data-popbtn].on').forEach(e => e.classList.remove('on')); }
+  function popMenu(btn, items) {
+    const had = document.querySelector('.popm'); const same = had && had._for === btn; closePop(); if (same) return;
+    const d = document.createElement('div'); d.className = 'popm'; d._for = btn;
+    d.innerHTML = items.map(i => i.sep ? '<hr>' : `<button class="btn ${i.on ? 'on' : ''}" data-act="${i.act}" ${i.d ? Object.entries(i.d).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ') : ''}>${i.label}</button>`).join('');
+    document.body.appendChild(d); btn.classList.add('on');
+    const r = btn.getBoundingClientRect(), pw = d.offsetWidth, ph = d.offsetHeight, below = r.top < window.innerHeight / 2;
+    d.style.left = Math.max(6, Math.min(window.innerWidth - pw - 6, r.left + r.width / 2 - pw / 2)) + 'px';
+    d.style.top = Math.max(6, Math.min(window.innerHeight - ph - 6, below ? r.bottom + 6 : r.top - ph - 6)) + 'px';
+  }
+  function popItems(key) {
+    const v = F && F.w && F.w.active, d = ui.screen === 'build' ? design() : null;
+    if (key === 'proj') return [{ act: 'ddup', label: 'Duplicar projeto' }, { act: 'drename', label: 'Renomear' }, { act: 'dcopy', label: 'Copiar projeto' }, { act: 'dpaste', label: 'Colar projeto' }, { sep: 1 }, { act: 'ddel', label: 'Excluir projeto' }];
+    if (key === 'stg') return [{ act: 'sdec', label: 'Estágio da peça −' }, { act: 'sinc', label: 'Estágio da peça +' }, { act: 'dauto', label: 'Estágios automáticos' }];
+    if (key === 'man') return [{ act: 'node', label: F && F.node ? 'Remover nó de manobra' : 'Criar nó de manobra' }, { act: 'sasnode', label: 'Seguir a manobra (piloto)' }, { sep: 1 }, { act: 'wnd', label: 'Avançar até o nó' }, { act: 'wap', label: 'Avançar até o apoastro' }, { act: 'wpe', label: 'Avançar até o periastro' }];
+    if (key === 'sas') return SAS.filter(m => (m !== 'target' || (v && Sim.nearestVessel(F.w, v, 5000))) && (m !== 'node' || F.node)).map(m => ({ act: 'sasset', label: SASN[m], on: v && v.sas === m, d: { m } }));
+    if (key === 'fmore') return [{ act: 'ves', label: 'Trocar de nave' }, { act: 'fleet', label: 'Frota' }, { act: 'path', label: F && F.showPath === false ? 'Mostrar trajetória' : 'Ocultar trajetória' }, { act: 'snd', label: window.OFAudio && OFAudio.isMuted() ? 'Ligar som' : 'Desligar som' }, { act: 'ctlmore', label: 'Mais dados na tela' }];
+    if (key === 'bmore') return [{ act: 'dpaint', label: 'Pintura' }, { act: 'xray', label: save.xray !== false ? 'Visão interior: ligada' : 'Visão interior: desligada' }, { act: 'nfine', label: ui.fine ? 'Passo ½: ligado' : 'Passo ½: desligado' }, { act: 'ncen', label: 'Centralizar no eixo' }].concat(ui.multi ? [{ sep: 1 }, { act: 'mall', label: 'Selecionar todas' }, { act: 'mnone', label: 'Limpar seleção' }] : []);
+    return [];
+  }
   // ───────────── navegação ─────────────
-  function renderNav() {
-    const items = [['build', 'MONTAR'], ['flight', 'VOAR'], ['missions', 'MISSÕES']].concat(save.alien && save.alien.joaquim ? [['joaquim', 'JOAQUIM']] : [], [['shop', 'OFICINA'], ['help', 'AJUDA']]);
+  function renderNav() { try { applyInfoVis(); } catch (e) { }
+    const items = [['build', 'MONTAR'], ['flight', 'VOAR'], ['missions', 'MISSÕES']].concat(save.alien && save.alien.joaquim ? [['joaquim', 'JOAQUIM']] : [], (career() ? [] : [['shop', 'OFICINA']]), [['help', 'AJUDA']]);
     $('#nav').innerHTML = items.map(([k, n]) => `<button data-go="${k}" class="${ui.screen === k ? 'on' : ''}">${n}</button>`).join('');
   }
+  function applyInfoVis() { document.body.classList.toggle('nobinfo', !!(save.hide && save.hide.b)); document.body.classList.toggle('nohud', !!(save.hide && save.hide.f)); }
   function go(s) {
+    if (s === 'shop' && career()) { toast('A Oficina só existe no Modo Livre'); s = 'build'; }
     if (s === 'flight' && !F) { if (savedFlight()) { if (!resumeFlight() && !startFlight()) return; } else if (!startFlight()) return; } // aba VOAR com voo salvo: retoma (não cria um voo novo por cima do satélite)
-    ui.screen = s; ui.modal = null; document.body.classList.remove('inmap'); renderNav(); render();
+    ui.screen = s; ui.modal = null; document.body.classList.remove('inmap'); applyInfoVis(); renderNav(); render();
   }
   function render() {
     const m = $('#main'); stopLoops(); if (window.OFAudio) OFAudio.update({ active: false });
@@ -119,23 +157,13 @@
     m.innerHTML = `<canvas id="bc"></canvas>
       <div class="toolbar">
         <select id="dsel" style="width:auto;max-width:46%">${save.designs.map((x, i) => `<option value="${i}" ${i === save.cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="ddup">Duplicar</button><button class="btn" data-act="dana">Análise</button><button class="btn" data-act="drename">Nome</button><button class="btn dng" data-act="ddel">Excluir</button>
-        <button class="btn" data-act="dcopy">Copiar</button><button class="btn" data-act="dpaste">Colar</button>
+        <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="dana">Análise</button><button class="btn ib sm" data-act="pop_proj" data-popbtn="1" aria-label="Projeto" title="Projeto">${IC.more}</button><button class="btn ib sm ${save.hide && save.hide.b ? '' : 'on'}" data-act="infob" aria-label="Mostrar ou ocultar informações" title="Informações">${IC.info}</button>
       </div>
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
       <div class="panel tpanel" style="right:6px;top:50px;bottom:112px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
-        <button class="btn pri" data-act="rot">Girar ⟳</button>
-        <button class="btn ${ui.multi ? 'on' : ''}" data-act="multi">Vários${ui.multi && ui.ms.length ? ' (' + ui.ms.length + ')' : ''}</button>
-        ${ui.multi ? '<button class="btn" data-act="mall">Todos</button><button class="btn" data-act="mnone">Nenhum</button>' : ''}
-        <div class="nudge"><button class="btn" data-act="nu">▲</button><button class="btn" data-act="nl">◀</button><button class="btn" data-act="nd">▼</button><button class="btn" data-act="nr">▶</button></div>
-        <button class="btn ${ui.fine ? 'on' : ''}" data-act="nfine">Passo ½</button><button class="btn" data-act="ncen">Centralizar</button>
-        <button class="btn ${ui.mirror ? 'on' : ''}" data-act="mirror">Espelho</button>
-        <button class="btn" data-act="zoom+">Zoom +</button><button class="btn" data-act="zoom-">Zoom −</button>
-        <button class="btn" data-act="undo">Desfazer</button><button class="btn" data-act="redo">Refazer</button><button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est +</button>
-        <button class="btn" data-act="dauto">Auto est.</button>
-        <button class="btn" data-act="dpaint">Pintura</button>
-        <button class="btn ${save.xray !== false ? 'on' : ''}" data-act="xray">Visão interior</button>
-        <button class="btn dng" data-act="pdel">Remover</button>
+        <div class="ibar">${ibtn('rot', 'rot', 'Girar')}${ibtn('mirror', 'mirror', 'Espelho', ui.mirror ? 'on' : '')}${ibtn('undo', 'undo', 'Desfazer')}${ibtn('redo', 'redo', 'Refazer')}</div>
+        <div class="ibar">${ibtn('multi', 'multi', ui.multi ? 'Selecionar vários (' + ui.ms.length + ')' : 'Selecionar vários', ui.multi ? 'on' : '')}<button class="btn ib" data-act="pop_stg" data-popbtn="1" aria-label="Estágios" title="Estágios">${IC.stage}</button>${ibtn('pdel', 'del', 'Remover', 'dng')}<button class="btn ib" data-act="pop_bmore" data-popbtn="1" aria-label="Mais" title="Mais">${IC.more}</button></div>
+        <div class="nudge"><button class="btn" data-act="nu" aria-label="Subir">▲</button><button class="btn" data-act="nl" aria-label="Esquerda">◀</button><button class="btn" data-act="nd" aria-label="Descer">▼</button><button class="btn" data-act="nr" aria-label="Direita">▶</button></div>
       </div>
       <button class="btn pri" style="position:absolute;left:8px;bottom:110px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
       <div class="palette" id="pal"></div>`;
@@ -364,6 +392,12 @@
     try { const an = Sim.analyze(bw, d); if (an && an.cop && an.aeroMargin < -0.3 && !an.hasFin) out.push('Instável: CP à frente do CM.'); } catch (e) { }
     return out;
   }
+  /** detrito = ruína ou resto sem função (nada de cápsula/núcleo, antena, energia, RCS, porta, garra, rodas) */
+  function isDebris(v) {
+    if (v.parts.some(p => p.def.type === 'pod' || (p.def.torque || 0) > 0)) return false; // cápsulas e núcleos robóticos nunca
+    if (v.dead) return true;
+    return !v.parts.some(p => p.def.antenna || p.def.battery || p.def.watts || p.def.genW || p.def.type === 'solar' || p.def.type === 'rcs' || p.def.port || p.def.type === 'claw' || p.def.type === 'leg' || p.def.type === 'chute' && false);
+  }
   function flightAlive() { return !!(F && F.w && F.w.vessels.some(q => !q.dead && q.parts.length)); } /* qualquer nave viva no mundo conta (mesmo se a ativa acabou de ser destruída) */
   /** lança a nave do editor na plataforma do mundo atual (estações e satélites em órbita continuam) */
   function addToFlight() {
@@ -422,14 +456,15 @@
         <button class="btn fbtn" style="position:static" data-hold="1"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button><button class="btn fbtn" style="position:static" data-hold="-1"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg></button></div>
       <div class="slider" id="thr"><span>GÁS</span><div class="fill" id="thrf"></div></div>
       <div class="panel" id="ctl" style="right:12px;top:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 262px)">
-        <button class="btn" data-act="pause">Pausa</button><button class="btn" data-act="map" id="bmap">Mapa</button><button class="btn" data-act="node" id="bnode">Nó</button><button class="btn" data-act="sas" id="bsas">SAS</button>
-        <button class="btn" data-act="wdn">Tempo −</button><button class="btn" id="bwarp" data-act="w1">x1</button><button class="btn" data-act="wup">Tempo +</button>
-        <button class="btn" data-more data-act="fz+">Zoom +</button><button class="btn" data-more data-act="fz-">Zoom −</button><button class="btn" data-more data-act="ves">Nave</button><button class="btn" data-more data-act="fleet">Frota</button><button class="btn" data-more data-act="clrdeb">Limpar detritos</button><button class="btn" data-more data-act="wap">Ir ao Apoastro</button><button class="btn" data-more data-act="wpe">Ir ao Periastro</button><button class="btn" data-more data-act="wnd">Ir ao Nó</button><button class="btn" data-more data-act="path" id="bpath">Trajetória</button><button class="btn" data-more data-act="snd" id="bsnd">Som</button><button class="btn" data-act="ctlmore" id="bmore">⋯</button></div>
+        <button class="btn ib" data-act="pause" aria-label="Pausar" title="Pausar">${IC.pause}</button><button class="btn ib" data-act="map" id="bmap" aria-label="Mapa" title="Mapa">${IC.map}</button>
+        <button class="btn ib" data-act="pop_man" data-popbtn="1" id="bnode" aria-label="Manobra" title="Manobra">${IC.maneuver}</button><button class="btn" data-act="pop_sas" data-popbtn="1" id="bsas" aria-label="Piloto automático">SAS</button>
+        <button class="btn ib" data-act="wdn" aria-label="Tempo mais lento" title="Tempo mais lento">${IC.slow}</button><button class="btn" id="bwarp" data-act="w1" aria-label="Velocidade normal">x1</button><button class="btn ib" data-act="wup" aria-label="Tempo mais rápido" title="Tempo mais rápido">${IC.fast}</button>
+        <button class="btn ib ${save.hide && save.hide.f ? '' : 'on'}" data-act="infof" id="binf" aria-label="Mostrar ou ocultar informações" title="Informações">${IC.info}</button><button class="btn ib" data-act="pop_fmore" data-popbtn="1" id="bmore" aria-label="Mais" title="Mais">${IC.more}</button></div>
       <div class="fuelbar" id="fuelbar"><div class="ff" id="fuelf"></div></div>
       <div class="mapbar" id="mapbar"></div>
       <div class="panel nodepan" id="nodepan" style="display:none"></div>
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
-      <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>
+      <button class="btn ib" style="position:absolute;right:108px;bottom:10px;min-width:40px;min-height:40px;width:40px;height:40px" data-act="tmax" aria-label="Aceleração máxima" title="Aceleração máxima">${IC.max}</button><button class="btn ib" style="position:absolute;right:108px;bottom:54px;min-width:40px;min-height:40px;width:40px;height:40px" data-act="tcut" aria-label="Cortar aceleração" title="Cortar aceleração">${IC.cut}</button>
       <button class="btn pri" style="position:absolute;right:108px;bottom:100px;display:none" data-act="dock" id="bdock">ACOPLAR</button>
       <div id="danger" role="alert" aria-live="assertive"></div><div id="abar" style="position:absolute;left:8px;bottom:84px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;max-width:150px"></div>
       <div id="rcsp" class="rcsp" style="display:none"><button class="btn" data-rcs="ty:1" style="grid-area:u">▲</button><button class="btn" data-rcs="tx:-1" style="grid-area:l">◀</button><span style="grid-area:c">RCS</span><button class="btn" data-rcs="tx:1" style="grid-area:r">▶</button><button class="btn" data-rcs="ty:-1" style="grid-area:d">▼</button></div>`;
@@ -557,7 +592,7 @@
           if (ca.landed && Bc && Bc.colony) { let dd = ca.surf - Bc.colony.surf; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); const dist = Math.abs(dd) * Bc.radius; if (dist < Bc.colony.radius && !F.colSeen && !ui.modal) { F.colSeen = true; if (!A.met) { A.met = true; persist(); } F.paused = true; F.pauseModal = true; colonyModal(); } else if (dist > Bc.colony.radius * 1.6) F.colSeen = false; } else if (!ca.landed) F.colSeen = false;
           if (ca.landed && ca.body === w.rootId) { if (ca.joaquim && !A.joaquim) { A.joaquim = true; A.pending = 0; persist(); renderNav(); F.msgs.push({ t: now, text: 'Joaquim chegou à Terra! Veja a aba JOAQUIM' }); toast('Joaquim chegou à Terra! Nova aba: JOAQUIM'); ca.joaquim = false; } if (ca.rocks > 0) { A.rocks += Math.floor(ca.rocks); ca.rocks = 0; persist(); F.msgs.push({ t: now, text: 'Pedras entregues: ' + Math.round(A.rocks) + ' kg no total' }); } }
         }
-        const jv = w.vessels.find(q => q.joaquim && !q.dead); if (jv) F.jid = jv.id; else if (F.jid != null) { F.jid = null; if (A.pending > 0 && !A.joaquim) refundJoaquim('A nave com o Joaquim foi destruída: ele voltou à colônia. Reembolso feito.'); }
+        const jv = w.vessels.find(q => q.joaquim && !q.dead); if (jv) F.jid = jv.id; else if (F.jid != null || A.pending > 0) { F.jid = null; if (A.pending > 0 && !A.joaquim) refundJoaquim('A nave com o Joaquim foi destruída: ele voltou à colônia. Reembolso feito.'); }
       }
       for (const q of w.vessels) if (q.dead && !q._snd) { q._snd = true; window.OFAudio && OFAudio.sfx('boom'); }
       trackMissions(now); trackHints(now, w);
@@ -905,7 +940,8 @@
   }
   function uniqueId(base, list) { let id = slug(base), n = 2; while (list.some(x => x.id === id)) id = slug(base) + '_' + n++; return id; }
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-act],[data-go],[data-shop],[data-part]'); if (!t) return;
+    if (!e.target.closest('.popm') && !e.target.closest('[data-popbtn]')) closePop();
+    const t = e.target.closest('[data-act],[data-go],[data-shop],[data-part]'); if (!t) return; if (t.closest('.popm')) closePop();
     if (window.OFAudio && !t.classList.contains('overlay') && t.dataset.act !== 'stage' && t.dataset.act !== 'dock') OFAudio.sfx('click');
     if (t.classList.contains('overlay') || (t.dataset.act === 'mclose')) { if (t.classList.contains('overlay') && e.target.closest('[data-stop]')) return; closeModal(); return; }
     if (t.dataset.go) return go(t.dataset.go);
@@ -949,7 +985,7 @@
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
       case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }
-      case 'mode': save.mode = career() ? 'free' : 'career'; persist(); toast(career() ? 'Modo Carreira: custos e recompensas' : 'Modo Livre: sem custos'); render(); return;
+      case 'mode': save.mode = career() ? 'free' : 'career'; persist(); renderNav(); if (career() && ui.screen === 'shop') ui.screen = 'build'; toast(career() ? 'Modo Carreira: custos e recompensas' : 'Modo Livre: sem custos'); render(); return;
       case 'sexp': return copyText(JSON.stringify({ orbitforge: 1, save }));
       case 'simp': return askPaste('Importar progresso', txt => {
         const o = JSON.parse(txt), sv = o && o.orbitforge ? o.save : o;
@@ -974,8 +1010,12 @@
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; ui.ms = []; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; ui.ms = []; persist(); return drawBuild();
       case 'pdel': { const dl = selList(); if (!dl.length) return toast('Selecione uma peça'); pushUndo(d); dl.sort((x, y) => y - x).forEach(i => d.parts.splice(i, 1)); ui.sel = -1; ui.ms = []; persist(); return drawBuild(); }
-      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const wn = launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchgo">Lançar mesmo assim</button></div>'); } } const askAdd = !(navigator.webdriver && !/[?&]add=1/.test(location.search)); if (!F && askAdd) resumeFlight(); /* voo salvo em disco também conta */ if (flightAlive() && askAdd) { return modal('<h2>Suas naves estão salvas</h2><p>Todas as naves do voo (satélites, estações, foguetes pousados…) continuam lá. Toque em <b>Lançar mantendo minhas naves</b> para lançar esta sem apagar nenhuma (o tempo continua).</p><p class="hint">“Apagar tudo” remove <b>todas</b> as naves. Para apagar só algumas, use <b>Frota</b> no menu de voo.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="launchadd">Lançar mantendo minhas naves</button></div><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn dng" data-act="launchgo">Apagar tudo e começar do zero</button></div>'); } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
-      case 'clrdeb': { if (!F) return; const w = F.w, n0 = w.vessels.length; w.vessels = w.vessels.filter(v => v === w.active || !v.dead && v.parts.some(p => (p.def.torque || 0) > 0 || p.def.type === 'pod')); /* fica só quem tem comando (satélites, estações); estágios soltos e ruínas saem */ const n = n0 - w.vessels.length; closeModal(); return toast(n ? n + ' detritos removidos' : 'Nenhum detrito para limpar'); }
+      case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const skip = ui.noWarn; ui.noWarn = false; const wn = skip ? [] : launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchwarn">Lançar mesmo assim</button></div>'); } } const askAdd = !(navigator.webdriver && !/[?&]add=1/.test(location.search)); if (!F && askAdd) resumeFlight(); /* voo salvo em disco também conta */ if (flightAlive() && askAdd) { return modal('<h2>Suas naves estão salvas</h2><p>Todas as naves do voo (satélites, estações, foguetes pousados…) continuam lá. Toque em <b>Lançar mantendo minhas naves</b> para lançar esta sem apagar nenhuma (o tempo continua).</p><p class="hint">“Apagar tudo” remove <b>todas</b> as naves. Para apagar só algumas, use <b>Frota</b> no menu de voo.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="launchadd">Lançar mantendo minhas naves</button></div><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn dng" data-act="launchgo">Apagar tudo e começar do zero</button></div>'); } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
+      case 'clrdeb': { if (!F) return; const w = F.w, list = w.vessels.filter(v => v !== w.active && isDebris(v)); closeModal();
+        if (!list.length) return toast('Nenhum detrito para limpar');
+        return modal('<h2>Limpar detritos?</h2><p>Serão removidos <b>' + list.length + '</b> objetos sem função (estágios vazios e ruínas):</p><p class="hint">' + esc(list.slice(0, 8).map(v => v.name).join(', ') + (list.length > 8 ? '…' : '')) + '</p><p class="hint">Nunca removo naves com cápsula ou núcleo robótico, nem satélites e estações (antena, painel, bateria, porta de acoplamento…).</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn dng" data-act="clrdebgo">Remover</button></div>'); }
+      case 'clrdebgo': { if (!F) return; const w = F.w, n0 = w.vessels.length; w.vessels = w.vessels.filter(v => v === w.active || !isDebris(v)); closeModal(); const n = n0 - w.vessels.length; saveFlight(); return toast(n + ' detritos removidos'); }
+      case 'launchwarn': closeModal(); ui.noWarn = true; return act('launch', t); // "mesmo assim" só ignora o aviso: NÃO apaga as naves salvas
       case 'launchadd': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); if (!flightAlive() || !addToFlight()) return; if (career()) { save.funds -= cst; persist(); } PAID = 0; return go('flight'); }
       case 'launchgo': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       // voo
@@ -983,6 +1023,10 @@
       case 'mfocus': F.focus = t.dataset.id; F.follow = false; F.mz = 0; F.pan = [0, 0]; return;
       case 'mfit': F.follow = false; F.mz = 0; F.pan = [0, 0]; return;
       case 'mship': F.focus = null; F.follow = true; F.mz = 0; F.pan = [0, 0]; return;
+      case 'infob': case 'infof': { save.hide = save.hide || {}; const k = a === 'infob' ? 'b' : 'f'; save.hide[k] = !save.hide[k]; persist(); applyInfoVis(); const bt = t.closest('button') || t; bt.classList.toggle('on', !save.hide[k]); return; }
+      case 'pop_proj': case 'pop_man': case 'pop_sas': case 'pop_fmore': case 'pop_stg': case 'pop_bmore': return popMenu(t, popItems(a.slice(4)));
+      case 'sasset': { const v = F.w.active; if (v && t.dataset.m) v.sas = t.dataset.m; return; }
+      case 'sasnode': { const v = F.w.active; if (!F.node) return toast('Crie um nó de manobra primeiro'); if (v) v.sas = 'node'; return; }
       case 'sas': { const v = F.w.active; if (v) nextSas(v); return; }
       case 'wap': case 'wpe': case 'wnd': { const v = F.w.active, ni = a === 'wnd' && v ? nodeInfo(v) : null; if (a === 'wnd' && (!ni || ni.eta == null || ni.eta - (ni.burn || 0) / 2 - 15 < 3)) return toast(ni ? 'Já é hora da manobra' : 'Crie um nó de manobra primeiro'); const et = a === 'wnd' ? { nd: 1 } : v && Sim.eventTimes(F.w, v); if (!et) return toast('Sem órbita fechada para saltar'); if (v.landed || Sim.fine(F.w, v) || v.throttle > 0) return toast('Salto de tempo só no espaço, sem empuxo'); F.autoWarp = { kind: a === 'wap' ? 'ap' : a === 'wnd' ? 'nd' : 'pe' }; toast(a === 'wap' ? 'Indo ao apoastro…' : a === 'wnd' ? 'Indo ao nó de manobra…' : 'Indo ao periastro…'); return; }
       case 'wup': F.autoWarp = null; F.warpI = Math.min(warpLevels().length - 1, F.warpI + 1); return;
