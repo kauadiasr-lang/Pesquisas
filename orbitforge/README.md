@@ -6,6 +6,11 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.24.1 (som)
+- **Sons gravados de verdade** no lugar dos sintéticos: motor (loop que acelera com o gás), ignição, separação de estágio, explosões (2 variações), pouso, vento, RCS, cliques de botão, compra, "sem fundos", acoplar, conquista. Todos gratuitos para uso comercial sem crédito (Mixkit e Freesound CC0); fontes e licenças em `AUDIO.md`.
+- Variação de pitch e variantes sorteadas para não soar repetido, limite de vozes, e volta ao som sintético se os arquivos não carregarem. Teste: `tests/ui/snd.js`.
+- Ainda falta: sons próprios dos itens alienígenas, alarme ligado a perigos e música.
+
 ## Novidades 0.24.0 (robustez)
 - **Cartão de erro:** se algo der erro no jogo, aparece "Algo deu errado" com *Tentar de novo*, *Voltar ao menu* e *Copiar detalhes*, em vez de congelar. O último salvamento bom não é tocado.
 - **Salvamento versionado:** o salvamento agora tem versão (2) e migração de versões antigas (testado com um salvamento v1). Antes de gravar, a cópia anterior válida vai para um backup; se o principal estiver danificado, o jogo carrega o backup e avisa. O voo salvo também tem backup.

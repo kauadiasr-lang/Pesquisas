@@ -4,6 +4,27 @@
   let vol = 0.7, ctx = null, master, eng, engLp, rumble, wind, windBp, noiseBuf, muted = false;
   try { muted = localStorage.getItem('orbitforge.snd') === '0'; const sv = parseFloat(localStorage.getItem('orbitforge.vol')); if (sv >= 0 && sv <= 1) vol = sv; } catch (e) { }
   const last = { eng: 0, rumble: 0, wind: 0, lp: 0 };
+  /* ── amostras gravadas (sfx-data.js). Enquanto não decodificam, vale o som procedural; depois, só as gravações. ── */
+  const S = { buf: {}, ready: false, loops: {}, rec: {}, voices: 0 };
+  function loadSamples() {
+    const src = root.OF_SFX; if (!src || S.loading) return; S.loading = true; let n = Object.keys(src).length;
+    for (const k of Object.keys(src)) {
+      try {
+        const bin = atob(src[k]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        const done = b => { if (b) S.buf[k] = b; if (--n === 0) startLoops(); };
+        const p = ctx.decodeAudioData(u.buffer, done, () => done(null)); if (p && p.catch) p.catch(() => { });
+      } catch (e) { if (--n === 0) startLoops(); }
+    }
+  }
+  function mkLoop(name) { if (!S.buf[name]) return null; const s = ctx.createBufferSource(); s.buffer = S.buf[name]; s.loop = true; const g = ctx.createGain(); g.gain.value = 0; s.connect(g); g.connect(master); s.start(); return { s, g }; }
+  function startLoops() { S.loops.engine = mkLoop('engine'); S.loops.wind = mkLoop('wind'); S.loops.hiss = mkLoop('hiss'); S.ready = !!S.buf.engine; }
+  /** toca uma gravação: sorteia entre variantes, pitch com jitter, limite de vozes e intervalo mínimo por som */
+  function play(names, vol, jit) {
+    if (!ctx || !S.ready) return false; const name = Array.isArray(names) ? names[Math.floor(Math.random() * names.length)] : names, b = S.buf[name]; if (!b) return false;
+    const t = ctx.currentTime; if (S.rec[name] && t - S.rec[name] < 0.05) return true; if (S.voices >= 14) return true; S.rec[name] = t;
+    const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = 1 + (Math.random() - 0.5) * 2 * (jit == null ? 0.06 : jit); const g = ctx.createGain(); g.gain.value = vol == null ? 1 : vol; s.connect(g); g.connect(master);
+    S.voices++; s.onended = () => { S.voices--; }; s.start(t); return true;
+  }
   function mkNoise(c) {
     const len = c.sampleRate * 2, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); let l = 0;
     for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; l = (l + 0.02 * w) / 1.02; d[i] = l * 3.5; }
@@ -19,6 +40,7 @@
     engLp = ctx.createBiquadFilter(); engLp.type = 'lowpass'; engLp.frequency.value = 200; eng = ctx.createGain(); eng.gain.value = 0; engLp.connect(eng); eng.connect(master); loopNoise(ctx, engLp);
     const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 41; rumble = ctx.createGain(); rumble.gain.value = 0; const rl = ctx.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 120; o.connect(rl); rl.connect(rumble); rumble.connect(master); o.start();
     hissHp = ctx.createBiquadFilter(); hissHp.type = 'highpass'; hissHp.frequency.value = 3200; hiss = ctx.createGain(); hiss.gain.value = 0; hissHp.connect(hiss); hiss.connect(master); loopNoise(ctx, hissHp);
+    setTimeout(loadSamples, 0);
     windBp = ctx.createBiquadFilter(); windBp.type = 'bandpass'; windBp.frequency.value = 900; windBp.Q.value = 0.6; wind = ctx.createGain(); wind.gain.value = 0; windBp.connect(wind); wind.connect(master); loopNoise(ctx, windBp);
   }
   const tgt = (p, v) => { if (ctx && Number.isFinite(v)) p.setTargetAtTime(v, ctx.currentTime, 0.08); };
@@ -29,7 +51,15 @@
     last.eng = t * (0.12 + 0.3 * (0.35 + 0.65 * air)); last.rumble = t * 0.16; last.lp = 140 + t * 520 + air * 160;
     last.wind = on ? Math.min(0.22, (s.q || 0) / 120000) : 0;
     tgt(hiss.gain, on ? Math.min(1, +s.rcs || 0) * 0.09 : 0);
+    sampleUpdate(s, on, t, air);
     tgt(eng.gain, last.eng); tgt(rumble.gain, last.rumble); tgt(engLp.frequency, last.lp); tgt(wind.gain, last.wind); tgt(windBp.frequency, 500 + Math.min(2500, (s && s.q || 0) / 40));
+  }
+  function sampleUpdate(s, on, t, air) {
+    const L = S.loops; if (!S.ready) return;
+    for (const g of [eng, rumble, wind, hiss]) if (g) tgt(g.gain, 0);
+    if (L.engine) { tgt(L.engine.g.gain, t * (0.35 + 0.35 * (0.3 + 0.7 * air))); tgt(L.engine.s.playbackRate, 0.75 + 0.45 * t); }
+    if (L.wind) tgt(L.wind.g.gain, on ? Math.min(0.6, (s.q || 0) / 60000) : 0);
+    if (L.hiss) tgt(L.hiss.g.gain, on ? Math.min(1, +s.rcs || 0) * 0.35 : 0);
   }
   function burst(freqFrom, freqTo, type, dur, vol, q) {
     if (!ctx) return; const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q || 0.8;
@@ -46,6 +76,18 @@
   }
   function sfx(n) {
     if (!ctx) return; last.sfx = n;
+    if (S.ready) {
+      if (n === 'stage') { play(['clank', 'lock'], 0.8); play('ignite', 0.5, 0.1); return; }
+      if (n === 'boom') { play(['boom', 'boom2'], 1, 0.08); return; }
+      if (n === 'land') { play('thud', 0.8); return; }
+      if (n === 'chime') { play('ok', 0.7); return; }
+      if (n === 'click') { play(['click', 'click2'], 0.6); return; }
+      if (n === 'deny') { play('deny', 0.6); return; }
+      if (n === 'coin') { play('coin', 0.7); return; }
+      if (n === 'alarm') { play('alarm', 0.6, 0.02); return; }
+      if (n === 'dock') { play(['dock', 'lock'], 0.8); return; }
+    }
+    if (n === 'deny') { burst(500, 200, 'bandpass', 0.15, 0.2, 2); return; } if (n === 'coin') { chime(); return; } if (n === 'dock') { thump(120, 60, 0.15, 0.5); return; } if (n === 'alarm') { chime(); return; }
     if (n === 'stage') { burst(2200, 400, 'bandpass', 0.18, 0.5, 2); thump(90, 40, 0.25, 0.7); }
     else if (n === 'boom') { burst(2400, 60, 'lowpass', 1.8, 1.0, 0.5); thump(70, 25, 1.1, 0.9); }
     else if (n === 'land') { thump(110, 45, 0.3, 0.6); burst(800, 150, 'lowpass', 0.25, 0.3); }
@@ -54,7 +96,7 @@
   }
   function setMuted(m) { muted = !!m; try { localStorage.setItem('orbitforge.snd', muted ? '0' : '1'); } catch (e) { } if (ctx) master.gain.setTargetAtTime(muted ? 0 : vol, ctx.currentTime, 0.05); }
   function setVolume(x) { vol = Math.max(0, Math.min(1, x)); try { localStorage.setItem('orbitforge.vol', String(vol)); } catch (e) { } if (ctx && !muted) master.gain.setTargetAtTime(vol, ctx.currentTime, 0.05); }
-  root.OFAudio = { setVolume, getVolume: () => vol, init, update, sfx, setMuted, isMuted: () => muted, debug: () => Object.assign({ ctx: !!ctx, state: ctx && ctx.state, muted: muted }, last) };
+  root.OFAudio = { setVolume, getVolume: () => vol, init, update, sfx, setMuted, isMuted: () => muted, debug: () => Object.assign({ samples: S.ready, voices: S.voices, ctx: !!ctx, state: ctx && ctx.state, muted: muted }, last) };
   // Segundo plano (Home/trocar de app): silencia de vez; ao voltar, retoma o contexto.
   function suspend() { try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) { } }
   function resume() { try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) { } }

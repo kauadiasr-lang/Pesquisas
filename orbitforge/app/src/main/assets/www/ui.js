@@ -835,6 +835,7 @@
   function uniqueId(base, list) { let id = slug(base), n = 2; while (list.some(x => x.id === id)) id = slug(base) + '_' + n++; return id; }
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-act],[data-go],[data-shop],[data-part]'); if (!t) return;
+    if (window.OFAudio && !t.classList.contains('overlay') && t.dataset.act !== 'stage' && t.dataset.act !== 'dock') OFAudio.sfx('click');
     if (t.classList.contains('overlay') || (t.dataset.act === 'mclose')) { if (t.classList.contains('overlay') && e.target.closest('[data-stop]')) return; closeModal(); return; }
     if (t.dataset.go) return go(t.dataset.go);
     if (t.dataset.shop) { ui.shop = t.dataset.shop; ui.edit = null; return render(); }
@@ -914,8 +915,8 @@
       case 'fz-': if (F.map) F.mz = Math.min(F.mzMax || 1e9, F.mz * 1.5); else F.zoom = Math.min(6000, F.zoom * 1.5); return;
       case 'ctlmore': { const c = $('#ctl'); c.classList.toggle('more'); document.body.classList.toggle('hudmore', c.classList.contains('more')); return; }
       case 'stage': return fireStage();
-      case 'dock': { const v = F.w.active; if (!v) return; if (Sim.dockCandidate(F.w, v)) { const r = Sim.dock(F.w, v); if (!r.ok) toast(r.msg); else { toast('Acoplamento concluído'); window.OFAudio && OFAudio.sfx('stage'); } } else if (Sim.undock(F.w, v)) { toast('Desacoplado'); window.OFAudio && OFAudio.sfx('stage'); } return; }
-      case 'abuy': { const d = partDef(t.dataset.id), A = save.alien; if (!d || !d.alien || A.owned[d.id]) return; const pr = aPrice(d); if (career() && save.funds < pr) return toast('Fundos insuficientes: custa ' + money(pr)); if (career()) save.funds -= pr; A.owned[d.id] = Date.now(); persist(); toast(d.name + ' comprado! Já aparece na montagem.'); window.OFAudio && OFAudio.sfx('stage'); if (ui.screen === 'joaquim') render(); else { closeModal(); colonyModal(); } return; }
+      case 'dock': { const v = F.w.active; if (!v) return; if (Sim.dockCandidate(F.w, v)) { const r = Sim.dock(F.w, v); if (!r.ok) toast(r.msg); else { toast('Acoplamento concluído'); window.OFAudio && OFAudio.sfx('dock'); } } else if (Sim.undock(F.w, v)) { toast('Desacoplado'); window.OFAudio && OFAudio.sfx('dock'); } return; }
+      case 'abuy': { const d = partDef(t.dataset.id), A = save.alien; if (!d || !d.alien || A.owned[d.id]) return; const pr = aPrice(d); if (career() && save.funds < pr) { window.OFAudio && OFAudio.sfx('deny'); return toast('Fundos insuficientes: custa ' + money(pr)); } if (career()) save.funds -= pr; A.owned[d.id] = Date.now(); persist(); toast(d.name + ' comprado! Já aparece na montagem.'); window.OFAudio && OFAudio.sfx('coin'); if (ui.screen === 'joaquim') render(); else { closeModal(); colonyModal(); } return; }
       case 'ainvite': { const A = save.alien, v = F && F.w.active; if (!v || v.dead || A.joaquim || A.pending > 0) return; if (career() && save.funds < ALIEN_TAX) return toast('Fundos insuficientes: custa ' + money(ALIEN_TAX)); if (career()) save.funds -= ALIEN_TAX; A.pending = career() ? ALIEN_TAX : 0.001; v.joaquim = true; persist(); closeModal(); toast('Joaquim embarcou! Leve-o em segurança até a Terra.'); return; }
       case 'colshop': if (F) { F.paused = true; F.pauseModal = true; colonyModal(); } return;
       case 'a_pump': { const v = F.w.active; if (v) { v.pump = !v.pump; toast(v.pump ? 'Bomba ligada: aproxime outra nave (< 50 m)' : 'Bomba desligada'); } return; }
