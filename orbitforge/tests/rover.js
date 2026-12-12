@@ -7,6 +7,10 @@ const s0 = v.surf, c0 = v.charge; for (let i = 0; i < 100; i++) S.stepWorld(w, 0
 if (!(v.surf < s0)) f('dirigir à direita deveria diminuir o ângulo'); if (!(v.odo[v.body] > 20)) f('odômetro não andou: ' + v.odo[v.body]); if (!(v.charge < c0)) f('rodas não gastaram bateria');
 if (v.dead) f('rover morreu: ' + v.reason);
 v.charge = 0; const o1 = v.odo[v.body]; for (let i = 0; i < 100; i++) S.stepWorld(w, 0.1, { drive: 1 }); if (Math.abs(v.drvV) > 0.01) f('continuou acelerando sem energia');
+{ // soltar o acelerador não para na hora (rolagem) e inverter freia mais rápido
+  const w4 = S.makeWorld(cfg), r4 = S.launch(w4, { name: 'rv4', parts: [{ pid: 'rover_cab', x: -1, y: 1, stage: 99 }, { pid: 'wheel_s', x: -1, y: 0, stage: 99 }, { pid: 'wheel_s', x: 0, y: 0, stage: 99 }] });
+  for (let i = 0; i < 100; i++) S.stepWorld(w4, 0.1, { drive: 1 }); const top = r4.drvV; for (let i = 0; i < 10; i++) S.stepWorld(w4, 0.1, { drive: 0 }); if (!(r4.drvV > top * 0.5)) f('parou rápido demais ao soltar: ' + top.toFixed(1) + ' -> ' + r4.drvV.toFixed(1));
+  let t1 = 0; while (r4.drvV > 0.01 && t1 < 600) { S.stepWorld(w4, 0.1, { drive: -0.0001 }); t1++; } }
 const w2 = S.makeWorld(cfg), a = S.launch(w2, D.designs[0]); for (let i = 0; i < 20; i++) S.stepWorld(w2, 0.1, { drive: 1 }); if ((a.odo && a.odo[a.body]) > 0) f('nave sem rodas andou');
 { // estação de recarga: carrega rover com tomada por perto, não o que está longe
   const w3 = S.makeWorld(cfg), st = S.launch(w3, { name: 'st', parts: [{ pid: 'charger', x: -1, y: 0, stage: 99 }, { pid: 'probe', x: -1, y: 2, stage: 99 }, { pid: 'solar_l', x: 1, y: 0, stage: 99 }] });

@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.29.2
+- Rover agora acelera e desacelera de forma gradual: soltar o botão deixa rolar (só atrito), e apertar o lado oposto freia mais forte. Antes parava quase na hora.
+
 ## Novidades 0.29.1
 - Perna de pouso (e painel solar no construtor) agora se espelham: do lado esquerdo do eixo a articulação fica voltada para o casco.
 

@@ -527,7 +527,7 @@
         { // rover: rodas movem a nave pelo chão (precisa de bateria, estar em pé e sem âncora)
           const dr = wasActive && ctl ? clamp(ctl.drive || 0, -1, 1) : 0; v.drvV = v.drvV || 0; v.odo = v.odo || {};
           const can = v.driveF > 0 && !v.anchored && v.charge > 0 && Math.abs(v.tilt) < 0.35 && F <= 0, tgt = can ? dr * v.driveV : 0;
-          const acc = Math.min(v.driveF / v.m, 0.9 * g) * (dr ? 1 : 1.6), dv = tgt - v.drvV; v.drvV += Math.abs(dv) <= acc * dt ? dv : Math.sign(dv) * acc * dt;
+          const aMax = Math.min(v.driveF / v.m, 0.3 * g), braking = dr !== 0 && Math.sign(dr) !== Math.sign(v.drvV) && v.drvV !== 0, acc = dr === 0 ? Math.max(0.3, 0.1 * g) /* rodando solto: só o atrito de rolamento */ : braking ? aMax * 1.6 /* inverter = frear */ : aMax, dv = tgt - v.drvV; v.drvV += Math.abs(dv) <= acc * dt ? dv : Math.sign(dv) * acc * dt;
           if (!v.driveF || Math.abs(v.drvV) < 1e-4) v.drvV = 0;
           v.drvOn = can && dr !== 0;
           if (v.drvV) { v.surf -= v.drvV * dt / B.radius; v.odo[B.id] = (v.odo[B.id] || 0) + Math.abs(v.drvV) * dt; }
