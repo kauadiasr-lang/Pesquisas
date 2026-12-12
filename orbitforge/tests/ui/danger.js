@@ -13,5 +13,14 @@ await p.evaluate(()=>{const v=__dev.F.w.active;v.T=v.heatTol*0.95});await p.wait
 ck(/(SUPERAQ|OVERHEAT).*on/.test(await txt()),'superaquecimento: banner '+await txt());
 await p.evaluate(()=>{const v=__dev.F.w.active;v.T=300});await p.waitForTimeout(400);
 ck(/\|$/.test(await txt()),'banner some quando o perigo passa');
+await p.evaluate(()=>{__dev.save.alarm='off';const v=__dev.F.w.active;v.T=v.heatTol*0.95});await p.waitForTimeout(500);
+ck(/\|$/.test(await txt()),'alarmes desligados: sem faixa');
+await p.evaluate(()=>{__dev.save.alarm='vis';OFAudio.sfx=function(n){window.__al=(window.__al||0)+(n==='alarm')}});await p.waitForTimeout(500);
+ck(/on$/.test(await txt())&&!(await p.evaluate(()=>window.__al)),'só faixa: aparece mas sem som');
+// mapa: zoom passa a seguir a nave
+await p.evaluate(()=>{__dev.save.alarm=undefined;__dev.act('map',document.body)});await p.waitForTimeout(300);
+ck(await p.evaluate(()=>!__dev.F.follow),'mapa abre mostrando o corpo inteiro');
+await p.evaluate(()=>__dev.act('fz+',document.body));await p.waitForTimeout(200);
+ck(await p.evaluate(()=>__dev.F.follow===true),'zoom no mapa passa a seguir a nave');
 ck(er.length===0,'sem erros '+er.join('|'));
 console.log(bad?'FAIL danger':'OK   danger');await b.close();process.exit(bad?1:0)})();

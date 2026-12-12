@@ -777,7 +777,7 @@
       F.mz = ext / half * d; F.pan = [0, 0]; F.mzFit = F.mz;
     }
     { let far = focus.radius * 4; for (const Cb of w.list) if (Cb.parent === focus.id && Cb.orbit) far = Math.max(far, Cb.orbit.a * 1.2); const fit = F.mzFit || F.mz; F.mzMin = Math.min(fit, focus.radius * 0.02 / half * d) ; F.mzMin = Math.max(F.mzMin, 0.05); F.mzMax = Math.max(fit * 3, far / half * d); F.mz = clamp(F.mz, F.mzMin, F.mzMax); }
-    const z = F.mz / d; F.pan = F.pan || [0, 0]; const ox = mcx + F.pan[0], oy = mcy + F.pan[1], P = (x, y) => [ox + x / z, oy - y / z], sa = cfg.settings.sunAngle || 0;
+    const z = F.mz / d; F.pan = F.pan || [0, 0]; const fol = F.follow && v.body === focus.id && !F.focus, ox = mcx + F.pan[0] - (fol ? v.x / z : 0), oy = mcy + F.pan[1] + (fol ? v.y / z : 0), P = (x, y) => [ox + x / z, oy - y / z], sa = cfg.settings.sunAngle || 0;
     let g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 1.6); g.addColorStop(0, '#0d1430'); g.addColorStop(1, '#02030a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'lighter'; for (const [nx, ny, nr, nc] of [[0.18, 0.22, 0.7, 'rgba(110,60,170,.1)'], [0.85, 0.78, 0.65, 'rgba(30,130,150,.09)'], [0.7, 0.12, 0.45, 'rgba(200,90,60,.06)']]) { const ng = c.createRadialGradient(W * nx, H * ny, 0, W * nx, H * ny, Math.max(W, H) * nr); ng.addColorStop(0, nc); ng.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = ng; c.fillRect(0, 0, W, H); } c.globalCompositeOperation = 'source-over';
     for (let i = 0; i < F.stars.length; i++) { const s = F.stars[i]; c.globalAlpha = s[2] * 0.8; c.fillStyle = '#fff'; c.fillRect(Math.abs(s[0]) * W, Math.abs(s[1]) * H, 1.6 * d, 1.6 * d); } c.globalAlpha = 1;

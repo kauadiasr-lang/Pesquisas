@@ -162,7 +162,7 @@
     const cut = (a, b) => { // decoplador disparado corta ligação com o que está acima dele
       const f = (d, o) => d.fired && (d.def.type === 'decoupler' || d.def.type === 'claw') && (d.def.radial
         ? (((d.gx + d.w / 2) < 0 ? -1 : 1) * ((o.gx + o.w / 2) - (d.gx + d.w / 2)) > 0.01)
-        : (o.gy + o.h / 2) > (d.gy + d.h / 2));
+        : (() => { const k = ((d.rotK || 0) % 4 + 4) % 4, ux = k === 1 ? -1 : k === 3 ? 1 : 0, uy = k === 0 ? 1 : k === 2 ? -1 : 0; return ((o.gx + o.w / 2) - (d.gx + d.w / 2)) * ux + ((o.gy + o.h / 2) - (d.gy + d.h / 2)) * uy > 0.01; })());
       const ring = d => d.fired && d.def.type === 'decoupler' && !d.def.radial && !d.def.port; // o anel do conector se solta como peça própria
       return ring(a) || ring(b) || f(a, b) || f(b, a);
     };

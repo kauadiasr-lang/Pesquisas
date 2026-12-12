@@ -6,6 +6,12 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.25.2
+
+- **Alarmes configuráveis:** em Ajuda, o botão "Alarmes" alterna Som + faixa → Só faixa → Desligados. Nada mais apita se você não quiser.
+- **Mapa:** ao dar zoom (pinça, botões ou barra) o mapa passa a centralizar na sua nave em vez do corpo; "Minha nave" e "Quadro" continuam como antes e escolher outro corpo foca nele.
+- **Desacopladores girados:** a regra de corte agora respeita a rotação (portas e garras); desacoplador de anel e radial já separavam nos dois lados em simulação. Se o seu caso ainda falha, preciso do projeto para reproduzir.
+
 ## Novidades 0.25.1 (construtor)
 
 - **Vários:** botão "Vários" liga a seleção múltipla — toque nas peças para marcar/desmarcar, ou arraste no vazio para desenhar uma caixa. "Todos" e "Nenhum" ajudam. Arrastar uma peça marcada move o grupo inteiro; Girar gira o grupo em volta do centro; Remover apaga todas; Desfazer volta.
