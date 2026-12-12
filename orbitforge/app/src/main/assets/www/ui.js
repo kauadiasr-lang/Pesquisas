@@ -103,7 +103,7 @@
     max: '<svg viewBox="0 0 24 24"><path d="M5 11l7-6 7 6M5 19l7-6 7 6"/></svg>', cut: '<svg viewBox="0 0 24 24"><path d="M12 4v11M6 11l6 6 6-6M5 20h14"/></svg>',
     maneuver: '<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 17c3-1 5-4 6-8M14 9l-3 1m3-1l1 3"/><circle cx="18" cy="5" r="2"/></svg>',
     more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
-    rot: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>', mirror: '<svg viewBox="0 0 24 24"><path d="M12 3v18M8 7L3 12l5 5zM16 7l5 5-5 5z"/></svg>', flipx: '<svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7L3 17h6zM15 7l6 10h-6z"/></svg>', flipy: '<svg viewBox="0 0 24 24"><path d="M3 12h18" stroke-dasharray="2 2"/><path d="M7 9L17 9 12 3zM7 15h10l-5 6z"/></svg>',
+    rot: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>', mirror: '<svg viewBox="0 0 24 24"><path d="M12 3v18M8 7L3 12l5 5zM16 7l5 5-5 5z"/></svg>', dup: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="12" height="13" rx="2"/><path d="M9 8V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-4"/><path d="M9 12v5M6.5 14.5h5"/></svg>', dep: '<svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M12 20V10"/><path d="M12 10L4 6M12 10l8-4"/><path d="M4 6v5M20 6v5"/></svg>', flipx: '<svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7L3 17h6zM15 7l6 10h-6z"/></svg>', flipy: '<svg viewBox="0 0 24 24"><path d="M3 12h18" stroke-dasharray="2 2"/><path d="M7 9L17 9 12 3zM7 15h10l-5 6z"/></svg>',
     undo: '<svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 8"/></svg>', redo: '<svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 8"/></svg>',
     del: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>', multi: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="9" height="9" stroke-dasharray="3 2"/><rect x="11" y="11" width="9" height="9"/></svg>',
     stage: '<svg viewBox="0 0 24 24"><path d="M12 3v7M8 6l4-3 4 3M6 14h12v3H6zM8 20h8"/></svg>', center: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -164,8 +164,8 @@
       </div>
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
       <div class="panel tpanel" style="right:6px;top:50px;bottom:112px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
-        <div class="ibar">${ibtn('rot', 'rot', 'Girar')}${ibtn('mirror', 'mirror', 'Espelho', ui.mirror ? 'on' : '')}${ibtn('flipx', 'flipx', 'Inverter na horizontal')}${ibtn('flipy', 'flipy', 'Inverter na vertical')}${ibtn('undo', 'undo', 'Desfazer')}${ibtn('redo', 'redo', 'Refazer')}</div>
-        <div class="ibar">${ibtn('multi', 'multi', ui.multi ? 'Selecionar vários (' + ui.ms.length + ')' : 'Selecionar vários', ui.multi ? 'on' : '')}<button class="btn ib" data-act="pop_stg" data-popbtn="1" aria-label="Estágios" title="Estágios">${IC.stage}</button>${ibtn('pdel', 'del', 'Remover', 'dng')}<button class="btn ib" data-act="pop_bmore" data-popbtn="1" aria-label="Mais" title="Mais">${IC.more}</button></div>
+        <div class="ibar">${ibtn('rot', 'rot', 'Girar')}${ibtn('mirror', 'mirror', 'Espelho', ui.mirror ? 'on' : '')}${ibtn('dep', 'dep', ui.dep ? 'Recolher painéis e pernas' : 'Abrir painéis e pernas', ui.dep ? 'on' : '')}${ibtn('flipx', 'flipx', 'Inverter na horizontal')}${ibtn('flipy', 'flipy', 'Inverter na vertical')}${ibtn('undo', 'undo', 'Desfazer')}${ibtn('redo', 'redo', 'Refazer')}</div>
+        <div class="ibar">${ibtn('multi', 'multi', ui.multi ? 'Selecionar vários (' + ui.ms.length + ')' : 'Selecionar vários', ui.multi ? 'on' : '')}<button class="btn ib" data-act="pop_stg" data-popbtn="1" aria-label="Estágios" title="Estágios">${IC.stage}</button>${ibtn('dup', 'dup', 'Duplicar peça')}${ibtn('pdel', 'del', 'Remover', 'dng')}<button class="btn ib" data-act="pop_bmore" data-popbtn="1" aria-label="Mais" title="Mais">${IC.more}</button></div>
         <div class="nudge"><button class="btn" data-act="nu" aria-label="Subir">▲</button><button class="btn" data-act="nl" aria-label="Esquerda">◀</button><button class="btn" data-act="nd" aria-label="Descer">▼</button><button class="btn" data-act="nr" aria-label="Direita">▶</button></div>
       </div>
       <button class="btn pri" style="position:absolute;left:8px;bottom:110px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
@@ -311,6 +311,18 @@
     if (B.ghost) { const g = B.ghost; B.ghost = null; if (g.pos) { placeAt(g.def, g.rk, g.pos[0], g.pos[1]); } else toast('Sem encaixe aqui — aproxime de uma peça'); return drawBuild(); }
     if (B.drag) { const g = B.drag; B.drag = null; if (g.on && g.pos) { const p = d.parts[g.idx]; if (p.x !== g.pos[0] || p.y !== g.pos[1]) { pushUndo(d); p.x = g.pos[0]; p.y = g.pos[1]; persist(); } } else if (g.on) toast('Sem encaixe aqui'); return drawBuild(); }
   }
+  function dupSel() {
+    const d = design(), l = ui.multi && ui.ms.length ? ui.ms.filter(i => d.parts[i]) : (ui.sel >= 0 && d.parts[ui.sel] ? [ui.sel] : []);
+    if (!l.length) return toast('Selecione uma peça para duplicar');
+    const bx = l.map(i => pbox(d.parts[i])); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of bx) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x + q.w); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y + q.h); }
+    const W = x1 - x0, Hh = y1 - y0, offs = []; for (let k = 1; k <= 3; k++) offs.push([W * k, 0], [-W * k, 0], [0, Hh * k], [0, -Hh * k]);
+    const fits = (dx, dy) => bx.every(q => q.y + dy >= 0 && okAt(d, q.w, q.h, q.x + dx, q.y + dy, -1));
+    const o = offs.find(([dx, dy]) => fits(dx, dy)); if (!o) return toast('Sem espaço para duplicar');
+    pushUndo(d); const n0 = d.parts.length;
+    for (const i of l) { const p = Object.assign({}, d.parts[i]); if (p.col) p.col = Object.assign({}, p.col); p.x += o[0]; p.y += o[1]; d.parts.push(p); }
+    ui.sel = l.length === 1 ? n0 : -1; if (ui.multi) ui.ms = l.map((_, k) => n0 + k);
+    persist(); drawBuild(); toast('Peça duplicada');
+  }
   function flipSel(vert) {
     const d = design(), l = ui.multi && ui.ms.length ? ui.ms.filter(i => d.parts[i]) : (ui.sel >= 0 && d.parts[ui.sel] ? [ui.sel] : []);
     if (!l.length) return toast('Selecione uma peça para inverter');
@@ -361,7 +373,7 @@
     dd.parts.forEach((p, i) => {
       const def = partDef(p.pid); if (!def) { c.fillStyle = '#a00'; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + 1) * cell, cell, cell); return; }
       const [fw, fh] = fp(def, p.rot || 0), moving = B.drag && B.drag.on && B.drag.idx === i;
-      c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { fx: p.fx, fy: p.fy, img: spriteImg(def), paint: p.col ? Object.assign({}, pnt, p.col) : pnt, mark: i === mki, anch: anchOf(def, p.x, p.rot || 0) }); c.restore();
+      c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { fx: p.fx, fy: p.fy, ext: ui.dep == null ? undefined : (def.type === 'solar' || def.id === 'leg') ? (ui.dep ? 1 : 0) : undefined, img: spriteImg(def), paint: p.col ? Object.assign({}, pnt, p.col) : pnt, mark: i === mki, anch: anchOf(def, p.x, p.rot || 0) }); c.restore();
       if (ui.multi && ui.ms.includes(i)) { c.strokeStyle = '#5ec8ff'; c.fillStyle = 'rgba(94,200,255,.18)'; c.lineWidth = 2.5; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); }
       if (!ui.multi && i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
       if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
@@ -383,8 +395,9 @@
       c.restore();
     }
     const ghostDraw = (def, rk, pos, alpha, fxg) => {
+      const extg = ui.dep == null ? undefined : (def.type === 'solar' || def.id === 'leg') ? (ui.dep ? 1 : 0) : undefined;
       const [gw, gh] = fp(def, rk), ok = !!pos; const gx0 = ok ? pos[0] : 0, gy0 = ok ? pos[1] : 0; if (!ok) return;
-      c.save(); c.globalAlpha = alpha; c.translate(B.ox + gx0 * cell, B.oy - gy0 * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, rk, { fx: fxg, img: spriteImg(def), paint: pnt, anch: anchOf(def, gx0, rk) }); c.restore();
+      c.save(); c.globalAlpha = alpha; c.translate(B.ox + gx0 * cell, B.oy - gy0 * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, rk, { fx: fxg, ext: extg, img: spriteImg(def), paint: pnt, anch: anchOf(def, gx0, rk) }); c.restore();
       c.save(); c.strokeStyle = '#7fd68a'; c.fillStyle = 'rgba(127,214,138,.14)'; c.lineWidth = 2; c.setLineDash([7, 5]); c.fillRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.strokeRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.restore();
     };
     if (B.ghost && B.ghost.pos) { const g = B.ghost; ghostDraw(g.def, g.rk, g.pos, 0.7); const [gw] = fp(g.def, g.rk), mx = -(g.pos[0] + gw); if (ui.mirror && mx !== g.pos[0] && okAt(dd, ...fp(g.def, g.rk), mx, g.pos[1], -1)) ghostDraw(g.def, (4 - g.rk) % 4, [mx, g.pos[1]], 0.4, anchOf(g.def, mx, (4 - g.rk) % 4) === undefined ? 1 : 0); }
@@ -933,7 +946,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.1 (build 135)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.2 (build 136)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1021,6 +1034,8 @@
       case 'nfine': ui.fine = !ui.fine; return render();
       case 'ncen': return centerSel();
       case 'mirror': ui.mirror = !ui.mirror; return render();
+      case 'dup': return dupSel();
+      case 'dep': ui.dep = !ui.dep; toast(ui.dep ? 'Painéis e pernas abertos' : 'Painéis e pernas recolhidos'); return render();
       case 'flipx': case 'flipy': return flipSel(a === 'flipy');
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();

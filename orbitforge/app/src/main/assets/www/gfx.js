@@ -401,7 +401,7 @@
   // arte pré-renderizada por peça (cada peça é desenhada uma vez; o resto do tempo é só drawImage)
   const ART = new Map();
   function artFor(def, w, h, o) {
-    const P = resolvePaint(o && o.paint), key = [P.hull, P.acc, P.pat, P.emb, P.text, o && o.mark ? 1 : 0, def.id, def.type, def.shape, def.color, def.band, def.radial ? 1 : 0, def.port ? 1 : 0, def.genW ? 1 : 0, def.look || '', def.flat ? 1 : 0, o && o.ext != null ? Math.round(o.ext * 12) : 12, o && o.anch || '', w, h, def.poly ? JSON.stringify(def.poly) : ''].join('|');
+    const P = resolvePaint(o && o.paint), key = [P.hull, P.acc, P.pat, P.emb, P.text, o && o.mark ? 1 : 0, def.id, def.type, def.shape, def.color, def.band, def.radial ? 1 : 0, def.port ? 1 : 0, def.genW ? 1 : 0, def.look || '', def.flat ? 1 : 0, o && o.ext != null ? Math.round(o.ext * 12) : 'u', o && o.anch || '', w, h, def.poly ? JSON.stringify(def.poly) : ''].join('|');
     let cv = ART.get(key); if (cv) return cv;
     const S = Math.max(24, Math.min(96, Math.floor(1100 / Math.max(w, h)))); // px por metro
     cv = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!cv) return null;

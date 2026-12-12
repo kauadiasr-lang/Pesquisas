@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.2
+
+- **Duplicar peça**: botão novo na barra do construtor. Copia a peça selecionada (ou todas as selecionadas no modo "vários") para o primeiro espaço livre ao lado, mantendo giro, inversão, cor e estágio. Desfazer remove a cópia.
+- **Abrir/recolher painéis e pernas**: botão novo no construtor mostra todos os painéis solares e pernas abertos ou recolhidos (também na sombra de encaixe), para ver como a nave fica. Só visual; no voo continuam abrindo pelo estágio/altura.
+- Correção: o desenho em cache confundia perna aberta com fechada no construtor.
+- Testes novos `tests/ui/dup.js` e `tests/ui/dep.js`. Não testado em celular real.
+
 ## Novidades 0.30.1
 
 - **Inverter peça**: dois botões novos na barra do construtor (horizontal e vertical) invertem a arte da peça selecionada (ou de todas as selecionadas no modo "vários"). Com a peça girada 90° o eixo é ajustado para o que você vê na tela. É só visual: empuxo, massa e encaixe não mudam. Entra no projeto, no desfazer e no voo.
