@@ -6,8 +6,8 @@ android {
         applicationId 'com.orbitforge.game'
         minSdk 23
         targetSdk 36
-        versionCode 136
-        versionName '0.30.2'
+        versionCode 137
+        versionName '0.30.3'
     }
     def ksFile = rootProject.file('keystore.properties')
     def ks = new Properties()

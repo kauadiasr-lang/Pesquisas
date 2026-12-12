@@ -946,7 +946,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.2 (build 136)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.3 (build 137)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1160,6 +1160,8 @@
   window.addEventListener('unhandledrejection', e => { const r = e.reason; showError(r && r.message || r, r && r.stack); });
   window.__showError = showError; /* usado nos testes (QA) */
   if (loadNote) setTimeout(() => toast(loadNote), 800);
+  // pré-gera as texturas de planeta em tempo ocioso, uma por vez, para não travar na primeira vez que aparecem
+  setTimeout(() => { const ids = ['terra', 'luna', 'mira', 'rusta']; let i = 0; (function nx() { const b = (D.bodies || []).find(q => q.id === ids[i++]); if (b && window.OFGfx && window.OFGfx.planetTex) { try { window.OFGfx.planetTex(b); } catch (e) { } } if (i < ids.length) setTimeout(nx, 700); })(); }, 3000);
   window.__dev = { B, get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
 
   const CS = [1, 1.2, 0.85], CO = [1, 0.7, 0.45];

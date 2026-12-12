@@ -3,6 +3,12 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.3
+
+- **Planetas redesenhados**: Terra, Luna, Mira e Rusta ganharam textura própria gerada por ruído numa esfera (continentes e oceanos com profundidade, praias, florestas, desertos, montanhas com neve, calotas polares e nuvens na Terra; planaltos, mares escuros e crateras com borda na Luna e Mira; planícies, dunas e crateras em Rusta). Vale no mapa e na visão afastada do voo, sem as manchas de antes.
+- A textura é gerada uma vez por corpo (cerca de 0,3 s num celular lento simulado) em tempo ocioso depois da abertura, para não travar.
+- Os outros corpos (Jovo, Vulc, luas de gelo...) continuam com o desenho anterior. Não testado em celular real.
+
 ## Novidades 0.30.2
 
 - **Duplicar peça**: botão novo na barra do construtor. Copia a peça selecionada (ou todas as selecionadas no modo "vários") para o primeiro espaço livre ao lado, mantendo giro, inversão, cor e estágio. Desfazer remove a cópia.

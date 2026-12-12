@@ -837,12 +837,65 @@
 
   /** relevo ilustrado por corpo: oceanos e continentes, crateras, faixas de poeira, gelo (só desenho, determinístico) */
   function drawRing(c, b, x, y, r, back) { if (!b.ring) return; const R0 = r * b.ring.inner, R1 = r * b.ring.outer; c.save(); c.translate(x, y); c.rotate(-0.28); c.scale(1, 0.28); c.beginPath(); c.arc(0, 0, R1, back ? Math.PI : 0, back ? 2 * Math.PI : Math.PI); c.arc(0, 0, R0, back ? 2 * Math.PI : Math.PI, back ? Math.PI : 0, true); c.closePath(); const g = c.createLinearGradient(-R1, 0, R1, 0); g.addColorStop(0, rgba(b.ring.color, 0.15)); g.addColorStop(0.5, rgba(b.ring.color, 0.75)); g.addColorStop(1, rgba(b.ring.color, 0.15)); c.fillStyle = g; c.fill(); c.restore(); }
+
+  // ───────────── texturas de planeta (ruído 3D numa esfera, pré-renderizadas uma vez por corpo) ─────────────
+  const ihash = (x, y, z, s) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177) + Math.imul(s, 2147483629)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967295; };
+  const noise3 = (x, y, z, s) => {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+    const a = (i, j, k) => ihash(xi + i, yi + j, zi + k, s), l = (p, q, t) => p + (q - p) * t;
+    return l(l(l(a(0, 0, 0), a(1, 0, 0), u), l(a(0, 1, 0), a(1, 1, 0), u), v), l(l(a(0, 0, 1), a(1, 0, 1), u), l(a(0, 1, 1), a(1, 1, 1), u), v), w);
+  };
+  const fbm3 = (x, y, z, s, oct) => { let sum = 0, amp = 0.5, f = 1, nrm = 0; for (let o = 0; o < oct; o++) { sum += amp * noise3(x * f, y * f, z * f, s + o * 17); nrm += amp; amp *= 0.5; f *= 2.03; } return sum / nrm; };
+  const hexRgb = h => { h = String(h || '#888').replace('#', ''); if (h.length === 3) h = h.split('').map(q => q + q).join(''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const lerpC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const sstp = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const TEXC = new Map();
+  /** textura quadrada (disco inteiro, projeção ortográfica de uma esfera) para Terra, Luna e mundos rochosos; null onde não há canvas */
+  function planetTex(b) {
+    const id = b.id; if (!(id === 'terra' || id === 'luna' || id === 'mira' || id === 'rusta')) return null;
+    if (TEXC.has(id)) return TEXC.get(id); if (typeof document === 'undefined') return null;
+    const S = 288, cv = document.createElement('canvas'); cv.width = cv.height = S; const k = cv.getContext('2d'), im = k.createImageData(S, S), D = im.data;
+    const sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 997, G = hexRgb(b.colors.ground || '#999'), G2 = hexRgb(b.colors.ground2 || '#666');
+    const cr = (px, py, pz) => { // crateras: ruído celular barato (distância ao ponto de grade mais próximo)
+      const sc = 7, X = px * sc, Y = py * sc, Z = pz * sc, xi = Math.floor(X), yi = Math.floor(Y), zi = Math.floor(Z); let best = 9, rad = 0.3;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let q = -1; q <= 1; q++) { const cx = xi + i + ihash(xi + i, yi + j, zi + q, sd + 3), cy = yi + j + ihash(xi + i, yi + j, zi + q, sd + 4), cz = zi + q + ihash(xi + i, yi + j, zi + q, sd + 5), r0 = 0.12 + 0.3 * ihash(xi + i, yi + j, zi + q, sd + 6); if (ihash(xi + i, yi + j, zi + q, sd + 7) > 0.55) continue; const dd = Math.hypot(X - cx, Y - cy, Z - cz) / r0; if (dd < best) { best = dd; rad = r0; } }
+      return best; };
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const u = (px + 0.5) / S * 2 - 1, v = (py + 0.5) / S * 2 - 1, rr = u * u + v * v; if (rr >= 1) continue;
+      const z = Math.sqrt(1 - rr), X = u * 1.6 + sd, Y = v * 1.6, Z = z * 1.6; let col, o = (py * S + px) * 4;
+      if (id === 'terra') {
+        const n = fbm3(X * 1.25, Y * 1.25, Z * 1.25, sd, 5), lat = Math.abs(v), sea = 0.5;
+        if (n < sea) { const dp = sstp(0, 0.2, sea - n); col = lerpC([60, 160, 185], [14, 44, 92], Math.pow(dp, 0.7)); col = lerpC(col, [30, 84, 140], 0.25 * dp); }
+        else {
+          const e = n - sea, m = fbm3(X * 2.4 + 9, Y * 2.4, Z * 2.4, sd + 5, 4), dry = sstp(0.5, 0.35, m) * (1 - sstp(0.55, 0.95, lat));
+          col = lerpC([58, 132, 62], [30, 84, 48], sstp(0.38, 0.62, m)); col = lerpC(col, [194, 170, 104], dry * 0.9); col = lerpC(col, [168, 150, 112], sstp(0.06, 0.12, e) * 0.35);
+          col = lerpC(col, [112, 104, 96], sstp(0.14, 0.26, e)); col = lerpC(col, [244, 247, 250], sstp(0.22, 0.34, e + (lat - 0.4) * 0.15));
+          col = lerpC(col, [226, 214, 160], (1 - sstp(0.0, 0.025, e)) * 0.7); // praia
+        }
+        const ice = sstp(0.8, 0.93, lat + (fbm3(X * 3, Y * 3, Z * 3, sd + 9, 3) - 0.5) * 0.18); col = lerpC(col, [240, 247, 252], ice);
+        const cl = fbm3(X * 1.9 + 4, Y * 3.6, Z * 1.9 - 3, sd + 21, 5), ca = sstp(0.5, 0.74, cl) * 0.92; col = lerpC(col, [255, 255, 255], ca);
+      } else if (id === 'rusta') {
+        const n = fbm3(X * 1.4, Y * 1.4, Z * 1.4, sd, 5), d2 = fbm3(X * 7, Y * 2, Z * 7, sd + 5, 3), lat = Math.abs(v);
+        col = lerpC(G2, G, sstp(0.35, 0.65, n)); col = lerpC(col, [96, 52, 38], sstp(0.55, 0.3, n) * 0.55); col = lerpC(col, [226, 160, 108], sstp(0.5, 0.75, d2) * 0.35);
+        const c2 = cr(X, Y, Z); if (c2 < 1) { col = lerpC(col, [70, 38, 30], 0.35 * (1 - c2)); if (c2 > 0.8) col = lerpC(col, [235, 180, 140], (c2 - 0.8) * 1.6); }
+        col = lerpC(col, [248, 244, 240], sstp(0.84, 0.95, lat + (n - 0.5) * 0.12));
+      } else { // luna e mundos de pedra: planaltos claros, mares escuros e crateras
+        const n = fbm3(X * 0.9, Y * 0.9, Z * 0.9, sd, 4), gr = fbm3(X * 16, Y * 16, Z * 16, sd + 2, 3), mare = sstp(0.5, 0.62, n);
+        col = lerpC(lerpC(G, [232, 230, 222], 0.25), lerpC(G2, [58, 60, 66], 0.55), mare); col = lerpC(col, [col[0] * 0.78, col[1] * 0.78, col[2] * 0.78], sstp(0.45, 0.7, gr) * 0.5);
+        const c2 = cr(X, Y, Z); if (c2 < 1.15) { const t = c2 < 0.82 ? 1 - c2 / 0.82 : 0; col = lerpC(col, [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7], t * 0.55); if (c2 > 0.82 && c2 < 1.12) col = lerpC(col, [240, 238, 230], (1 - Math.abs(c2 - 0.97) / 0.15) * 0.42); }
+      }
+      const edge = sstp(1, 0.985, Math.sqrt(rr)); D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255 * edge;
+    }
+    k.putImageData(im, 0, 0); TEXC.set(id, cv); return cv;
+  }
   function planetFeatures(c, b, x, y, r, d, lx, ly, rot) {
     if (r < 9 * d) return; const G = b.colors.ground || '#888', G2 = b.colors.ground2 || shade(G, -0.3), id = b.id, sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 1000;
     c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
     c.save(); if (rot) { c.translate(x, y); c.rotate(rot); c.translate(-x, -y); }
     const blob = (cx, cy, rad, col, al) => { c.fillStyle = rgba(col, al); c.beginPath(); for (let k = 0; k < 5; k++) { const a = k * 1.2 + hash(sd + cx * 9 + k) * 2, rr = rad * (0.55 + hash(sd + cy * 7 + k * 3) * 0.6); c.moveTo(x + (cx + Math.cos(a) * rr * 0.6) * r + rr * r * 0.0, y + (cy + Math.sin(a) * rr * 0.6) * r); c.arc(x + (cx + Math.cos(a) * rr * 0.6) * r, y + (cy + Math.sin(a) * rr * 0.6) * r, rr * r * 0.5, 0, 7); } c.fill(); };
-    if (id === 'terra') {
+    const PT = planetTex(b);
+    if (PT) c.drawImage(PT, x - r, y - r, 2 * r, 2 * r);
+    else if (id === 'terra') {
       const og = c.createRadialGradient(x + lx * r * 0.4, y + ly * r * 0.4, r * 0.05, x, y, r); og.addColorStop(0, '#4f93c0'); og.addColorStop(0.65, '#2b5f8e'); og.addColorStop(1, '#16304f'); c.fillStyle = og; c.fillRect(x - r, y - r, 2 * r, 2 * r);
       for (let k = 0; k < 7; k++) blob((hash(sd + k) - 0.5) * 1.5, (hash(sd + k * 5) - 0.5) * 1.3, 0.2 + hash(sd + k * 3) * 0.22, k % 2 ? G : mix(G, '#8a9a58', 0.4), 0.95);
       for (let k = 0; k < 3; k++) blob((hash(sd + k * 11) - 0.5) * 1.4, (hash(sd + k * 13) - 0.5) * 1.2, 0.08 + hash(sd + k * 17) * 0.08, mix(G, '#cdbb7a', 0.5), 0.8);
@@ -1044,5 +1097,5 @@
     c.restore();
   }
 
-  root.OFGfx = { drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, fairings, buildBG, world, map, dial, emit, fxUpdate, mix, shade, rgba, hash };
+  root.OFGfx = { planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, fairings, buildBG, world, map, dial, emit, fxUpdate, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);
