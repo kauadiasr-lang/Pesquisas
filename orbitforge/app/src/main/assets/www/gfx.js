@@ -228,15 +228,20 @@
       if (def.look === 'steel') { c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = 'rgba(70,80,96,.55)'; c.fillRect(0, 0, w, h); for (let x = 0.25; x < w; x += 0.5) { line(c, x, 0, x, h, 'rgba(255,255,255,.1)', 0.02); } for (let y = 0.3; y < h; y += 0.5) rivets(c, [0.12, w - 0.12], y, 0.025); c.restore(); }
       c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.strokeRect(0, 0, w, h);
     } else if (t === 'solar') {
-      c.fillStyle = PAL.gold; c.fillRect(0, 0, w, h); c.strokeRect(0, 0, w, h);
-      const m = Math.min(0.06, h * 0.12), n = Math.max(2, Math.round(w / 1.0)), pw = (w - 2 * m) / n;
+      // painel dobrável: gomos de painel ligados por dobradiças, abrindo a partir do ponto de fixação (ext 0 = dobrado, 1 = aberto)
+      const ex = o.ext == null ? 1 : clamp(o.ext, 0, 1), fromR = o.anch === 'R', n = Math.max(2, Math.round(w / 1.0)), pwFull = w / n, e2 = 0.1 + 0.9 * ex, pw = pwFull * e2, tot = pw * n, m = Math.min(0.06, h * 0.12);
+      c.save(); if (fromR) { c.translate(w, 0); c.scale(-1, 1); }
+      // braço de fixação
+      c.fillStyle = '#6b7280'; c.fillRect(0, h / 2 - 0.05, Math.max(tot, 0.25), 0.1); c.strokeStyle = OL; c.lineWidth = 0.025; c.strokeRect(0, h / 2 - 0.05, Math.max(tot, 0.25), 0.1);
       for (let k = 0; k < n; k++) {
-        const x = m + k * pw, g = c.createLinearGradient(x, 0, x + pw, h); g.addColorStop(0, '#1a3f8c'); g.addColorStop(0.5, '#10285e'); g.addColorStop(1, '#0a1a40');
-        c.fillStyle = g; c.fillRect(x + 0.02, m, pw - 0.04, h - 2 * m);
-        c.strokeStyle = 'rgba(150,185,235,.34)'; c.lineWidth = 0.016; for (let j = 1; j < 4; j++) { line(c, x + 0.02 + (pw - 0.04) * j / 4, m, x + 0.02 + (pw - 0.04) * j / 4, h - m, 'rgba(150,185,235,.34)', 0.016); } line(c, x + 0.02, h / 2, x + pw - 0.02, h / 2, 'rgba(150,185,235,.34)', 0.016);
-        c.fillStyle = 'rgba(255,255,255,.1)'; c.beginPath(); c.moveTo(x + 0.02, m); c.lineTo(x + pw * 0.6, m); c.lineTo(x + 0.02, h - m); c.fill();
+        const x = k * pw, tilt = ex < 0.98 ? (1 - ex) * 0.3 * (k % 2 ? 1 : -1) : 0, hh = h - 2 * m;
+        c.save(); c.translate(x + pw / 2, h / 2); c.transform(1, tilt, 0, 1, 0, 0); c.translate(-(x + pw / 2), -h / 2);
+        c.fillStyle = PAL.gold; c.fillRect(x, 0, pw, h); c.strokeStyle = OL; c.lineWidth = 0.03; c.strokeRect(x, 0, pw, h);
+        const g = c.createLinearGradient(x, 0, x + pw, h); g.addColorStop(0, '#1a3f8c'); g.addColorStop(0.5, '#10285e'); g.addColorStop(1, '#0a1a40'); c.fillStyle = g; c.fillRect(x + Math.min(0.02, pw * 0.15), m, Math.max(0.01, pw - Math.min(0.04, pw * 0.3)), hh);
+        if (pw > 0.5) { c.strokeStyle = 'rgba(150,185,235,.34)'; for (let j = 1; j < 4; j++) line(c, x + pw * j / 4, m, x + pw * j / 4, h - m, 'rgba(150,185,235,.34)', 0.016); line(c, x + 0.02, h / 2, x + pw - 0.02, h / 2, 'rgba(150,185,235,.34)', 0.016); c.fillStyle = 'rgba(255,255,255,.1)'; c.beginPath(); c.moveTo(x + 0.02, m); c.lineTo(x + pw * 0.6, m); c.lineTo(x + 0.02, h - m); c.fill(); }
+        c.restore();
       }
-      c.strokeStyle = OL; c.lineWidth = 0.06; c.strokeRect(0, 0, w, h); line(c, 0, h / 2, 0.01, h / 2, PAL.ink, 0.05);
+      c.restore();
     } else if (t === 'battery' && def.genW) {
       c.fillStyle = cyl(c, 0, w, mix(col, PAL.cream, 0.15)); rr(c, w * 0.16, h * 0.1, w * 0.68, h * 0.8, 0.05); c.fill(); c.stroke();
       for (let k = 0; k < 4; k++) { const y = h * (0.18 + k * 0.17); c.fillStyle = 'rgba(30,32,12,.78)'; c.fillRect(0, y, w, h * 0.075); c.strokeRect(0, y, w, h * 0.075); }
@@ -300,7 +305,7 @@
   // arte pré-renderizada por peça (cada peça é desenhada uma vez; o resto do tempo é só drawImage)
   const ART = new Map();
   function artFor(def, w, h, o) {
-    const P = resolvePaint(o && o.paint), key = [P.hull, P.acc, P.pat, P.emb, P.text, o && o.mark ? 1 : 0, def.id, def.type, def.shape, def.color, def.band, def.radial ? 1 : 0, def.port ? 1 : 0, def.genW ? 1 : 0, def.look || '', def.flat ? 1 : 0, w, h, def.poly ? JSON.stringify(def.poly) : ''].join('|');
+    const P = resolvePaint(o && o.paint), key = [P.hull, P.acc, P.pat, P.emb, P.text, o && o.mark ? 1 : 0, def.id, def.type, def.shape, def.color, def.band, def.radial ? 1 : 0, def.port ? 1 : 0, def.genW ? 1 : 0, def.look || '', def.flat ? 1 : 0, o && o.ext != null ? Math.round(o.ext * 12) : 12, o && o.anch || '', w, h, def.poly ? JSON.stringify(def.poly) : ''].join('|');
     let cv = ART.get(key); if (cv) return cv;
     const S = Math.max(24, Math.min(96, Math.floor(1100 / Math.max(w, h)))); // px por metro
     cv = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!cv) return null;
@@ -402,6 +407,20 @@
   }
   /** carenagem de junção: quando duas peças empilhadas têm larguras diferentes (ex.: motor estreito sob tanque largo) cobre o vão com uma saia cônica da cor do casco.
    *  js = Sim.joints(partes); coordenadas em metros, y para cima (mesmo referencial em que as peças são desenhadas). */
+  /** casco da carenagem: cilindro com painéis e uma costura vertical, entre a base e a ponta (translúcido no editor com a visão interior ligada) */
+  function fairings(c, list, opt) {
+    const xr = opt && opt.xray;
+    for (const s of list) {
+      const x0 = s.x0, x1 = s.x1, y0 = s.y0, hh = s.y1 - s.y0; if (hh <= 0.05) continue;
+      c.save(); c.globalAlpha = xr ? 0.42 : 1;
+      const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#9aa3b4'); g.addColorStop(0.3, '#eef1f6'); g.addColorStop(0.55, '#ffffff'); g.addColorStop(1, '#7f8899');
+      c.fillStyle = xr ? '#bfe0ff' : g; c.fillRect(x0, y0, x1 - x0, hh);
+      c.strokeStyle = 'rgba(14,18,34,.5)'; c.lineWidth = 0.035; line(c, (x0 + x1) / 2, y0, (x0 + x1) / 2, y0 + hh, 'rgba(14,18,34,.45)', 0.035);
+      for (let y = y0 + 2; y < y0 + hh - 0.1; y += 2) line(c, x0, y, x1, y, 'rgba(14,18,34,.28)', 0.03);
+      c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x0 + 0.08, y0, 0.12, hh);
+      c.strokeStyle = 'rgba(14,18,34,.8)'; c.lineWidth = 0.05; c.strokeRect(x0, y0, x1 - x0, hh); c.restore();
+    }
+  }
   function skirts(c, js, opt) {
     // conector de estágios (desacoplador axial): anel que acompanha a largura dos tanques. Se há um motor logo acima dele, vira uma carenagem oca
     // que envolve o motor e liga o combustível de cima ao estágio de baixo (visão interior = translúcida, só no editor).
@@ -468,9 +487,10 @@
         for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff4e6' : '#ff7e33'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, Math.PI + i * Math.PI / 6, Math.PI + (i + 1) * Math.PI / 6); c.closePath(); c.fill(); }
         c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 0.06; c.beginPath(); c.arc(cx, cy, r, Math.PI, 0); c.stroke();
       }
-      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark }); c.restore();
+      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : undefined, anch: p.def.type === 'solar' ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
     }
     if (v.jts) skirts(c, v.jts);
+    if (X.Sim && X.Sim.fairingShells) { const sh = X.Sim.fairingShells(v.parts); if (sh.length) fairings(c, sh.map(s => { const off = s.base.lx - (s.base.gx + s.base.w / 2); return { x0: s.x0 + off, x1: s.x1 + off, y0: s.y0 + (s.base.ly - (s.base.gy + s.base.h / 2)), y1: s.y1 + (s.base.ly - (s.base.gy + s.base.h / 2)) }; })); }
     c.restore();
     if (!active && z > 0.5) { c.fillStyle = '#fff'; c.beginPath(); c.arc(s[0], s[1], 3 * d, 0, 7); c.fill(); }
   }
@@ -885,5 +905,5 @@
     c.restore();
   }
 
-  root.OFGfx = { drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, buildBG, world, map, dial, emit, fxUpdate, mix, shade, rgba, hash };
+  root.OFGfx = { drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, fairings, buildBG, world, map, dial, emit, fxUpdate, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);

@@ -6,6 +6,13 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.26.0 (carenagem e painéis dobráveis)
+
+- **Sistema de carenagem:** 4 peças novas — Base de carenagem (largura 2 ou 4) e Ponta de carenagem (2 ou 4). Tudo que ficar entre a base e a ponta, na mesma largura, fica dentro do casco: no construtor aparece o casco (translúcido com a Visão interior ligada), em voo ele esconde a carga. Enquanto fechada a carenagem dá **blindagem térmica** (+55%) e a ponta aerodinâmica reduz o arrasto. Solta pelo estágio da base (padrão: estágio 2) ou pelo botão **Soltar carenagem**; a ponta cai, o casco some e a nave fica mais leve (e a carga fica exposta).
+- **Painéis solares dobráveis:** os painéis nascem **dobrados** (sem gerar energia), abrem sozinhos como um acordeão quando a nave sai da atmosfera (3,5 s) e podem ser recolhidos/abertos a qualquer momento com o botão **Abrir/Recolher painéis**. Painel parcialmente aberto gera menos energia. Painéis em naves salvas antes desta versão continuam abertos.
+- **Correção ao lançar:** em naves assimétricas (um painel só de um lado, por exemplo) o foguete nascia deslocado para o lado oposto, porque a plataforma ficava sob o centro de massa; agora o eixo do projeto fica sobre a plataforma (`tests/spawn.js`).
+- Testes `tests/fairing.js` (casco, blindagem, soltar, painéis). Visual conferido só em captura headless; não existe ainda animação de partes do casco se abrindo (a ponta e o casco somem de uma vez).
+
 ## Novidades 0.25.2
 
 - **Alarmes configuráveis:** em Ajuda, o botão "Alarmes" alterna Som + faixa → Só faixa → Desligados. Nada mais apita se você não quiser.

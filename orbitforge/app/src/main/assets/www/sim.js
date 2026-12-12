@@ -140,7 +140,7 @@
       const def = w.parts[d.pid]; if (!def) throw new Error('Peça desconhecida no projeto: ' + d.pid);
       const rk = ((d.rot || 0) % 4 + 4) % 4, sw = rk % 2 === 1;
       return { def, rotK: rk, gx: d.x, gy: d.y, w: sw ? def.h : def.w, h: sw ? def.w : def.h, stage: d.stage != null ? d.stage : (def.stage != null ? def.stage : 99),
-        fuel: (def.fuel || 0) * w.S.fuelMul, active: false, fired: false, deployed: false };
+        fuel: (def.fuel || 0) * w.S.fuelMul, active: false, fired: false, deployed: false, ext: def.type === 'solar' ? 0 : undefined };
     });
   }
   /** valida o projeto: sobreposição, conectividade, existência de cápsula */
@@ -196,6 +196,7 @@
       if (d.type === 'solar') solar += d.watts || 0;
       if (d.antenna) antR = Math.max(antR, d.antenna);
       rcsT += d.rcsTorque || 0; rcsF += d.rcsFlow || 0; rcsL += d.rcsThrust || 0;
+      if (d.type === 'fairing' && !p.fired && v.parts.some(q => q.def.fairTip)) shield += 0.55;
       gen += d.genW || 0; shield += (d.heatResist || 0) * (d.ablative ? 0.63 + 0.37 * (p.abl == null ? 1 : p.abl) : 1);
       if (d.passive) passR = Math.max(passR, d.antenna || 0); beamW += d.beamW || 0; if (d.assist) assist = 1; legs += d.crashBonus || 0;
       if (d.heatTol) htol = Math.min(htol, d.heatTol);
@@ -239,6 +240,7 @@
     { const pr = v.parts.filter(p => p.def.port); for (const a of pr) for (const b of pr) if (a !== b && Math.abs((a.gy + a.h) - b.gy) < 0.01 && Math.min(a.gx + a.w, b.gx + b.w) - Math.max(a.gx, b.gx) > 0.5) a.docked = b.docked = true; } // portas encostadas no projeto já saem acopladas
     const ph = opts.angle != null ? opts.angle : Math.PI / 2 + B.omega * w.t; // a plataforma gira com o planeta: nasce sobre ela mesmo com o mundo em andamento
     v.landed = true; v.surf = ph - B.omega * w.t; v.tilt = 0;
+    { const q = v.parts[0]; if (q) { const cxd = (q.gx + q.w / 2) - q.lx; if (isFinite(cxd)) v.surf -= cxd / B.radius; } } // o EIXO do projeto fica sobre a plataforma, não o centro de massa (senão nave assimétrica "escorrega" para o lado ao lançar)
     placeLanded(w, v, B);
     w.vessels.push(v); w.active = v; v.holdAng = v.ang;
     return v;
@@ -428,7 +430,13 @@
     const torquing = wasActive && ctl && (ctl.rot !== 0 || (v.sas !== 'off'));
     const pumpOn = !!v.pump && v.parts.some(p => p.def.pump), beamOn = !!v.beam && v.beamMax > 0;
     if (v.assist && !(v.hasAssist && v.charge > 0.001)) v.assist = false;
-    const prod = v.solarW * sunFactor(w, v, B) + v.genW, cons = v.drawW + (torquing ? v.torqueW : 0) + (v.assist ? 35 : 0) + (pumpOn ? 40 : 0) + (beamOn ? v.beamMax : 0);
+    { // painéis solares dobráveis: abrem sozinhos fora da atmosfera (ou por comando) e recolhem quando mandados
+      const sp = v.parts.filter(p => p.def.type === 'solar');
+      if (sp.length) { const want = v.solarWant != null ? v.solarWant : !(rho > 1e-6); let eff = 0;
+        for (const p of sp) { if (p.ext == null) p.ext = 1; const tg = want ? 1 : 0, st = dt / 3.5; p.ext = p.ext < tg ? Math.min(tg, p.ext + st) : Math.max(tg, p.ext - st); eff += (p.def.watts || 0) * p.ext * p.ext; }
+        v.solarNow = eff; v.solarTarget = want; } else { v.solarNow = 0; }
+    }
+    const prod = (v.solarNow || 0) * sunFactor(w, v, B) + v.genW, cons = v.drawW + (torquing ? v.torqueW : 0) + (v.assist ? 35 : 0) + (pumpOn ? 40 : 0) + (beamOn ? v.beamMax : 0);
     v.charge = clamp(v.charge + (prod - cons) * dt / 3600, 0, v.batCap);
     v.powerW = prod - cons; const hasPower = v.charge > 0.001;
     // pouso assistido (Núcleo Ciclope): segura a razão de descida e freia a velocidade horizontal
@@ -723,21 +731,40 @@
   }
   function stage(w, v) {
     if (!v || v.dead || v.stageIdx == null || v.stageIdx >= 99) return false;
-    const idx = v.stageIdx; let did = false, split = false;
+    const idx = v.stageIdx; let did = false, split = false, shed = false;
     for (const p of v.parts) {
       if (p.stage !== idx || p.fired) continue;
       const t = p.def.type;
       if (t === 'engine' || t === 'srb') { p.active = true; p.fired = true; did = true; if (t === 'engine' && (v.throttle == null || (v.landed && v.throttle === 0))) v.throttle = 1; }
       else if (t === 'decoupler') { p.fired = true; split = true; did = true; }
+      else if (t === 'fairing') { p.fired = true; did = true; shed = true; }
       else if (t === 'chute') { p.fired = true; did = true; w.events.push({ t: w.t, kind: 'info', msg: 'Paraquedas armado: abre abaixo de ' + ((p.def.deployAlt || 5000) / 1000).toFixed(1) + ' km ao cair', vid: v.id }); }
       else { p.fired = true; did = true; }
     }
+    if (shed) jettisonFairing(w, v);
     if (split) separate(w, v);
     computeProps(v);
     w.events.push({ t: w.t, kind: 'stage', msg: 'Estágio ' + idx + ' ativado', vid: v.id });
     return did;
   }
   /** solta as placas do Escudo Casca-Rocha: levam embora parte do calor acumulado */
+  /** carenagens: cada base com uma ponta de mesma largura acima dela forma um casco que envolve o que está entre as duas */
+  function fairingShells(parts, all) {
+    const out = [];
+    for (const b of parts) { if (b.def.type !== 'fairing' || (b.fired && !all)) continue;
+      let tip = null; for (const t of parts) { if (!t.def.fairTip || t.gy < b.gy + b.h - 0.01 || Math.abs(t.gx - b.gx) > 0.01 || Math.abs(t.w - b.w) > 0.01) continue; if (!tip || t.gy < tip.gy) tip = t; }
+      if (tip) out.push({ base: b, tip, x0: b.gx, x1: b.gx + b.w, y0: b.gy + b.h, y1: tip.gy, enc: parts.filter(q => q !== b && q !== tip && q.gy >= b.gy + b.h - 0.01 && q.gy + q.h <= tip.gy + 0.01 && q.gx >= b.gx - 0.01 && q.gx + q.w <= b.gx + b.w + 0.01) }); }
+    return out;
+  }
+  /** solta a carenagem: as bases disparadas perdem a ponta (e o casco some) */
+  function jettisonFairing(w, v, force) {
+    if (force) for (const p of v.parts) if (p.def.type === 'fairing' && !p.fired) p.fired = true;
+    const tips = new Set(fairingShells(v.parts, true).filter(s => s.base.fired).map(s => s.tip)); if (!tips.size) return false;
+    v.parts = v.parts.filter(p => !tips.has(p)); if (!v.parts.length) { destroy(w, v, 'sem peças'); return true; }
+    computeProps(v); recenter(v); w.events.push({ t: w.t, kind: 'info', msg: 'Carenagem solta', vid: v.id }); return true;
+  }
+  /** painéis solares: recolhe/abre (estende ou dobra); retorna o novo estado desejado */
+  function toggleSolar(w, v) { const sp = v.parts.filter(p => p.def.type === 'solar'); if (!sp.length) return null; const cur = v.solarWant != null ? v.solarWant : (v.solarTarget !== false); v.solarWant = !cur; return v.solarWant; }
   function jettison(w, v) {
     const gone = v.parts.filter(p => p.def.ablative); if (!gone.length) return false;
     v.parts = v.parts.filter(p => !p.def.ablative);
@@ -955,6 +982,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { jettison, capture, releaseClaw, clawCandidate, commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

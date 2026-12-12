@@ -184,7 +184,7 @@
   }
   /** junções verticais entre peças empilhadas: "bad" = salto de largura grande sem peça de transição */
   function seams(d) {
-    const bx = d.parts.map(pbox).filter(Boolean), out = [], trans = q => q.def.type === 'aero' || /^(taper|poly|cone|ogive|trap)$/.test(q.def.shape || '') || q.def.type === 'engine';
+    const bx = d.parts.map(pbox).filter(Boolean), out = [], trans = q => q.def.type === 'aero' || q.def.type === 'fairing' || /^(taper|poly|cone|ogive|trap)$/.test(q.def.shape || '') || q.def.type === 'engine';
     for (const a of bx) for (const b of bx) {
       if (a === b || a.y + a.h !== b.y) continue; const x0 = Math.max(a.x, b.x), x1 = Math.min(a.x + a.w, b.x + b.w); if (x1 <= x0) continue;
       const hi = Math.max(a.w, b.w), lo = Math.min(a.w, b.w), bad = hi / lo >= 2 && !trans(a) && !trans(b) && !(a.def.type === 'decoupler' || b.def.type === 'decoupler');
@@ -295,7 +295,7 @@
   }
   const money = n => '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const career = () => save.mode !== 'free';
-  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', truss_h: 'm_alt1', ant_s: 'm_alt1', ant_l: 'm_orbit', truss_v: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200', pod_flat: 'm_alt1', tank_slim: 'm_alt1', tank_foam: 'm_alt1', adp_21: 'm_alt1', collar_2: 'm_alt1', collar_4: 'm_alt1', eng_side: 'm_alt10', tank_steel: 'm_alt10', adp_up: 'm_alt10', eng_cluster: 'm_space' };
+  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', truss_h: 'm_alt1', ant_s: 'm_alt1', ant_l: 'm_orbit', truss_v: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200', pod_flat: 'm_alt1', tank_slim: 'm_alt1', tank_foam: 'm_alt1', adp_21: 'm_alt1', collar_2: 'm_alt1', collar_4: 'm_alt1', eng_side: 'm_alt10', tank_steel: 'm_alt10', adp_up: 'm_alt10', eng_cluster: 'm_space', fair_base_2: 'm_alt10', fair_tip_2: 'm_alt10', fair_base_4: 'm_space', fair_tip_4: 'm_space' };
   const isLocked = id => career() && ((UNLOCK[id] && !save.missions[UNLOCK[id]]) || (isAlien(id) && !save.alien.owned[id]));
   const isAlien = id => { const d = partDef(id); return !!(d && d.alien); };
   const lockMsg = id => { if (isAlien(id) && !save.alien.owned[id]) return 'Item alienígena: compre na Loja do Joaquim (colônia na Luna)'; return lockMsg0(id); };
@@ -331,6 +331,7 @@
     if (ui.multi) { ui.ms = ui.ms.filter(i => dd.parts[i]);
       if (B.mdrag && B.mdrag.on) { const g = B.mdrag, dx = g.cur[0] - g.c0[0], dy = g.cur[1] - g.c0[1]; c.save(); c.setLineDash([6, 5]); c.strokeStyle = '#5ec8ff'; c.lineWidth = 2; for (const i of g.list) { const q = pbox(dd.parts[i]); if (q) c.strokeRect(B.ox + (q.x + dx) * cell, B.oy - (q.y + dy + q.h) * cell, q.w * cell, q.h * cell); } c.restore(); }
       if (B.box) { const bx = B.box; c.save(); c.setLineDash([5, 4]); c.strokeStyle = '#5ec8ff'; c.fillStyle = 'rgba(94,200,255,.12)'; c.lineWidth = 1.5; const rx = Math.min(bx.a[0], bx.b[0]) * d, ry = Math.min(bx.a[1], bx.b[1]) * d, rw = Math.abs(bx.a[0] - bx.b[0]) * d, rh = Math.abs(bx.a[1] - bx.b[1]) * d; c.fillRect(rx, ry, rw, rh); c.strokeRect(rx, ry, rw, rh); c.restore(); } }
+    try { if (dd.parts.length) { const ip = Sim.instParts(bw, dd), sh = Sim.fairingShells(ip); if (sh.length) { c.save(); c.translate(B.ox, B.oy); c.scale(cell, -cell); window.OFGfx.fairings(c, sh, { xray: save.xray !== false }); c.restore(); } } } catch (e) { }
     const an = dd.parts.length ? Sim.analyze(bw, dd) : null;
     if (an) {
       const X = gx => B.ox + gx * cell, Y = gy => B.oy - gy * cell, r = Math.max(4, cell * 0.28);
@@ -643,6 +644,8 @@
     { const rp = $('#rcsp'); if (rp) rp.style.display = v.rcsLin > 0 ? '' : 'none'; }
     { const ab = $('#abar'); if (ab) {
         const bt = [], has = f => v.parts.some(f), Bv = F.w.bodies[v.body];
+        if (has(p => p.def.type === 'solar')) { const open = v.solarTarget !== false && v.parts.some(p => p.def.type === 'solar' && (p.ext == null ? 1 : p.ext) > 0.02); bt.push(['a_solar', open ? 'Recolher painéis' : 'Abrir painéis', false]); }
+        if (Sim.fairingShells(v.parts).length) bt.push(['a_fair', 'Soltar carenagem', false]);
         if (has(p => p.def.pump)) bt.push(['a_pump', v.pump ? '■ Bombeando' : 'Bombear', v.pump]);
         if (v.beamMax > 0) bt.push(['a_beam', v.beam ? '■ Raio ligado' : 'Raio', v.beam]);
         if (has(p => p.def.ablative)) bt.push(['a_jet', 'Soltar escudo']);
@@ -995,6 +998,8 @@
       case 'colshop': if (F) { F.paused = true; F.pauseModal = true; colonyModal(); } return;
       case 'a_pump': { const v = F.w.active; if (v) { v.pump = !v.pump; toast(v.pump ? 'Bomba ligada: aproxime outra nave (< 50 m)' : 'Bomba desligada'); } return; }
       case 'a_beam': { const v = F.w.active; if (v) { v.beam = !v.beam; toast(v.beam ? 'Raio ligado: precisa de outra nave a menos de 20 km' : 'Raio desligado'); } return; }
+      case 'a_fair': { const v = F.w.active; if (v && Sim.jettisonFairing(F.w, v, true)) { toast('Carenagem solta'); window.OFAudio && OFAudio.sfx('stage'); } return; }
+      case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'a_anchor': { const v = F.w.active; if (!v) return; if (v.anchored) { v.anchored = false; toast('Âncoras soltas'); } else if (v.landed) { v.anchored = true; toast('Ancorado: sem tombar; minerando pedras'); } else toast('Só dá para ancorar pousado'); return; }
       case 'a_assist': { const v = F.w.active; if (v) { v.assist = !v.assist; v.assistBrake = false; toast(v.assist ? 'Pouso assistido ligado (abaixo de 30 km)' : 'Pouso assistido desligado'); } return; }
