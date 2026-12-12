@@ -223,3 +223,8 @@ body.bigtext .hud .tl span{font-size:11px!important}
 .overlay .box{max-height:90%;overflow-y:auto}
 .overlay .box .item{text-align:left}
 #jq{position:static!important;flex:none;display:block;background:#1b2231;border-radius:8px}
+
+#danger{position:absolute;top:44px;left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:6px;background:rgba(190,30,30,.92);color:#fff;font:700 13px var(--mono);letter-spacing:.06em;pointer-events:none;opacity:0;transition:opacity .15s}
+#danger.on{opacity:1;animation:dgp .7s ease-in-out infinite alternate}
+@keyframes dgp{to{background:rgba(120,15,15,.92)}}
+@media (prefers-reduced-motion:reduce){#danger.on{animation:none}}

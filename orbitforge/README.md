@@ -6,6 +6,11 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.24.2 (desempenho e avisos)
+
+- **Desempenho:** em telas de toque a resolução de desenho padrão passou de 2× para 1,5×. Em celular simulado (844×390, DPR 3, CPU 4× mais lenta, Chromium sem GPU) os quadros acima de 50 ms caíram de 47 para 15 e o p95 de 100 para 67 ms. Não medido em celular real.
+- **Avisos de perigo:** faixa vermelha pulsante + alarme gravado para SUPERAQUECENDO (>85% do limite), QUEDA RÁPIDA (>45 m/s a menos de 600 m sem paraquedas) e COMBUSTÍVEL ACABANDO (<5% com motor ligado). Respeita "reduzir movimento". Teste `tests/ui/danger.js`.
+
 ## Novidades 0.24.1 (som)
 - **Sons gravados de verdade** no lugar dos sintéticos: motor (loop que acelera com o gás), ignição, separação de estágio, explosões (2 variações), pouso, vento, RCS, cliques de botão, compra, "sem fundos", acoplar, conquista. Todos gratuitos para uso comercial sem crédito (Mixkit e Freesound CC0); fontes e licenças em `AUDIO.md`.
 - Variação de pitch e variantes sorteadas para não soar repetido, limite de vozes, e volta ao som sintético se os arquivos não carregarem. Teste: `tests/ui/snd.js`.

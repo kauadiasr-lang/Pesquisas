@@ -91,7 +91,8 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => { if (drag && h.dragCancel) h.dragCancel(); drag = false; ptrs.delete(e.pointerId); });
     el.addEventListener('wheel', e => { e.preventDefault(); if (h.zoom) h.zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
   }
-  function fitCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, ui.q || 2); const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return d; }
+  const QDEF = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 1.5 : 2; /* celular: resolução de desenho limitada a 1,5x (o toque em 3x custa 4x mais pixels) */
+  function fitCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, ui.q || QDEF); const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return d; }
 
   // ───────────── navegação ─────────────
   function renderNav() {
@@ -159,7 +160,7 @@
     B.cell = clamp(availH / (top + 2), 5, cfg.settings.cellPx || 26);
     B.ox = (narrow ? W / 2 : (196 + (W - 112)) / 2) * d; B.oy = (H - 104 - strip - 6) * d;
   }
-  const dpr = () => Math.min(window.devicePixelRatio || 1, ui.q || 2);
+  const dpr = () => Math.min(window.devicePixelRatio || 1, ui.q || QDEF);
   function cellAt(x, y) { const d = dpr(); return [Math.floor((x * d - B.ox) / (B.cell * d)), Math.floor((B.oy - y * d) / (B.cell * d))]; }
   const hist = new WeakMap();
   const H = d => { let h = hist.get(d); if (!h) hist.set(d, h = { u: [], r: [] }); return h; };
@@ -367,7 +368,7 @@
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
       <button class="btn" style="position:absolute;right:108px;bottom:12px" data-act="tmax">Máx</button><button class="btn" style="position:absolute;right:108px;bottom:56px" data-act="tcut">Corta</button>
       <button class="btn pri" style="position:absolute;right:108px;bottom:100px;display:none" data-act="dock" id="bdock">ACOPLAR</button>
-      <div id="abar" style="position:absolute;left:8px;bottom:84px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;max-width:150px"></div>
+      <div id="danger" role="alert" aria-live="assertive"></div><div id="abar" style="position:absolute;left:8px;bottom:84px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;max-width:150px"></div>
       <div id="rcsp" class="rcsp" style="display:none"><button class="btn" data-rcs="ty:1" style="grid-area:u">▲</button><button class="btn" data-rcs="tx:-1" style="grid-area:l">◀</button><span style="grid-area:c">RCS</span><button class="btn" data-rcs="tx:1" style="grid-area:r">▶</button><button class="btn" data-rcs="ty:-1" style="grid-area:d">▼</button></div>`;
     const cv = $('#fc');
     gestures(cv, {
@@ -458,7 +459,7 @@
     const w = F.w, dt = Math.min(0.05, (now - F.last) / 1000); F.last = now;
     // qualidade adaptativa: se o aparelho não sustenta ~30 fps, reduz a resolução de desenho
     F.ema = (F.ema || 0.016) * 0.95 + Math.min(0.2, dt) * 0.05;
-    if (!ui.qFixed && F.ema > 0.036 && (ui.q || 2) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || 2) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
+    if (!ui.qFixed && F.ema > 0.036 && (ui.q || QDEF) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || QDEF) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
     if (F.paused && !F.over && !F.pauseModal && !$('.overlay')) {
       F.pauseModal = true; saveFlight();
       modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
@@ -569,6 +570,11 @@
       r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', blind ? '—' : (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') + (v.aeroG > 0.05 ? r('DESACEL.', v.aeroG.toFixed(v.aeroG < 10 ? 1 : 0) + ' g', v.aeroG > 4 ? 'r' : '') : '') +
       r('SINAL', blind ? 'NENHUM' : (chain && chain.length > 2 ? chain.length - 2 + ' relé' + (chain.length > 3 ? 's' : '') : 'direto'), blind ? 'r' : 'g') + r('PQD', chs, chs === 'ABERTO' ? 'g' : '') + r('AOA', aoa) + r('Δv', blind ? '—' : (() => { const dv = Sim.currentDv(w, v); return dv == null ? '—' : dv.toFixed(0) + ' m/s'; })()) + r('MACH', mach) + r('Q', qdyn) + r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
       tgt + (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
+    { let dg = null; 
+      if (!v.dead && v.T / v.heatTol > 0.85) dg = 'SUPERAQUECENDO';
+      else if (!v.landed && vs < -45 && alt < 600 && !chutes.some(p => p.deployed)) dg = 'QUEDA RÁPIDA';
+      else if (v.throttle > 0 && fp < 5 && cap > 1) dg = 'COMBUSTÍVEL ACABANDO';
+      const dn = $('#danger'); if (dn) { if (dg) { dn.textContent = dg; dn.className = 'on'; const t = performance.now(); if (!F.alT || t - F.alT > 2500) { F.alT = t; window.OFAudio && OFAudio.sfx('alarm'); } } else dn.className = ''; } }
     { const ff = $('#fuelf'); if (ff) { ff.style.height = Math.max(0, Math.min(100, fp)) + '%'; ff.style.background = fp < 10 ? 'var(--bad)' : ''; } }
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
