@@ -56,7 +56,7 @@
   const partDef = id => cfg.parts.find(p => p.id === id);
 
   // ───────────── estado de UI ─────────────
-  const ui = { screen: 'build', tool: null, sel: -1, mirror: true, shop: 'parts', edit: null, modal: null };
+  const ui = { screen: 'build', tool: null, sel: -1, multi: false, ms: [], fine: false, mirror: true, shop: 'parts', edit: null, modal: null };
   const B = { ox: 0, oy: 0, cell: 26, init: false };
   let F = null; // voo
   const imgCache = {};
@@ -125,6 +125,10 @@
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
       <div class="panel tpanel" style="right:6px;top:50px;bottom:112px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
         <button class="btn pri" data-act="rot">Girar ⟳</button>
+        <button class="btn ${ui.multi ? 'on' : ''}" data-act="multi">Vários${ui.multi && ui.ms.length ? ' (' + ui.ms.length + ')' : ''}</button>
+        ${ui.multi ? '<button class="btn" data-act="mall">Todos</button><button class="btn" data-act="mnone">Nenhum</button>' : ''}
+        <div class="nudge"><button class="btn" data-act="nu">▲</button><button class="btn" data-act="nl">◀</button><button class="btn" data-act="nd">▼</button><button class="btn" data-act="nr">▶</button></div>
+        <button class="btn ${ui.fine ? 'on' : ''}" data-act="nfine">Passo ½</button><button class="btn" data-act="ncen">Centralizar</button>
         <button class="btn ${ui.mirror ? 'on' : ''}" data-act="mirror">Espelho</button>
         <button class="btn" data-act="zoom+">Zoom +</button><button class="btn" data-act="zoom-">Zoom −</button>
         <button class="btn" data-act="undo">Desfazer</button><button class="btn" data-act="redo">Refazer</button><button class="btn" data-act="sdec">Est −</button><button class="btn" data-act="sinc">Est +</button>
@@ -145,7 +149,7 @@
     const cv = $('#bc');
     if (!B.init) { B.init = true; B.cell = cfg.settings.cellPx || 26; }
     gestures(cv, {
-      tap: (x, y) => buildTap(x, y), dragStart: bDragStart, dragMove: bDragMove, dragEnd: bDragEnd, dragCancel: () => { B.ghost = null; B.drag = null; drawBuild(); }, pan: (dx, dy) => { B.ox += dx * dpr(); B.oy += dy * dpr(); drawBuild(); },
+      tap: (x, y) => buildTap(x, y), dragStart: bDragStart, dragMove: bDragMove, dragEnd: bDragEnd, dragCancel: () => { B.ghost = null; B.drag = null; B.mdrag = null; B.box = null; drawBuild(); }, pan: (dx, dy) => { B.ox += dx * dpr(); B.oy += dy * dpr(); drawBuild(); },
       zoom: (k, x, y) => { const d0 = dpr(), nc = clamp(B.cell / k, 4, 70); const f = nc / B.cell; B.ox = x * d0 - (x * d0 - B.ox) * f; B.oy = y * d0 - (y * d0 - B.oy) * f; B.cell = nc; drawBuild(); }
     });
     $('#dsel').onchange = e => { save.cur = +e.target.value; persist(); ui.sel = -1; B.placed = false; render(); };
@@ -188,6 +192,41 @@
     }
     return out;
   }
+  // ── seleção múltipla / movimento em grupo ──
+  const EPS = 1e-6;
+  const selList = () => { const d = design(); const l = ui.multi ? ui.ms.filter(i => d.parts[i]) : (ui.sel >= 0 && d.parts[ui.sel] ? [ui.sel] : []); return l; };
+  const half = v => Math.round(v * 2) / 2;
+  function bboxOf(d, list) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const i of list) { const b = pbox(d.parts[i]); if (!b) continue; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); } return { x0, y0, x1, y1 }; }
+  /** a posição proposta (lista de [i,x,y,rot]) cabe? (sem sobrepor peças fora do grupo, sem entrar no chão) */
+  function fitsGroup(d, moves) {
+    const mv = new Map(moves.map(m => [m[0], m])), boxes = [];
+    for (let i = 0; i < d.parts.length; i++) { const p = d.parts[i], def = partDef(p.pid); if (!def) continue; const m = mv.get(i), [w, h] = fp(def, m ? m[3] : (p.rot || 0)); boxes.push({ x: m ? m[1] : p.x, y: m ? m[2] : p.y, w, h, g: !!m }); }
+    for (const a of boxes) { if (a.g && a.y < -EPS) return false; }
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (!a.g && !b.g) continue; if (Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > EPS && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > EPS) return false; }
+    return true;
+  }
+  function applyMoves(d, moves, msg) {
+    if (!moves.length) return false; if (!fitsGroup(d, moves)) { toast(msg || 'Não cabe: bate em outra peça'); return false; }
+    pushUndo(d); for (const [i, x, y, r] of moves) { const p = d.parts[i]; p.x = x; p.y = y; p.rot = r; } persist(); drawBuild(); return true;
+  }
+  function nudge(dx, dy) {
+    const d = design(), l = selList(); if (!l.length) return toast('Selecione uma peça (ou use Vários)'); const s = ui.fine ? 0.5 : 1;
+    applyMoves(d, l.map(i => [i, d.parts[i].x + dx * s, d.parts[i].y + dy * s, d.parts[i].rot || 0]));
+  }
+  function centerSel() {
+    const d = design(), l = selList(); if (!l.length) return toast('Selecione uma peça (ou use Vários)'); const b = bboxOf(d, l), dx = half(-(b.x0 + b.x1) / 2) ;
+    if (Math.abs(dx) < EPS) return toast('Já está centralizado'); applyMoves(d, l.map(i => [i, d.parts[i].x + dx, d.parts[i].y, d.parts[i].rot || 0]));
+  }
+  function rotGroup() {
+    const d = design(), l = selList(), b = bboxOf(d, l), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, moves = [];
+    for (const i of l) { const p = d.parts[i], def = partDef(p.pid), bx = pbox(p), rk = ((p.rot || 0) + 1) % 4, [w, h] = fp(def, rk), rx = bx.x + bx.w / 2 - cx, ry = bx.y + bx.h / 2 - cy, nx = cx - ry, ny = cy + rx; moves.push([i, half(nx - w / 2), half(ny - h / 2), rk]); }
+    const ys = Math.min(...moves.map(m => m[2])); if (ys < 0) for (const m of moves) m[2] -= ys; // não afunda no chão
+    applyMoves(d, moves, 'Sem espaço para girar o grupo aqui');
+  }
+  function groupDragEnd(g, x, y) {
+    const d = design(), [cx, cy] = cellAt(x, y); let dx = cx - g.c0[0], dy = cy - g.c0[1]; if (ui.fine) { /* passo inteiro no arrasto; ½ nas setas */ }
+    if (!dx && !dy) return; applyMoves(d, g.list.map(i => [i, d.parts[i].x + dx, d.parts[i].y + dy, d.parts[i].rot || 0]));
+  }
   /** encaixe automático: melhor posição colada nas peças existentes, perto de (cx,cy) */
   function snapFor(def, rk, cx, cy, excl) {
     const d = design(), [w, h] = fp(def, rk); let best = null, bd = 1e9; const seen = new Set();
@@ -214,12 +253,14 @@
   }
   // toque simples: selecionar / (com ferramenta, o arrasto já cuida)
   function buildTap(x, y) {
+    if (ui.multi && !ui.tool) { const [cx, cy] = cellAt(x, y), hit = partAt(design(), cx, cy); if (hit >= 0) { const k = ui.ms.indexOf(hit); if (k >= 0) ui.ms.splice(k, 1); else ui.ms.push(hit); } return drawBuild(); }
     const [cx, cy] = cellAt(x, y), d = design(), hit = partAt(d, cx, cy);
     if (hit >= 0) { selectPart(hit); return drawBuild(); }
     ui.sel = -1; drawBuild();
   }
   function bDragStart(x, y) {
     const d = design(), [cx, cy] = cellAt(x, y);
+    if (ui.multi && !ui.tool) { const hit = partAt(d, cx, cy); if (hit >= 0) { B.mdrag = { hit, c0: [cx, cy], list: ui.ms.includes(hit) ? ui.ms.slice() : [hit], on: false, cur: [cx, cy] }; } else B.box = { a: [x, y], b: [x, y] }; return true; }
     if (ui.tool) { const def = partDef(ui.tool); if (!def) return false; const s = snapFor(def, curRot(), cx, cy, -1); B.ghost = { def, rk: curRot(), pos: s }; drawBuild(); return true; }
     const hit = partAt(d, cx, cy);
     if (hit >= 0) { selectPart(hit); const p = d.parts[hit]; B.drag = { idx: hit, gx: cx - p.x, gy: cy - p.y, pos: null }; drawBuild(); return true; }
@@ -227,11 +268,15 @@
   }
   function bDragMove(x, y, moved) {
     const [cx, cy] = cellAt(x, y), d = design();
+    if (B.mdrag) { B.mdrag.cur = [cx, cy]; B.mdrag.on = moved; return drawBuild(); }
+    if (B.box) { B.box.b = [x, y]; return drawBuild(); }
     if (B.ghost) { B.ghost.pos = snapFor(B.ghost.def, B.ghost.rk, cx, cy, -1); return drawBuild(); }
     if (B.drag && moved) { const p = d.parts[B.drag.idx], def = partDef(p.pid); B.drag.pos = snapFor(def, p.rot || 0, cx - B.drag.gx + Math.floor(fp(def, p.rot || 0)[0] / 2), cy - B.drag.gy + Math.floor(fp(def, p.rot || 0)[1] / 2), B.drag.idx); B.drag.on = true; drawBuild(); }
   }
   function bDragEnd(x, y, moved) {
     const d = design();
+    if (B.mdrag) { const g = B.mdrag; B.mdrag = null; if (!moved) { const k = ui.ms.indexOf(g.hit); if (k >= 0) ui.ms.splice(k, 1); else ui.ms.push(g.hit); return drawBuild(); } if (!ui.ms.includes(g.hit)) { ui.ms = [g.hit]; } groupDragEnd(g, x, y); return drawBuild(); }
+    if (B.box) { const bx = B.box; B.box = null; if (moved) { const [ax, ay] = cellAt(bx.a[0], bx.a[1]), [bx2, by2] = cellAt(x, y), x0 = Math.min(ax, bx2), x1 = Math.max(ax, bx2) + 1, y0 = Math.min(ay, by2), y1 = Math.max(ay, by2) + 1; const add = []; d.parts.forEach((p, i) => { const q = pbox(p); if (q && q.x < x1 && q.x + q.w > x0 && q.y < y1 && q.y + q.h > y0 && !ui.ms.includes(i)) add.push(i); }); ui.ms = ui.ms.concat(add); } return drawBuild(); }
     if (B.ghost) { const g = B.ghost; B.ghost = null; if (g.pos) { placeAt(g.def, g.rk, g.pos[0], g.pos[1]); } else toast('Sem encaixe aqui — aproxime de uma peça'); return drawBuild(); }
     if (B.drag) { const g = B.drag; B.drag = null; if (g.on && g.pos) { const p = d.parts[g.idx]; if (p.x !== g.pos[0] || p.y !== g.pos[1]) { pushUndo(d); p.x = g.pos[0]; p.y = g.pos[1]; persist(); } } else if (g.on) toast('Sem encaixe aqui'); return drawBuild(); }
   }
@@ -276,12 +321,16 @@
       const def = partDef(p.pid); if (!def) { c.fillStyle = '#a00'; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + 1) * cell, cell, cell); return; }
       const [fw, fh] = fp(def, p.rot || 0), moving = B.drag && B.drag.on && B.drag.idx === i;
       c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { img: spriteImg(def), paint: p.col ? Object.assign({}, pnt, p.col) : pnt, mark: i === mki }); c.restore();
-      if (i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
+      if (ui.multi && ui.ms.includes(i)) { c.strokeStyle = '#5ec8ff'; c.fillStyle = 'rgba(94,200,255,.18)'; c.lineWidth = 2.5; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); }
+      if (!ui.multi && i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
       if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
     });
     try { if (dd.parts.length) { c.save(); c.translate(B.ox, B.oy); c.scale(cell, -cell); window.OFGfx.skirts(c, Sim.joints(Sim.instParts(bw, dd)), { xray: save.xray !== false }); c.restore(); } } catch (e) { } // carenagem de junção (larguras diferentes)
     if (dd.parts.length) { const sm = seams(dd); c.save(); for (const s of sm) { const y = B.oy - s.y * cell, xa = B.ox + s.x0 * cell, xb = B.ox + s.x1 * cell; c.strokeStyle = s.bad ? 'rgba(240,170,50,.95)' : 'rgba(255,255,255,.28)'; c.lineWidth = s.bad ? 3 : 1.2; if (s.bad) c.setLineDash([5, 4]); c.beginPath(); c.moveTo(xa, y); c.lineTo(xb, y); c.stroke(); c.setLineDash([]);
         if (s.bad) { c.fillStyle = 'rgba(240,170,50,.95)'; c.font = `bold ${Math.max(10, cell * 0.5)}px system-ui`; c.textAlign = 'left'; c.fillText('⚠ ' + s.ra + '→' + s.rb, xb + 4, y + 4); } } c.restore(); }
+    if (ui.multi) { ui.ms = ui.ms.filter(i => dd.parts[i]);
+      if (B.mdrag && B.mdrag.on) { const g = B.mdrag, dx = g.cur[0] - g.c0[0], dy = g.cur[1] - g.c0[1]; c.save(); c.setLineDash([6, 5]); c.strokeStyle = '#5ec8ff'; c.lineWidth = 2; for (const i of g.list) { const q = pbox(dd.parts[i]); if (q) c.strokeRect(B.ox + (q.x + dx) * cell, B.oy - (q.y + dy + q.h) * cell, q.w * cell, q.h * cell); } c.restore(); }
+      if (B.box) { const bx = B.box; c.save(); c.setLineDash([5, 4]); c.strokeStyle = '#5ec8ff'; c.fillStyle = 'rgba(94,200,255,.12)'; c.lineWidth = 1.5; const rx = Math.min(bx.a[0], bx.b[0]) * d, ry = Math.min(bx.a[1], bx.b[1]) * d, rw = Math.abs(bx.a[0] - bx.b[0]) * d, rh = Math.abs(bx.a[1] - bx.b[1]) * d; c.fillRect(rx, ry, rw, rh); c.strokeRect(rx, ry, rw, rh); c.restore(); } }
     const an = dd.parts.length ? Sim.analyze(bw, dd) : null;
     if (an) {
       const X = gx => B.ox + gx * cell, Y = gy => B.oy - gy * cell, r = Math.max(4, cell * 0.28);
@@ -886,7 +935,13 @@
       case 'ddel': if (save.designs.length > 1 && confirm('Excluir este projeto?')) { save.designs.splice(save.cur, 1); save.cur = 0; persist(); render(); } else if (save.designs.length <= 1) toast('Mantenha ao menos um projeto'); return;
       case 'dcopy': return copyText(JSON.stringify(d));
       case 'dpaste': return askPaste('Colar projeto', txt => { const o = JSON.parse(txt); if (!o || !Array.isArray(o.parts)) throw new Error('Não é um projeto'); save.designs.push({ name: o.name || 'Importado', parts: o.parts, paint: o.paint && typeof o.paint === 'object' ? o.paint : undefined }); save.cur = save.designs.length - 1; persist(); render(); });
-      case 'rot': return rotateSel();
+      case 'rot': if (ui.multi && ui.ms.length) return rotGroup(); return rotateSel();
+      case 'multi': ui.multi = !ui.multi; ui.ms = ui.multi && ui.sel >= 0 ? [ui.sel] : []; ui.tool = null; if (ui.multi) ui.sel = -1; return render();
+      case 'mall': ui.ms = design().parts.map((p, i) => i); return render();
+      case 'mnone': ui.ms = []; return render();
+      case 'nu': return nudge(0, 1); case 'nd': return nudge(0, -1); case 'nl': return nudge(-1, 0); case 'nr': return nudge(1, 0);
+      case 'nfine': ui.fine = !ui.fine; return render();
+      case 'ncen': return centerSel();
       case 'mirror': ui.mirror = !ui.mirror; return render();
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
@@ -913,9 +968,9 @@
       case 'lang': window.OFI18n.set(window.OFI18n.lang === 'pt' ? 'en' : 'pt'); return;
       case 'cswap': { ensureContracts(); const i = +t.dataset.i; save.contracts[i] = newContract(save.contracts); persist(); return render(); }
       case 'mreset': if (confirm('Apagar o progresso das missões?')) { save.missions = {}; persist(); render(); } return;
-      case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; persist(); return drawBuild();
-      case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; persist(); return drawBuild();
-      case 'pdel': { if (ui.sel < 0 || !d.parts[ui.sel]) return toast('Selecione uma peça'); pushUndo(d); d.parts.splice(ui.sel, 1); ui.sel = -1; persist(); return drawBuild(); }
+      case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; ui.ms = []; persist(); return drawBuild();
+      case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; ui.ms = []; persist(); return drawBuild();
+      case 'pdel': { const dl = selList(); if (!dl.length) return toast('Selecione uma peça'); pushUndo(d); dl.sort((x, y) => y - x).forEach(i => d.parts.splice(i, 1)); ui.sel = -1; ui.ms = []; persist(); return drawBuild(); }
       case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const wn = launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchgo">Lançar mesmo assim</button></div>'); } } const askAdd = !(navigator.webdriver && !/[?&]add=1/.test(location.search)); if (!F && askAdd) resumeFlight(); /* voo salvo em disco também conta */ if (flightAlive() && askAdd) { return modal('<h2>Suas naves estão salvas</h2><p>Todas as naves do voo (satélites, estações, foguetes pousados…) continuam lá. Toque em <b>Lançar mantendo minhas naves</b> para lançar esta sem apagar nenhuma (o tempo continua).</p><p class="hint">“Apagar tudo” remove <b>todas</b> as naves. Para apagar só algumas, use <b>Frota</b> no menu de voo.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="launchadd">Lançar mantendo minhas naves</button></div><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn dng" data-act="launchgo">Apagar tudo e começar do zero</button></div>'); } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       case 'clrdeb': { if (!F) return; const w = F.w, n0 = w.vessels.length; w.vessels = w.vessels.filter(v => v === w.active || !v.dead && v.parts.some(p => (p.def.torque || 0) > 0 || p.def.type === 'pod')); /* fica só quem tem comando (satélites, estações); estágios soltos e ruínas saem */ const n = n0 - w.vessels.length; closeModal(); return toast(n ? n + ' detritos removidos' : 'Nenhum detrito para limpar'); }
       case 'launchadd': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); if (!flightAlive() || !addToFlight()) return; if (career()) { save.funds -= cst; persist(); } PAID = 0; return go('flight'); }

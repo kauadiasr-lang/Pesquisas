@@ -6,6 +6,13 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.25.1 (construtor)
+
+- **Vários:** botão "Vários" liga a seleção múltipla — toque nas peças para marcar/desmarcar, ou arraste no vazio para desenhar uma caixa. "Todos" e "Nenhum" ajudam. Arrastar uma peça marcada move o grupo inteiro; Girar gira o grupo em volta do centro; Remover apaga todas; Desfazer volta.
+- **Setas ▲◀▼▶** movem a seleção (ou a peça única) uma casa; **Passo ½** muda para meia casa, o que permite peças de largura 1 ficarem de fato no meio de peças de largura 2.
+- **Centralizar** põe a seleção no eixo do foguete (em meias casas). Recusa mover (com aviso) se bater em outra peça.
+- Teste `tests/ui/multi.js`.
+
 ## Novidades 0.25.0 (peças e encaixes)
 
 - **10 peças novas:** Cápsula modular (topo plano, sem cone, para continuar construindo por cima), Tanque fino (largura 1), Tanque isolado (espuma laranja), Tanque de aço (curto e largo, rebitado), Motor lateral (gire com R para empurrar de lado), Motor em grupo (4 bocais), Adaptadores 2→1 e 2→4, Anéis de junção 2 e 4. Aparecem na paleta; no modo carreira abrem pelas missões de altitude/espaço.
