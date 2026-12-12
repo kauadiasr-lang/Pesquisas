@@ -412,6 +412,10 @@
   /** desenha a peça em metros, origem no canto inferior esquerdo, y para cima */
   function drawPart(c, def, w, h, o) {
     o = o || {};
+    if (o.fx || o.fy) { // inversão da arte (no sistema da peça, antes de girar)
+      c.save(); if (o.fx) { c.translate(w, 0); c.scale(-1, 1); } if (o.fy) { c.translate(0, h); c.scale(1, -1); }
+      drawPart(c, def, w, h, Object.assign({}, o, { fx: 0, fy: 0 })); c.restore(); return;
+    }
     if (o.img) { c.save(); c.scale(1, -1); c.drawImage(o.img, 0, -h, w, h); c.restore(); return; }
     const cv = artFor(def, w, h, o);
     if (cv) { c.save(); c.scale(1, -1); c.drawImage(cv, 0, -h, w, h); c.restore(); } else drawArt(c, def, w, h, o);
@@ -595,7 +599,7 @@
         for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff4e6' : '#ff7e33'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, Math.PI + i * Math.PI / 6, Math.PI + (i + 1) * Math.PI / 6); c.closePath(); c.fill(); }
         c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 0.06; c.beginPath(); c.arc(cx, cy, r, Math.PI, 0); c.stroke();
       }
-      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : p.def.id === 'leg' ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'leg') ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
+      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { fx: p.fx, fy: p.fy, img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : p.def.id === 'leg' ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'leg') ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
     }
     if (v.jts) skirts(c, v.jts);
     if (X.Sim && X.Sim.fairingShells) { const sh = X.Sim.fairingShells(v.parts); if (sh.length) fairings(c, sh.map(s => { const off = s.base.lx - (s.base.gx + s.base.w / 2); return { x0: s.x0 + off, x1: s.x1 + off, y0: s.y0 + (s.base.ly - (s.base.gy + s.base.h / 2)), y1: s.y1 + (s.base.ly - (s.base.gy + s.base.h / 2)) }; })); }

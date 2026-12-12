@@ -140,7 +140,7 @@
     return design.parts.map(d => {
       const def = w.parts[d.pid]; if (!def) throw new Error('Peça desconhecida no projeto: ' + d.pid);
       const rk = ((d.rot || 0) % 4 + 4) % 4, sw = rk % 2 === 1;
-      return { def, rotK: rk, gx: d.x, gy: d.y, w: sw ? def.h : def.w, h: sw ? def.w : def.h, stage: d.stage != null ? d.stage : (def.stage != null ? def.stage : 99),
+      return { def, rotK: rk, fx: d.fx ? 1 : 0, fy: d.fy ? 1 : 0, gx: d.x, gy: d.y, w: sw ? def.h : def.w, h: sw ? def.w : def.h, stage: d.stage != null ? d.stage : (def.stage != null ? def.stage : 99),
         fuel: (def.fuel || 0) * w.S.fuelMul, active: false, fired: false, deployed: false, ext: def.type === 'solar' ? 0 : undefined };
     });
   }

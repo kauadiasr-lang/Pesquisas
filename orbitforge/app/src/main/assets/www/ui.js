@@ -103,7 +103,7 @@
     max: '<svg viewBox="0 0 24 24"><path d="M5 11l7-6 7 6M5 19l7-6 7 6"/></svg>', cut: '<svg viewBox="0 0 24 24"><path d="M12 4v11M6 11l6 6 6-6M5 20h14"/></svg>',
     maneuver: '<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 17c3-1 5-4 6-8M14 9l-3 1m3-1l1 3"/><circle cx="18" cy="5" r="2"/></svg>',
     more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
-    rot: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>', mirror: '<svg viewBox="0 0 24 24"><path d="M12 3v18M8 7L3 12l5 5zM16 7l5 5-5 5z"/></svg>',
+    rot: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>', mirror: '<svg viewBox="0 0 24 24"><path d="M12 3v18M8 7L3 12l5 5zM16 7l5 5-5 5z"/></svg>', flipx: '<svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7L3 17h6zM15 7l6 10h-6z"/></svg>', flipy: '<svg viewBox="0 0 24 24"><path d="M3 12h18" stroke-dasharray="2 2"/><path d="M7 9L17 9 12 3zM7 15h10l-5 6z"/></svg>',
     undo: '<svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 8"/></svg>', redo: '<svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 8"/></svg>',
     del: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>', multi: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="9" height="9" stroke-dasharray="3 2"/><rect x="11" y="11" width="9" height="9"/></svg>',
     stage: '<svg viewBox="0 0 24 24"><path d="M12 3v7M8 6l4-3 4 3M6 14h12v3H6zM8 20h8"/></svg>', center: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -164,7 +164,7 @@
       </div>
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
       <div class="panel tpanel" style="right:6px;top:50px;bottom:112px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
-        <div class="ibar">${ibtn('rot', 'rot', 'Girar')}${ibtn('mirror', 'mirror', 'Espelho', ui.mirror ? 'on' : '')}${ibtn('undo', 'undo', 'Desfazer')}${ibtn('redo', 'redo', 'Refazer')}</div>
+        <div class="ibar">${ibtn('rot', 'rot', 'Girar')}${ibtn('mirror', 'mirror', 'Espelho', ui.mirror ? 'on' : '')}${ibtn('flipx', 'flipx', 'Inverter na horizontal')}${ibtn('flipy', 'flipy', 'Inverter na vertical')}${ibtn('undo', 'undo', 'Desfazer')}${ibtn('redo', 'redo', 'Refazer')}</div>
         <div class="ibar">${ibtn('multi', 'multi', ui.multi ? 'Selecionar vários (' + ui.ms.length + ')' : 'Selecionar vários', ui.multi ? 'on' : '')}<button class="btn ib" data-act="pop_stg" data-popbtn="1" aria-label="Estágios" title="Estágios">${IC.stage}</button>${ibtn('pdel', 'del', 'Remover', 'dng')}<button class="btn ib" data-act="pop_bmore" data-popbtn="1" aria-label="Mais" title="Mais">${IC.more}</button></div>
         <div class="nudge"><button class="btn" data-act="nu" aria-label="Subir">▲</button><button class="btn" data-act="nl" aria-label="Esquerda">◀</button><button class="btn" data-act="nd" aria-label="Descer">▼</button><button class="btn" data-act="nr" aria-label="Direita">▶</button></div>
       </div>
@@ -278,7 +278,7 @@
   function placeAt(def, rk, gx, gy) {
     const d = design(), [w, h] = fp(def, rk); pushUndo(d); const n0 = d.parts.length;
     d.parts.push({ pid: def.id, x: gx, y: gy, rot: rk, stage: def.stage != null ? def.stage : 99 });
-    const mx = -(gx + w); if (ui.mirror && mx !== gx && okAt(d, w, h, mx, gy, -1)) d.parts.push({ pid: def.id, x: mx, y: gy, rot: (4 - rk) % 4, stage: def.stage != null ? def.stage : 99 });
+    const mx = -(gx + w); if (ui.mirror && mx !== gx && okAt(d, w, h, mx, gy, -1)) d.parts.push({ pid: def.id, x: mx, y: gy, rot: (4 - rk) % 4, fx: anchOf(def, mx, (4 - rk) % 4) === undefined ? 1 : 0, stage: def.stage != null ? def.stage : 99 });
     ui.sel = n0; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); persist();
     { const bad = seams(d).filter(s => s.bad); if (bad.length) toast('Largura muda de ' + bad[0].ra + ' para ' + bad[0].rb + ': ponha um adaptador entre as peças'); }
   }
@@ -310,6 +310,13 @@
     if (B.box) { const bx = B.box; B.box = null; if (moved) { const [ax, ay] = cellAt(bx.a[0], bx.a[1]), [bx2, by2] = cellAt(x, y), x0 = Math.min(ax, bx2), x1 = Math.max(ax, bx2) + 1, y0 = Math.min(ay, by2), y1 = Math.max(ay, by2) + 1; const add = []; d.parts.forEach((p, i) => { const q = pbox(p); if (q && q.x < x1 && q.x + q.w > x0 && q.y < y1 && q.y + q.h > y0 && !ui.ms.includes(i)) add.push(i); }); ui.ms = ui.ms.concat(add); } return drawBuild(); }
     if (B.ghost) { const g = B.ghost; B.ghost = null; if (g.pos) { placeAt(g.def, g.rk, g.pos[0], g.pos[1]); } else toast('Sem encaixe aqui — aproxime de uma peça'); return drawBuild(); }
     if (B.drag) { const g = B.drag; B.drag = null; if (g.on && g.pos) { const p = d.parts[g.idx]; if (p.x !== g.pos[0] || p.y !== g.pos[1]) { pushUndo(d); p.x = g.pos[0]; p.y = g.pos[1]; persist(); } } else if (g.on) toast('Sem encaixe aqui'); return drawBuild(); }
+  }
+  function flipSel(vert) {
+    const d = design(), l = ui.multi && ui.ms.length ? ui.ms.filter(i => d.parts[i]) : (ui.sel >= 0 && d.parts[ui.sel] ? [ui.sel] : []);
+    if (!l.length) return toast('Selecione uma peça para inverter');
+    pushUndo(d);
+    for (const i of l) { const p = d.parts[i], odd = (p.rot || 0) % 2 === 1, k = vert !== odd ? 'fy' : 'fx'; if (p[k]) delete p[k]; else p[k] = 1; } // com a peça girada 90°, o eixo da arte troca
+    persist(); drawBuild();
   }
   function rotateSel() {
     const d = design();
@@ -354,7 +361,7 @@
     dd.parts.forEach((p, i) => {
       const def = partDef(p.pid); if (!def) { c.fillStyle = '#a00'; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + 1) * cell, cell, cell); return; }
       const [fw, fh] = fp(def, p.rot || 0), moving = B.drag && B.drag.on && B.drag.idx === i;
-      c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { img: spriteImg(def), paint: p.col ? Object.assign({}, pnt, p.col) : pnt, mark: i === mki, anch: anchOf(def, p.x, p.rot || 0) }); c.restore();
+      c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { fx: p.fx, fy: p.fy, img: spriteImg(def), paint: p.col ? Object.assign({}, pnt, p.col) : pnt, mark: i === mki, anch: anchOf(def, p.x, p.rot || 0) }); c.restore();
       if (ui.multi && ui.ms.includes(i)) { c.strokeStyle = '#5ec8ff'; c.fillStyle = 'rgba(94,200,255,.18)'; c.lineWidth = 2.5; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); }
       if (!ui.multi && i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
       if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
@@ -375,12 +382,12 @@
       { const x = X(an.com[0]), y = Y(an.com[1]); c.fillStyle = '#fff'; c.strokeStyle = '#06101f'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#06101f'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, 0, Math.PI / 2); c.closePath(); c.fill(); c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, Math.PI, Math.PI * 1.5); c.closePath(); c.fill(); }
       c.restore();
     }
-    const ghostDraw = (def, rk, pos, alpha) => {
+    const ghostDraw = (def, rk, pos, alpha, fxg) => {
       const [gw, gh] = fp(def, rk), ok = !!pos; const gx0 = ok ? pos[0] : 0, gy0 = ok ? pos[1] : 0; if (!ok) return;
-      c.save(); c.globalAlpha = alpha; c.translate(B.ox + gx0 * cell, B.oy - gy0 * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, rk, { img: spriteImg(def), paint: pnt, anch: anchOf(def, gx0, rk) }); c.restore();
+      c.save(); c.globalAlpha = alpha; c.translate(B.ox + gx0 * cell, B.oy - gy0 * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, rk, { fx: fxg, img: spriteImg(def), paint: pnt, anch: anchOf(def, gx0, rk) }); c.restore();
       c.save(); c.strokeStyle = '#7fd68a'; c.fillStyle = 'rgba(127,214,138,.14)'; c.lineWidth = 2; c.setLineDash([7, 5]); c.fillRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.strokeRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.restore();
     };
-    if (B.ghost && B.ghost.pos) { const g = B.ghost; ghostDraw(g.def, g.rk, g.pos, 0.7); const [gw] = fp(g.def, g.rk), mx = -(g.pos[0] + gw); if (ui.mirror && mx !== g.pos[0] && okAt(dd, ...fp(g.def, g.rk), mx, g.pos[1], -1)) ghostDraw(g.def, (4 - g.rk) % 4, [mx, g.pos[1]], 0.4); }
+    if (B.ghost && B.ghost.pos) { const g = B.ghost; ghostDraw(g.def, g.rk, g.pos, 0.7); const [gw] = fp(g.def, g.rk), mx = -(g.pos[0] + gw); if (ui.mirror && mx !== g.pos[0] && okAt(dd, ...fp(g.def, g.rk), mx, g.pos[1], -1)) ghostDraw(g.def, (4 - g.rk) % 4, [mx, g.pos[1]], 0.4, anchOf(g.def, mx, (4 - g.rk) % 4) === undefined ? 1 : 0); }
     else if (B.ghost) { c.fillStyle = 'rgba(217,83,79,.9)'; c.font = '13px system-ui'; c.textAlign = 'center'; c.fillText('Sem encaixe — chegue mais perto de uma peça', W / 2, 70 * d); }
     if (B.drag && B.drag.on && B.drag.pos) { const p = dd.parts[B.drag.idx]; ghostDraw(partDef(p.pid), p.rot || 0, B.drag.pos, 0.9); }
     if (ui.tool && !B.ghost) { c.fillStyle = 'rgba(157,178,202,.85)'; c.font = `${12 * d}px system-ui`; c.textAlign = 'center'; c.fillText(`${(partDef(ui.tool) || {}).name} (giro ${curRot() * 90}°) — toque ou arraste para ver o encaixe; solte para colocar`, W / 2, 62 * d); }
@@ -926,8 +933,10 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
+  const APP_VERSION = '0.30.1 (build 135)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
+    <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
     <div class="card"><h2>Física que importa</h2><p><b>Peso e equilíbrio:</b> o círculo branco no editor é o <b>centro de massa (CM)</b>, o losango azul é o <b>centro de pressão (CP)</b> e o triângulo âmbar é o <b>empuxo</b>. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela <b>tomba</b> na plataforma (use pernas e equilibre os tanques).</p>
     <p><b>Aerodinâmica:</b> com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado. <b>Aletas</b> na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.</p>
     <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
@@ -1012,6 +1021,7 @@
       case 'nfine': ui.fine = !ui.fine; return render();
       case 'ncen': return centerSel();
       case 'mirror': ui.mirror = !ui.mirror; return render();
+      case 'flipx': case 'flipy': return flipSel(a === 'flipy');
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
       case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }

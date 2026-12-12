@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.1
+
+- **Inverter peça**: dois botões novos na barra do construtor (horizontal e vertical) invertem a arte da peça selecionada (ou de todas as selecionadas no modo "vários"). Com a peça girada 90° o eixo é ajustado para o que você vê na tela. É só visual: empuxo, massa e encaixe não mudam. Entra no projeto, no desfazer e no voo.
+- **Espelho**: a cópia espelhada de qualquer peça assimétrica (motor lateral, RCS, etc.) agora também é invertida de verdade, não só girada. Pernas e painéis continuam com o lado automático, e agora dá para inverter à mão.
+- **Versão visível**: a aba AJUDA agora mostra "Orbitforge · v0.30.1 (build 135)" no topo, para conferir se o APK novo foi mesmo instalado.
+- Teste novo `tests/ui/flip.js`. Não testado em celular real.
+
 ## Novidades 0.30.0
 
 - **Rodas mais famintas**: roda de rover 200 W (antes 60), roda grande 500 W (antes 160), esteira 350 W (antes 130). Um painel solar sozinho não sustenta mais um rover andando: agora vale levar bateria grande, painéis maiores ou uma base.
