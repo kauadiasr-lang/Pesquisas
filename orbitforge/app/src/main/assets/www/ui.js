@@ -110,10 +110,11 @@
   };
   const ibtn = (act, ic, label, extra) => `<button class="btn ib ${extra || ''}" data-act="${act}" aria-label="${label}" title="${label}">${IC[ic]}</button>`;
   // ── menus suspensos (um botão abre as escolhas) ──
+  function syncPop() { const pm = document.querySelector('.popm'); if (!pm || !pm._stay) return; const b = document.querySelector('[data-act=pop_' + pm._key + ']'); if (b) { pm._for = b; b.classList.add('on'); } }
   function closePop() { document.querySelectorAll('.popm').forEach(e => e.remove()); document.querySelectorAll('[data-popbtn].on').forEach(e => e.classList.remove('on')); }
-  function popMenu(btn, items) {
-    const had = document.querySelector('.popm'); const same = had && had._for === btn; closePop(); if (same) return;
-    const d = document.createElement('div'); d.className = 'popm'; d._for = btn;
+  function popMenu(btn, items, key) {
+    const had = document.querySelector('.popm'); const same = had && (had._for === btn || (key && had._key === key)); closePop(); if (same) return;
+    const d = document.createElement('div'); d.className = 'popm'; d._for = btn; d._key = key; d._stay = key === 'stg'; /* estágios: fica aberto até tocar no botão de novo */
     d.innerHTML = items.map(i => i.sep ? '<hr>' : `<button class="btn ${i.on ? 'on' : ''}" data-act="${i.act}" ${i.d ? Object.entries(i.d).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ') : ''}>${i.label}</button>`).join('');
     document.body.appendChild(d); btn.classList.add('on');
     const r = btn.getBoundingClientRect(), pw = d.offsetWidth, ph = d.offsetHeight, below = r.top < window.innerHeight / 2;
@@ -135,13 +136,13 @@
     const items = [['build', 'MONTAR'], ['flight', 'VOAR'], ['missions', 'MISSÕES']].concat(save.alien && save.alien.joaquim ? [['joaquim', 'JOAQUIM']] : [], (career() ? [] : [['shop', 'OFICINA']]), [['help', 'AJUDA']]);
     $('#nav').innerHTML = items.map(([k, n]) => `<button data-go="${k}" class="${ui.screen === k ? 'on' : ''}">${n}</button>`).join('');
   }
-  function applyInfoVis() { document.body.classList.toggle('nobinfo', !!(save.hide && save.hide.b)); document.body.classList.toggle('nohud', !!(save.hide && save.hide.f)); }
+  function applyInfoVis() { document.body.classList.toggle('nobinfo', !!(save.hide && save.hide.b)); document.body.classList.toggle('nohud', !!(save.hide && save.hide.f)); if (F) F.hideInfo = !!(save.hide && save.hide.f); }
   function go(s) {
     if (s === 'shop' && career()) { toast('A Oficina só existe no Modo Livre'); s = 'build'; }
     if (s === 'flight' && !F) { if (savedFlight()) { if (!resumeFlight() && !startFlight()) return; } else if (!startFlight()) return; } // aba VOAR com voo salvo: retoma (não cria um voo novo por cima do satélite)
     ui.screen = s; ui.modal = null; document.body.classList.remove('inmap'); applyInfoVis(); renderNav(); render();
   }
-  function render() {
+  function render() { setTimeout(syncPop, 0);
     const m = $('#main'); stopLoops(); if (window.OFAudio) OFAudio.update({ active: false });
     if (ui.screen === 'build') viewBuild(m); else if (ui.screen === 'flight') viewFlight(m); else if (ui.screen === 'shop') viewShop(m); else if (ui.screen === 'joaquim') viewJoaquim(m); else if (ui.screen === 'missions') viewMissions(m); else viewHelp(m);
     if (ui.modal) m.insertAdjacentHTML('beforeend', ui.modal);
@@ -426,6 +427,8 @@
     closeModal(); if (i >= TOUR.length) { save.tour = 1; persist(); return; }
     const [h, p] = TOUR[i]; modal(`<h2>${h}</h2><p>${p}</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Pular</button><button class="btn pri" data-act="tournext" data-i="${i + 1}">${i + 1 >= TOUR.length ? 'Começar!' : 'Próximo'}</button></div>`);
   }
+  /** foguete ainda na rampa, nunca decolou e é a única nave: pode ser recolhido sem gastar dinheiro */
+  function canRecall() { if (!F || !F.w || F.over) return false; const vs = F.w.vessels.filter(q => !q.dead && q.parts.length); return vs.length === 1 && vs[0] === F.w.active && !!vs[0].landed && !vs[0].flew && F.w.vessels.length === 1; }
   let PAID = 0; const FKEY = 'orbitforge.flight';
   function saveFlight() {
     try {
@@ -560,7 +563,7 @@
     if (!ui.qFixed && F.ema > 0.036 && (ui.q || QDEF) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || QDEF) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
     if (F.paused && !F.over && !F.pauseModal && !$('.overlay')) {
       F.pauseModal = true; saveFlight();
-      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
+      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button>'+(canRecall()?'<button class="btn" data-act="recall">Recolher foguete (reembolso total)</button>':'')+'<button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
     }
     if (!F.paused && !F.over) {
       const a = w.active;
@@ -634,7 +637,7 @@
     const ctl = $('#ctl'), fcv = $('#fc'); if (ctl && fcv) { F.mTop = ctl.getBoundingClientRect().bottom - fcv.getBoundingClientRect().top + 6; const sl = $('#thr'); if (sl) sl.style.top = Math.round(F.mTop + 14) + 'px'; }
     document.body.classList.toggle('inmap', !!F.map);
     if (!mb) return;
-    F.mBot = F.map ? mb.offsetHeight + (parseFloat(getComputedStyle(mb).bottom) || 8) + 8 : 0; mb.style.display = F.map ? 'flex' : 'none'; if (dl2) dl2.style.display = F.map ? 'none' : ''; const rp = document.querySelector('.rotpan'); if (rp) rp.style.display = F.map ? 'none' : 'flex';
+    F.mBot = F.map ? mb.offsetHeight + (parseFloat(getComputedStyle(mb).bottom) || 8) + 8 : 0; document.documentElement.style.setProperty('--mbot', (F.mBot || 96) + 'px'); mb.style.display = F.map ? 'flex' : 'none'; if (dl2) dl2.style.display = F.map ? 'none' : ''; const rp = document.querySelector('.rotpan'); if (rp) rp.style.display = 'flex';
     if (!F.map) return;
     const fid = F.focus && F.w.bodies[F.focus] ? F.focus : v.body, key = fid + '|' + v.body;
     if (mb.dataset.k !== key) {
@@ -940,8 +943,8 @@
   }
   function uniqueId(base, list) { let id = slug(base), n = 2; while (list.some(x => x.id === id)) id = slug(base) + '_' + n++; return id; }
   document.addEventListener('click', e => {
-    if (!e.target.closest('.popm') && !e.target.closest('[data-popbtn]')) closePop();
-    const t = e.target.closest('[data-act],[data-go],[data-shop],[data-part]'); if (!t) return; if (t.closest('.popm')) closePop();
+    { const keep = document.querySelector('.popm'); if (!e.target.closest('.popm') && !e.target.closest('[data-popbtn]') && !(keep && keep._stay && e.target.closest('canvas,#bpal,.parts,[data-part]'))) closePop(); }
+    const t = e.target.closest('[data-act],[data-go],[data-shop],[data-part]'); if (!t) return; { const pm = t.closest('.popm'); if (pm && !pm._stay) closePop(); }
     if (window.OFAudio && !t.classList.contains('overlay') && t.dataset.act !== 'stage' && t.dataset.act !== 'dock') OFAudio.sfx('click');
     if (t.classList.contains('overlay') || (t.dataset.act === 'mclose')) { if (t.classList.contains('overlay') && e.target.closest('[data-stop]')) return; closeModal(); return; }
     if (t.dataset.go) return go(t.dataset.go);
@@ -1024,7 +1027,7 @@
       case 'mfit': F.follow = false; F.mz = 0; F.pan = [0, 0]; return;
       case 'mship': F.focus = null; F.follow = true; F.mz = 0; F.pan = [0, 0]; return;
       case 'infob': case 'infof': { save.hide = save.hide || {}; const k = a === 'infob' ? 'b' : 'f'; save.hide[k] = !save.hide[k]; persist(); applyInfoVis(); const bt = t.closest('button') || t; bt.classList.toggle('on', !save.hide[k]); return; }
-      case 'pop_proj': case 'pop_man': case 'pop_sas': case 'pop_fmore': case 'pop_stg': case 'pop_bmore': return popMenu(t, popItems(a.slice(4)));
+      case 'pop_proj': case 'pop_man': case 'pop_sas': case 'pop_fmore': case 'pop_stg': case 'pop_bmore': return popMenu(t, popItems(a.slice(4)), a.slice(4));
       case 'sasset': { const v = F.w.active; if (v && t.dataset.m) v.sas = t.dataset.m; return; }
       case 'sasnode': { const v = F.w.active; if (!F.node) return toast('Crie um nó de manobra primeiro'); if (v) v.sas = 'node'; return; }
       case 'sas': { const v = F.w.active; if (v) nextSas(v); return; }
@@ -1066,6 +1069,7 @@
       case 'fdiscard2': clearFlight(); closeModal(); return;
       case 'fdiscard': clearFlight(); refundJoaquim('Voo descartado: Joaquim voltou à colônia (reembolso)'); render(); return;
       case 'retry': { if (F && F.w.vessels.some(q => !q.dead && q !== F.w.active && q.parts.length)) { closeModal(); if (addToFlight()) { PAID = 0; return go('flight'); } return; } F = null; clearFlight(); closeModal(); return go('flight'); }
+      case 'recall': { if (!canRecall()) return toast('Só dá para recolher antes de decolar'); if (career() && PAID > 0) { save.funds += PAID; persist(); toast('Foguete recolhido: ' + money(PAID) + ' devolvidos'); } else toast('Foguete recolhido'); PAID = 0; F = null; clearFlight(); closeModal(); return go('build'); }
       case 'tobuild': { const keep = F && F.w.vessels.some(q => !q.dead && q.parts.length && (q !== F.w.active || !F.over)); if (keep) { saveFlight(); toast('Todas as naves foram salvas (apague as que não quiser em Frota)'); } else clearFlight(); F = null; closeModal(); return go('build'); }
       // oficina
       case 'eopen': ui.edit = { kind: ui.shop, id: t.dataset.id }; return render();

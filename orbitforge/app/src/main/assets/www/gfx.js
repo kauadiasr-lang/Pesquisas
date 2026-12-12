@@ -723,6 +723,7 @@
   }
 
   /** relevo ilustrado por corpo: oceanos e continentes, crateras, faixas de poeira, gelo (só desenho, determinístico) */
+  function drawRing(c, b, x, y, r, back) { if (!b.ring) return; const R0 = r * b.ring.inner, R1 = r * b.ring.outer; c.save(); c.translate(x, y); c.rotate(-0.28); c.scale(1, 0.28); c.beginPath(); c.arc(0, 0, R1, back ? Math.PI : 0, back ? 2 * Math.PI : Math.PI); c.arc(0, 0, R0, back ? 2 * Math.PI : Math.PI, back ? Math.PI : 0, true); c.closePath(); const g = c.createLinearGradient(-R1, 0, R1, 0); g.addColorStop(0, rgba(b.ring.color, 0.15)); g.addColorStop(0.5, rgba(b.ring.color, 0.75)); g.addColorStop(1, rgba(b.ring.color, 0.15)); c.fillStyle = g; c.fill(); c.restore(); }
   function planetFeatures(c, b, x, y, r, d, lx, ly, rot) {
     if (r < 9 * d) return; const G = b.colors.ground || '#888', G2 = b.colors.ground2 || shade(G, -0.3), id = b.id, sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 1000;
     c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
@@ -734,6 +735,29 @@
       for (let k = 0; k < 3; k++) blob((hash(sd + k * 11) - 0.5) * 1.4, (hash(sd + k * 13) - 0.5) * 1.2, 0.08 + hash(sd + k * 17) * 0.08, mix(G, '#cdbb7a', 0.5), 0.8);
       c.fillStyle = 'rgba(244,250,255,.92)'; c.beginPath(); c.ellipse(x, y - r * 0.97, r * 0.5, r * 0.17, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y + r * 0.98, r * 0.42, r * 0.13, 0, 0, 7); c.fill();
       c.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 7; k++) { c.beginPath(); c.ellipse(x + (hash(sd + k * 19) - 0.5) * 1.6 * r, y + (hash(sd + k * 23) - 0.5) * 1.5 * r, r * (0.16 + hash(sd + k) * 0.2), r * 0.035, (hash(k + sd) - 0.5) * 0.6, 0, 7); c.fill(); }
+    } else if (b.star) { // estrela: granulação, manchas solares e brilho
+      const sg = c.createRadialGradient(x, y, r * 0.1, x, y, r); sg.addColorStop(0, '#fffbe0'); sg.addColorStop(0.6, G); sg.addColorStop(1, G2); c.fillStyle = sg; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+      for (let k = 0; k < 26; k++) blob((hash(sd + k) - 0.5) * 1.9, (hash(sd + k * 3) - 0.5) * 1.9, 0.07 + hash(sd + k * 5) * 0.08, '#fff2b0', 0.28);
+      for (let k = 0; k < 4; k++) blob((hash(sd + k * 17) - 0.5) * 1.2, (hash(sd + k * 19) - 0.5) * 1.1, 0.05 + hash(sd + k * 23) * 0.04, '#7a2e08', 0.55);
+    } else if (b.ring || id === 'glacia') { // gigantes: faixas de nuvens e tempestade
+      const n = 9; for (let k = 0; k < n; k++) { c.fillStyle = rgba(k % 2 ? G2 : shade(G, 0.2), 0.55); c.fillRect(x - r, y + (k / n * 2 - 1) * r, 2 * r, r * 2 / n * (0.5 + hash(sd + k) * 0.4)); }
+      if (id === 'jovo') { c.fillStyle = 'rgba(190,70,40,.8)'; c.beginPath(); c.ellipse(x + r * 0.25, y + r * 0.3, r * 0.2, r * 0.1, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,230,200,.4)'; c.lineWidth = Math.max(1, r * 0.02); c.stroke(); }
+    } else if (id === 'vulc') { // mundo de lava: rachaduras incandescentes
+      for (let k = 0; k < 3; k++) blob((hash(sd + k * 3) - 0.5) * 1.2, (hash(sd + k * 7) - 0.5) * 1.1, 0.25, '#20100c', 0.7);
+      c.strokeStyle = '#ff8a2a'; c.lineWidth = Math.max(1.2, r * 0.03); for (let k = 0; k < 9; k++) { let px = x + (hash(sd + k * 3) - 0.5) * 1.8 * r, py = y + (hash(sd + k * 5) - 0.5) * 1.8 * r; c.beginPath(); c.moveTo(px, py); for (let j = 0; j < 4; j++) { px += (hash(sd + k * 7 + j) - 0.5) * r * 0.5; py += (hash(sd + k * 11 + j) - 0.5) * r * 0.5; c.lineTo(px, py); } c.stroke(); }
+    } else if (id === 'rusta') { // deserto: dunas e calotas polares
+      for (let k = 0; k < 7; k++) blob((hash(sd + k) - 0.5) * 1.6, (hash(sd + k * 5) - 0.5) * 1.4, 0.2 + hash(sd + k * 3) * 0.2, k % 2 ? G2 : shade(G, 0.15), 0.7);
+      c.fillStyle = 'rgba(250,245,240,.85)'; c.beginPath(); c.ellipse(x, y - r * 0.98, r * 0.35, r * 0.12, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y + r * 0.98, r * 0.3, r * 0.1, 0, 0, 7); c.fill();
+    } else if (id === 'cinza' || id === 'foba') { // vulcânica / rochosa escura com pontos quentes
+      for (let k = 0; k < 4; k++) blob((hash(sd + k * 3) - 0.5) * 1.3, (hash(sd + k * 7) - 0.5) * 1.2, 0.2, G2, 0.6);
+      if (id === 'cinza') for (let k = 0; k < 6; k++) { c.fillStyle = 'rgba(255,170,60,.9)'; c.beginPath(); c.arc(x + (hash(sd + k * 13) - 0.5) * 1.5 * r, y + (hash(sd + k * 17) - 0.5) * 1.5 * r, r * 0.05, 0, 7); c.fill(); }
+      else for (let k = 0; k < 8; k++) { c.fillStyle = rgba(shade(G2, -0.25), 0.7); c.beginPath(); c.arc(x + (hash(sd + k * 13) - 0.5) * 1.7 * r, y + (hash(sd + k * 17) - 0.5) * 1.7 * r, r * (0.05 + hash(sd + k) * 0.1), 0, 7); c.fill(); }
+    } else if (id === 'gelo' || id === 'nevo' || id === 'dimo') { // gelo: placas claras e fraturas
+      for (let k = 0; k < 5; k++) blob((hash(sd + k) - 0.5) * 1.5, (hash(sd + k * 3) - 0.5) * 1.4, 0.18 + hash(sd + k * 5) * 0.12, '#ffffff', 0.35);
+      c.strokeStyle = rgba(G2, 0.8); c.lineWidth = Math.max(1, r * 0.02); for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(x + (hash(sd + k * 3) - 0.5) * 2 * r, y + (hash(sd + k * 5) - 0.5) * 2 * r); c.lineTo(x + (hash(sd + k * 7) - 0.5) * 2 * r, y + (hash(sd + k * 11) - 0.5) * 2 * r); c.stroke(); }
+    } else if (id === 'titan') { // lua de bruma alaranjada
+      for (let k = 0; k < 5; k++) blob((hash(sd + k) - 0.5) * 1.5, (hash(sd + k * 3) - 0.5) * 1.4, 0.25, '#e0a050', 0.4);
+      c.fillStyle = 'rgba(30,20,10,.45)'; c.beginPath(); c.ellipse(x - r * 0.2, y + r * 0.35, r * 0.28, r * 0.12, 0.3, 0, 7); c.fill();
     } else if (id === 'nix') {
       for (let k = 0; k < 6; k++) { c.fillStyle = rgba(k % 2 ? G2 : shade(G, 0.18), 0.5); c.beginPath(); c.ellipse(x, y + (k - 2.5) * r * 0.3 + (hash(sd + k) - 0.5) * r * 0.1, r * 1.1, r * (0.07 + hash(sd + k * 3) * 0.06), (hash(sd + k * 7) - 0.5) * 0.12, 0, 7); c.fill(); }
       blob(0.25, -0.18, 0.16, shade(G2, -0.2), 0.7);
@@ -804,8 +828,10 @@
     const pill = (x, y, txt, col) => { c.font = `600 ${11 * d}px system-ui`; const tw = c.measureText(txt).width + 12 * d; x = Math.max(4 * d, Math.min(x, W - tw - 4 * d)); c.fillStyle = 'rgba(8,12,28,.72)'; c.strokeStyle = rgba(col, 0.6); c.lineWidth = d; c.beginPath(); c.roundRect ? c.roundRect(x, y - 9 * d, tw, 18 * d, 9 * d) : c.rect(x, y - 9 * d, tw, 18 * d); c.fill(); c.stroke(); c.fillStyle = col; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(txt, x + 6 * d, y); };
     const ball = (b, x, y) => {
       const p = P(x, y), r = Math.max(b.radius / z, 3 * d), lx = Math.cos(sa), ly = -Math.sin(sa);
+      if (b.star) { const gg = c.createRadialGradient(p[0], p[1], r * 0.8, p[0], p[1], r * 3); gg.addColorStop(0, 'rgba(255,200,90,.55)'); gg.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = gg; c.beginPath(); c.arc(p[0], p[1], r * 3, 0, 7); c.fill(); }
+      drawRing(c, b, p[0], p[1], r, true);
       if (b.atmo.height) { const rr = (b.radius + b.atmo.height) / z, hg = c.createRadialGradient(p[0], p[1], r * 0.9, p[0], p[1], Math.max(rr, r + 3 * d)); hg.addColorStop(0, rgba(b.colors.atmo || '#7ec8ff', 0.5)); hg.addColorStop(1, rgba(b.colors.atmo || '#7ec8ff', 0)); c.fillStyle = hg; c.beginPath(); c.arc(p[0], p[1], Math.max(rr, r + 3 * d), 0, 7); c.fill(); }
-      const bg = c.createRadialGradient(p[0] + lx * r * 0.45, p[1] + ly * r * 0.45, r * 0.05, p[0], p[1], r); bg.addColorStop(0, shade(b.colors.ground || '#888', 0.35)); bg.addColorStop(0.6, b.colors.ground || '#888'); bg.addColorStop(1, shade(b.colors.ground || '#888', -0.7)); c.fillStyle = bg; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); planetFeatures(c, b, p[0], p[1], r, d, lx, ly, -(b.omega || 0) * w.t);
+      const bg = c.createRadialGradient(p[0] + lx * r * 0.45, p[1] + ly * r * 0.45, r * 0.05, p[0], p[1], r); bg.addColorStop(0, shade(b.colors.ground || '#888', 0.35)); bg.addColorStop(0.6, b.colors.ground || '#888'); bg.addColorStop(1, shade(b.colors.ground || '#888', -0.7)); c.fillStyle = bg; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); planetFeatures(c, b, p[0], p[1], r, d, lx, ly, -(b.omega || 0) * w.t); drawRing(c, b, p[0], p[1], r, false);
     };
     ball(focus, 0, 0);
     for (const Cb of w.list) if (Cb.parent === focus.id) {
@@ -849,7 +875,7 @@
       for (const n of net.nodes) if (n.v && n.v.body === focus.id && n.v !== v) { const p = P(n.v.x, n.v.y); pill(p[0] + 8 * d, p[1] - 12 * d, n.v.name, n.hops >= 0 ? '#6fe0ff' : '#8a8f9c'); }
     }
     for (const q of w.vessels) if (!q.dead && q.body === focus.id) {
-      const p = P(q.x, q.y), a = Math.atan2(q.vy, q.vx), me = q === v;
+      const p = P(q.x, q.y), a = (q.ang || 0) + Math.PI / 2 /* a ponta da seta é a ponta do foguete (orientação da nave), não a velocidade */, me = q === v;
       if (me) { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5 * d; c.beginPath(); c.arc(p[0], p[1], 12 * d, 0, 7); c.stroke(); }
       c.save(); c.translate(p[0], p[1]); c.rotate(-a); const sz = (me ? 7 : 4.5) * d; c.fillStyle = me ? '#fff' : '#9ab'; c.strokeStyle = '#06101f'; c.lineWidth = d; c.beginPath(); c.moveTo(sz, 0); c.lineTo(-sz * 0.8, sz * 0.7); c.lineTo(-sz * 0.4, 0); c.lineTo(-sz * 0.8, -sz * 0.7); c.closePath(); c.fill(); c.stroke(); c.restore();
       if (me) pill(p[0] + 16 * d, p[1] + 14 * d, 'Você', '#ffffff');
@@ -874,7 +900,7 @@
           if (el.pe > focus.radius + (focus.atmo.height || 0)) for (const moon of w.list.filter(C => C.parent === focus.id && C.orbit)) { const rm = moon.orbit.a, at = (el.pe + rm) / 2; L.push(['Δv → ' + moon.name + ' (no Pe)', (va(el.pe, at) - va(el.pe, el.a)).toFixed(0) + ' m/s']); const tw = Sim.transferWindow(w, v, moon); if (tw != null) L.push(['Janela → ' + moon.name, '~' + T(tw)]); }
         }
       } else L.push(['Dica', 'toque em “Nave”']);
-      { const maxRows = Math.max(6, Math.floor((H - 108 * d - 22 * d - (H > W && W < 700 * d ? 54 * d : 0)) / (16 * d))); const cap = (H > W && W < 700 * d) ? Math.min(maxRows, 6) : maxRows; if (L.length > cap) L.length = cap; } // não invade a barra de foco do mapa em telas baixas
+      if (!document.body.classList.contains('nohud')) { const maxRows = Math.max(6, Math.floor((H - 108 * d - 22 * d - (H > W && W < 700 * d ? 54 * d : 0)) / (16 * d))); const cap = (H > W && W < 700 * d) ? Math.min(maxRows, 6) : maxRows; if (L.length > cap) L.length = cap; } // não invade a barra de foco do mapa em telas baixas
       const lh = 16 * d, pw = 168 * d, ph = (L.length * lh + 14 * d), x0 = 8 * d, y0 = (H > W && W < 700 * d ? 62 : 8) * d;
       c.fillStyle = 'rgba(8,12,18,.78)'; c.strokeStyle = 'rgba(120,140,170,.35)'; c.lineWidth = d; c.fillRect(x0, y0, pw, ph); c.strokeRect(x0, y0, pw, ph);
       c.textBaseline = 'middle'; L.forEach((r, k) => { const y = y0 + 7 * d + lh * (k + 0.5); c.font = `${(k ? 400 : 700) * 1} ${11 * d}px system-ui`; c.fillStyle = k ? '#8d9db3' : th.accent; c.textAlign = 'left'; c.fillText(r[0], x0 + 8 * d, y); c.fillStyle = '#e6ecf8'; c.textAlign = 'right'; c.fillText(r[1], x0 + pw - 8 * d, y); });

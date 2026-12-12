@@ -247,7 +247,7 @@ body.bigtext .hud .tl span{font-size:11px!important}
 
 /* mostrar/ocultar informações */
 body.nobinfo #binfo{display:none}
-body.nohud .hud,body.nohud #fuelbar{display:none}
+body.nohud .hud{display:none}
 /* botões de ícone: cápsulas de vidro, redondos, com brilho no toque */
 .ib{border-radius:50%;background:linear-gradient(180deg,rgba(40,50,66,.82),rgba(16,21,30,.88));border:1px solid rgba(255,255,255,.12);color:#d8e0ec;box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .12s ease,background .15s,border-color .15s}
 .ib:hover{border-color:rgba(255,255,255,.28)}.ib:active{transform:scale(.92);background:#1b2430}
@@ -271,3 +271,10 @@ body.nohud .hud,body.nohud #fuelbar{display:none}
   #ctl .btn:not(.ib){padding:6px 7px;min-height:36px;font-size:10px}
 }
 @media (max-width:370px){#ctl{flex-wrap:wrap!important;border-radius:22px}}
+/* mapa com 16 corpos: chips compactos */
+.mapbar .btn[data-act=mfocus]{padding:5px 8px;min-height:34px;font-size:11px;letter-spacing:0}
+.mapbar{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.mapbar .btn{flex:0 0 auto}
+
+
+@media (min-width:641px){.mapbar{left:150px;right:160px;max-width:calc(100% - 310px)}}
+@media (max-height:420px) and (min-width:600px){.mapbar{left:150px;right:160px;max-width:calc(100% - 310px);bottom:84px}.nodepan{bottom:140px;max-height:calc(100% - 250px);overflow-y:auto}}

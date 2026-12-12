@@ -29,13 +29,20 @@
       groundRange: 5000000,   // m: alcance do centro de controle na Terra
       basicRange: 1500000,    // m: alcance do transponder básico de qualquer nave com energia
       fuelOrder: 'bottom',   // 'bottom' esvazia tanques de baixo primeiro; 'top' o contrário
+      home: 'terra',         // corpo onde o jogador lança (a estrela e os outros planetas ficam em órbita do Sol)
       cellPx: 26,             // tamanho de uma célula no editor (px)
       theme: { bg: '#05070b', ui: '#9db2ca', accent: '#d9a441', good: '#6fbf73', bad: '#d9534f', ground: '#4d5638', trail: '#d9a441' }
     },
     bodies: [
-      { id: 'terra', name: 'Terra', parent: null, radius: 600000, surfaceG: 9.8, rotPeriod: 21600,
+      { id: 'sol', name: 'Solis', parent: null, radius: 50000000, surfaceG: 48, rotPeriod: 0, star: true, kind: 'Estrela',
+        atmo: { height: 0, density0: 0, scaleHeight: 1 },
+        colors: { ground: '#ffc861', ground2: '#ff8a2e', sky: '#000000', atmo: '#ffcf80' }, orbit: null },
+      { id: 'vulc', name: 'Vulcano', parent: 'sol', radius: 380000, surfaceG: 6.2, rotPeriod: 40000, kind: 'Planeta rochoso quente',
+        atmo: { height: 0, density0: 0, scaleHeight: 1 },
+        colors: { ground: '#7a5a4a', ground2: '#c0562a', sky: '#000000', atmo: '#000000' }, orbit: { a: 4500000000, phase: 2.4 } },
+      { id: 'terra', name: 'Terra', parent: 'sol', radius: 600000, surfaceG: 9.8, rotPeriod: 21600, kind: 'Planeta natal',
         atmo: { height: 45000, density0: 1.2, scaleHeight: 7000 },
-        colors: { ground: '#566040', ground2: '#353b26', sky: '#3c6a9c', atmo: '#8fb0d4' }, soi: 0, orbit: null },
+        colors: { ground: '#566040', ground2: '#353b26', sky: '#3c6a9c', atmo: '#8fb0d4' }, orbit: { a: 10000000000, phase: 0.6 } },
       { id: 'luna', name: 'Luna', parent: 'terra', radius: 170000, surfaceG: 1.62, rotPeriod: 0,
         atmo: { height: 0, density0: 0, scaleHeight: 1 },
         colors: { ground: '#8d8d93', ground2: '#6f6f76', sky: '#000000', atmo: '#000000' },
@@ -51,7 +58,34 @@
       { id: 'eos', name: 'Eos', parent: 'terra', radius: 60000, surfaceG: 0.55, rotPeriod: 0,
         atmo: { height: 0, density0: 0, scaleHeight: 1 },
         colors: { ground: '#cfd8e0', ground2: '#9fb0c0', sky: '#000000', atmo: '#000000' },
-        orbit: { a: 100000000, phase: 0.4 } }
+        orbit: { a: 100000000, phase: 0.4 } },
+      { id: 'rusta', name: 'Rusta', parent: 'sol', radius: 350000, surfaceG: 4.2, rotPeriod: 24500, kind: 'Planeta deserto',
+        atmo: { height: 22000, density0: 0.12, scaleHeight: 5200 },
+        colors: { ground: '#b2542f', ground2: '#7d3820', sky: '#d9946b', atmo: '#e8a77c' }, orbit: { a: 16000000000, phase: 4.1 } },
+      { id: 'foba', name: 'Foba', parent: 'rusta', radius: 22000, surfaceG: 0.06, rotPeriod: 0, kind: 'Lua minúscula',
+        atmo: { height: 0, density0: 0, scaleHeight: 1 },
+        colors: { ground: '#6f6862', ground2: '#4a443f', sky: '#000000', atmo: '#000000' }, orbit: { a: 9000000, phase: 0.8 } },
+      { id: 'dimo', name: 'Dimo', parent: 'rusta', radius: 14000, surfaceG: 0.04, rotPeriod: 0, kind: 'Lua minúscula',
+        atmo: { height: 0, density0: 0, scaleHeight: 1 },
+        colors: { ground: '#807468', ground2: '#574d44', sky: '#000000', atmo: '#000000' }, orbit: { a: 22000000, phase: 3.3 } },
+      { id: 'jovo', name: 'Jovo', parent: 'sol', radius: 2000000, surfaceG: 14, rotPeriod: 36000, kind: 'Gigante gasoso', ring: { inner: 1.45, outer: 2.2, color: '#d8c9a4' },
+        atmo: { height: 160000, density0: 3.2, scaleHeight: 30000 },
+        colors: { ground: '#c99a64', ground2: '#8c5d3b', sky: '#d8b27a', atmo: '#e6c79a' }, orbit: { a: 22000000000, phase: 5.6 } },
+      { id: 'cinza', name: 'Cinza', parent: 'jovo', radius: 150000, surfaceG: 1.3, rotPeriod: 0, kind: 'Lua vulcânica',
+        atmo: { height: 0, density0: 0, scaleHeight: 1 },
+        colors: { ground: '#c9b24a', ground2: '#7a3a24', sky: '#000000', atmo: '#000000' }, orbit: { a: 90000000, phase: 1.9 } },
+      { id: 'gelo', name: 'Gelo', parent: 'jovo', radius: 210000, surfaceG: 1.1, rotPeriod: 0, kind: 'Lua gelada',
+        atmo: { height: 0, density0: 0, scaleHeight: 1 },
+        colors: { ground: '#d5e3ee', ground2: '#8fa9c0', sky: '#000000', atmo: '#000000' }, orbit: { a: 170000000, phase: 4.4 } },
+      { id: 'titan', name: 'Titã', parent: 'jovo', radius: 280000, surfaceG: 1.5, rotPeriod: 0, kind: 'Lua com atmosfera densa',
+        atmo: { height: 40000, density0: 0.9, scaleHeight: 6500 },
+        colors: { ground: '#9a7a3a', ground2: '#5c4620', sky: '#c88a3c', atmo: '#d9a050' }, orbit: { a: 320000000, phase: 0.3 } },
+      { id: 'glacia', name: 'Glacia', parent: 'sol', radius: 900000, surfaceG: 5.5, rotPeriod: 50000, kind: 'Gigante de gelo',
+        atmo: { height: 90000, density0: 1.6, scaleHeight: 20000 },
+        colors: { ground: '#7fc2d9', ground2: '#3f7f9a', sky: '#7fc2d9', atmo: '#a6dcec' }, orbit: { a: 36000000000, phase: 2.0 } },
+      { id: 'nevo', name: 'Nevo', parent: 'glacia', radius: 120000, surfaceG: 0.9, rotPeriod: 0, kind: 'Lua gelada',
+        atmo: { height: 0, density0: 0, scaleHeight: 1 },
+        colors: { ground: '#e8f0f5', ground2: '#a9bccb', sky: '#000000', atmo: '#000000' }, orbit: { a: 60000000, phase: 3.7 } }
     ],
     parts: [
       { id: 'pod', impactTol: 11, name: 'Cápsula', type: 'pod', w: 2, h: 2, dryMass: 800, cost: 1500, color: '#d9dfec', shape: 'cone',

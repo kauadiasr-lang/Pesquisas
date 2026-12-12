@@ -3,6 +3,14 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.28.0 (sistema solar)
+- **Sistema solar**: estrela Solis; planetas Vulcano (lava), Terra (casa), Rusta (deserto, luas Foba e Dimo), Jovo (gigante gasoso com anéis; luas Cinza, Gelo e Titã) e Glacia (gigante de gelo, lua Nevo), além das luas da Terra. Cada corpo tem arte própria no mapa e na cena. Sair da esfera de influência da Terra leva à órbita do Sol; chegar perto da estrela destrói a nave.
+- Painéis solares rendem menos longe do Sol (lei do inverso do quadrado). Painel com estágio só abre quando o estágio dispara.
+- **Recolher foguete** (menu de pausa): antes de decolar devolve o dinheiro todo.
+- Menu de estágios fica aberto até tocar no botão de novo. Botão de informações agora oculta o painel "Sua nave" (não a barra de combustível). Botões de girar disponíveis no mapa; a seta da nave no mapa aponta para onde o foguete aponta.
+- Naves que batem forte umas nas outras explodem; nave nova não nasce dentro de outra.
+- Testes novos: `tests/solar.js`, `tests/collide.js`, `tests/ui/stagepop.js`. Só testado em simulação, nunca em aparelho real.
+
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
