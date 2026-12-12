@@ -850,39 +850,64 @@
   const lerpC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const sstp = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const TEXC = new Map();
-  /** textura quadrada (disco inteiro, projeção ortográfica de uma esfera) para Terra, Luna e mundos rochosos; null onde não há canvas */
+  const TEXKIND = { terra: 'terra', rusta: 'dust', nix: 'dust', luna: 'rock', mira: 'rock', foba: 'rock', dimo: 'rock', cinza: 'volc', vulc: 'lava', jovo: 'gas', glacia: 'gas', gelo: 'ice', nevo: 'ice', eos: 'ice', titan: 'haze', sol: 'star' };
+  /** textura quadrada (disco inteiro, projeção ortográfica de uma esfera) para cada corpo; null onde não há canvas ou o corpo é desconhecido */
   function planetTex(b) {
-    const id = b.id; if (!(id === 'terra' || id === 'luna' || id === 'mira' || id === 'rusta')) return null;
+    const id = b.id, kind = TEXKIND[id]; if (!kind) return null;
     if (TEXC.has(id)) return TEXC.get(id); if (typeof document === 'undefined') return null;
     const S = 288, cv = document.createElement('canvas'); cv.width = cv.height = S; const k = cv.getContext('2d'), im = k.createImageData(S, S), D = im.data;
-    const sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 997, G = hexRgb(b.colors.ground || '#999'), G2 = hexRgb(b.colors.ground2 || '#666');
-    const cr = (px, py, pz) => { // crateras: ruído celular barato (distância ao ponto de grade mais próximo)
-      const sc = 7, X = px * sc, Y = py * sc, Z = pz * sc, xi = Math.floor(X), yi = Math.floor(Y), zi = Math.floor(Z); let best = 9, rad = 0.3;
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let q = -1; q <= 1; q++) { const cx = xi + i + ihash(xi + i, yi + j, zi + q, sd + 3), cy = yi + j + ihash(xi + i, yi + j, zi + q, sd + 4), cz = zi + q + ihash(xi + i, yi + j, zi + q, sd + 5), r0 = 0.12 + 0.3 * ihash(xi + i, yi + j, zi + q, sd + 6); if (ihash(xi + i, yi + j, zi + q, sd + 7) > 0.55) continue; const dd = Math.hypot(X - cx, Y - cy, Z - cz) / r0; if (dd < best) { best = dd; rad = r0; } }
+    const sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 997, G = hexRgb(b.colors.ground || '#999'), G2 = hexRgb(b.colors.ground2 || '#666'), dk = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
+    const cr = (px, py, pz, sc) => { // crateras: ruído celular barato (distância ao ponto de grade mais próximo, em raios)
+      const X = px * sc, Y = py * sc, Z = pz * sc, xi = Math.floor(X), yi = Math.floor(Y), zi = Math.floor(Z); let best = 9;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let q = -1; q <= 1; q++) { const hx = xi + i, hy = yi + j, hz = zi + q; if (ihash(hx, hy, hz, sd + 7) > 0.55) continue; const cx = hx + ihash(hx, hy, hz, sd + 3), cy = hy + ihash(hx, hy, hz, sd + 4), cz = hz + ihash(hx, hy, hz, sd + 5), r0 = 0.12 + 0.3 * ihash(hx, hy, hz, sd + 6), dd = Math.hypot(X - cx, Y - cy, Z - cz) / r0; if (dd < best) best = dd; }
       return best; };
+    const craterShade = (col, c2) => { if (c2 < 1.15) { const t = c2 < 0.82 ? 1 - c2 / 0.82 : 0; col = lerpC(col, dk(col, 0.7), t * 0.55); if (c2 > 0.82 && c2 < 1.12) col = lerpC(col, [240, 238, 230], (1 - Math.abs(c2 - 0.97) / 0.15) * 0.4); } return col; };
     for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
       const u = (px + 0.5) / S * 2 - 1, v = (py + 0.5) / S * 2 - 1, rr = u * u + v * v; if (rr >= 1) continue;
-      const z = Math.sqrt(1 - rr), X = u * 1.6 + sd, Y = v * 1.6, Z = z * 1.6; let col, o = (py * S + px) * 4;
-      if (id === 'terra') {
-        const n = fbm3(X * 1.25, Y * 1.25, Z * 1.25, sd, 5), lat = Math.abs(v), sea = 0.5;
+      const z = Math.sqrt(1 - rr), X = u * 1.6 + sd, Y = v * 1.6, Z = z * 1.6, lat = Math.abs(v); let col, o = (py * S + px) * 4;
+      if (kind === 'terra') {
+        const n = fbm3(X * 1.25, Y * 1.25, Z * 1.25, sd, 5), sea = 0.5;
         if (n < sea) { const dp = sstp(0, 0.2, sea - n); col = lerpC([60, 160, 185], [14, 44, 92], Math.pow(dp, 0.7)); col = lerpC(col, [30, 84, 140], 0.25 * dp); }
         else {
           const e = n - sea, m = fbm3(X * 2.4 + 9, Y * 2.4, Z * 2.4, sd + 5, 4), dry = sstp(0.5, 0.35, m) * (1 - sstp(0.55, 0.95, lat));
           col = lerpC([58, 132, 62], [30, 84, 48], sstp(0.38, 0.62, m)); col = lerpC(col, [194, 170, 104], dry * 0.9); col = lerpC(col, [168, 150, 112], sstp(0.06, 0.12, e) * 0.35);
           col = lerpC(col, [112, 104, 96], sstp(0.14, 0.26, e)); col = lerpC(col, [244, 247, 250], sstp(0.22, 0.34, e + (lat - 0.4) * 0.15));
-          col = lerpC(col, [226, 214, 160], (1 - sstp(0.0, 0.025, e)) * 0.7); // praia
+          col = lerpC(col, [226, 214, 160], (1 - sstp(0.0, 0.025, e)) * 0.7);
         }
         const ice = sstp(0.8, 0.93, lat + (fbm3(X * 3, Y * 3, Z * 3, sd + 9, 3) - 0.5) * 0.18); col = lerpC(col, [240, 247, 252], ice);
-        const cl = fbm3(X * 1.9 + 4, Y * 3.6, Z * 1.9 - 3, sd + 21, 5), ca = sstp(0.5, 0.74, cl) * 0.92; col = lerpC(col, [255, 255, 255], ca);
-      } else if (id === 'rusta') {
-        const n = fbm3(X * 1.4, Y * 1.4, Z * 1.4, sd, 5), d2 = fbm3(X * 7, Y * 2, Z * 7, sd + 5, 3), lat = Math.abs(v);
-        col = lerpC(G2, G, sstp(0.35, 0.65, n)); col = lerpC(col, [96, 52, 38], sstp(0.55, 0.3, n) * 0.55); col = lerpC(col, [226, 160, 108], sstp(0.5, 0.75, d2) * 0.35);
-        const c2 = cr(X, Y, Z); if (c2 < 1) { col = lerpC(col, [70, 38, 30], 0.35 * (1 - c2)); if (c2 > 0.8) col = lerpC(col, [235, 180, 140], (c2 - 0.8) * 1.6); }
-        col = lerpC(col, [248, 244, 240], sstp(0.84, 0.95, lat + (n - 0.5) * 0.12));
-      } else { // luna e mundos de pedra: planaltos claros, mares escuros e crateras
+        const cl = fbm3(X * 1.9 + 4, Y * 3.6, Z * 1.9 - 3, sd + 21, 5); col = lerpC(col, [255, 255, 255], sstp(0.5, 0.74, cl) * 0.92);
+      } else if (kind === 'dust') {
+        const n = fbm3(X * 1.4, Y * 1.4, Z * 1.4, sd, 5), d2 = fbm3(X * 7, Y * 2, Z * 7, sd + 5, 3);
+        col = lerpC(G2, G, sstp(0.35, 0.65, n)); col = lerpC(col, dk(G2, 0.55), sstp(0.55, 0.3, n) * 0.55); col = lerpC(col, lerpC(G, [255, 220, 170], 0.45), sstp(0.5, 0.75, d2) * 0.35);
+        col = craterShade(col, cr(X, Y, Z, 7)); col = lerpC(col, [248, 244, 240], sstp(0.84, 0.95, lat + (n - 0.5) * 0.12) * (id === 'rusta' ? 1 : 0.5));
+        if (id === 'nix') col = lerpC(col, G, 0.25 * (0.5 + 0.5 * Math.sin(v * 22 + n * 9)));
+      } else if (kind === 'rock') {
         const n = fbm3(X * 0.9, Y * 0.9, Z * 0.9, sd, 4), gr = fbm3(X * 16, Y * 16, Z * 16, sd + 2, 3), mare = sstp(0.5, 0.62, n);
-        col = lerpC(lerpC(G, [232, 230, 222], 0.25), lerpC(G2, [58, 60, 66], 0.55), mare); col = lerpC(col, [col[0] * 0.78, col[1] * 0.78, col[2] * 0.78], sstp(0.45, 0.7, gr) * 0.5);
-        const c2 = cr(X, Y, Z); if (c2 < 1.15) { const t = c2 < 0.82 ? 1 - c2 / 0.82 : 0; col = lerpC(col, [col[0] * 0.7, col[1] * 0.7, col[2] * 0.7], t * 0.55); if (c2 > 0.82 && c2 < 1.12) col = lerpC(col, [240, 238, 230], (1 - Math.abs(c2 - 0.97) / 0.15) * 0.42); }
+        col = lerpC(lerpC(G, [232, 230, 222], 0.22), lerpC(G2, [58, 60, 66], 0.5), mare); col = lerpC(col, dk(col, 0.78), sstp(0.45, 0.7, gr) * 0.5);
+        col = craterShade(col, cr(X, Y, Z, id === 'foba' || id === 'dimo' ? 4.5 : 7));
+      } else if (kind === 'lava') {
+        const n = fbm3(X * 2.2, Y * 2.2, Z * 2.2, sd, 5), rg = Math.abs(fbm3(X * 2.2, Y * 2.2, Z * 2.2, sd + 4, 3) - 0.5);
+        col = lerpC(dk(G, 0.55), dk(G2, 0.3), sstp(0.4, 0.65, n)); const crack = 1 - sstp(0.0, 0.05, rg); col = lerpC(col, [255, 140, 40], crack); col = lerpC(col, [255, 230, 120], crack * crack * 0.7);
+        col = lerpC(col, [255, 110, 30], sstp(0.62, 0.78, fbm3(X * 1.4 + 5, Y * 1.4, Z * 1.4, sd + 8, 3)) * 0.45);
+      } else if (kind === 'volc') {
+        const n = fbm3(X * 1.6, Y * 1.6, Z * 1.6, sd, 5), c2 = cr(X, Y, Z, 6);
+        col = lerpC(dk(G2, 0.8), G, sstp(0.35, 0.65, n)); col = lerpC(col, [150, 60, 30], sstp(0.62, 0.78, fbm3(X * 3, Y * 3, Z * 3, sd + 2, 3)) * 0.5);
+        if (c2 < 0.7) col = lerpC(col, [24, 16, 14], 0.85 * (1 - c2 / 0.7)); if (c2 < 0.3) col = lerpC(col, [255, 150, 50], (1 - c2 / 0.3) * 0.9);
+      } else if (kind === 'gas') {
+        const tb = fbm3(X * 0.7, Y * 5, Z * 0.7, sd, 4), t = v * (id === 'jovo' ? 7 : 4.5) + (tb - 0.5) * 2.6, s1 = 0.5 + 0.5 * Math.sin(t * 2.4), s2 = 0.5 + 0.5 * Math.sin(t * 5.1 + 1.7);
+        col = lerpC(G2, G, s1); col = lerpC(col, lerpC(G, [255, 244, 225], 0.5), s2 * 0.35); col = lerpC(col, dk(G2, 0.7), sstp(0.55, 0.9, fbm3(X * 4, Y * 14, Z * 4, sd + 3, 3)) * 0.25);
+        if (id === 'jovo') { const sx = (u - 0.28) / 0.24, sy = (v - 0.32) / 0.11, ds = sx * sx + sy * sy; if (ds < 1) { const sw = 0.5 + 0.5 * Math.sin(Math.atan2(sy, sx) * 3 + ds * 9); col = lerpC(col, lerpC([176, 66, 38], [226, 140, 96], sw), (1 - sstp(0.55, 1, ds)) * 0.95); } }
+        col = lerpC(col, dk(col, 0.85), sstp(0.8, 1, lat) * 0.4);
+      } else if (kind === 'ice') {
+        const n = fbm3(X * 1.3, Y * 1.3, Z * 1.3, sd, 4), rg = Math.abs(fbm3(X * 1.7, Y * 1.7, Z * 1.7, sd + 6, 3) - 0.5), cm = sstp(0.42, 0.58, fbm3(X * 0.9 + 2, Y * 0.9, Z * 0.9, sd + 12, 3)), c2 = cr(X, Y, Z, 6);
+        col = lerpC(lerpC(G, [255, 255, 255], 0.35), G2, sstp(0.4, 0.7, n) * 0.7); col = lerpC(col, dk(G2, 0.55), (1 - sstp(0.0, 0.03, rg)) * cm * 0.8);
+        col = lerpC(col, [140, 110, 80], sstp(0.66, 0.8, fbm3(X * 3, Y * 3, Z * 3, sd + 9, 3)) * (id === 'gelo' ? 0.35 : 0.12)); col = craterShade(col, c2);
+      } else if (kind === 'haze') {
+        const n = fbm3(X * 1.1, Y * 2.2, Z * 1.1, sd, 4); col = lerpC(G2, lerpC(G, [235, 175, 90], 0.45), sstp(0.25, 0.75, n)); col = lerpC(col, [232, 176, 96], sstp(0.5, 0.8, fbm3(X * 3, Y * 6, Z * 3, sd + 4, 3)) * 0.3);
+        col = lerpC(col, [60, 42, 20], sstp(0.62, 0.75, fbm3(X * 2.4 + 3, Y * 2.4, Z * 2.4, sd + 8, 3)) * sstp(0.3, 0.6, lat) * 0.7);
+      } else { // estrela: granulação, manchas e brilho
+        const gn = fbm3(X * 9, Y * 9, Z * 9, sd, 3), sp = sstp(0.66, 0.8, fbm3(X * 1.3, Y * 1.3, Z * 1.3, sd + 5, 3));
+        col = lerpC(lerpC(G2, G, 0.55), [255, 250, 205], sstp(0.35, 0.8, gn) * 0.7); col = lerpC(col, [120, 44, 10], sp * 0.8); col = lerpC(col, [255, 255, 235], sstp(0.5, 0, rr) * 0.35);
       }
       const edge = sstp(1, 0.985, Math.sqrt(rr)); D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255 * edge;
     }
@@ -1025,6 +1050,14 @@
           const pp0 = e2.a * (1 - e2.e * e2.e), s2 = e2.ccw ? 1 : -1, nm2 = e2.bound ? Math.PI : Math.acos(clamp(-1 / e2.e, -1, 1)) * 0.98;
           c.beginPath(); let st2 = false; for (let i = 0; i <= 260; i++) { const nu = -nm2 + 2 * nm2 * i / 260, r = pp0 / (1 + e2.e * Math.cos(nu)); if (r < 0 || !isFinite(r)) continue; const ang = e2.argPe + s2 * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); st2 ? c.lineTo(pp[0], pp[1]) : c.moveTo(pp[0], pp[1]); st2 = true; }
           c.setLineDash([6 * d, 5 * d]); c.strokeStyle = '#6fe0ff'; c.lineWidth = 2 * d; c.stroke(); c.setLineDash([]);
+        }
+        { // setas de direção no nó (mesmas cores dos botões do painel): acelerar, frear, para fora, para dentro
+          const sp0 = Math.hypot(q.vx, q.vy) || 1, tx = q.vx / sp0, ty = -q.vy / sp0, rx = q.x / q.r, ry = -q.y / q.r, L = 30 * d;
+          for (const [ux, uy, col, lab] of [[tx, ty, '#7be08a', 'Acelerar'], [-tx, -ty, '#ffb347', 'Frear'], [rx, ry, '#b9a8ff', 'Fora'], [-rx, -ry, '#b9a8ff', 'Dentro']]) {
+            const ex = pn[0] + ux * L, ey = pn[1] + uy * L, an = Math.atan2(uy, ux); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2.2 * d; c.beginPath(); c.moveTo(pn[0] + ux * 9 * d, pn[1] + uy * 9 * d); c.lineTo(ex, ey); c.stroke();
+            c.beginPath(); c.moveTo(ex + Math.cos(an) * 5 * d, ey + Math.sin(an) * 5 * d); c.lineTo(ex + Math.cos(an + 2.5) * 6 * d, ey + Math.sin(an + 2.5) * 6 * d); c.lineTo(ex + Math.cos(an - 2.5) * 6 * d, ey + Math.sin(an - 2.5) * 6 * d); c.closePath(); c.fill();
+            c.font = '600 ' + 10 * d + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(5,8,16,.85)'; c.strokeText(lab, ex + ux * 20 * d, ey + uy * 11 * d); c.fillStyle = col; c.fillText(lab, ex + ux * 20 * d, ey + uy * 11 * d);
+          }
         }
         c.fillStyle = '#6fe0ff'; c.strokeStyle = '#06101f'; c.lineWidth = 1.5 * d; c.beginPath(); c.arc(pn[0], pn[1], 7 * d, 0, 7); c.fill(); c.stroke();
         c.fillStyle = '#06101f'; c.beginPath(); c.moveTo(pn[0], pn[1] - 4 * d); c.lineTo(pn[0] + 3 * d, pn[1] + 3 * d); c.lineTo(pn[0] - 3 * d, pn[1] + 3 * d); c.closePath(); c.fill();

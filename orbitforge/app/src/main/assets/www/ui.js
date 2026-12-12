@@ -649,14 +649,22 @@
     const ni = nodeInfo(v); if (!ni) { p.style.display = 'none'; return; }
     const sig = (F.nodeCol ? 'c' : 'o') + Math.round(F.node.pro) + '|' + Math.round(F.node.rad) + '|' + F.node.nu.toFixed(3) + '|' + (ni.eta == null ? 'x' : Math.round(ni.eta / 5));
     if (p.dataset.sig === sig) return; p.dataset.sig = sig;
-    const b = (k, val, label) => `<button class="btn" data-act="nd" data-k="${k}" data-v="${val}">${label}</button>`;
-    if (F.nodeCol) { p.innerHTML = `<div class="nrow" data-act="ncol" style="cursor:pointer"><b>Nó de manobra ▴</b> · Δv ${ni.dv.toFixed(0)} m/s${ni.eta != null ? ' · em ' + fmtT(ni.eta) : ''}</div>`; return; }
-    p.innerHTML = `<div class="nrow" data-act="ncol" style="cursor:pointer"><b>Nó de manobra ▾</b> · Δv ${ni.dv.toFixed(0)} m/s${ni.burn ? ' · queima ≈ ' + ni.burn.toFixed(0) + ' s' : ''}${ni.eta != null ? ' · em ' + fmtT(ni.eta) : ''}</div>` +
-      `<div class="nrow"><span>Novo Ap ${ni.e2.bound ? fmtD(ni.e2.apAlt) : '—'}</span><span>Novo Pe ${fmtD(ni.e2.peAlt)}</span></div>` +
-      `<div class="nrow"><span>Prógrado</span>${b('pro', -100, '−100')}${b('pro', -10, '−10')}${b('pro', 10, '+10')}${b('pro', 100, '+100')}</div>` +
-      `<div class="nrow"><span>Radial</span>${b('rad', -50, '−50')}${b('rad', -10, '−10')}${b('rad', 10, '+10')}${b('rad', 50, '+50')}</div>` +
-      `<div class="nrow"><span>Posição</span>${b('nu', -10, '◀ 10°')}${b('nu', 2, '◀ 2°')}${b('nu', -2, '2° ▶')}${b('nu', 10, '10° ▶')}${b('at', 0, 'Pe')}${b('at', 1, 'Ap')}</div>` +
-      `<div class="nrow">${b('zero', 0, 'Zerar')}${b('del', 0, 'Remover nó')}</div>`;
+    const stp = F.nstep || 10, cur = ni.el, fmtA = x => (isFinite(x) ? fmtD(x) : '—');
+    const delta = (a0, a1) => !isFinite(a1) ? ['▲', 'up'] : !isFinite(a0) ? ['▼', 'dn'] : Math.abs(a1 - a0) < 500 ? ['=', 'eq'] : a1 > a0 ? ['▲', 'up'] : ['▼', 'dn'];
+    const dAp = delta(cur.apAlt, ni.e2.bound ? ni.e2.apAlt : Infinity), dPe = delta(cur.peAlt, ni.e2.peAlt);
+    const headH = `<span class="ndv"><b>${ni.dv.toFixed(0)}</b> m/s</span><span class="nsub" title="Tempo de queima">${ni.burn ? '🔥 ' + (ni.burn < 90 ? ni.burn.toFixed(0) + ' s' : fmtT(ni.burn)) : ''}</span><span class="nsub" title="Tempo até o nó">${ni.eta != null ? '⏳ ' + fmtT(ni.eta) : ''}</span><span class="nfold">▾</span>`;
+    const resH = `<div class="${dAp[1]}"><small>Apoastro</small><b>${fmtA(ni.e2.bound ? ni.e2.apAlt : Infinity)}</b><em>${dAp[0]}</em></div><div class="${dPe[1]}"><small>Periastro</small><b>${fmtA(ni.e2.peAlt)}</b><em>${dPe[0]}</em></div>`;
+    if (F.nsliding && p.querySelector('.nslide')) { p.querySelector('.nhead').innerHTML = headH; p.querySelector('.nres').innerHTML = resH; return; }
+    const pad = (k, val, ic, lab, cls) => `<button class="btn nbtn ${cls}" data-act="ndv" data-k="${k}" data-v="${val}" aria-label="${lab}"><i>${ic}</i><span>${lab}</span></button>`;
+    const chip = s => `<button class="btn nchip ${stp === s ? 'on' : ''}" data-act="nstep" data-v="${s}">${s}</button>`;
+    const posDeg = Math.round(F.node.nu * 180 / Math.PI);
+    p.innerHTML = `<div class="nhead" data-act="ncol">${headH}</div>` +
+      `<div class="nres">${resH}</div>` +
+      `<div class="nlab">Empurrar o foguete <span class="nstep">passo ${chip(1)}${chip(10)}${chip(100)}${chip(500)}</span></div>` +
+      `<div class="ndpad">${pad('pro', stp, '▲', 'Acelerar', 'acc')}${pad('rad', -stp, '◀', 'Para dentro', 'rin')}${pad('zero', 0, '●', 'Zerar', 'zer')}${pad('rad', stp, '▶', 'Para fora', 'rout')}${pad('pro', -stp, '▼', 'Frear', 'brk')}</div>` +
+      `<div class="nlab">Onde na órbita</div><div class="nrow nwr"><button class="btn nchip" data-act="ndv" data-k="at" data-v="0" aria-label="Ponto baixo">Baixo</button><input class="nslide" type="range" min="-180" max="180" step="1" value="${posDeg}" aria-label="Posição do nó na órbita"><button class="btn nchip" data-act="ndv" data-k="at" data-v="1" aria-label="Ponto alto">Alto</button></div>` +
+      `<div class="nrow nquick"><button class="btn" data-act="ndv" data-k="circ" data-v="1">Circularizar no alto</button><button class="btn" data-act="ndv" data-k="circ" data-v="0">Circularizar no baixo</button></div>` +
+      `<div class="nrow nquick"><button class="btn" data-act="wnd">Ir ao nó (acelerar tempo)</button><button class="btn" data-act="sasnode">Piloto segue</button><button class="btn dng" data-act="ndv" data-k="del" data-v="0">Remover</button></div>`;
   }
   function mapBarUpdate(h, v) {
     nodePanelUpdate(v);
@@ -665,6 +673,7 @@
     document.body.classList.toggle('inmap', !!F.map);
     if (!mb) return;
     F.mBot = F.map ? mb.offsetHeight + (parseFloat(getComputedStyle(mb).bottom) || 8) + 8 : 0; document.documentElement.style.setProperty('--mbot', (F.mBot || 96) + 'px'); mb.style.display = F.map ? 'flex' : 'none'; if (dl2) dl2.style.display = F.map ? 'none' : ''; const rp = document.querySelector('.rotpan'); if (rp) rp.style.display = 'flex';
+    { const np = $('#nodepan'); if (F.map && np && np.style.display !== 'none' && window.innerWidth <= 700 && window.innerHeight > window.innerWidth) F.mBot = Math.max(F.mBot, np.offsetHeight + (parseFloat(getComputedStyle(np).bottom) || 0) + 10); }
     if (!F.map) return;
     const fid = F.focus && F.w.bodies[F.focus] ? F.focus : v.body, key = fid + '|' + v.body;
     if (mb.dataset.k !== key) {
@@ -946,7 +955,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.3 (build 137)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.4 (build 138)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1001,7 +1010,8 @@
     if (t.dataset.part) { if (isLocked(t.dataset.part)) return toast(lockMsg(t.dataset.part)); ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
     act(t.dataset.act, t, e);
   });
-  document.addEventListener('input', e => { if (e.target.id === 'ptext') { paintSet('text', e.target.value.slice(0, 14)); paintPrev(); drawBuild(); return; }
+  document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('nslide')) { if (F) F.nsliding = false; const p = $('#nodepan'); if (p) p.dataset.sig = ''; } });
+  document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('nslide') && F && F.node) { F.nsliding = true; F.node.nu = +e.target.value * Math.PI / 180; return; } if (e.target.id === 'ptext') { paintSet('text', e.target.value.slice(0, 14)); paintPrev(); drawBuild(); return; }
      if (e.target.id === 'volr' && window.OFAudio) { OFAudio.setVolume(e.target.value / 100); const v = $('#volv'); if (v) v.textContent = e.target.value + '%'; } });
   document.addEventListener('change', e => { if (ui.screen === 'shop') onShopChange(e.target); });
   function act(a, t) {
@@ -1112,9 +1122,10 @@
       case 'alarm': save.alarm = save.alarm === 'off' ? undefined : save.alarm === 'vis' ? 'off' : 'vis'; persist(); toast(save.alarm === 'off' ? 'Alarmes desligados' : save.alarm === 'vis' ? 'Alarmes sem som (só a faixa vermelha)' : 'Alarmes com som e faixa'); return render();
       case 'snd': window.OFAudio && OFAudio.setMuted(!OFAudio.isMuted()); return;
       case 'ves': { const ctl = x => !x.dead && (x.hasPod || x.parts.some(p => p.def.type === 'pod')), live = F.w.vessels.filter(ctl); if (!ctl(F.w.active)) live.unshift(F.w.active); /* só naves com comando; destroços não entram no revezamento */ if (live.length < 2) return toast('Só há uma nave'); const i = live.indexOf(F.w.active); F.w.active = live[(i + 1) % live.length]; toast('Controlando: ' + F.w.active.name); return; }
-      case 'node': { const v = F.w.active; if (!v || v.body !== (F.focus || v.body) && F.focus) return toast('Selecione a nave no mapa'); if (F.node) { F.node = null; return; } if (!F.map) F.map = true; const el = Sim.elements(F.w, v); const sg = el.ccw ? 1 : -1; let nu0 = sg * (Math.atan2(v.y, v.x) - el.argPe); nu0 = ((nu0 % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; F.nodeCol = window.innerHeight < 420; F.node = { nu: el.bound && el.e > 0.002 ? 0 : clamp(nu0 + 1.2, -3, 3), pro: 0, rad: 0, body: v.body }; return; }
+      case 'node': { const v = F.w.active; if (!v || v.body !== (F.focus || v.body) && F.focus) return toast('Selecione a nave no mapa'); if (F.node) { F.node = null; return; } if (!F.map) F.map = true; const el = Sim.elements(F.w, v); const sg = el.ccw ? 1 : -1; let nu0 = sg * (Math.atan2(v.y, v.x) - el.argPe); nu0 = ((nu0 % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; F.nodeCol = window.innerHeight < 420; F.mz = 0; F.node = { nu: el.bound && el.e > 0.002 ? 0 : clamp(nu0 + 1.2, -3, 3), pro: 0, rad: 0, body: v.body }; return; }
+      case 'nstep': F.nstep = +t.dataset.v || 10; { const p = $('#nodepan'); if (p) p.dataset.sig = ''; } return;
       case 'ncol': F.nodeCol = !F.nodeCol; { const p = $('#nodepan'); if (p) p.dataset.sig = ''; } return;
-      case 'nd': { const nd = F.node; if (!nd) return; const k = t.dataset.k, val = +t.dataset.v; if (k === 'pro') nd.pro += val; else if (k === 'rad') nd.rad += val; else if (k === 'nu') nd.nu = ((nd.nu + val * Math.PI / 180 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; else if (k === 'at') nd.nu = val ? Math.PI : 0; else if (k === 'zero') { nd.pro = 0; nd.rad = 0; } else if (k === 'del') F.node = null; return; }
+      case 'ndv': { const nd = F.node; if (!nd) return; const k = t.dataset.k, val = +t.dataset.v; if (k === 'pro') nd.pro += val; else if (k === 'rad') nd.rad += val; else if (k === 'nu') nd.nu = ((nd.nu + val * Math.PI / 180 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; else if (k === 'at') nd.nu = val ? Math.PI : 0; else if (k === 'zero') { nd.pro = 0; nd.rad = 0; } else if (k === 'circ') { const v = F.w.active, B = v && F.w.bodies[v.body], el = v && Sim.elements(F.w, v); if (!el || !el.bound) return toast('Só dá para circularizar uma órbita fechada'); nd.nu = val ? Math.PI : 0; nd.rad = 0; const st = Sim.stateAtNu(el, nd.nu); nd.pro = Math.sqrt(B.mu / st.r) - Math.hypot(st.vx, st.vy); toast(val ? 'Nó no ponto alto: queime para circularizar' : 'Nó no ponto baixo: queime para circularizar'); } else if (k === 'del') F.node = null; return; }
       case 'pause': F.paused = true; return;
       case 'fexit': saveFlight(); F = null; closeModal(); toast('Voo salvo: satélites e estações continuam em órbita'); return go('build');
       case 'fresume': if (resumeFlight()) { closeModal(); go('flight'); } return;
@@ -1161,7 +1172,7 @@
   window.__showError = showError; /* usado nos testes (QA) */
   if (loadNote) setTimeout(() => toast(loadNote), 800);
   // pré-gera as texturas de planeta em tempo ocioso, uma por vez, para não travar na primeira vez que aparecem
-  setTimeout(() => { const ids = ['terra', 'luna', 'mira', 'rusta']; let i = 0; (function nx() { const b = (D.bodies || []).find(q => q.id === ids[i++]); if (b && window.OFGfx && window.OFGfx.planetTex) { try { window.OFGfx.planetTex(b); } catch (e) { } } if (i < ids.length) setTimeout(nx, 700); })(); }, 3000);
+  setTimeout(() => { const ids = ['terra', 'luna', 'sol', 'jovo', 'rusta', 'mira', 'vulc', 'titan', 'gelo', 'glacia', 'nix', 'cinza', 'foba', 'dimo', 'nevo', 'eos']; let i = 0; (function nx() { const b = (D.bodies || []).find(q => q.id === ids[i++]); if (b && window.OFGfx && window.OFGfx.planetTex) { try { window.OFGfx.planetTex(b); } catch (e) { } } if (i < ids.length) setTimeout(nx, 700); })(); }, 3000);
   window.__dev = { B, get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
 
   const CS = [1, 1.2, 0.85], CO = [1, 0.7, 0.45];

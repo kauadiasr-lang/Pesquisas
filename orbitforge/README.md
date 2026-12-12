@@ -3,6 +3,19 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.4
+
+- **Nó de manobra refeito**:
+  - **Bug corrigido**: os botões do painel (prógrado, radial, posição) não faziam nada, porque o nome da ação colidia com o botão de mover peça do construtor. Agora funcionam.
+  - Painel novo: Δv grande, tempo de queima 🔥 e tempo até o nó ⏳, e o resultado da órbita (Apoastro e Periastro novos com ▲/▼/= em relação à atual).
+  - Cinco botões com nome e cor: Frear, Para dentro, Zerar, Para fora, Acelerar. Escolha o passo (1, 10, 100, 500 m/s) em vez de oito botões de valores diferentes.
+  - "Onde na órbita": botões Baixo e Alto (periastro/apoastro) e um controle deslizante para posicionar o nó.
+  - Atalhos: Circularizar no alto e Circularizar no baixo (calculam o Δv sozinhos), Ir ao nó (acelera o tempo) e Piloto segue.
+  - No mapa, o nó mostra setas coloridas (Acelerar, Frear, Fora, Dentro) com as mesmas cores dos botões.
+  - Em retrato o mapa se reenquadra acima do painel; toque no cabeçalho do painel para recolher.
+- **Todos os planetas e luas redesenhados** com textura própria (Sol com granulação e manchas, Vulc com lava, Jovo com faixas e a grande tempestade, Glacia, Cinza, Foba, Dimo, Gelo, Nevo, Eos com gelo e fraturas, Titã com bruma e lagos, Nix em tons de ocre).
+- Versão agora aparece na aba AJUDA. Teste `tests/ui/nd.js` agora é um teste de verdade. Não testado em celular real.
+
 ## Novidades 0.30.3
 
 - **Planetas redesenhados**: Terra, Luna, Mira e Rusta ganharam textura própria gerada por ruído numa esfera (continentes e oceanos com profundidade, praias, florestas, desertos, montanhas com neve, calotas polares e nuvens na Terra; planaltos, mares escuros e crateras com borda na Luna e Mira; planícies, dunas e crateras em Rusta). Vale no mapa e na visão afastada do voo, sem as manchas de antes.
