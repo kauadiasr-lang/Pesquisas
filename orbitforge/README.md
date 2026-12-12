@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.28.1 (família RCS e peças novas)
+- **RCS reformulado**: RCS mini (leve), Anel de RCS (4 bicos, giro forte), Tanque de monopropelente (o RCS gasta este tanque primeiro e não alimenta motores) e Roda de reação (giro elétrico sem combustível). Bateria grande e Painel pequeno.
+- Nuvens de gás nos bicos RCS ao girar e ao transladar.
+- Arte refeita (referência de acabamento profissional): pernas de pouso articuladas que abrem perto do solo e recolhem ao subir, motor lateral com placas de fixação e bocal em sino, blocos de RCS com quatro bicos e orelhas de fixação, painéis solares com moldura metálica, células e dobradiças. Sem vão entre a peça e o tanque.
+- **Plataforma de lançamento**: corrigido o sumiço da plataforma depois que o planeta girava (a comparação de ângulos não dava a volta em 360°); agora ela aparece sob a nave em qualquer hora. Paleta de cores das peças mais sóbria.
+- Teste novo: `tests/rcsfam.js`. Só testado em simulação, nunca em aparelho real.
+
 ## Novidades 0.28.0 (sistema solar)
 - **Sistema solar**: estrela Solis; planetas Vulcano (lava), Terra (casa), Rusta (deserto, luas Foba e Dimo), Jovo (gigante gasoso com anéis; luas Cinza, Gelo e Titã) e Glacia (gigante de gelo, lua Nevo), além das luas da Terra. Cada corpo tem arte própria no mapa e na cena. Sair da esfera de influência da Terra leva à órbita do Sol; chegar perto da estrela destrói a nave.
 - Painéis solares rendem menos longe do Sol (lei do inverso do quadrado). Painel com estágio só abre quando o estágio dispara.

@@ -192,7 +192,7 @@
       I += p.mass * (p.lx * p.lx + p.ly * p.ly + (p.w * p.w + p.h * p.h) / 12);
       x0 = Math.min(x0, p.lx - p.w / 2); x1 = Math.max(x1, p.lx + p.w / 2); y0 = Math.min(y0, p.ly - p.h / 2); y1 = Math.max(y1, p.ly + p.h / 2);
       const d = p.def;
-      if (d.type === 'tank') tankCap += (d.fuel || 0) * v.w.S.fuelMul;
+      if (d.type === 'tank' && !d.mono) tankCap += (d.fuel || 0) * v.w.S.fuelMul;
       bat += d.battery || 0; torque += d.torque || 0; draw += d.drawW || 0; torqueW += d.torqueW || 0;
       if (d.type === 'solar') solar += d.watts || 0;
       if (d.antenna) antR = Math.max(antR, d.antenna);
@@ -280,11 +280,13 @@
       for (const b of ps) {
         if (seen.has(b) || !rects(a, b)) continue;
         if (b.def.type === 'decoupler' && !(b.docked && !b.fired)) continue; // porta acoplada conduz combustível
-        seen.add(b); q.push(b); if (b.def.type === 'tank') out.push(b);
+        seen.add(b); q.push(b); if (b.def.type === 'tank' && !b.def.mono) out.push(b); // tanque de monopropelente alimenta só o RCS
       }
     }
     return out;
   }
+  /** tanques que o RCS queima: monopropelente dedicado primeiro, depois os tanques comuns */
+  function rcsTanks(v) { const t = v.parts.filter(p => p.def.type === 'tank' && p.fuel > 0); const m = t.filter(p => p.def.mono); return m.length ? m : t; }
   /** velocidade do som (m/s) por altitude: atmosfera padrão simplificada */
   function speedOfSound(alt) { const T = clamp(288.15 - 6.5 * Math.max(alt, 0) / 1000, 216.65, 288.15); return 340.3 * Math.sqrt(T / 288.15); }
   /** fator do coeficiente de arrasto por Mach: subida transônica, queda supersônica */
@@ -525,7 +527,7 @@
     if (aero.lat > 0 && aero.lat / v.m > maxLat && v.age > 1) { destroy(w, v, 'desintegrou: carga aerodinâmica lateral de ' + (aero.lat / v.m / S.g0).toFixed(0) + ' g'); return; }
     // atitude
     if (dt <= 0.1) {
-      let alpha = 0; const rcsOn = v.rcsTorque > 0 && wasActive && ctl && v.parts.some(p => p.def.type === 'tank' && p.fuel > 0);
+      let alpha = 0; const rcsOn = v.rcsTorque > 0 && wasActive && ctl && rcsTanks(v).length > 0;
       const wmax = ((hasPower ? v.torqueMax : 0) + (hasPower && v.hasPod ? es.gim * scale : 0)) / v.I, rmax = rcsOn ? v.rcsTorque / v.I : 0, tmax = wmax + rmax;
       if (wasActive && ctl && tmax > 0) {
         if (ctl.rot !== 0) { alpha = clamp(ctl.rot, -1, 1) * tmax; v.holdAng = v.ang; }
@@ -543,9 +545,9 @@
       }
       if (rmax > 0 && Math.abs(alpha) > wmax + 1e-9) { // RCS cobre o que as rodas não alcançam e gasta combustível
         const used = Math.min(1, (Math.abs(alpha) - wmax) / rmax); let need = v.rcsFlow * used * dt;
-        for (const p of v.parts) if (p.def.type === 'tank' && p.fuel > 0 && need > 0) { const d = Math.min(p.fuel, need); p.fuel -= d; need -= d; }
-        v.rcsBurn = used;
-      } else v.rcsBurn = 0;
+        for (const p of rcsTanks(v)) if (need > 0) { const d = Math.min(p.fuel, need); p.fuel -= d; need -= d; }
+        v.rcsBurn = used; v.rcsRot = Math.sign(alpha) * used;
+      } else { v.rcsBurn = 0; v.rcsRot = 0; }
       alpha += (tau + aero.tau) / v.I; if (aero.damp) alpha += clamp(aero.damp / v.I, -Math.abs(v.angVel) / dt * 0.9, Math.abs(v.angVel) / dt * 0.9);
       v.angVel += alpha * dt; v.ang += v.angVel * dt;
     } else { // passo grosso: segue o alvo do SAS instantaneamente, sem giro
@@ -559,11 +561,11 @@
     }
     // translação (RK4)
     const [cdA, chuteA] = dragAreas(w, v, B);
-    let rfx = 0, rfy = 0;
+    let rfx = 0, rfy = 0; v.rcsTx = 0; v.rcsTy = 0;
     if (v.rcsLin > 0 && wasActive && ctl && (ctl.tx || ctl.ty)) { // translação por RCS: força no referencial da nave, gasta combustível (Isp 220 s)
       const tx = clamp(ctl.tx || 0, -1, 1), ty = clamp(ctl.ty || 0, -1, 1), Fm = Math.hypot(tx, ty) * v.rcsLin;
-      let need = Fm / (220 * S.g0) * dt; const tk = v.parts.filter(p => p.def.type === 'tank' && p.fuel > 0), have = tk.reduce((a, p) => a + p.fuel, 0);
-      if (have > 0 && dt <= 0.1) { const k = Math.min(1, have / Math.max(need, 1e-12)); for (const p of tk) { const d = Math.min(p.fuel, need * k * p.fuel / have); p.fuel -= d; } [rfx, rfy] = rot(tx * v.rcsLin * k, ty * v.rcsLin * k, v.ang); v.rcsLinOn = true; }
+      let need = Fm / (220 * S.g0) * dt; const tk = rcsTanks(v), have = tk.reduce((a, p) => a + p.fuel, 0);
+      if (have > 0 && dt <= 0.1) { const k = Math.min(1, have / Math.max(need, 1e-12)); for (const p of tk) { const d = Math.min(p.fuel, need * k * p.fuel / have); p.fuel -= d; } [rfx, rfy] = rot(tx * v.rcsLin * k, ty * v.rcsLin * k, v.ang); v.rcsLinOn = true; v.rcsTx = tx * k; v.rcsTy = ty * k; }
     }
     const tv = rot(es.Fx * scale + aero.fx, es.Fy * scale + aero.fy, v.ang); tv[0] += rfx; tv[1] += rfy;
     const f = (x, y, vx, vy) => accel(w, v, B, x, y, vx, vy, tv, cdA, chuteA);

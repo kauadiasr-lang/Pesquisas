@@ -32,17 +32,17 @@
   }
   // ───────────── arte das peças: estilo ilustrado retrô-futurista ─────────────
   // casco creme, faixas de cor-sinal, listras de aviso, letreiros, bocais de cobre. Tudo em metros, y para cima.
-  const PAL = { cream: '#efe4cb', ink: '#141a2c', orange: '#e8602c', teal: '#2e8c9b', gold: '#e4aa3c', navy: '#27345a', copper: '#c0773f', red: '#c8423a' };
+  const PAL = { cream: '#d6d9df', ink: '#10151f', orange: '#b4542f', teal: '#3f7f8a', gold: '#a98b4a', navy: '#2b3445', copper: '#9a6a3f', red: '#9b3b34' };
   const ACC = [PAL.orange, PAL.teal, PAL.gold, PAL.red];
-  const HULLS = ['#efe4cb', '#f4f1ea', '#d9dfe8', '#e8c9a0', '#9fb4c8', '#3a4a6b', '#2b2f3a', '#b9503d'];
-  const ACCS = ['#e8602c', '#2e8c9b', '#e4aa3c', '#c8423a', '#6b8f3c', '#8a5cc2', '#e8e4d8', '#27345a'];
+  const HULLS = ['#d6d9df', '#e6e8ec', '#b9c0cc', '#c9bba0', '#8d9db0', '#3a4558', '#272b34', '#8a4a3c'];
+  const ACCS = ['#b4542f', '#3f7f8a', '#a98b4a', '#9b3b34', '#59753a', '#6f5a96', '#cfd2d8', '#2b3445'];
   const PATS = ['band', 'chev', 'check', 'dots', 'none'], EMBS = ['none', 'star', 'bolt', 'ring', 'flag'];
   const strHash = s => [...String(s || '')].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 17);
   /** pintura efetiva: o que o jogador escolheu; o resto vem de uma semente (nome do projeto), então cada foguete nasce diferente */
   function resolvePaint(p) {
     p = p || {}; const sd = Math.abs(strHash(p.seed)), pick = (arr, k) => arr[(sd >> k) % arr.length];
     const acc = p.acc || pick(ACCS, 3);
-    return { hull: p.hull || pick(HULLS, 0), acc, acc2: shade(acc, -0.38), pat: p.pat && p.pat !== 'auto' ? p.pat : pick(PATS.slice(0, 4), 6), text: String(p.text || '').slice(0, 14), emb: p.emb || 'none' };
+    return { hull: p.hull || pick(HULLS, 0), acc, acc2: shade(acc, -0.38), pat: p.pat && p.pat !== 'auto' ? p.pat : pick(['band', 'none', 'band', 'chev'], 6), text: String(p.text || '').slice(0, 14), emb: p.emb || 'none' };
   }
   /** índice da peça que leva letreiro e emblema: o maior tanque (uma só peça por foguete) */
   function markIdx(defs) { let mi = -1, best = -1; defs.forEach((d, i) => { const sc = d && d.type === 'tank' ? d.w * d.h : d && d.type === 'pod' ? 0.5 : 0; if (sc > best) { best = sc; mi = i; } }); return mi; }
@@ -85,10 +85,76 @@
     else if (kind === 'flag') { c.fillStyle = P.acc; c.fillRect(-r * 0.9, -r * 0.55, r * 1.8, r * 0.7); c.fillStyle = P.hull; c.fillRect(-r * 0.9, r * 0.15, r * 1.8, r * 0.38); c.strokeRect(-r * 0.9, -r * 0.55, r * 1.8, r * 1.08); }
     c.restore();
   }
-  function drawArt(c, def, w, h, o) {
+  /** peças de encaixe lateral (RCS, pernas, motor lateral): suportes que chegam até a borda da célula, sem vão para o tanque */
+  function needsMount(def) { return false && (def.type === 'leg' || (def.type === 'rcs' && def.look !== 'ring' && def.look !== 'wheel') || def.id === 'eng_side'); }
+  function mounts(c, def, w, h) {
+    const t = def.type; let y0 = h * 0.22, y1 = h * 0.78; if (t === 'leg') { y0 = h * 0.14; y1 = h * 0.5; } else if (def.id === 'eng_side') { y0 = h * 0.16; y1 = h * 0.5; }
+    const st = '#59627a', hi = '#8e98b4', th = Math.max(0.1, Math.min(w, h) * 0.09);
+    c.save(); c.lineWidth = 0.05; c.strokeStyle = '#141a2c';
+    for (const sd of [0, 1]) {
+      const ex = sd ? w : 0, bx = sd ? w * 0.7 : w * 0.3, dx = sd ? -1 : 1;
+      for (const yy of [y0, y1]) { c.fillStyle = st; c.beginPath(); c.rect(Math.min(ex, bx + dx * 0.0) , yy - th / 2, Math.abs(ex - bx), th); c.fill(); c.stroke(); c.fillStyle = hi; c.fillRect(Math.min(ex, bx), yy - th / 2, Math.abs(ex - bx), th * 0.3); }
+      c.fillStyle = '#6d7692'; c.beginPath(); c.rect(sd ? w - 0.11 : 0, y0 - th * 0.8, 0.11, y1 - y0 + th * 1.6); c.fill(); c.stroke();
+      c.fillStyle = '#e4c36e'; for (const yy of [y0, y1]) { c.beginPath(); c.arc(sd ? w - 0.055 : 0.055, yy, 0.025, 0, 7); c.fill(); }
+    }
+    c.restore();
+  }
+
+  /** metal com gradiente vertical + contorno (coordenadas y para BAIXO dentro de yd) */
+  function metal(c, x, y, w, h, base, r) { const g = c.createLinearGradient(x, y, x + w, y); g.addColorStop(0, shade(base, 0.28)); g.addColorStop(0.35, base); g.addColorStop(1, shade(base, -0.45)); c.fillStyle = g; rr(c, x, y, w, h, r == null ? Math.min(w, h) * 0.18 : r); c.fill(); c.stroke(); }
+  function rod(c, x0, y0, x1, y1, th, base) { c.lineCap = 'round'; c.strokeStyle = '#0e1322'; c.lineWidth = th + 0.07; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = base; c.lineWidth = th; c.stroke(); c.strokeStyle = shade(base, 0.45); c.lineWidth = th * 0.32; c.beginPath(); c.moveTo(x0 - th * 0.15, y0); c.lineTo(x1 - th * 0.15, y1); c.stroke(); }
+  function bolt(c, x, y, r) { c.fillStyle = '#cfd6e6'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.02; c.stroke(); }
+  /** arte nova (perna, motor lateral, RCS, painel solar) desenhada em y para baixo; devolve true se tratou a peça */
+  function artNew(c, def, w, h, o) {
+    const id = def.id, t = def.type, steel = '#8a93a6', dark = '#4a5266';
+    const isRcs = t === 'rcs' && def.look !== 'ring' && def.look !== 'wheel';
+    if (!(id === 'leg' || id === 'eng_side' || isRcs || (t === 'solar' && !def.alien))) return false;
+    c.save(); c.translate(0, h); c.scale(1, -1); c.lineJoin = 'round'; c.strokeStyle = '#0e1322'; c.lineWidth = 0.04;
+    if (id === 'leg') { // perna articulada: recolhida junto ao casco, aberta em diagonal com amortecedor
+      const ex = o && o.ext != null ? clamp(o.ext, 0, 1) : 0, hx = w * 0.2, hy = h * 0.16;
+      const fx = w * (0.22 + 0.62 * ex), fy = h * (0.9 - 0.02 * ex);
+      metal(c, 0, h * 0.04, w * 0.2, h * 0.34, dark, 0.04); bolt(c, w * 0.07, h * 0.1, 0.025); bolt(c, w * 0.07, h * 0.3, 0.025);
+      const mx = hx + (fx - hx) * 0.55, my = hy + (fy - hy) * 0.55; // amortecedor do meio da perna ao casco
+      rod(c, 0.1, h * 0.36, mx, my, w * 0.07, '#a7afc0'); rod(c, hx, hy, fx, fy, w * 0.15, steel);
+      c.fillStyle = '#9a8a5a'; const ang = Math.atan2(fy - hy, fx - hx); c.save(); c.translate(mx, my); c.rotate(ang); c.fillRect(-w * 0.1, -w * 0.09, w * 0.2, w * 0.18); c.strokeRect(-w * 0.1, -w * 0.09, w * 0.2, w * 0.18); c.restore();
+      c.fillStyle = '#2b3347'; c.beginPath(); c.arc(hx, hy, w * 0.1, 0, 7); c.fill(); c.stroke(); bolt(c, hx, hy, 0.03);
+      c.save(); c.translate(fx, fy); c.rotate((1 - ex) * Math.PI / 2 * 0.0); metal(c, -w * (0.12 + 0.16 * ex), -0.02, w * (0.24 + 0.32 * ex), h * 0.07, '#5b6479', 0.03); c.restore();
+    } else if (id === 'eng_side') { // nacele com placa de fixação e bocal em sino
+      metal(c, 0, h * 0.04, w * 0.14, h * 0.52, dark, 0.03); metal(c, w * 0.86, h * 0.04, w * 0.14, h * 0.52, dark, 0.03);
+      for (const yy of [0.1, 0.5]) { bolt(c, w * 0.07, h * yy, 0.022); bolt(c, w * 0.93, h * yy, 0.022); }
+      c.fillStyle = steel; c.fillRect(w * 0.12, h * 0.18, w * 0.76, h * 0.07); c.fillRect(w * 0.12, h * 0.4, w * 0.76, h * 0.07); c.strokeRect(w * 0.12, h * 0.18, w * 0.76, h * 0.07); c.strokeRect(w * 0.12, h * 0.4, w * 0.76, h * 0.07);
+      metal(c, w * 0.24, h * 0.06, w * 0.52, h * 0.5, '#9aa3b6', 0.06); c.strokeStyle = 'rgba(255,255,255,.35)'; line(c, w * 0.3, h * 0.12, w * 0.3, h * 0.5, 'rgba(255,255,255,.3)', 0.03);
+      c.strokeStyle = '#0e1322'; c.lineWidth = 0.04; const g = c.createLinearGradient(w * 0.2, 0, w * 0.8, 0); g.addColorStop(0, '#d79a5a'); g.addColorStop(0.4, '#9c5f2e'); g.addColorStop(1, '#3d2411'); c.fillStyle = g;
+      c.beginPath(); c.moveTo(w * 0.32, h * 0.56); c.lineTo(w * 0.68, h * 0.56); c.lineTo(w * 0.9, h * 0.98); c.lineTo(w * 0.1, h * 0.98); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = 'rgba(255,225,170,.55)'; c.lineWidth = 0.03; for (const yy of [0.7, 0.84]) { const k = (yy - 0.56) / 0.42; line(c, w * (0.32 - 0.22 * k), h * yy, w * (0.68 + 0.22 * k), h * yy, 'rgba(255,225,170,.5)', 0.03); }
+      c.fillStyle = '#120c08'; c.beginPath(); c.ellipse(w / 2, h * 0.97, w * 0.38, h * 0.025, 0, 0, 7); c.fill();
+    } else if (isRcs) { // bloco de RCS: caixa central, quatro bicos e orelhas de fixação até a borda
+      const mini = def.look === 'mini', bw = w * (mini ? 0.34 : 0.44), bx = (w - bw) / 2, by = h * (mini ? 0.3 : 0.24), bh = h * (mini ? 0.4 : 0.52);
+      metal(c, 0, h * 0.3, bx + 0.02, h * 0.4, dark, 0.03); metal(c, bx + bw - 0.02, h * 0.3, w - bx - bw + 0.02, h * 0.4, dark, 0.03);
+      bolt(c, w * 0.07, h * 0.38, 0.02); bolt(c, w * 0.07, h * 0.62, 0.02); bolt(c, w * 0.93, h * 0.38, 0.02); bolt(c, w * 0.93, h * 0.62, 0.02);
+      const nz = (x, y, dx, dy) => { const l = mini ? 0.12 : 0.17, s = mini ? 0.07 : 0.1; c.fillStyle = '#b77438'; c.beginPath(); c.moveTo(x - dy * s * 0.6, y + dx * s * 0.6); c.lineTo(x + dx * l - dy * s, y + dy * l + dx * s); c.lineTo(x + dx * l + dy * s, y + dy * l - dx * s); c.lineTo(x + dy * s * 0.6, y - dx * s * 0.6); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#140d08'; c.beginPath(); c.arc(x + dx * l, y + dy * l, s * 0.8, 0, 7); c.fill(); };
+      nz(bx, h / 2, -1, 0); nz(bx + bw, h / 2, 1, 0); nz(w / 2, by, 0, -1); nz(w / 2, by + bh, 0, 1);
+      metal(c, bx, by, bw, bh, '#aab2c4', 0.06); c.fillStyle = '#7d8699'; c.fillRect(bx + 0.02, h * 0.46, bw - 0.04, h * 0.06); bolt(c, bx + 0.05, by + 0.05, 0.018); bolt(c, bx + bw - 0.05, by + 0.05, 0.018);
+    } else if (t === 'solar') { // painel em gomos: moldura metálica, células azuis com barramentos, dobradiças
+      const ex = o && o.ext != null ? clamp(o.ext, 0, 1) : 1, fromR = o && o.anch === 'R', n = Math.max(2, Math.round(w)), pwFull = w / n, e2 = 0.07 + 0.93 * ex, pw = pwFull * e2, tot = pw * n;
+      c.save(); if (fromR) { c.translate(w, 0); c.scale(-1, 1); }
+      metal(c, 0, h * 0.3, 0.16, h * 0.4, dark, 0.03); bolt(c, 0.08, h * 0.4, 0.02); bolt(c, 0.08, h * 0.6, 0.02);
+      rod(c, 0.12, h / 2, Math.max(tot, 0.3), h / 2, 0.05, '#7d869a');
+      for (let k = 0; k < n; k++) { const x = 0.12 + k * (tot - 0.12) / n, sw = Math.max(0.04, (tot - 0.12) / n);
+        const m = Math.min(0.05, sw * 0.25); c.fillStyle = '#9aa3b4'; c.fillRect(x, 0.02, sw, h - 0.04); c.strokeRect(x, 0.02, sw, h - 0.04);
+        const g = c.createLinearGradient(x, 0, x + sw, h); g.addColorStop(0, '#2d58b5'); g.addColorStop(0.5, '#173d86'); g.addColorStop(1, '#0d2559'); c.fillStyle = g; c.fillRect(x + m, 0.02 + m, Math.max(0.01, sw - 2 * m), h - 0.04 - 2 * m);
+        if (sw > 0.35) { c.strokeStyle = 'rgba(170,200,245,.45)'; c.lineWidth = 0.012; const cols = Math.max(2, Math.round(sw / 0.2)), rows = Math.max(2, Math.round(h / 0.2)); for (let i = 1; i < cols; i++) line(c, x + m + (sw - 2 * m) * i / cols, 0.02 + m, x + m + (sw - 2 * m) * i / cols, h - 0.02 - m, 'rgba(170,200,245,.45)', 0.012); for (let j = 1; j < rows; j++) line(c, x + m, 0.02 + m + (h - 0.04 - 2 * m) * j / rows, x + sw - m, 0.02 + m + (h - 0.04 - 2 * m) * j / rows, 'rgba(170,200,245,.45)', 0.012); c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.moveTo(x + m, 0.02 + m); c.lineTo(x + sw * 0.55, 0.02 + m); c.lineTo(x + m, h * 0.6); c.closePath(); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.04; }
+        if (k) { c.fillStyle = '#6d768a'; c.fillRect(x - 0.025, h * 0.4, 0.05, h * 0.2); c.strokeRect(x - 0.025, h * 0.4, 0.05, h * 0.2); } }
+      c.restore();
+    }
+    c.restore(); return true;
+  }
+  function drawArt(c, def, w, h, o) { drawArt0(c, def, w, h, o); if (needsMount(def)) mounts(c, def, w, h); }
+  function drawArt0(c, def, w, h, o) {
     o = o || {}; const P = resolvePaint(o.paint), col = def.color || '#aab', OL = 'rgba(14,18,34,.8)', t = def.type, sh = def.shape || 'rect', acc = P.acc, ink = lum(P.hull) > 0.5 ? 'rgba(20,26,44,.7)' : 'rgba(250,244,228,.85)';
-    c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 0.06; c.strokeStyle = OL;
-    if (t === 'engine') {
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 0.04; c.strokeStyle = OL;
+    if (artNew(c, def, w, h, o)) {
+    } else if (t === 'engine') {
       const hb = h * 0.62, tw = w * 0.66, bx0 = (w - tw) / 2, big = w > 3, bell = mix(col, '#dd8f4e', 0.62);
       // pernas do injetor + bocal
       c.beginPath(); c.moveTo(bx0, hb); c.lineTo(bx0 + tw, hb); c.lineTo(w * 0.98, 0); c.lineTo(w * 0.02, 0); c.closePath();
@@ -128,6 +194,17 @@
       c.fillStyle = 'rgba(255,246,226,.9)'; c.beginPath(); c.moveTo(0, h * 0.6); c.lineTo(w * 0.5, h); c.lineTo(w * 0.5, h * 0.9); c.lineTo(0, h * 0.5); c.fill(); c.beginPath(); c.moveTo(w, h * 0.6); c.lineTo(w * 0.5, h); c.lineTo(w * 0.5, h * 0.9); c.lineTo(w, h * 0.5); c.fill();
       c.fillStyle = PAL.ink; c.fillRect(0, 0, w, h * 0.1); bolts(c, [w * 0.25, w * 0.5, w * 0.75], h * 0.22, 0.03); c.restore();
       c.stroke(); line(c, w * 0.5, h * 0.12, w * 0.5, h * 0.88, 'rgba(10,12,24,.4)', 0.035);
+    } else if (t === 'rcs' && def.look === 'wheel') { // roda de reação: caixa com volante visível
+      c.fillStyle = cyl(c, 0, w, mix(PAL.navy, '#8a93ad', 0.3)); rr(c, w * 0.1, h * 0.1, w * 0.8, h * 0.8, 0.08); c.fill(); c.stroke();
+      c.fillStyle = '#0d1226'; c.beginPath(); c.arc(w / 2, h / 2, Math.min(w, h) * 0.32, 0, 7); c.fill(); c.strokeStyle = PAL.gold; c.lineWidth = 0.04; c.stroke(); c.strokeStyle = OL; c.lineWidth = 0.06;
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; line(c, w / 2, h / 2, w / 2 + Math.cos(a) * w * 0.3, h / 2 + Math.sin(a) * w * 0.3, 'rgba(200,215,255,.8)', 0.04); }
+      c.fillStyle = PAL.gold; c.beginPath(); c.arc(w / 2, h / 2, 0.07, 0, 7); c.fill();
+    } else if (t === 'rcs' && def.look === 'ring') { // anel com quatro bicos
+      c.fillStyle = cyl(c, 0, w, P.hull); rr(c, 0, h * 0.2, w, h * 0.6, 0.06); c.fill(); c.stroke(); stripe(c, w, h * 0.45, h * 0.1, P.acc2);
+      for (const fx of [0.08, 0.3, 0.7, 0.92]) { c.fillStyle = mix(PAL.navy, PAL.copper, 0.3); c.beginPath(); c.moveTo(w * fx - 0.12, h * 0.2); c.lineTo(w * fx + 0.12, h * 0.2); c.lineTo(w * fx + 0.07, h * 0.04); c.lineTo(w * fx - 0.07, h * 0.04); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.moveTo(w * fx - 0.12, h * 0.8); c.lineTo(w * fx + 0.12, h * 0.8); c.lineTo(w * fx + 0.07, h * 0.96); c.lineTo(w * fx - 0.07, h * 0.96); c.closePath(); c.fill(); c.stroke(); }
+    } else if (t === 'rcs' && def.look === 'mini') { // bico compacto
+      c.fillStyle = cyl(c, 0, w, P.hull); rr(c, w * 0.28, h * 0.3, w * 0.44, h * 0.4, 0.05); c.fill(); c.stroke();
+      for (const sd of [0, 1]) { const x0 = sd ? w * 0.72 : w * 0.28, dx = sd ? 1 : -1; c.beginPath(); c.moveTo(x0, h * 0.4); c.lineTo(x0 + dx * w * 0.16, h * 0.32); c.lineTo(x0 + dx * w * 0.16, h * 0.68); c.lineTo(x0, h * 0.6); c.closePath(); c.fillStyle = mix(PAL.navy, PAL.copper, 0.25); c.fill(); c.stroke(); }
     } else if (t === 'rcs') {
       c.fillStyle = cyl(c, 0, w, P.hull); rr(c, w * 0.18, h * 0.16, w * 0.64, h * 0.68, 0.06); c.fill(); c.stroke();
       stripe(c, w, h * 0.46, h * 0.12, P.acc2); c.save(); rr(c, w * 0.18, h * 0.16, w * 0.64, h * 0.68, 0.06); c.clip(); c.fillStyle = cylOver(c, w * 0.18, w * 0.82); c.fillRect(0, 0, w, h); c.restore();
@@ -225,6 +302,7 @@
       const px = w * 0.9; line(c, px, cap, px, h - cap, 'rgba(30,34,48,.7)', 0.07); line(c, px - 0.02, cap, px - 0.02, h - cap, 'rgba(255,255,255,.3)', 0.025); for (let y = 1; y < h; y += 1.5) line(c, px - 0.07, y, px + 0.07, y, 'rgba(10,12,22,.8)', 0.04);
       rivets(c, [w * 0.12, w * 0.4, w * 0.62, w * 0.88], cap / 2, 0.03); rivets(c, [w * 0.12, w * 0.4, w * 0.62, w * 0.88], h - cap / 2, 0.03);
       if (def.look === 'foam') { c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = 'rgba(224,150,70,.62)'; c.fillRect(0, 0, w, h); for (let i = 0; i < w * h * 9; i++) { const sx = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, sy = (Math.sin(i * 78.233) * 24634.6345 % 1 + 1) % 1; c.fillStyle = i % 2 ? 'rgba(120,60,20,.28)' : 'rgba(255,214,150,.3)'; c.fillRect(sx * w, sy * h, 0.045, 0.045); } c.restore(); }
+      if (def.look === 'mono') { c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = 'rgba(214,170,70,.55)'; c.fillRect(0, 0, w, h); c.fillStyle = '#6b4a10'; c.fillRect(0, h * 0.42, w, h * 0.16); c.strokeStyle = 'rgba(255,240,200,.7)'; c.lineWidth = 0.04; c.beginPath(); c.arc(w / 2, h * 0.5, Math.min(w, h) * 0.18, 0, 7); c.stroke(); c.restore(); }
       if (def.look === 'steel') { c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = 'rgba(70,80,96,.55)'; c.fillRect(0, 0, w, h); for (let x = 0.25; x < w; x += 0.5) { line(c, x, 0, x, h, 'rgba(255,255,255,.1)', 0.02); } for (let y = 0.3; y < h; y += 0.5) rivets(c, [0.12, w - 0.12], y, 0.025); c.restore(); }
       c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.strokeRect(0, 0, w, h);
     } else if (t === 'solar') {
@@ -461,6 +539,8 @@
       c.strokeStyle = 'rgba(14,18,34,.55)'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(nar[0], ys); c.lineTo(nar[1], ys); c.stroke();
     }
   }
+  /** pernas de pouso abrem perto do solo (ou pousadas) e recolhem ao subir; animação suave */
+  function legExt(p, v, alt, now) { const tg = (v.landed || alt < 600 && v.vy * 0 === 0 && alt < 600) ? 1 : 0; const dt = p._lt ? Math.min(0.1, (now - p._lt) / 1000) : 0; p._lt = now; p._lx = p._lx == null ? tg : (p._lx < tg ? Math.min(tg, p._lx + dt / 0.9) : Math.max(tg, p._lx - dt / 0.9)); return Math.round(p._lx * 12) / 12; }
   function vessel(c, v, toS, z, camAng, active, d, X) {
     const { Sim, w, now } = X, Bd = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - Bd.radius, air = clamp(Sim.densityAt(Bd, alt) / 1.2, 0, 1);
     const s = toS(v.x, v.y); c.save(); c.translate(s[0], s[1]); c.rotate(-(v.ang - camAng)); c.scale(1 / z, -1 / z);
@@ -479,6 +559,16 @@
       g = c.createRadialGradient(x, y0, 0, x, y0, wv * 2.6); g.addColorStop(0, rgba(K.glow, 0.28)); g.addColorStop(1, rgba(K.glow, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y0, wv * 2.6, 0, 7); c.fill();
       c.restore();
     }
+    if (v.rcsRot || v.rcsTx || v.rcsTy) { // nuvens de gás dos bicos RCS: giro e translação
+      for (const p of v.parts) {
+        if (p.def.type !== 'rcs' || !(p.def.rcsTorque || p.def.rcsThrust)) continue; const hw = p.def.w / 2, hh = p.def.h / 2, ring = p.def.look === 'ring';
+        const puff = (x, y, dx, dy, k) => { const L = (0.7 + 1.1 * k) * (0.7 + 0.5 * Math.random()), ww = 0.16 + 0.1 * Math.random(); const g2 = c.createLinearGradient(x, y, x + dx * L, y + dy * L); g2.addColorStop(0, 'rgba(235,245,255,.95)'); g2.addColorStop(1, 'rgba(160,200,255,0)'); c.fillStyle = g2; c.beginPath(); c.moveTo(x - dy * ww, y + dx * ww); c.lineTo(x + dx * L, y + dy * L); c.lineTo(x + dy * ww, y - dx * ww); c.closePath(); c.fill(); };
+        const r = v.rcsRot || 0; if (r) { const k = Math.abs(r), sg = r > 0 ? 1 : -1; // giro anti-horário: bico direito expele para baixo, o esquerdo para cima
+          puff(p.lx + hw, p.ly, 0, -sg, k); puff(p.lx - hw, p.ly, 0, sg, k); if (ring) { puff(p.lx + hw * 0.4, p.ly, 0, -sg, k); puff(p.lx - hw * 0.4, p.ly, 0, sg, k); } }
+        if (v.rcsTx) puff(p.lx - Math.sign(v.rcsTx) * hw, p.ly, -Math.sign(v.rcsTx), 0, Math.abs(v.rcsTx));
+        if (v.rcsTy) puff(p.lx, p.ly - Math.sign(v.rcsTy) * hh, 0, -Math.sign(v.rcsTy), Math.abs(v.rcsTy));
+      }
+    }
     c.globalCompositeOperation = 'source-over';
     for (const p of v.parts) {
       if (p.deployed && p.def.type === 'chute') {
@@ -487,7 +577,7 @@
         for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff4e6' : '#ff7e33'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, Math.PI + i * Math.PI / 6, Math.PI + (i + 1) * Math.PI / 6); c.closePath(); c.fill(); }
         c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 0.06; c.beginPath(); c.arc(cx, cy, r, Math.PI, 0); c.stroke();
       }
-      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : undefined, anch: p.def.type === 'solar' ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
+      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : p.def.id === 'leg' ? legExt(p, v, alt, now) : undefined, anch: p.def.type === 'solar' ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
     }
     if (v.jts) skirts(c, v.jts);
     if (X.Sim && X.Sim.fairingShells) { const sh = X.Sim.fairingShells(v.parts); if (sh.length) fairings(c, sh.map(s => { const off = s.base.lx - (s.base.gx + s.base.w / 2); return { x0: s.x0 + off, x1: s.x1 + off, y0: s.y0 + (s.base.ly - (s.base.gy + s.base.h / 2)), y1: s.y1 + (s.base.ly - (s.base.gy + s.base.h / 2)) }; })); }
@@ -629,7 +719,7 @@
     c.strokeStyle = mix(gcol, '#ffffff', 0.35 * lit); c.lineWidth = 1.6 * d; c.stroke();
     // plataforma e vegetação (só perto do ponto de lançamento do corpo raiz)
     const a0 = Math.PI / 2 + (Bd.omega || 0) * w.t;
-    if (Bd.id === w.rootId && Math.abs(phi - a0) * R < 5000) {
+    if (Bd.id === w.rootId && Math.abs(Math.atan2(Math.sin(phi - a0), Math.cos(phi - a0))) * R < 5000) {
       const p = toS(R * Math.cos(a0), R * Math.sin(a0)); c.save(); c.translate(p[0], p[1]); c.rotate(camAng - (a0 - Math.PI / 2)); c.scale(1 / z, -1 / z); const dm = 0.55 + 0.45 * day;
       if (z < 1.5) {
         const half = W * z * 0.6; for (let i = -Math.ceil(half / 3.7); i <= Math.ceil(half / 3.7); i++) { const x = i * 3.7 + (hash(i) - 0.5) * 2.5; if (Math.abs(x) < 17 || (x > 17 && x < 54)) continue; const hh = 0.5 + hash(i + 7) * 1.1, gg = hash(i * 1.3); c.fillStyle = mix('#2b3220', '#667150', gg * dm); c.beginPath(); c.moveTo(x - 0.25, 0); c.lineTo(x - 0.1, hh); c.lineTo(x, 0); c.moveTo(x, 0); c.lineTo(x + 0.12, hh * 1.2); c.lineTo(x + 0.3, 0); c.fill(); if (hash(i + 3) > 0.93) { c.fillStyle = mix('#3d4147', '#868b93', dm); c.beginPath(); c.ellipse(x, 0.25, 0.7 + hash(i) * 0.6, 0.45, 0, 0, 7); c.fill(); } }
@@ -791,7 +881,7 @@
   }
   function colonyScene(c, w, Bd, R, phi, toS, camAng, z, now, day) {
     const col = Bd.colony; if (!col) return; const ac = col.surf;
-    if (Math.abs(phi - ac) * R > 4000) return;
+    if (Math.abs(Math.atan2(Math.sin(phi - ac), Math.cos(phi - ac))) * R > 4000) return;
     const p = toS(R * Math.cos(ac), R * Math.sin(ac)); c.save(); c.translate(p[0], p[1]); c.rotate(camAng - (ac - Math.PI / 2)); c.scale(1 / z, -1 / z);
     const dm = 0.5 + 0.5 * Math.max(day, 0.35), dim = k => mix('#05070a', k, dm), ink = '#14161f';
     const P = (pts, f, st) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fillStyle = f; c.fill(); if (st !== false) { c.lineWidth = 0.1; c.strokeStyle = ink; c.lineJoin = 'round'; c.stroke(); } };

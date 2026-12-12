@@ -324,7 +324,7 @@
   }
   const money = n => '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const career = () => save.mode !== 'free';
-  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', truss_h: 'm_alt1', ant_s: 'm_alt1', ant_l: 'm_orbit', truss_v: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200', pod_flat: 'm_alt1', tank_slim: 'm_alt1', tank_foam: 'm_alt1', adp_21: 'm_alt1', collar_2: 'm_alt1', collar_4: 'm_alt1', eng_side: 'm_alt10', tank_steel: 'm_alt10', adp_up: 'm_alt10', eng_cluster: 'm_space', fair_base_2: 'm_alt10', fair_tip_2: 'm_alt10', fair_base_4: 'm_space', fair_tip_4: 'm_space' };
+  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', rcs_mini: 'm_alt1', rcs_ring: 'm_alt10', rcs_tank: 'm_alt10', wheel: 'm_alt10', battery_l: 'm_alt10', solar_s: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', truss_h: 'm_alt1', ant_s: 'm_alt1', ant_l: 'm_orbit', truss_v: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200', pod_flat: 'm_alt1', tank_slim: 'm_alt1', tank_foam: 'm_alt1', adp_21: 'm_alt1', collar_2: 'm_alt1', collar_4: 'm_alt1', eng_side: 'm_alt10', tank_steel: 'm_alt10', adp_up: 'm_alt10', eng_cluster: 'm_space', fair_base_2: 'm_alt10', fair_tip_2: 'm_alt10', fair_base_4: 'm_space', fair_tip_4: 'm_space' };
   const isLocked = id => career() && ((UNLOCK[id] && !save.missions[UNLOCK[id]]) || (isAlien(id) && !save.alien.owned[id]));
   const isAlien = id => { const d = partDef(id); return !!(d && d.alien); };
   const lockMsg = id => { if (isAlien(id) && !save.alien.owned[id]) return 'Item alienígena: compre na Loja do Joaquim (colônia na Luna)'; return lockMsg0(id); };
@@ -650,7 +650,7 @@
   function hudUpdate() {
     const w = F.w, v = w.active, h = $('#hud'); if (!v || !h) return;
     const B0 = w.bodies[v.body], el = Sim.elements(w, v), alt = el.alt;
-    let tk = v.parts.filter(p => p.def.type === 'tank'); const act = v.parts.filter(p => p.active && p.def.type === 'engine');
+    let tk = v.parts.filter(p => p.def.type === 'tank' && !p.def.mono); const act = v.parts.filter(p => p.active && p.def.type === 'engine');
     if (act.length) { const set = new Set(); for (const e of act) for (const t of Sim.feedTanks(v, e)) set.add(t); if (set.size) tk = [...set]; }
     const liquid = tk.reduce((s, p) => s + p.fuel, 0), cap = tk.reduce((s, p) => s + (p.def.fuel || 0) * cfg.settings.fuelMul, 0) || v.tankCap || 1;
     const orb = v.landed ? ['POUSADO', 'g'] : el.stable ? ['ÓRBITA', 'g'] : el.bound ? (el.peAlt < 0 ? ['SUBORBITAL', 'a'] : (alt < (B0.atmo.height || 0) && (v.vx * v.x + v.vy * v.y) < 0) ? ['REENTRADA', 'a'] : ['ÓRBITA INSTÁVEL', 'a']) : ['FUGA', 'a'];
