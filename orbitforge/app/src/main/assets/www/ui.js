@@ -178,6 +178,16 @@
       if ((ox > 0 && (y0 + h === b.y || b.y + b.h === y0)) || (oy > 0 && (x0 + w === b.x || b.x + b.w === x0))) touch = true; }
     return touch;
   }
+  /** junções verticais entre peças empilhadas: "bad" = salto de largura grande sem peça de transição */
+  function seams(d) {
+    const bx = d.parts.map(pbox).filter(Boolean), out = [], trans = q => q.def.type === 'aero' || /^(taper|poly|cone|ogive|trap)$/.test(q.def.shape || '') || q.def.type === 'engine';
+    for (const a of bx) for (const b of bx) {
+      if (a === b || a.y + a.h !== b.y) continue; const x0 = Math.max(a.x, b.x), x1 = Math.min(a.x + a.w, b.x + b.w); if (x1 <= x0) continue;
+      const hi = Math.max(a.w, b.w), lo = Math.min(a.w, b.w), bad = hi / lo >= 2 && !trans(a) && !trans(b) && !(a.def.type === 'decoupler' || b.def.type === 'decoupler');
+      out.push({ x0, x1, y: b.y, bad, ra: a.w, rb: b.w });
+    }
+    return out;
+  }
   /** encaixe automático: melhor posição colada nas peças existentes, perto de (cx,cy) */
   function snapFor(def, rk, cx, cy, excl) {
     const d = design(), [w, h] = fp(def, rk); let best = null, bd = 1e9; const seen = new Set();
@@ -200,6 +210,7 @@
     d.parts.push({ pid: def.id, x: gx, y: gy, rot: rk, stage: def.stage != null ? def.stage : 99 });
     const mx = -(gx + w); if (ui.mirror && mx !== gx && okAt(d, w, h, mx, gy, -1)) d.parts.push({ pid: def.id, x: mx, y: gy, rot: (4 - rk) % 4, stage: def.stage != null ? def.stage : 99 });
     ui.sel = n0; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); persist();
+    { const bad = seams(d).filter(s => s.bad); if (bad.length) toast('Largura muda de ' + bad[0].ra + ' para ' + bad[0].rb + ': ponha um adaptador entre as peças'); }
   }
   // toque simples: selecionar / (com ferramenta, o arrasto já cuida)
   function buildTap(x, y) {
@@ -239,7 +250,7 @@
   }
   const money = n => '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const career = () => save.mode !== 'free';
-  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', truss_h: 'm_alt1', ant_s: 'm_alt1', ant_l: 'm_orbit', truss_v: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200' };
+  const UNLOCK = { tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', truss_h: 'm_alt1', ant_s: 'm_alt1', ant_l: 'm_orbit', truss_v: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200', pod_flat: 'm_alt1', tank_slim: 'm_alt1', tank_foam: 'm_alt1', adp_21: 'm_alt1', collar_2: 'm_alt1', collar_4: 'm_alt1', eng_side: 'm_alt10', tank_steel: 'm_alt10', adp_up: 'm_alt10', eng_cluster: 'm_space' };
   const isLocked = id => career() && ((UNLOCK[id] && !save.missions[UNLOCK[id]]) || (isAlien(id) && !save.alien.owned[id]));
   const isAlien = id => { const d = partDef(id); return !!(d && d.alien); };
   const lockMsg = id => { if (isAlien(id) && !save.alien.owned[id]) return 'Item alienígena: compre na Loja do Joaquim (colônia na Luna)'; return lockMsg0(id); };
@@ -269,6 +280,8 @@
       if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
     });
     try { if (dd.parts.length) { c.save(); c.translate(B.ox, B.oy); c.scale(cell, -cell); window.OFGfx.skirts(c, Sim.joints(Sim.instParts(bw, dd)), { xray: save.xray !== false }); c.restore(); } } catch (e) { } // carenagem de junção (larguras diferentes)
+    if (dd.parts.length) { const sm = seams(dd); c.save(); for (const s of sm) { const y = B.oy - s.y * cell, xa = B.ox + s.x0 * cell, xb = B.ox + s.x1 * cell; c.strokeStyle = s.bad ? 'rgba(240,170,50,.95)' : 'rgba(255,255,255,.28)'; c.lineWidth = s.bad ? 3 : 1.2; if (s.bad) c.setLineDash([5, 4]); c.beginPath(); c.moveTo(xa, y); c.lineTo(xb, y); c.stroke(); c.setLineDash([]);
+        if (s.bad) { c.fillStyle = 'rgba(240,170,50,.95)'; c.font = `bold ${Math.max(10, cell * 0.5)}px system-ui`; c.textAlign = 'left'; c.fillText('⚠ ' + s.ra + '→' + s.rb, xb + 4, y + 4); } } c.restore(); }
     const an = dd.parts.length ? Sim.analyze(bw, dd) : null;
     if (an) {
       const X = gx => B.ox + gx * cell, Y = gy => B.oy - gy * cell, r = Math.max(4, cell * 0.28);

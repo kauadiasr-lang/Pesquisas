@@ -144,6 +144,16 @@
       bolts(c, def.radial ? [w * 0.5, w * 0.5, w * 0.5] : [w * 0.1, w * 0.26, w * 0.42, w * 0.58, w * 0.74, w * 0.9], def.radial ? 0 : h * 0.15, 0.035);
       if (!def.radial) bolts(c, [w * 0.1, w * 0.26, w * 0.42, w * 0.58, w * 0.74, w * 0.9], h * 0.85, 0.035);
       c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.strokeRect(0, 0, w, h);
+    } else if (t === 'pod' && def.flat) { // cápsula de topo plano: casco cilíndrico, janela, anéis de encaixe em cima e embaixo
+      const hc = P.hull;
+      c.fillStyle = cyl(c, 0, w, hc); rr(c, 0, 0, w, h, 0.08); c.fill(); c.save(); c.clip();
+      c.fillStyle = '#2a2623'; c.fillRect(0, 0, w, h * 0.1); c.fillStyle = cyl(c, 0, w, acc); c.fillRect(0, h * 0.76, w, h * 0.24);
+      line(c, 0, h * 0.76, w, h * 0.76, 'rgba(255,248,225,.9)', 0.05); stripe(c, w, h * 0.2, h * 0.07, P.acc2);
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, h * 0.93, w, h * 0.07); line(c, 0, h * 0.93, w, h * 0.93, 'rgba(255,255,255,.4)', 0.025);
+      c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.restore(); c.stroke();
+      const cx = w / 2, cy = h * 0.5, r = Math.min(w, h) * 0.17;
+      c.fillStyle = PAL.gold; c.beginPath(); c.arc(cx, cy, r * 1.3, 0, 7); c.fill(); c.stroke();
+      const g = c.createLinearGradient(cx - r, cy + r, cx + r, cy - r); g.addColorStop(0, '#07101c'); g.addColorStop(0.55, '#1b3a5c'); g.addColorStop(1, '#6aa0cf'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
     } else if (t === 'pod') {
       const hc = P.hull;
       c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, h * 0.38); c.quadraticCurveTo(w * 0.98, h * 0.72, w * 0.7, h * 0.92); c.quadraticCurveTo(w * 0.5, h * 1.02, w * 0.3, h * 0.92); c.quadraticCurveTo(w * 0.02, h * 0.72, 0, h * 0.38); c.closePath();
@@ -187,6 +197,12 @@
         c.beginPath(); c.moveTo(cx - 0.2, h * 0.34); c.lineTo(cx + 0.2, h * 0.34); c.moveTo(cx - 0.14, h * 0.2); c.lineTo(cx + 0.14, h * 0.2); c.stroke();
         c.fillStyle = PAL.gold; c.beginPath(); c.arc(cx, h * 0.08, 0.06, 0, 7); c.fill();
       }
+    } else if (def.look === 'collar') { // anel de junção: faixa metálica com flanges e parafusos
+      c.fillStyle = cyl(c, 0, w, mix(col, '#aab4c6', 0.2)); c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, w, h * 0.16); c.fillRect(0, h * 0.84, w, h * 0.16);
+      line(c, 0, h * 0.16, w, h * 0.16, 'rgba(255,255,255,.45)', 0.025); line(c, 0, h * 0.84, w, h * 0.84, 'rgba(255,255,255,.3)', 0.025);
+      const nb = Math.max(2, Math.round(w * 2.2)); for (let i = 0; i < nb; i++) { c.fillStyle = 'rgba(20,24,36,.7)'; c.beginPath(); c.arc(w * (i + 0.5) / nb, h * 0.5, 0.045, 0, 7); c.fill(); }
+      c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.strokeRect(0, 0, w, h);
     } else if (t === 'tank' || (t === 'aero' && sh === 'rect')) {
       const hc = P.hull, cap = Math.min(0.17, h * 0.08);
       c.fillStyle = cyl(c, 0, w, hc); c.fillRect(0, 0, w, h);
@@ -208,6 +224,8 @@
       c.fillStyle = 'rgba(40,44,58,.55)'; rr(c, hx, hy, hw, hh2, 0.05); c.fill(); c.strokeStyle = 'rgba(14,18,34,.6)'; c.lineWidth = 0.03; c.stroke(); bolts(c, [hx + 0.07, hx + hw - 0.07], hy + 0.07, 0.022); bolts(c, [hx + 0.07, hx + hw - 0.07], hy + hh2 - 0.07, 0.022); c.strokeStyle = OL; c.lineWidth = 0.06; }
       const px = w * 0.9; line(c, px, cap, px, h - cap, 'rgba(30,34,48,.7)', 0.07); line(c, px - 0.02, cap, px - 0.02, h - cap, 'rgba(255,255,255,.3)', 0.025); for (let y = 1; y < h; y += 1.5) line(c, px - 0.07, y, px + 0.07, y, 'rgba(10,12,22,.8)', 0.04);
       rivets(c, [w * 0.12, w * 0.4, w * 0.62, w * 0.88], cap / 2, 0.03); rivets(c, [w * 0.12, w * 0.4, w * 0.62, w * 0.88], h - cap / 2, 0.03);
+      if (def.look === 'foam') { c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = 'rgba(224,150,70,.62)'; c.fillRect(0, 0, w, h); for (let i = 0; i < w * h * 9; i++) { const sx = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, sy = (Math.sin(i * 78.233) * 24634.6345 % 1 + 1) % 1; c.fillStyle = i % 2 ? 'rgba(120,60,20,.28)' : 'rgba(255,214,150,.3)'; c.fillRect(sx * w, sy * h, 0.045, 0.045); } c.restore(); }
+      if (def.look === 'steel') { c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = 'rgba(70,80,96,.55)'; c.fillRect(0, 0, w, h); for (let x = 0.25; x < w; x += 0.5) { line(c, x, 0, x, h, 'rgba(255,255,255,.1)', 0.02); } for (let y = 0.3; y < h; y += 0.5) rivets(c, [0.12, w - 0.12], y, 0.025); c.restore(); }
       c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.strokeRect(0, 0, w, h);
     } else if (t === 'solar') {
       c.fillStyle = PAL.gold; c.fillRect(0, 0, w, h); c.strokeRect(0, 0, w, h);
@@ -282,7 +300,7 @@
   // arte pré-renderizada por peça (cada peça é desenhada uma vez; o resto do tempo é só drawImage)
   const ART = new Map();
   function artFor(def, w, h, o) {
-    const P = resolvePaint(o && o.paint), key = [P.hull, P.acc, P.pat, P.emb, P.text, o && o.mark ? 1 : 0, def.id, def.type, def.shape, def.color, def.band, def.radial ? 1 : 0, def.port ? 1 : 0, def.genW ? 1 : 0, w, h, def.poly ? JSON.stringify(def.poly) : ''].join('|');
+    const P = resolvePaint(o && o.paint), key = [P.hull, P.acc, P.pat, P.emb, P.text, o && o.mark ? 1 : 0, def.id, def.type, def.shape, def.color, def.band, def.radial ? 1 : 0, def.port ? 1 : 0, def.genW ? 1 : 0, def.look || '', def.flat ? 1 : 0, w, h, def.poly ? JSON.stringify(def.poly) : ''].join('|');
     let cv = ART.get(key); if (cv) return cv;
     const S = Math.max(24, Math.min(96, Math.floor(1100 / Math.max(w, h)))); // px por metro
     cv = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!cv) return null;

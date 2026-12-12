@@ -6,6 +6,12 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.25.0 (peças e encaixes)
+
+- **10 peças novas:** Cápsula modular (topo plano, sem cone, para continuar construindo por cima), Tanque fino (largura 1), Tanque isolado (espuma laranja), Tanque de aço (curto e largo, rebitado), Motor lateral (gire com R para empurrar de lado), Motor em grupo (4 bocais), Adaptadores 2→1 e 2→4, Anéis de junção 2 e 4. Aparecem na paleta; no modo carreira abrem pelas missões de altitude/espaço.
+- **Transições:** o construtor marca cada junção entre peças empilhadas — linha branca fina quando encaixa bem, linha laranja tracejada com "⚠ 4→2" quando a largura muda demais sem adaptador, e avisa ao colocar a peça. As carenagens de junção que já existiam continuam suavizando degraus pequenos.
+- Teste `tests/variants.js` (as peças existem, são válidas e voam; adaptador e motor lateral simulam sem erro). Visual conferido só em captura headless.
+
 ## Novidades 0.24.2 (desempenho e avisos)
 
 - **Desempenho:** em telas de toque a resolução de desenho padrão passou de 2× para 1,5×. Em celular simulado (844×390, DPR 3, CPU 4× mais lenta, Chromium sem GPU) os quadros acima de 50 ms caíram de 47 para 15 e o p95 de 100 para 67 ms. Não medido em celular real.
