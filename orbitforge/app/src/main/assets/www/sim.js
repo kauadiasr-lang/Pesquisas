@@ -202,7 +202,7 @@
       if (d.passive) passR = Math.max(passR, d.antenna || 0); beamW += d.beamW || 0; if (d.assist) assist = 1; legs += d.crashBonus || 0;
       if (d.heatTol) htol = Math.min(htol, d.heatTol);
     }
-    v.passR = passR; v.beamMax = beamW; v.chargeRate = 0; v.hasPlug = false; for (const p of v.parts) { if (p.def.chargeRate) v.chargeRate += p.def.chargeRate; if (p.def.plug) v.hasPlug = true; } v.hasAssist = !!assist;
+    v.passR = passR; v.beamMax = beamW; v.chargeRate = 0; v.depotRate = 0; v.hasPlug = false; for (const p of v.parts) { if (p.def.depotRate) v.depotRate += p.def.depotRate; if (p.def.chargeRate) v.chargeRate += p.def.chargeRate; if (p.def.plug) v.hasPlug = true; } v.hasAssist = !!assist;
     v.antR = antR; v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
     v.rcsLin = rcsL; v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
     { let dF = 0, dV = 0, dW = 0, n = 0; for (const p of v.parts) if (p.def.driveF) { dF += p.def.driveF; dV += p.def.speed || 8; dW += p.def.driveW || 50; n++; } v.driveF = dF; v.driveV = n ? dV / n : 0; v.driveW = dW; v.wheels = n; } // rodas: tração, velocidade média e consumo
@@ -507,6 +507,15 @@
       let tgt = null, bd = 25; for (const o of w.vessels) if (o !== v && !o.dead && o.body === v.body && o.landed && o.hasPlug && o.batCap > 0 && o.charge < o.batCap - 1e-6) { const dd = Math.hypot(o.x - v.x, o.y - v.y); if (dd < bd) { bd = dd; tgt = o; } }
       if (tgt) { const gain = Math.min(v.chargeRate * dt / 3600, tgt.batCap - tgt.charge, v.charge * 0.9); tgt.charge += gain; v.charge -= gain / 0.9; v.chargeTo = tgt.id; } else v.chargeTo = null;
     } else if (v.chargeTo != null) v.chargeTo = null;
+    // depósito: bombeia combustível, por tomada, para naves pousadas por perto (< 25 m)
+    if (v.depotRate > 0 && v.landed && v.charge > 0.002) {
+      let tgt = null, bd = 25; for (const o of w.vessels) if (o !== v && !o.dead && o.body === v.body && o.landed && o.hasPlug && o.tankCap > 0) { const dd = Math.hypot(o.x - v.x, o.y - v.y); if (dd < bd) { bd = dd; tgt = o; } }
+      if (tgt) {
+        let amt = v.depotRate * dt; const src = v.parts.filter(p => p.def.type === 'tank' && !p.def.mono && p.fuel > 0), dst = tgt.parts.filter(p => p.def.type === 'tank' && !p.def.mono && p.fuel < p.def.fuel * w.S.fuelMul - 1e-6);
+        let moved = 0; for (const s of src) { for (const t of dst) { if (amt <= 0 || s.fuel <= 0) break; const n = Math.min(amt, s.fuel, t.def.fuel * w.S.fuelMul - t.fuel); if (n > 0) { s.fuel -= n; t.fuel += n; amt -= n; moved += n; } } }
+        if (moved > 0) { v.charge = Math.max(0, v.charge - 40 * dt / 3600); v.chargeTo = tgt.id; tgt.fueledAt = w.t; }
+      }
+    }
     // pouso
     if (v.landed) {
       const ph = v.surf + B.omega * w.t;
@@ -666,7 +675,7 @@
     let n = Math.max(1, Math.ceil(dtTotal / maxStep)); if (n > 500) n = 500;
     const dt = dtTotal / n;
     for (let i = 0; i < n; i++) {
-      for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0)) { placeLanded(w, v, w.bodies[v.body]); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
+      for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0)) { placeLanded(w, v, w.bodies[v.body]); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
       w.t += dt;
     }
     for (const v of live) autoChutes(w, v);

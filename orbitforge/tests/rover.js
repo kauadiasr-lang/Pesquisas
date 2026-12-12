@@ -19,4 +19,14 @@ const w2 = S.makeWorld(cfg), a = S.launch(w2, D.designs[0]); for (let i = 0; i <
   for (let i = 0; i < 100; i++) S.stepWorld(w3, 0.5, {}); if (dist < 25 && !(rv.charge > c1 + 1)) f('rover perto da estação não recarregou (dist ' + dist.toFixed(1) + ', carga ' + rv.charge + ')');
   rv.surf -= 200 / w3.bodies[rv.body].radius; rv.charge = 10; for (let i = 0; i < 40; i++) S.stepWorld(w3, 0.5, {}); if (rv.charge > 10.5) f('recarregou de longe');
 }
+{ // depósito: bombeia combustível para lander pousado com tomada; um painel não sustenta 2 rodas
+  const w4 = S.makeWorld(cfg), dp = S.launch(w4, { name: 'dp', parts: [{ pid: 'depot', x: -1, y: 0, stage: 99 }, { pid: 'probe', x: -1, y: 2, stage: 99 }, { pid: 'solar_l', x: 1, y: 0, stage: 99 }] });
+  const ld = S.launch(w4, { name: 'ld', parts: [{ pid: 'tank_s', x: -1, y: 0, stage: 99 }, { pid: 'plug', x: 1, y: 0, stage: 99 }, { pid: 'probe', x: -1, y: 2, stage: 99 }] }); w4.active = ld;
+  for (const p of ld.parts) if (p.def.type === 'tank') p.fuel = 0; dp.charge = dp.batCap; const f0 = dp.parts.find(p => p.def.type === 'tank').fuel, d2 = Math.hypot(ld.x - dp.x, ld.y - dp.y);
+  for (let i = 0; i < 60; i++) S.stepWorld(w4, 0.5, {}); const lf = ld.parts.filter(p => p.def.type === 'tank').reduce((s, p) => s + p.fuel, 0);
+  if (process.env.DBG) console.log('d2', d2, 'lf', lf);
+  if (d2 < 25 && !(lf > 500)) f('depósito não reabasteceu (dist ' + d2.toFixed(1) + ', combustível ' + lf + ')'); if (d2 < 25 && !(dp.parts.find(p => p.def.type === 'tank').fuel < f0 - 500)) f('depósito não gastou combustível');
+  const w5 = S.makeWorld(cfg), r5 = S.launch(w5, { name: 'r5', parts: [{ pid: 'rover_cab', x: -1, y: 1, stage: 99 }, { pid: 'wheel_s', x: -1, y: 0, stage: 99 }, { pid: 'wheel_s', x: 0, y: 0, stage: 99 }, { pid: 'solar', x: 1, y: 1, stage: 99 }] }); const c5 = r5.charge;
+  for (let i = 0; i < 300; i++) S.stepWorld(w5, 0.5, { drive: 1 }); if (!(r5.charge < c5 - 1)) f('rover com 1 painel ainda se sustenta dirigindo (rodas baratas demais): ' + c5 + ' -> ' + r5.charge);
+}
 console.log(bad ? 'FAIL rover' : 'OK   rover'); process.exit(bad ? 1 : 0);

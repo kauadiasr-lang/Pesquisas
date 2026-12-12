@@ -3,6 +3,14 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.0
+
+- **Rodas mais famintas**: roda de rover 200 W (antes 60), roda grande 500 W (antes 160), esteira 350 W (antes 130). Um painel solar sozinho não sustenta mais um rover andando: agora vale levar bateria grande, painéis maiores ou uma base.
+- **Depósito de combustível** (novo, liberado em "Pouso na Luna"): tanque-base de 6000 que bombeia 150/s (gasta 40 W) para qualquer nave pousada a menos de 25 m com Tomada de recarga. Monte uma base e reabasteça o lander para a viagem de volta. O cabo tracejado aparece também no reabastecimento.
+- A Tomada de recarga agora recebe energia **e** combustível.
+- Teste novo no `tests/rover.js` (reabastecimento e rover com 1 painel).
+- Não testado em celular real.
+
 ## Novidades 0.29.2
 - Rover agora acelera e desacelera de forma gradual: soltar o botão deixa rolar (só atrito), e apertar o lado oposto freia mais forte. Antes parava quase na hora.
 
