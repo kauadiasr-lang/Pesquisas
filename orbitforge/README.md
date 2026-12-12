@@ -6,6 +6,14 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 ## Novidades 0.20.3
 - **Correção (acoplamento):** depois de acoplar duas naves, o motor de uma metade não conseguia usar o combustível da outra (a porta acoplada bloqueava a alimentação como se fosse um desacoplador). Agora a porta acoplada conduz o combustível. Teste novo: `tests/dock3.js`.
 
+## Novidades 0.24.0 (robustez)
+- **Cartão de erro:** se algo der erro no jogo, aparece "Algo deu errado" com *Tentar de novo*, *Voltar ao menu* e *Copiar detalhes*, em vez de congelar. O último salvamento bom não é tocado.
+- **Salvamento versionado:** o salvamento agora tem versão (2) e migração de versões antigas (testado com um salvamento v1). Antes de gravar, a cópia anterior válida vai para um backup; se o principal estiver danificado, o jogo carrega o backup e avisa. O voo salvo também tem backup.
+- **Armazenamento cheio/bloqueado:** o jogo continua funcionando e avisa que o progresso não está sendo salvo.
+- **Sorteios com semente:** os contratos usam um gerador com semente cujo estado vai no salvamento (recarregar não re-sorteia).
+- **Verificado:** a simulação já era determinística e independente do tamanho do quadro (`tests/det.js`: mesmo voo repetido igual; 30/60/144 fps e órbita de 1 h com passos de 1/60 s a 1 s dentro de 400 m). Testes novos: `tests/det.js`, `tests/ui/safe.js`.
+- Ainda não feito: som real gravado, fontes embutidas, interface com ícones e movimento, tutorial jogável, medição no celular.
+
 ## Novidades 0.23.3
 - **Nenhuma nave some sozinha:** antes, ao lançar outra, o jogo só perguntava se a nave ativa estivesse viva e o voo tivesse mais de 5 s; fora disso (por exemplo, nave anterior recém-destruída ou foguete pousado), o voo salvo era apagado em silêncio. Agora qualquer nave viva no mundo faz o jogo perguntar, o botão principal é **Lançar mantendo minhas naves**, "Repetir voo" depois de uma explosão mantém as outras naves, e "Voltar à montagem" salva tudo.
 - **Frota:** novo botão no menu de voo (⋯) e na pausa. Lista todas as naves, com **Controlar** e **Apagar** (pede confirmação). É a única forma de apagar uma nave, além de "Limpar detritos" e "Apagar tudo".

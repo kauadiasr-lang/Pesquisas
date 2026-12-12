@@ -17,21 +17,38 @@
 
   // ───────────── dados salvos ─────────────
   function userMod() { let m = save.mods.find(x => x.id === 'user'); if (!m) { m = { id: 'user', name: 'Minhas alterações', enabled: true, settings: {}, bodies: [], parts: [], script: '' }; save.mods.unshift(m); } m.settings = m.settings || {}; m.bodies = m.bodies || []; m.parts = m.parts || []; return m; }
+  const SAVE_VER = 2; let loadNote = '';
+  /** migrações em ordem: cada passo leva a versão n para n+1 (o arquivo sem versão é a 1) */
+  function migrate(s) {
+    let v = s.ver || 1;
+    if (v < 2) { if (!s.alien || typeof s.alien !== 'object') s.alien = {}; v = 2; } // 1→2: itens alienígenas e Joaquim
+    s.ver = v; return s;
+  }
+  function validate(s) {
+    if (!s || typeof s !== 'object' || !Array.isArray(s.designs) || !s.designs.length) return null;
+    s = migrate(s);
+    s.designs = s.designs.filter(d => d && Array.isArray(d.parts)); if (!s.designs.length) return null;
+    s.designs.forEach(d => { d.name = String(d.name || 'Projeto'); d.parts = d.parts.filter(p => p && typeof p.pid === 'string' && isFinite(p.x) && isFinite(p.y)); });
+    if (!Array.isArray(s.mods)) s.mods = []; s.mods = s.mods.filter(m => m && typeof m === 'object');
+    if (!(s.cur >= 0 && s.cur < s.designs.length)) s.cur = 0; if (!isObj(s.missions)) s.missions = {}; if (!isFinite(s.funds)) s.funds = 60000;
+    return s;
+  }
   function load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && Array.isArray(s.designs) && s.designs.length) {
-        s.designs = s.designs.filter(d => d && Array.isArray(d.parts)); if (!s.designs.length) throw new Error('sem projetos válidos');
-        s.designs.forEach(d => { d.name = String(d.name || 'Projeto'); d.parts = d.parts.filter(p => p && typeof p.pid === 'string' && isFinite(p.x) && isFinite(p.y)); });
-        if (!Array.isArray(s.mods)) s.mods = []; s.mods = s.mods.filter(m => m && typeof m === 'object');
-        if (!(s.cur >= 0 && s.cur < s.designs.length)) s.cur = 0; if (!isObj(s.missions)) s.missions = {}; if (!isFinite(s.funds)) s.funds = 60000;
-        return s;
-      }
-    } catch (e) { }
-    return { designs: clone(D.designs), mods: [], cur: 0 };
+    let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { loadNote = 'Armazenamento indisponível: o progresso não será salvo neste aparelho'; }
+    if (raw) { try { const s = validate(JSON.parse(raw)); if (s) return s; } catch (e) { } }
+    let bak = null; try { bak = localStorage.getItem(KEY + '.bak'); } catch (e) { }
+    if (bak) { try { const s = validate(JSON.parse(bak)); if (s) { loadNote = 'O salvamento estava danificado: voltamos ao salvamento anterior'; return s; } } catch (e) { } }
+    if (raw) loadNote = 'O salvamento estava danificado e não pôde ser recuperado: começando do zero (cópia guardada)';
+    return { designs: clone(D.designs), mods: [], cur: 0, ver: SAVE_VER };
   }
   let save = load(); userMod(); save.missions = save.missions || {}; if (save.funds == null) save.funds = 60000; if (!save.alien || typeof save.alien !== 'object') save.alien = {}; { const A = save.alien; if (!A.owned || typeof A.owned !== 'object') A.owned = {}; A.joaquim = !!A.joaquim; A.rocks = +A.rocks || 0; A.pending = +A.pending || 0; A.met = !!A.met; } if (!save.mode) save.mode = 'career';
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { toast('Sem espaço para salvar'); } }
+  /** gerador com semente (mulberry32) para sorteios de jogo; o estado vai no salvamento, então recarregar não re-sorteia */
+  function rnd() { let t = save.rs = ((save.rs == null ? (Date.now() >>> 0) : save.rs) + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  function persist() {
+    save.ver = SAVE_VER; let txt; try { txt = JSON.stringify(save); } catch (e) { return; }
+    try { const prev = localStorage.getItem(KEY); if (prev && prev !== txt) { let okp = false; try { okp = !!validate(JSON.parse(prev)); } catch (e2) { } if (okp) localStorage.setItem(KEY + '.bak', prev); } localStorage.setItem(KEY, txt); persist.fail = 0; }
+    catch (e) { persist.fail = (persist.fail || 0) + 1; const t = Date.now(); if (t - (persist.warn || 0) > 20000) { persist.warn = t; setTimeout(() => toast('Não foi possível salvar o progresso (armazenamento cheio ou bloqueado)'), 300); } }
+  }
   let cfg, bw;
   function rebuild() { cfg = Sim.buildConfig(D, save.mods); bw = Sim.makeWorld(cfg); if (cfg.settings.theme) applyTheme(cfg.settings.theme); }
   function applyTheme(t) { const r = document.documentElement.style; if (t.bg) r.setProperty('--bg', t.bg); if (t.ui) r.setProperty('--ui', t.ui); if (t.accent) r.setProperty('--acc', t.accent); if (t.good) r.setProperty('--good', t.good); if (t.bad) r.setProperty('--bad', t.bad); }
@@ -318,11 +335,11 @@
       const prev = F.w.active; let sv = prev;
       if (F.over || prev.dead) { sv = F.w.vessels.find(q => !q.dead && q !== prev && q.parts.length); if (!sv) { localStorage.removeItem(FKEY); return; } } // a nave ativa acabou: o mundo continua com outra viva (satélites e estações não somem)
       F.w.active = sv;
-      try { localStorage.setItem(FKEY, JSON.stringify({ v: 1, ver: 1, w: Sim.serialize(F.w), S: F.S, zoom: F.zoom, saved: Date.now() })); } finally { F.w.active = prev; }
+      try { const txt = JSON.stringify({ v: 1, ver: 1, w: Sim.serialize(F.w), S: F.S, zoom: F.zoom, saved: Date.now() }); try { const pv = localStorage.getItem(FKEY); if (pv) localStorage.setItem(FKEY + '.bak', pv); } catch (e2) { } localStorage.setItem(FKEY, txt); } finally { F.w.active = prev; }
     } catch (e) { }
   }
-  function savedFlight() { try { const o = JSON.parse(localStorage.getItem(FKEY) || 'null'); return o && o.v === 1 ? o : null; } catch (e) { return null; } }
-  function clearFlight() { try { localStorage.removeItem(FKEY); } catch (e) { } }
+  function savedFlight() { for (const k of [FKEY, FKEY + '.bak']) { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.v === 1 && o.w) return o; } catch (e) { } } return null; }
+  function clearFlight() { try { localStorage.removeItem(FKEY); localStorage.removeItem(FKEY + '.bak'); } catch (e) { } }
   function resumeFlight() {
     const o = savedFlight(); if (!o) return false;
     try {
@@ -625,7 +642,7 @@
   function newContract(taken) {
     const kinds = Object.keys(CTYPES);
     for (let k = 0; k < 40; k++) {
-      const kind = kinds[Math.floor(Math.random() * kinds.length)], T = CTYPES[kind], i = Math.floor(Math.random() * T.vals.length), c = { kind, v: T.vals[i] }; if (T.x) c.x = T.x[Math.floor(Math.random() * T.x.length)];
+      const kind = kinds[Math.floor(rnd() * kinds.length)], T = CTYPES[kind], i = Math.floor(rnd() * T.vals.length), c = { kind, v: T.vals[i] }; if (T.x) c.x = T.x[Math.floor(rnd() * T.x.length)];
       if (!taken.some(t => t.kind === c.kind && t.v === c.v && t.x === c.x)) return c;
     }
     return { kind: 'alt', v: 20 };
@@ -944,6 +961,24 @@
   window.onPauseApp = () => { if (F) { F.paused = true; saveFlight(); } try { window.OFAudio && OFAudio.suspend(); } catch (e) { } };
   window.onResumeApp = () => { try { window.OFAudio && OFAudio.resume(); } catch (e) { } };
   window.addEventListener('resize', () => { if (ui.screen === 'build') drawBuild(); });
+  /* ───────────── erros: nunca congelar nem perder o salvamento ───────────── */
+  let errShown = false, errLog = [];
+  function showError(msg, stack) {
+    errLog.push({ t: Date.now(), msg: String(msg), stack: String(stack || '').slice(0, 600) }); if (errLog.length > 10) errLog.shift();
+    if (errShown) return; errShown = true;
+    try { if (F) F.paused = true; } catch (e) { }
+    const d = document.createElement('div'); d.className = 'overlay'; d.id = 'errcard'; d.style.zIndex = 99;
+    d.innerHTML = '<div class="box" data-stop="1"><h2>Algo deu errado</h2><p>O jogo encontrou um problema, mas o seu progresso salvo está seguro.</p><div class="row" style="justify-content:center"><button class="btn pri" id="errretry">Tentar de novo</button><button class="btn" id="errmenu">Voltar ao menu</button><button class="btn" id="errcopy">Copiar detalhes</button></div></div>';
+    document.body.appendChild(d);
+    const close = () => { d.remove(); errShown = false; };
+    d.querySelector('#errretry').onclick = () => { close(); try { if (F) { F.paused = false; F.last = performance.now(); } } catch (e) { } };
+    d.querySelector('#errmenu').onclick = () => { close(); try { F = null; ui.modal = null; go('build'); } catch (e) { location.reload(); } }; /* não grava nada: o último salvamento bom fica */
+    d.querySelector('#errcopy').onclick = () => { const t = 'Orbitforge ' + (window.OF_VER || '') + '\n' + errLog.map(x => new Date(x.t).toISOString() + ' ' + x.msg + '\n' + x.stack).join('\n'); try { navigator.clipboard.writeText(t); toast('Detalhes copiados'); } catch (e) { toast('Não foi possível copiar'); } };
+  }
+  window.addEventListener('error', e => { if (e && e.error) showError(e.message, e.error.stack); });
+  window.addEventListener('unhandledrejection', e => { const r = e.reason; showError(r && r.message || r, r && r.stack); });
+  window.__showError = showError; /* usado nos testes (QA) */
+  if (loadNote) setTimeout(() => toast(loadNote), 800);
   window.__dev = { B, get F() { return F; }, get save() { return save; }, get cfg() { return cfg; }, go, Sim, ui, rebuild, act };
 
   const CS = [1, 1.2, 0.85], CO = [1, 0.7, 0.45];
