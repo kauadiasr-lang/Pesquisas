@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.29.1
+- Perna de pouso (e painel solar no construtor) agora se espelham: do lado esquerdo do eixo a articulação fica voltada para o casco.
+
 ## Novidades 0.29.0 (pacote Rover e economia)
 - **Rovers**: Roda de rover, Roda grande, Esteira, Cabine de rover e Antena de rover (8 000 km). Pouse e use ◀ ▶ (ou A/D) para dirigir. Tudo gasta bateria (rodas 60–160 W, antena 12 W): sem energia o rover para e o sinal cai.
 - **Estação de recarga** (bateria de 8 000 Wh com 500 W de saída; ligue painéis a ela) e **Tomada de recarga**: rovers e sondas pousados a menos de 25 m com tomada são recarregados, com um cabo de energia desenhado entre eles.
