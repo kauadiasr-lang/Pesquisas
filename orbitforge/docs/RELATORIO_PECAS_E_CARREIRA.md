@@ -6,7 +6,7 @@ Versão do jogo no momento do relatório: 0.30.18 (build 152).
 
 ---
 
-## PARTE 1 — O que cada peça existente faz (66 peças)
+## PARTE 1 — O que cada peça existente faz (74 peças; as tabelas agrupam as principais e as variações de tamanho)
 
 Legenda: **tam** = largura×altura em células · **$** = custo · "libera com" = missão que desbloqueia a peça na carreira (peças sem missão estão sempre liberadas).
 
