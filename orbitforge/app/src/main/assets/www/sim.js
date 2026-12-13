@@ -297,6 +297,14 @@
   const groundAlt = (w, v) => { const B = w.bodies[v.body], r = Math.hypot(v.x, v.y); return TERRAIN[B.id] && r - B.radius < maxTerrain(B) ? r - groundR(w, B, Math.atan2(v.y, v.x)) : r - B.radius; };
   const slopeAt = (w, B, ph) => { if (!TERRAIN[B.id]) return 0; const e = 20 / B.radius, s0 = ph - B.omega * w.t; return clamp(Math.atan2(terrainH(B, s0 + e) - terrainH(B, s0 - e), 40), -0.2, 0.2); };
   function placeLanded(w, v, B) {
+    if (v.rideOn != null) { // apoiada em cima de outra nave pousada (rover sobre o estágio): acompanha a base; ao passar da borda, cai
+      const a = w.vessels.find(q => q.id === v.rideOn), ph0 = v.surf + B.omega * w.t;
+      if (a && !a.dead && a.landed && a.body === v.body) {
+        const ra = Math.hypot(a.x, a.y), lat = Math.atan2(Math.sin(ph0 - Math.atan2(a.y, a.x)), Math.cos(ph0 - Math.atan2(a.y, a.x))) * ra, half = (a.b ? (a.b.x1 - a.b.x0) / 2 : 2) + 0.3;
+        if (Math.abs(lat) < half) { const rr = ra + v.rideH; v.x = rr * Math.cos(ph0); v.y = rr * Math.sin(ph0); v.vx = -B.omega * v.y; v.vy = B.omega * v.x; v.ang = a.ang + (v.rideDA || 0); v.tilt = Math.atan2(Math.sin(v.ang - (ph0 - Math.PI / 2)), Math.cos(v.ang - (ph0 - Math.PI / 2))); v.angVel = 0; return; }
+      }
+      v.rideOn = null; v.landed = false; return; // saiu da borda: cai livre, sem teleporte
+    }
     const ph = v.surf + B.omega * w.t, sl = slopeAt(w, B, ph); // sl: inclinação do chão (a nave se apoia nele)
     const lowest = lowestPoint(v, ph - Math.PI / 2 + v.tilt - sl);
     const rr = groundR(w, B, ph) - lowest;
@@ -753,13 +761,21 @@
       }
     }
   }
+  /** círculos de contato mais densos (peças compridas viram várias bolas ao longo do eixo) — só para colisão entre naves */
+  function contactCircles(v) {
+    const out = []; for (const p of v.parts) {
+      const w0 = p.w || p.def.w, h0 = p.h || p.def.h, r = Math.max(0.3, 0.5 * Math.min(w0, h0)), n = Math.max(1, Math.round(Math.max(w0, h0) / Math.max(0.6, Math.min(w0, h0)))), vert = h0 >= w0;
+      for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * (Math.max(w0, h0) - 2 * r) / Math.max(1, n - 1), [ox, oy] = rot(p.lx + (vert ? 0 : o), p.ly + (vert ? o : 0), v.ang); out.push([v.x + ox, v.y + oy, r]); }
+    } return out;
+  }
+  const wrapA = x => Math.atan2(Math.sin(x), Math.cos(x));
   function collideVessels(w, live) {
     const L = live.filter(v => !v.dead && v.parts.length); if (L.length < 2) return;
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j]; if (a.body !== b.body || a.dead || b.dead) continue;
       const ra = (a.b ? Math.max(a.b.y1 - a.b.y0, a.b.x1 - a.b.x0) : 20) / 2 + 2, rb = (b.b ? Math.max(b.b.y1 - b.b.y0, b.b.x1 - b.b.x0) : 20) / 2 + 2;
       if (Math.hypot(a.x - b.x, a.y - b.y) > ra + rb) continue;
-      const A = hitCircles(a), Bc = hitCircles(b); let pen = 0, nx = 0, ny = 0;
+      const A = contactCircles(a), Bc = contactCircles(b); let pen = 0, nx = 0, ny = 0;
       for (const p of A) for (const q of Bc) { const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy), pn = p[2] + q[2] - d; if (pn > pen) { pen = pn; nx = d > 1e-6 ? dx / d : 0; ny = d > 1e-6 ? dy / d : 1; } }
       if (pen <= 0) continue;
       if ((a.ign && a.ign[b.id] > w.t) || (b.ign && b.ign[a.id] > w.t)) continue; // acabaram de se separar
@@ -773,6 +789,11 @@
       const corr = pen / is; a.x -= nx * corr * ia; a.y -= ny * corr * ia; b.x += nx * corr * ib; b.y += ny * corr * ib;
       { const tx = -ny, ty = nx, vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty, f = Math.abs(vt) < 3 ? 0.85 : 0.3, dvt = vt * f / is; a.vx += tx * dvt * ia; a.vy += ty * dvt * ia; b.vx -= tx * dvt * ib; b.vy -= ty * dvt * ib; } // atrito: peça apoiada em outra não escorrega à toa
       if (vn < 0) { const e = 0.1, jj = -(1 + e) * vn / is; a.vx -= nx * jj * ia; a.vy -= ny * jj * ia; b.vx += nx * jj * ib; b.vy += ny * jj * ib; }
+      // apoio: nave livre pousando devagar em cima de outra pousada passa a "pousada sobre ela" (pode dirigir, acompanha a base)
+      for (const [base, top, sg] of [[a, b, 1], [b, a, -1]]) {
+        if (!base.landed || top.landed || rv > 2.5 || pen > 0.12) continue; const rt = Math.hypot(top.x, top.y) || 1, up = (top.x * nx * sg + top.y * ny * sg) / rt;
+        if (up > 0.6 && rt > Math.hypot(base.x, base.y)) { const B2 = w.bodies[top.body]; top.landed = true; top.rideOn = base.id; top.rideH = rt - Math.hypot(base.x, base.y); top.rideDA = wrapA(top.ang - base.ang); top.surf = Math.atan2(top.y, top.x) - B2.omega * w.t; top.tilt = wrapA(top.ang - (Math.atan2(top.y, top.x) - Math.PI / 2)); top.vx = base.vx; top.vy = base.vy; top.throttle = 0; }
+      }
     }
   }
   function scriptApi(w) {
@@ -984,6 +1005,8 @@
     const M = v.m, kids = [];
     const comOld = c => { let m = 0, x = 0, y = 0; for (const p of c) { const pm = (p.def.dryMass || 0) + p.fuel; m += pm; x += pm * p.lx; y += pm * p.ly; } return [x / m, y / m, m]; };
     const mainCom = comOld(comps[mainI]);
+    const wasLanded = !!v.landed;
+    const lowI = (() => { const mins = comps.map(c => Math.min(...c.map(p => p.ly - p.h / 2))); return mins.indexOf(Math.min(...mins)); })(); // pedaço mais baixo (antes de reposicionar as peças)
     const push = Math.max(...v.parts.filter(p => p.def.type === 'decoupler' && p.fired).map(p => p.def.push || 2), 1);
     comps.forEach((c, i) => {
       if (i === mainI) return;
@@ -1001,6 +1024,7 @@
       kids.push(k);
     });
     v.parts = comps[mainI];
+    { const [mox, moy] = rot(mainCom[0], mainCom[1], v.ang); v.x += mox; v.y += moy; v.vx += -v.angVel * moy; v.vy += v.angVel * mox; for (const p of v.parts) { p.lx -= mainCom[0]; p.ly -= mainCom[1]; } }
     computeProps(v); recenter(v);
     const dirMain = -Math.sign(kids.length ? 1 : 0);
     for (const k of kids) { k.stageIdx = 99; w.vessels.push(k); }
@@ -1010,7 +1034,10 @@
       let dx = k.x - v.x, dy = k.y - v.y; const dn = Math.hypot(dx, dy) || 1; dx /= dn; dy /= dn; const sep = push * k.m / M;
       v.vx += dx * sep * -1; v.vy += dy * sep * -1;
     }
-    { const all = [v].concat(kids); for (const a of all) { a.ign = a.ign || {}; for (const b of all) if (a !== b) a.ign[b.id] = w.t + 3; } } // peças recém-separadas só colidem entre si depois de 3 s (tempo de se afastarem)
+    if (v.landed) { // só o pedaço mais baixo continua pousado; o resto fica livre (cai/pousa em cima, sem teleportar para o chão)
+      let ki = 0; comps.forEach((c, i) => { const who = i === mainI ? v : kids[ki++]; who.landed = i === lowI; who.rideOn = null; if (!who.landed) { who.holdAng = who.ang; who.angVel = 0; const rr = Math.hypot(who.x, who.y) || 1, ux = who.x / rr, uy = who.y / rr, vr = who.vx * ux + who.vy * uy; if (vr < 0) { who.vx -= vr * ux; who.vy -= vr * uy; } } }); // pousado: nada é empurrado para dentro do chão/estágio de baixo
+    }
+    { const all = [v].concat(kids); for (const a of all) { a.ign = a.ign || {}; for (const b of all) if (a !== b) a.ign[b.id] = w.t + (wasLanded ? 0 : 0.6); } } // peças recém-separadas só colidem entre si depois de 0,6 s
     v.stageIdx = null; computeProps(v);
   }
 

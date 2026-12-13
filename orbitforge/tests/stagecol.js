@@ -15,7 +15,12 @@ function sepTest(sep){ const w=S.makeWorld(cfg), v=S.launch(w,stack(sep)); v.lan
   for(const q of [st,rv]){ q.body='luna'; q.age=10; } const ph=0.5; st.surf=ph; st.landed=true; st.tilt=0; S.stepWorld(w,0.05,{rot:0});
   const top=st.y*Math.sin(ph)+st.x*Math.cos(ph); rv.landed=false; const R=Math.hypot(st.x,st.y)+12; rv.x=R*Math.cos(ph); rv.y=R*Math.sin(ph); rv.vx=0; rv.vy=0; rv.ang=ph-Math.PI/2; w.active=rv;
   let dead=false; for(let i=0;i<400&&!rv.dead;i++) S.stepWorld(w,0.05,{rot:0});
-  const dr=Math.hypot(rv.x,rv.y)-Math.hypot(st.x,st.y); check(!rv.dead&&!st.dead,'queda suave de ~8 m na Luna não destrói'); check(dr>4,'o rover ficou em cima do estágio ('+dr.toFixed(1)+' m acima do centro dele)'); }
+  const dr=Math.hypot(rv.x,rv.y)-Math.hypot(st.x,st.y); check(!rv.dead&&!st.dead,'queda suave de ~8 m na Luna não destrói'); check(dr>4,'o rover ficou em cima do estágio ('+dr.toFixed(1)+' m acima do centro dele)'); check(rv.landed&&rv.rideOn===st.id,'e passou a contar como pousado sobre ele (pode dirigir)'); }
+// soltar pela porta com tudo pousado: a parte de cima NÃO desce para o chão (sem teleporte)
+{ const w=S.makeWorld(cfg), L=w.bodies.luna, v=S.launch(w,stack(1)); v.body='luna'; v.surf=0.5; v.landed=true; v.tilt=0; v.age=10; w.active=v; S.stepWorld(w,0.05,{rot:0}); const r0=Math.hypot(v.x,v.y); v.parts.find(p=>p.def.port).docked=true; S.undock(w,v);
+  const up=w.vessels.find(q=>q!==v&&q.parts.some(p=>p.def.id==='probe'))||v, lo=w.vessels.find(q=>q.parts.some(p=>p.def.id==='tank_l'));
+  for(let i=0;i<300;i++) S.stepWorld(w,0.05,{rot:0}); const top=w.vessels.find(q=>q.parts.some(p=>p.def.id==='probe')), bot=w.vessels.find(q=>q.parts.some(p=>p.def.id==='tank_l'));
+  check(!top.dead&&!bot.dead,'separar pousado não destrói'); const h=Math.hypot(top.x,top.y)-Math.hypot(bot.x,bot.y); check(h>2.5,'a parte de cima ficou em cima da de baixo ('+h.toFixed(1)+' m entre centros)'); }
 // batida forte quebra
 { const w=S.makeWorld(cfg), a=S.launch(w,D.designs[0]), b=S.launch(w,D.designs[0]); w.t+=100; a.landed=false; b.landed=false; b.x=a.x+1; b.y=a.y; b.vx=30; S.collideVessels(w,[a,b]); check(a.dead&&b.dead,'colisão rápida entre estágios destrói'); }
 // jato empurra estágio solto que fica atrás do bocal
