@@ -320,3 +320,6 @@ body.nohud .hud{display:none}
 .sepv{display:flex;align-items:center;justify-content:center;gap:14px;font-size:20px}.sepv .btn{min-width:48px;min-height:44px;font-size:22px}
 body.lefty .rcsp{left:auto!important;right:8px}
 @media (orientation:portrait){body.rcsui #bdock{bottom:150px!important}}
+
+.rcsp{transform:scale(var(--cs,1));transform-origin:bottom left}body.lefty .rcsp{transform-origin:bottom right}
+@media (max-width:640px){body:not(.lefty) #dial{left:calc(8px + 138px*var(--cs,1))!important}}

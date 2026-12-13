@@ -3,6 +3,12 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.14
+- **Pouso inclinado não fica mais preso no ângulo**: com base larga (pernas) a nave assenta e fica em pé; inclinada além do limite da base (largura ÷ altura do centro de massa) ela tomba.
+- **Botões Recolher foguete / Recuperar foguete** na barra de ações do voo: recolher antes de decolar (reembolso total), recuperar pousado e parado no planeta de origem (50% na carreira).
+- Controles: o tamanho dos botões (Ajustes → Controles) agora também escala o direcional RCS, e a bolinha de navegação se afasta para não ficar coberta.
+- Testado só em simulação (sem aparelho Android real).
+
 ## Novidades 0.30.13
 - **Botão Ligar/Desligar RCS** na barra de ações do voo (aparece em naves com RCS): desligado, o RCS não gira, não empurra e não gasta combustível, e o direcional ▲◀▶▼ some.
 - **Com RCS ligado, o direcional ▲◀▶▼ (com ↺ ↻ nos cantos) substitui os botões normais de girar**, no mesmo lugar; a barra de ações sobe e não fica mais por cima dele.

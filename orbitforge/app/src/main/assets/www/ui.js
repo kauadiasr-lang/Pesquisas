@@ -466,6 +466,8 @@
   }
   /** foguete ainda na rampa, nunca decolou e é a única nave: pode ser recolhido sem gastar dinheiro */
   function canRecall() { if (!F || !F.w || F.over) return false; const vs = F.w.vessels.filter(q => !q.dead && q.parts.length); return vs.length === 1 && vs[0] === F.w.active && !!vs[0].landed && !vs[0].flew && F.w.vessels.length === 1; }
+  /** pousado e parado no planeta de origem, único veículo: pode ser recuperado (50% do valor na carreira) */
+  function canRecover() { if (!F || !F.w || F.over) return false; const vs = F.w.vessels.filter(q => !q.dead && q.parts.length), v = vs[0]; return vs.length === 1 && v === F.w.active && !!v.landed && v.flew && v.body === F.w.rootId && Math.hypot(v.vx + (F.w.bodies[v.body].omega || 0) * v.y, v.vy - (F.w.bodies[v.body].omega || 0) * v.x) < 1; }
   let PAID = 0; const FKEY = 'orbitforge.flight';
   function saveFlight() {
     try {
@@ -744,10 +746,11 @@
     { const ff = $('#fuelf'); if (ff) { ff.style.height = Math.max(0, Math.min(100, fp)) + '%'; ff.style.background = fp < 10 ? 'var(--bad)' : ''; } }
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
-    v._rcsUi = v.rcsLin > 0 && !v.rcsOff && !(v.driveF > 0 && v.landed); { const rp = $('#rcsp'); if (rp) rp.style.display = v._rcsUi ? '' : 'none'; } document.body.classList.toggle('rcsui', !!v._rcsUi); { const ab = $('#abar'); if (ab) ab.style.bottom = v._rcsUi ? '152px' : '84px'; }
+    v._rcsUi = v.rcsLin > 0 && !v.rcsOff && !(v.driveF > 0 && v.landed); { const rp = $('#rcsp'); if (rp) rp.style.display = v._rcsUi ? '' : 'none'; } document.body.classList.toggle('rcsui', !!v._rcsUi); { const ab = $('#abar'); if (ab) { const cs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cs')) || 1; ab.style.bottom = Math.round(v._rcsUi ? 16 + 136 * cs : 16 + 68 * cs) + 'px'; } }
     { const dp = $('#drvp'), rt = document.querySelector('.rotpan'), on = !!(v.driveF > 0 && v.landed); if (dp) { dp.style.display = on ? 'flex' : 'none'; if (rt) rt.style.display = on || v._rcsUi ? 'none' : 'flex'; const di = $('#drvi'); if (di && on) di.innerHTML = Math.abs(v.drvV || 0).toFixed(1) + ' m/s<br>' + (v.drvNoSig ? '<b style="color:var(--bad,#ff6b6b)">SEM SINAL</b>' : v.charge > 0 ? 'Bat ' + Math.round(100 * v.charge / Math.max(1, v.batCap)) + '%' : '<b style="color:var(--bad,#ff6b6b)">SEM ENERGIA</b>'); } }
     { const ab = $('#abar'); if (ab) {
         const bt = [], has = f => v.parts.some(f), Bv = F.w.bodies[v.body];
+        if (canRecall()) bt.push(['a_recall', 'Recolher foguete', false]); else if (canRecover()) bt.push(['a_recover', 'Recuperar foguete', false]);
         if (has(p => p.def.type === 'solar')) { const open = v.solarTarget !== false && v.parts.some(p => p.def.type === 'solar' && (p.ext == null ? 1 : p.ext) > 0.02); bt.push(['a_solar', open ? 'Recolher painéis' : 'Abrir painéis', false]); }
         if (has(p => p.def.id === 'leg')) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); bt.push(['a_legs', lo ? 'Recolher pernas' : 'Abrir pernas', false]); }
         if (has(p => p.def.type === 'rcs' && (p.def.rcsTorque || p.def.rcsThrust))) bt.push(['a_rcs', v.rcsOff ? 'Ligar RCS' : 'Desligar RCS', false]);
@@ -986,7 +989,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.13 (build 147)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.14 (build 148)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1146,6 +1149,8 @@
       case 'a_beam': { const v = F.w.active; if (v) { v.beam = !v.beam; toast(v.beam ? 'Raio ligado: precisa de outra nave a menos de 20 km' : 'Raio desligado'); } return; }
       case 'a_fair': { const v = F.w.active; if (v && Sim.jettisonFairing(F.w, v, true)) { toast('Carenagem aberta'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'a_rcs': { const v = F.w.active; if (v) { v.rcsOff = !v.rcsOff; v.rcsBurn = 0; v.rcsRot = 0; toast(v.rcsOff ? 'RCS desligado' : 'RCS ligado'); window.OFAudio && OFAudio.sfx('click'); } return; }
+      case 'a_recall': return act('recall', t);
+      case 'a_recover': { if (!canRecover()) return toast('Só dá para recuperar pousado e parado no planeta de origem'); if (career() && PAID > 0) { const g = Math.round(PAID * 0.5); save.funds += g; persist(); toast('Foguete recuperado: ' + money(g) + ' devolvidos (50%)'); } else toast('Foguete recuperado'); PAID = 0; F = null; clearFlight(); closeModal(); return go('build'); }
       case 'a_legs': { const v = F.w.active; if (v) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); v.legsWant = !lo; toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }
