@@ -602,6 +602,13 @@
       c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { fx: p.fx, fy: p.fy, img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : p.def.id === 'leg' ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'leg') ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
     }
     if (v.jts) skirts(c, v.jts);
+    if (v.fairFx && v.fairFx.length) { // carenagem aberta: as duas metades giram para fora e caem, depois somem
+      v.fairFx = v.fairFx.filter(f => Date.now() - f.t0 < 3200);
+      for (const f of v.fairFx) { const age = (Date.now() - f.t0) / 1000, op = Math.min(1, age / 0.9), op2 = op * op * (3 - 2 * op), al = 1 - Math.max(0, Math.min(1, (age - 1.8) / 1.3));
+        for (const r of f.rects) { const mid = (r.x0 + r.x1) / 2, fall = 0.5 * 2.2 * age * age * age * 0.35;
+          for (const sd of [-1, 1]) { const hx = sd < 0 ? r.x0 : r.x1; c.save(); c.globalAlpha = al; c.translate(hx + sd * 0.6 * age * age, r.y0 - fall); c.rotate(sd * -1.15 * op2 * (1 + 0.3 * age)); c.translate(-hx, -r.y0);
+            fairings(c, [sd < 0 ? { x0: r.x0, x1: mid, y0: r.y0, y1: r.y1 } : { x0: mid, x1: r.x1, y0: r.y0, y1: r.y1 }]); c.restore(); } } }
+    }
     if (X.Sim && X.Sim.fairingShells) { const sh = X.Sim.fairingShells(v.parts); if (sh.length) fairings(c, sh.map(s => { const off = s.base.lx - (s.base.gx + s.base.w / 2); return { x0: s.x0 + off, x1: s.x1 + off, y0: s.y0 + (s.base.ly - (s.base.gy + s.base.h / 2)), y1: s.y1 + (s.base.ly - (s.base.gy + s.base.h / 2)) }; })); }
     c.restore();
     if (!active && z > 0.5) { c.fillStyle = '#fff'; c.beginPath(); c.arc(s[0], s[1], 3 * d, 0, 7); c.fill(); }
@@ -1027,7 +1034,7 @@
     ball(focus, 0, 0);
     for (const Cb of w.list) if (Cb.parent === focus.id) {
       const s = Sim.bodyRel(w, Cb, w.t), p = P(s.x, s.y); c.strokeStyle = 'rgba(150,170,220,.28)'; c.lineWidth = d; c.beginPath(); c.arc(P(0, 0)[0], P(0, 0)[1], Cb.orbit.a / z, 0, 7); c.stroke();
-      c.strokeStyle = 'rgba(255,255,255,.22)'; c.setLineDash([3 * d, 5 * d]); c.beginPath(); c.arc(p[0], p[1], Cb.soi / z, 0, 7); c.stroke(); c.setLineDash([]); ball(Cb, s.x, s.y); pill(p[0] + 10 * d, p[1] - 12 * d, Cb.name, '#cfd8f0');
+      c.strokeStyle = 'rgba(255,255,255,.22)'; c.setLineDash([3 * d, 5 * d]); c.beginPath(); c.arc(p[0], p[1], Cb.soi / z, 0, 7); c.stroke(); c.setLineDash([]); ball(Cb, s.x, s.y); { const isT = F.tgtBody === Cb.id, pe = F.node && F.nodePred && F.nodePred.enc && F.nodePred.enc.id === Cb.id; if (isT) { c.strokeStyle = pe ? '#7be08a' : '#ffd36a'; c.lineWidth = 2 * d; c.setLineDash([4 * d, 3 * d]); c.beginPath(); c.arc(p[0], p[1], Math.max(Cb.radius / z, 3 * d) + 7 * d, 0, 7); c.stroke(); c.setLineDash([]); } pill(p[0] + 10 * d, p[1] - 12 * d, (isT ? '🎯 ' : '') + Cb.name + (pe ? ' ✔' : ''), pe ? '#7be08a' : isT ? '#ffd36a' : '#cfd8f0'); }
     }
     if (focus.parent) { const s = Sim.bodyRel(w, focus, w.t), p = P(-s.x, -s.y); pill(Math.min(Math.max(p[0], 8 * d), W - 90 * d), Math.min(Math.max(p[1], 20 * d), H - 20 * d), '↖ ' + w.bodies[focus.parent].name, '#7da0ff'); }
     const blind = !Sim.hasSignal(w, v);
@@ -1045,7 +1052,7 @@
       }
       // nó de manobra: marcador + órbita resultante
       if (F.node) {
-        const nd = F.node, e2 = Sim.applyNode(focus, el, nd), q = Sim.stateAtNu(el, nd.nu), pn = P(q.x, q.y);
+        const nd = F.node, elN = nd.el0 || el, e2 = Sim.applyNode(focus, elN, nd), q = Sim.stateAtNu(elN, nd.nu), pn = P(q.x, q.y);
         if (nd.pro || nd.rad) {
           const pp0 = e2.a * (1 - e2.e * e2.e), s2 = e2.ccw ? 1 : -1, nm2 = e2.bound ? Math.PI : Math.acos(clamp(-1 / e2.e, -1, 1)) * 0.98;
           c.beginPath(); let st2 = false; for (let i = 0; i <= 260; i++) { const nu = -nm2 + 2 * nm2 * i / 260, r = pp0 / (1 + e2.e * Math.cos(nu)); if (r < 0 || !isFinite(r)) continue; const ang = e2.argPe + s2 * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); st2 ? c.lineTo(pp[0], pp[1]) : c.moveTo(pp[0], pp[1]); st2 = true; }
@@ -1059,6 +1066,7 @@
             c.font = '600 ' + 10 * d + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(5,8,16,.85)'; c.strokeText(lab, ex + ux * 20 * d, ey + uy * 11 * d); c.fillStyle = col; c.fillText(lab, ex + ux * 20 * d, ey + uy * 11 * d);
           }
         }
+        if (F.nodePred && F.nodePred.enc && (nd.pro || nd.rad)) { const en = F.nodePred.enc, pe = P(en.sx, en.sy); c.strokeStyle = '#7be08a'; c.lineWidth = 2 * d; c.beginPath(); c.arc(pe[0], pe[1], 6 * d, 0, 7); c.stroke(); c.beginPath(); c.moveTo(pe[0] - 9 * d, pe[1]); c.lineTo(pe[0] + 9 * d, pe[1]); c.moveTo(pe[0], pe[1] - 9 * d); c.lineTo(pe[0], pe[1] + 9 * d); c.stroke(); }
         c.fillStyle = '#6fe0ff'; c.strokeStyle = '#06101f'; c.lineWidth = 1.5 * d; c.beginPath(); c.arc(pn[0], pn[1], 7 * d, 0, 7); c.fill(); c.stroke();
         c.fillStyle = '#06101f'; c.beginPath(); c.moveTo(pn[0], pn[1] - 4 * d); c.lineTo(pn[0] + 3 * d, pn[1] + 3 * d); c.lineTo(pn[0] - 3 * d, pn[1] + 3 * d); c.closePath(); c.fill();
         pill(pn[0] + 12 * d, pn[1] + 16 * d, 'Nó ' + Math.hypot(nd.pro, nd.rad).toFixed(0) + ' m/s', '#6fe0ff');

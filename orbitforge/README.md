@@ -3,6 +3,16 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.6
+
+- **Nó de manobra com previsão**: marque uma lua como **alvo 🎯** (botão no mapa ou dentro do painel do nó). O painel diz na hora se a manobra **faz encontro** com ela (e o periastro), ou **não chega** (e a que distância passa). No mapa o alvo ganha um anel e o ponto do encontro é marcado.
+- **Avisos de perigo no nó**: "Passa pela atmosfera" e "Bate no chão", com o periastro da órbita nova — também para a lua-alvo.
+- **Carenagem**: o botão agora é **Abrir carenagem** e ela se abre em duas metades que giram para fora, caem e somem (antes só desaparecia).
+- **Painel do nó com ✕**: fecha o painel **sem apagar o nó nem as linhas de referência** no mapa; o botão "✎ Editar nó" (barra do mapa) reabre.
+- **Nó fixo**: o nó fica ancorado na órbita de quando foi criado e não anda mais sozinho quando a órbita da nave muda (empuxo, arrasto).
+- Teste novos: `tests/nodepred.js`, `tests/ui/tgt.js`, `tests/ui/legs.js` (botão de pernas clicado de verdade).
+- Só simulação; não testado em celular real. A previsão usa cônicas remendadas (encontro com luas do corpo em que você orbita).
+
 ## Novidades 0.30.5
 
 - **Relevo de verdade no chão**: montanhas altas nos planetas (Terra até ~3 km) e **crateras com bordas elevadas** nas luas (Luna, Mira, Foba, Dimo…), com picos e vales visíveis no horizonte. A pista de lançamento e a colônia continuam planas.

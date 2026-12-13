@@ -302,3 +302,15 @@ body.nohud .hud{display:none}
 @media (max-height:420px){.nodepan .nbtn{min-height:40px}.nodepan .nbtn span{display:none}}
 .nodepan .nwr{flex-wrap:nowrap;gap:6px}.nodepan .nwr .nslide{flex:1;min-width:0;width:auto}
 .nodepan .nquick .btn{min-height:34px}
+
+.nodepan .npred{display:flex;flex-direction:column;gap:4px}
+.nodepan .npred:empty{display:none}
+.nodepan .npc{display:flex;gap:6px;align-items:flex-start;padding:4px 8px;border-radius:6px;font-size:11.5px;line-height:1.3;border:1px solid #2c4a6a;background:rgba(20,34,56,.6);color:#d6e2f5}
+.nodepan .npc i{font-style:normal}
+.nodepan .npc.ok{border-color:#3f9a58;background:rgba(40,110,60,.35);color:#b8f0c4}
+.nodepan .npc.warn{border-color:#c98a2a;background:rgba(120,80,20,.4);color:#ffd9a0}
+.nodepan .npc.bad{border-color:#c0453a;background:rgba(130,35,30,.45);color:#ffc2bb}
+.nodepan .npc.miss{border-color:#6a7a96;color:#c3cfe3}
+.nodepan .npc>div{min-width:0;overflow-wrap:anywhere}
+.nodepan .npc b{font-weight:600}
+.nodepan .nclose{margin-left:auto;min-width:44px;min-height:36px;border:1px solid #3a4a66;border-radius:8px;background:rgba(30,42,66,.8);color:#dbe6f8;font-size:16px}

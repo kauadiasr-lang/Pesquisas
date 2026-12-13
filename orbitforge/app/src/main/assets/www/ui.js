@@ -639,27 +639,44 @@
   }
   function nodeInfo(v) {
     const nd = F.node; if (!nd) return null; const w = F.w, B = w.bodies[v.body]; if (nd.body !== v.body) { F.node = null; return null; }
-    const el = Sim.elements(w, v), e2 = Sim.applyNode(B, el, nd), dv = Math.hypot(nd.pro, nd.rad);
+    const el = nd.el0 || Sim.elements(w, v), e2 = Sim.applyNode(B, el, nd), dv = Math.hypot(nd.pro, nd.rad);
     let eta = null; if (el.bound) { const sg = el.ccw ? 1 : -1, ME = (e, nu) => { const E = 2 * Math.atan2(Math.sqrt(1 - e) * Math.sin(nu / 2), Math.sqrt(1 + e) * Math.cos(nu / 2)); return E - e * Math.sin(E); }; let nu0 = sg * (Math.atan2(v.y, v.x) - el.argPe); nu0 = ((nu0 % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); const n = 2 * Math.PI / el.period; eta = ((((ME(el.e, ((nd.nu % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - ME(el.e, nu0)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / n; }
     const acc = v.m > 0 && v.thrustN > 0 ? v.thrustN / v.m : (() => { let F0 = 0; for (const p of v.parts) if (p.def.type === 'engine' || p.def.type === 'srb') F0 += (p.def.thrust || 0) * (w.S.thrustMul || 1); return v.m ? F0 / v.m : 0; })();
-    return { el, e2, dv, eta, burn: acc > 0 ? dv / acc : null };
+    const pk = [v.body, Math.round(nd.pro), Math.round(nd.rad), nd.nu.toFixed(3), F.tgtBody || '', Math.round(w.t / 20)].join('|');
+    if (!F.predK || F.predK !== pk) { F.predK = pk; try { F.nodePred = Sim.predictNode(w, v, nd, F.tgtBody, eta); } catch (err) { F.nodePred = null; } }
+    return { el, e2, dv, eta, burn: acc > 0 ? dv / acc : null, pred: F.nodePred };
+  }
+  const predSig = pr => !pr ? '-' : [pr.atm, pr.tgt, pr.enc ? 'E' + Math.round(pr.enc.peAlt / 1000) + pr.enc.atm : 'n' + (pr.minAlt == null ? '' : Math.round(pr.minAlt / 5000))].join(',') + '|' + (F.focus || '');
+  function predHtml(pr) {
+    if (!pr) return ''; const w = F.w, S = t => `<span>${t}</span>`, ch = (cls, ic, inner) => `<div class="npc ${cls}"><i>${ic}</i><div>${inner}</div></div>`; let h = '';
+    if (pr.atm === 2) h += ch('bad', '⚠', S('Bate no chão') + ' <b>' + S('Periastro') + ' ' + fmtD(pr.peAlt) + '</b>'); else if (pr.atm === 1) h += ch('warn', '⚠', S('Passa pela atmosfera') + ' <b>' + S('Periastro') + ' ' + fmtD(pr.peAlt) + '</b>');
+    const T = pr.tgt && w.bodies[pr.tgt];
+    if (T) {
+      if (pr.enc) { const e = pr.enc; h += ch(e.atm ? 'warn' : 'ok', '🎯', '✔ ' + S('Encontro com') + ' <b>' + esc(T.name) + '</b> · ' + fmtT(e.dt) + '<br>' + S('Periastro') + ' ' + fmtD(e.peAlt) + (e.atm === 2 ? ' · ' + S('Bate no chão') : e.atm === 1 ? ' · ' + S('Passa pela atmosfera') : '')); }
+      else if (pr.minAlt != null) h += ch('miss', '🎯', '✖ ' + S('Não chega em') + ' <b>' + esc(T.name) + '</b><br>' + S('Passa a') + ' ' + fmtD(Math.max(0, pr.minAlt)));
+      else h += ch('miss', '🎯', '<b>' + esc(T.name) + '</b> · ' + S('Previsão só da órbita do planeta dela'));
+    }
+    { const fb = F.focus && w.bodies[F.focus], vb = w.active && w.active.body;
+      if (T) h += `<button class="btn nchip ntb" data-act="mtgt" data-id="${T.id}">✕ ${S('Tirar alvo')}</button>`;
+      else if (fb && fb.id !== vb) h += `<button class="btn nchip ntb" data-act="mtgt" data-id="${fb.id}">🎯 ${S('Marcar alvo')}: ${esc(fb.name)}</button>`; }
+    return h;
   }
   function nodePanelUpdate(v) {
-    const p = $('#nodepan'); if (!p) return; const show = F.map && F.node; p.style.display = show ? 'flex' : 'none'; document.body.classList.toggle('nodeedit', !!show); if (!show) return;
+    const p = $('#nodepan'); if (!p) return; const show = F.map && F.node && !F.nodeHide; p.style.display = show ? 'flex' : 'none'; document.body.classList.toggle('nodeedit', !!show); if (!show) return;
     const ni = nodeInfo(v); if (!ni) { p.style.display = 'none'; return; }
-    const sig = (F.nodeCol ? 'c' : 'o') + Math.round(F.node.pro) + '|' + Math.round(F.node.rad) + '|' + F.node.nu.toFixed(3) + '|' + (ni.eta == null ? 'x' : Math.round(ni.eta / 5));
+    const sig = (F.nodeCol ? 'c' : 'o') + Math.round(F.node.pro) + '|' + Math.round(F.node.rad) + '|' + F.node.nu.toFixed(3) + '|' + (ni.eta == null ? 'x' : Math.round(ni.eta / 5)) + '|' + predSig(ni.pred);
     if (p.dataset.sig === sig) return; p.dataset.sig = sig;
     const stp = F.nstep || 10, cur = ni.el, fmtA = x => (isFinite(x) ? fmtD(x) : '—');
     const delta = (a0, a1) => !isFinite(a1) ? ['▲', 'up'] : !isFinite(a0) ? ['▼', 'dn'] : Math.abs(a1 - a0) < 500 ? ['=', 'eq'] : a1 > a0 ? ['▲', 'up'] : ['▼', 'dn'];
     const dAp = delta(cur.apAlt, ni.e2.bound ? ni.e2.apAlt : Infinity), dPe = delta(cur.peAlt, ni.e2.peAlt);
-    const headH = `<span class="ndv"><b>${ni.dv.toFixed(0)}</b> m/s</span><span class="nsub" title="Tempo de queima">${ni.burn ? '🔥 ' + (ni.burn < 90 ? ni.burn.toFixed(0) + ' s' : fmtT(ni.burn)) : ''}</span><span class="nsub" title="Tempo até o nó">${ni.eta != null ? '⏳ ' + fmtT(ni.eta) : ''}</span><span class="nfold">▾</span>`;
+    const headH = `<span class="ndv"><b>${ni.dv.toFixed(0)}</b> m/s</span><span class="nsub" title="Tempo de queima">${ni.burn ? '🔥 ' + (ni.burn < 90 ? ni.burn.toFixed(0) + ' s' : fmtT(ni.burn)) : ''}</span><span class="nsub" title="Tempo até o nó">${ni.eta != null ? '⏳ ' + fmtT(ni.eta) : ''}</span><span class="nfold">▾</span><button class="nclose" data-act="nhide" aria-label="Fechar painel (o nó continua no mapa)">✕</button>`;
     const resH = `<div class="${dAp[1]}"><small>Apoastro</small><b>${fmtA(ni.e2.bound ? ni.e2.apAlt : Infinity)}</b><em>${dAp[0]}</em></div><div class="${dPe[1]}"><small>Periastro</small><b>${fmtA(ni.e2.peAlt)}</b><em>${dPe[0]}</em></div>`;
-    if (F.nsliding && p.querySelector('.nslide')) { p.querySelector('.nhead').innerHTML = headH; p.querySelector('.nres').innerHTML = resH; return; }
+    if (F.nsliding && p.querySelector('.nslide')) { p.querySelector('.nhead').innerHTML = headH; p.querySelector('.nres').innerHTML = resH; { const pp = p.querySelector('.npred'); if (pp) pp.innerHTML = predHtml(ni.pred); } return; }
     const pad = (k, val, ic, lab, cls) => `<button class="btn nbtn ${cls}" data-act="ndv" data-k="${k}" data-v="${val}" aria-label="${lab}"><i>${ic}</i><span>${lab}</span></button>`;
     const chip = s => `<button class="btn nchip ${stp === s ? 'on' : ''}" data-act="nstep" data-v="${s}">${s}</button>`;
     const posDeg = Math.round(F.node.nu * 180 / Math.PI);
     p.innerHTML = `<div class="nhead" data-act="ncol">${headH}</div>` +
-      `<div class="nres">${resH}</div>` +
+      `<div class="nres">${resH}</div><div class="npred">${predHtml(ni.pred)}</div>` +
       `<div class="nlab">Empurrar o foguete <span class="nstep">passo ${chip(1)}${chip(10)}${chip(100)}${chip(500)}</span></div>` +
       `<div class="ndpad">${pad('pro', stp, '▲', 'Acelerar', 'acc')}${pad('rad', -stp, '◀', 'Para dentro', 'rin')}${pad('zero', 0, '●', 'Zerar', 'zer')}${pad('rad', stp, '▶', 'Para fora', 'rout')}${pad('pro', -stp, '▼', 'Frear', 'brk')}</div>` +
       `<div class="nlab">Onde na órbita</div><div class="nrow nwr"><button class="btn nchip" data-act="ndv" data-k="at" data-v="0" aria-label="Ponto baixo">Baixo</button><input class="nslide" type="range" min="-180" max="180" step="1" value="${posDeg}" aria-label="Posição do nó na órbita"><button class="btn nchip" data-act="ndv" data-k="at" data-v="1" aria-label="Ponto alto">Alto</button></div>` +
@@ -675,10 +692,10 @@
     F.mBot = F.map ? mb.offsetHeight + (parseFloat(getComputedStyle(mb).bottom) || 8) + 8 : 0; document.documentElement.style.setProperty('--mbot', (F.mBot || 96) + 'px'); mb.style.display = F.map ? 'flex' : 'none'; if (dl2) dl2.style.display = F.map ? 'none' : ''; const rp = document.querySelector('.rotpan'); if (rp) rp.style.display = 'flex';
     { const np = $('#nodepan'); if (F.map && np && np.style.display !== 'none' && window.innerWidth <= 700 && window.innerHeight > window.innerWidth) F.mBot = Math.max(F.mBot, np.offsetHeight + (parseFloat(getComputedStyle(np).bottom) || 0) + 10); }
     if (!F.map) return;
-    const fid = F.focus && F.w.bodies[F.focus] ? F.focus : v.body, key = fid + '|' + v.body;
+    const fid = F.focus && F.w.bodies[F.focus] ? F.focus : v.body, key = fid + '|' + v.body + '|' + (F.tgtBody || '') + '|' + (F.node && F.nodeHide ? 'h' : '');
     if (mb.dataset.k !== key) {
       mb.dataset.k = key;
-      mb.innerHTML = F.w.list.map(b => `<button class="btn ${b.id === fid ? 'on' : ''}" data-act="mfocus" data-id="${b.id}">${esc(b.name)}</button>`).join('') + '<button class="btn pri" data-act="mship">Minha nave</button><button class="btn" data-act="mfit">Enquadrar</button><label class="mzl">−<input type="range" id="mzs" min="0" max="1000" value="500">+</label>';
+      mb.innerHTML = F.w.list.map(b => `<button class="btn ${b.id === fid ? 'on' : ''}" data-act="mfocus" data-id="${b.id}">${esc(b.name)}</button>`).join('') + (fid !== v.body ? '<button class="btn ' + (F.tgtBody === fid ? 'on' : '') + '" data-act="mtgt" data-id="' + fid + '" aria-label="Marcar como alvo">🎯 ' + (F.tgtBody === fid ? 'Alvo marcado' : 'Marcar alvo') + '</button>' : '') + (F.node && F.nodeHide ? '<button class="btn pri" data-act="nopen">✎ Editar nó</button>' : '') + '<button class="btn pri" data-act="mship">Minha nave</button><button class="btn" data-act="mfit">Enquadrar</button><label class="mzl">−<input type="range" id="mzs" min="0" max="1000" value="500">+</label>';
       const zs = $('#mzs'); zs.oninput = () => { zs.dataset.drag = 1; if (F.mzMin && F.mzMax) F.mz = F.mzMax * Math.pow(F.mzMin / F.mzMax, zs.value / 1000); }; zs.onchange = () => { delete zs.dataset.drag; };
     }
     const zs = $('#mzs'); if (zs && !zs.dataset.drag && F.mzMin && F.mzMax && F.mz) zs.value = Math.round(1000 * Math.log(F.mz / F.mzMax) / Math.log(F.mzMin / F.mzMax));
@@ -721,7 +738,7 @@
         const bt = [], has = f => v.parts.some(f), Bv = F.w.bodies[v.body];
         if (has(p => p.def.type === 'solar')) { const open = v.solarTarget !== false && v.parts.some(p => p.def.type === 'solar' && (p.ext == null ? 1 : p.ext) > 0.02); bt.push(['a_solar', open ? 'Recolher painéis' : 'Abrir painéis', false]); }
         if (has(p => p.def.id === 'leg')) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); bt.push(['a_legs', lo ? 'Recolher pernas' : 'Abrir pernas', false]); }
-        if (Sim.fairingShells(v.parts).length) bt.push(['a_fair', 'Soltar carenagem', false]);
+        if (Sim.fairingShells(v.parts).length) bt.push(['a_fair', 'Abrir carenagem', false]);
         if (has(p => p.def.pump)) bt.push(['a_pump', v.pump ? '■ Bombeando' : 'Bombear', v.pump]);
         if (v.beamMax > 0) bt.push(['a_beam', v.beam ? '■ Raio ligado' : 'Raio', v.beam]);
         if (has(p => p.def.ablative)) bt.push(['a_jet', 'Soltar escudo']);
@@ -956,7 +973,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.5 (build 139)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.6 (build 140)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1086,6 +1103,7 @@
       case 'launchgo': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       // voo
       case 'map': F.map = !F.map; if (F.map) { F.follow = false; F.mz = 0; F.pan = [0, 0]; F.focus = null; } return;
+      case 'mtgt': { const id = t.dataset.id; F.tgtBody = F.tgtBody === id ? null : id; F.predK = null; const b = F.w.bodies[id]; toast(F.tgtBody ? 'Alvo: ' + b.name : 'Alvo removido'); const mb = $('#mapbar'); if (mb) mb.dataset.k = ''; const np = $('#nodepan'); if (np) np.dataset.sig = ''; return; }
       case 'mfocus': F.focus = t.dataset.id; F.follow = false; F.mz = 0; F.pan = [0, 0]; return;
       case 'mfit': F.follow = false; F.mz = 0; F.pan = [0, 0]; return;
       case 'mship': F.focus = null; F.follow = true; F.mz = 0; F.pan = [0, 0]; return;
@@ -1108,7 +1126,7 @@
       case 'colshop': if (F) { F.paused = true; F.pauseModal = true; colonyModal(); } return;
       case 'a_pump': { const v = F.w.active; if (v) { v.pump = !v.pump; toast(v.pump ? 'Bomba ligada: aproxime outra nave (< 50 m)' : 'Bomba desligada'); } return; }
       case 'a_beam': { const v = F.w.active; if (v) { v.beam = !v.beam; toast(v.beam ? 'Raio ligado: precisa de outra nave a menos de 20 km' : 'Raio desligado'); } return; }
-      case 'a_fair': { const v = F.w.active; if (v && Sim.jettisonFairing(F.w, v, true)) { toast('Carenagem solta'); window.OFAudio && OFAudio.sfx('stage'); } return; }
+      case 'a_fair': { const v = F.w.active; if (v && Sim.jettisonFairing(F.w, v, true)) { toast('Carenagem aberta'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'a_legs': { const v = F.w.active; if (v) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); v.legsWant = !lo; toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }
@@ -1124,10 +1142,12 @@
       case 'alarm': save.alarm = save.alarm === 'off' ? undefined : save.alarm === 'vis' ? 'off' : 'vis'; persist(); toast(save.alarm === 'off' ? 'Alarmes desligados' : save.alarm === 'vis' ? 'Alarmes sem som (só a faixa vermelha)' : 'Alarmes com som e faixa'); return render();
       case 'snd': window.OFAudio && OFAudio.setMuted(!OFAudio.isMuted()); return;
       case 'ves': { const ctl = x => !x.dead && (x.hasPod || x.parts.some(p => p.def.type === 'pod')), live = F.w.vessels.filter(ctl); if (!ctl(F.w.active)) live.unshift(F.w.active); /* só naves com comando; destroços não entram no revezamento */ if (live.length < 2) return toast('Só há uma nave'); const i = live.indexOf(F.w.active); F.w.active = live[(i + 1) % live.length]; toast('Controlando: ' + F.w.active.name); return; }
-      case 'node': { const v = F.w.active; if (!v || v.body !== (F.focus || v.body) && F.focus) return toast('Selecione a nave no mapa'); if (F.node) { F.node = null; return; } if (!F.map) F.map = true; const el = Sim.elements(F.w, v); const sg = el.ccw ? 1 : -1; let nu0 = sg * (Math.atan2(v.y, v.x) - el.argPe); nu0 = ((nu0 % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; F.nodeCol = window.innerHeight < 420; F.mz = 0; F.node = { nu: el.bound && el.e > 0.002 ? 0 : clamp(nu0 + 1.2, -3, 3), pro: 0, rad: 0, body: v.body }; return; }
+      case 'node': { const v = F.w.active; if (!v || v.body !== (F.focus || v.body) && F.focus) return toast('Selecione a nave no mapa'); if (F.node) { if (F.nodeHide) { F.nodeHide = false; const np = $('#nodepan'); if (np) np.dataset.sig = ''; return; } F.node = null; return; } if (!F.map) F.map = true; const el = Sim.elements(F.w, v); const sg = el.ccw ? 1 : -1; let nu0 = sg * (Math.atan2(v.y, v.x) - el.argPe); nu0 = ((nu0 % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; F.nodeCol = window.innerHeight < 420; F.mz = 0; F.nodeHide = false; F.node = { nu: el.bound && el.e > 0.002 ? 0 : clamp(nu0 + 1.2, -3, 3), pro: 0, rad: 0, body: v.body, el0: Object.assign({}, el) }; /* nó fixo: ancorado na órbita do momento da criação */ return; }
       case 'nstep': F.nstep = +t.dataset.v || 10; { const p = $('#nodepan'); if (p) p.dataset.sig = ''; } return;
+      case 'nhide': F.nodeHide = true; { const p = $('#nodepan'); if (p) p.style.display = 'none'; document.body.classList.remove('nodeedit'); const mb = $('#mapbar'); if (mb) mb.dataset.k = ''; } toast('Painel fechado: o nó continua no mapa'); return;
+      case 'nopen': F.nodeHide = false; { const p = $('#nodepan'); if (p) p.dataset.sig = ''; const mb = $('#mapbar'); if (mb) mb.dataset.k = ''; } return;
       case 'ncol': F.nodeCol = !F.nodeCol; { const p = $('#nodepan'); if (p) p.dataset.sig = ''; } return;
-      case 'ndv': { const nd = F.node; if (!nd) return; const k = t.dataset.k, val = +t.dataset.v; if (k === 'pro') nd.pro += val; else if (k === 'rad') nd.rad += val; else if (k === 'nu') nd.nu = ((nd.nu + val * Math.PI / 180 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; else if (k === 'at') nd.nu = val ? Math.PI : 0; else if (k === 'zero') { nd.pro = 0; nd.rad = 0; } else if (k === 'circ') { const v = F.w.active, B = v && F.w.bodies[v.body], el = v && Sim.elements(F.w, v); if (!el || !el.bound) return toast('Só dá para circularizar uma órbita fechada'); nd.nu = val ? Math.PI : 0; nd.rad = 0; const st = Sim.stateAtNu(el, nd.nu); nd.pro = Math.sqrt(B.mu / st.r) - Math.hypot(st.vx, st.vy); toast(val ? 'Nó no ponto alto: queime para circularizar' : 'Nó no ponto baixo: queime para circularizar'); } else if (k === 'del') F.node = null; return; }
+      case 'ndv': { const nd = F.node; if (!nd) return; const k = t.dataset.k, val = +t.dataset.v; if (k === 'pro') nd.pro += val; else if (k === 'rad') nd.rad += val; else if (k === 'nu') nd.nu = ((nd.nu + val * Math.PI / 180 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; else if (k === 'at') nd.nu = val ? Math.PI : 0; else if (k === 'zero') { nd.pro = 0; nd.rad = 0; } else if (k === 'circ') { const v = F.w.active, B = v && F.w.bodies[v.body], el = v && (nd.el0 || Sim.elements(F.w, v)); if (!el || !el.bound) return toast('Só dá para circularizar uma órbita fechada'); nd.nu = val ? Math.PI : 0; nd.rad = 0; const st = Sim.stateAtNu(el, nd.nu); nd.pro = Math.sqrt(B.mu / st.r) - Math.hypot(st.vx, st.vy); toast(val ? 'Nó no ponto alto: queime para circularizar' : 'Nó no ponto baixo: queime para circularizar'); } else if (k === 'del') F.node = null; return; }
       case 'pause': F.paused = true; return;
       case 'fexit': saveFlight(); F = null; closeModal(); toast('Voo salvo: satélites e estações continuam em órbita'); return go('build');
       case 'fresume': if (resumeFlight()) { closeModal(); go('flight'); } return;

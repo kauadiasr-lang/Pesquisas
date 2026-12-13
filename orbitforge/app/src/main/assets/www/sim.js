@@ -858,11 +858,47 @@
   /** solta a carenagem: as bases disparadas perdem a ponta (e o casco some) */
   function jettisonFairing(w, v, force) {
     if (force) for (const p of v.parts) if (p.def.type === 'fairing' && !p.fired) p.fired = true;
-    const tips = new Set(fairingShells(v.parts, true).filter(s => s.base.fired).map(s => s.tip)); if (!tips.size) return false;
+    const shl = fairingShells(v.parts, true).filter(s => s.base.fired), tips = new Set(shl.map(s => s.tip)); if (!tips.size) return false;
+    const ref = v.parts.find(p => !tips.has(p) && p.lx != null), r0 = ref ? [ref.lx, ref.ly] : null;
+    const rects = shl.map(s => { const ox = s.base.lx - (s.base.gx + s.base.w / 2), oy = s.base.ly - (s.base.gy + s.base.h / 2); return { x0: s.x0 + ox, x1: s.x1 + ox, y0: s.y0 + oy, y1: s.y1 + oy }; });
     v.parts = v.parts.filter(p => !tips.has(p)); if (!v.parts.length) { destroy(w, v, 'sem peças'); return true; }
-    computeProps(v); recenter(v); w.events.push({ t: w.t, kind: 'info', msg: 'Carenagem solta', vid: v.id }); return true;
+    computeProps(v); recenter(v); if (r0 && ref.lx != null) { const dx = ref.lx - r0[0], dy = ref.ly - r0[1]; for (const r of rects) { r.x0 += dx; r.x1 += dx; r.y0 += dy; r.y1 += dy; } } v.fairFx = (v.fairFx || []).concat([{ t0: Date.now(), rects }]);
+    w.events.push({ t: w.t, kind: 'info', msg: 'Carenagem solta', vid: v.id }); return true;
   }
   /** painéis solares: recolhe/abre (estende ou dobra); retorna o novo estado desejado */
+  /** estado numa órbita kepleriana depois de dt segundos a partir da anomalia verdadeira nu0 (elíptica ou hiperbólica) */
+  function stateAfter(el, nu0, dt) {
+    const e = el.e, n = Math.sqrt(el.mu / Math.pow(Math.abs(el.a), 3)); let nu;
+    if (e < 1) {
+      const E0 = 2 * Math.atan2(Math.sqrt(1 - e) * Math.sin(nu0 / 2), Math.sqrt(1 + e) * Math.cos(nu0 / 2)), M = E0 - e * Math.sin(E0) + n * dt; let E = M;
+      for (let i = 0; i < 30; i++) { const d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); E -= d; if (Math.abs(d) < 1e-11) break; }
+      nu = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
+    } else {
+      const H0 = 2 * Math.atanh(Math.max(-0.999999, Math.min(0.999999, Math.sqrt((e - 1) / (e + 1)) * Math.tan(nu0 / 2)))), M = e * Math.sinh(H0) - H0 + n * dt; let H = Math.asinh(M / e);
+      for (let i = 0; i < 40; i++) { const d = (e * Math.sinh(H) - H - M) / (e * Math.cosh(H) - 1); H -= d; if (Math.abs(d) < 1e-11) break; }
+      nu = 2 * Math.atan(Math.sqrt((e + 1) / (e - 1)) * Math.tanh(H / 2));
+    }
+    return stateAtNu(el, nu);
+  }
+  /** previsão de uma manobra: atravessa atmosfera / bate no chão e, se há alvo (lua do corpo atual), se haverá encontro (cônicas remendadas) */
+  function predictNode(w, v, node, tgtId, eta) {
+    const B = w.bodies[v.body], el = node.el0 || elements(w, v), e2 = applyNode(B, el, node), q = stateAtNu(el, node.nu), out = { atm: 0, peAlt: e2.peAlt, bound: e2.bound, enc: null, minAlt: null, tgt: tgtId || null };
+    let nu2 = (e2.ccw ? 1 : -1) * (Math.atan2(q.y, q.x) - e2.argPe); nu2 = Math.atan2(Math.sin(nu2), Math.cos(nu2));
+    const ahead = e2.bound || nu2 < 0, ah = B.atmo.height || 0;
+    if (ahead && e2.peAlt < 0) out.atm = 2; else if (ahead && e2.peAlt < ah) out.atm = 1;
+    const T = tgtId && w.bodies[tgtId];
+    if (T && T.parent === B.id && eta != null && isFinite(e2.a) && e2.e > 1e-6) {
+      const Pm = TAU / T.n, H = e2.bound ? Math.min(4 * e2.period, 8 * Pm) : 3 * Pm, N = 7000; let minD = Infinity, tMin = 0;
+      for (let i = 0; i <= N; i++) {
+        const dt = H * i / N, t = w.t + eta + dt, sh = stateAfter(e2, nu2, dt), mo = bodyRel(w, T, t), dx = sh.x - mo.x, dy = sh.y - mo.y, d = Math.hypot(dx, dy);
+        if (sh.r < B.radius) break; if (d < minD) { minD = d; tMin = dt; }
+        if (d < T.soi) { const re = elementsFrom(T, dx, dy, sh.vx - mo.vx, sh.vy - mo.vy), ta = T.atmo.height || 0;
+          out.enc = { id: T.id, peAlt: re.peAlt, atm: re.peAlt < 0 ? 2 : re.peAlt < ta ? 1 : 0, dt: eta + dt, sx: sh.x, sy: sh.y, mx: mo.x, my: mo.y }; break; }
+      }
+      out.minAlt = minD - T.radius;
+    }
+    return out;
+  }
   function toggleSolar(w, v) { const sp = v.parts.filter(p => p.def.type === 'solar'); if (!sp.length) return null; const cur = v.solarWant != null ? v.solarWant : (v.solarTarget !== false); v.solarWant = !cur; return v.solarWant; }
   function jettison(w, v) {
     const gone = v.parts.filter(p => p.def.ablative); if (!gone.length) return false;
@@ -1081,6 +1117,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);
