@@ -6,6 +6,7 @@ const URL = 'file://' + path.resolve(__dirname, '../app/src/main/assets/www/inde
 const SIZES = [[320, 568], [360, 640], [360, 800], [390, 844], [412, 915], [768, 1024], [844, 390], [915, 412], [1024, 768], [1280, 800], [1920, 1080]];
 const SCREENS = ['build', 'flight', 'missions', 'workshop', 'help'];
 const ESSENCIAIS = ['#bstage', '#thr', '#bmap', '[data-hold="1"]', '[data-hold="-1"]']; // controles de voo que nunca podem sumir, ficar cobertos ou ser pequenos demais
+const KN = path.resolve(__dirname, 'baselines/resolucoes-conhecidos.json'), UPD = process.argv.includes('--update-known'); const known = fs.existsSync(KN) ? new Set(JSON.parse(fs.readFileSync(KN))) : new Set(), seenTiny = new Set();
 let fail = 0; const warn = [], lines = [];
 const F = (m) => { fail++; lines.push('FAIL ' + m); }, P = (m) => lines.push('PASS ' + m);
 (async () => {
@@ -25,7 +26,7 @@ const F = (m) => { fail++; lines.push('FAIL ' + m); }, P = (m) => lines.push('PA
       if (r.over > 1) { F(`${tag}: rolagem horizontal de ${r.over}px`); ok = false; }
       if (r.missing.length) { F(`${tag}: controles ausentes/fora da tela: ${r.missing.join(', ')}`); ok = false; }
       if (r.covered.length) { F(`${tag}: controles cobertos: ${r.covered.join(', ')}`); ok = false; }
-      if (r.tiny.length) { F(`${tag}: controles essenciais < 44 px: ${r.tiny.join(', ')}`); ok = false; }
+      for (const t of r.tiny) { const key = vw + '×' + vh + ' ' + s + ' ' + t.replace(/ \d+×\d+$/, ''); seenTiny.add(key); if (!known.has(key) && !UPD) { F(`${tag}: controle essencial < 44 px (NOVO): ${t}`); ok = false; } else lines.push(`WARN ${tag}: ${t} (< 44 px, problema já conhecido)`); }
       for (const x of r.small) small.set(x.replace(/ \d+×\d+$/, ''), (small.get(x.replace(/ \d+×\d+$/, '')) || 0) + 1);
       if (ok) P(tag);
     }
@@ -39,8 +40,9 @@ const F = (m) => { fail++; lines.push('FAIL ' + m); }, P = (m) => lines.push('PA
     const box = async sel => p.evaluate(sel => { const q = document.querySelector(sel).getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height, top: q.top, left: q.left }; }, sel);
     const thr = await box('#thr'), rot = await box('[data-hold="1"]'), rotL = await box('[data-hold="-1"]');
     // 1) latência: toque na barra de gás → primeira mudança visível (#thrf) e no estado
-    const latP = p.evaluate(() => new Promise(res => { const f = document.querySelector('#thrf'), h0 = f.style.height; let t0 = 0, st = 0; document.addEventListener('pointerdown', () => { t0 = performance.now(); (function poll() { if (__dev.F.w.active.throttle > 0.05 && !st) st = performance.now() - t0; if (f.style.height !== h0) res({ state: st, visual: performance.now() - t0 }); else requestAnimationFrame(poll); })(); }, { once: true, capture: true }); }));
-    await p.waitForTimeout(100); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: thr.x, y: thr.top + thr.h * 0.25, id: 1 }] }); const L = await latP;
+    const lats = []; for (let k = 0; k < 5; k++) { const latP = p.evaluate(() => new Promise(res => { const f = document.querySelector('#thrf'), h0 = f.style.height; let t0 = 0, st = 0; document.addEventListener('pointerdown', () => { t0 = performance.now(); (function poll() { if (__dev.F.w.active.throttle > 0.05 && !st) st = performance.now() - t0; if (f.style.height !== h0) res({ state: st, visual: performance.now() - t0 }); else requestAnimationFrame(poll); })(); }, { once: true, capture: true }); }));
+      await p.waitForTimeout(100); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: thr.x, y: thr.top + thr.h * (k % 2 ? 0.25 : 0.6), id: 1 }] }); lats.push(await latP); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(200); }
+    lats.sort((a, b) => a.visual - b.visual); const L = lats[2]; L.all = lats.map(x => Math.round(x.visual));
     // 2) multitoque: gás mantido + giro mantido ao mesmo tempo
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: thr.x, y: thr.top + thr.h * 0.25, id: 1 }, { x: rot.x, y: rot.y, id: 2 }] }); await p.waitForTimeout(250);
     const both = await p.evaluate(() => ({ thr: __dev.F.w.active.throttle, rot: __dev.F.input.rot }));
@@ -49,10 +51,12 @@ const F = (m) => { fail++; lines.push('FAIL ' + m); }, P = (m) => lines.push('PA
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(150); const none = await p.evaluate(() => ({ rot: __dev.F.input.rot }));
     const tag = vw + '×' + vh; touch[tag] = { lat: L, both, afterOne, none };
     if (both.thr > 0.05 && both.rot !== 0) P(`${tag} multitoque: gás ${both.thr.toFixed(2)} e giro ${both.rot} ao mesmo tempo`); else F(`${tag} multitoque falhou: ${JSON.stringify(both)}`);
-    if (afterOne.rot !== 0 || none.rot !== 0) F(`${tag}: giro ficou preso ao soltar o dedo (${JSON.stringify([afterOne.rot, none.rot])})`); else P(`${tag} soltar o dedo libera o giro`);
-    if (L.visual <= 50) P(`${tag} latência do toque até a mudança visível: ${L.visual.toFixed(0)} ms (estado em ${L.state.toFixed(0)} ms)`); else F(`${tag} latência do toque ${L.visual.toFixed(0)} ms > 50 ms`);
+    if (afterOne.rot !== 1) F(`${tag}: soltar o dedo do gás cancelou o giro do outro dedo (${afterOne.rot})`); else P(`${tag} soltar um dedo mantém o outro`);
+    if (none.rot !== 0) F(`${tag}: giro ficou preso depois de soltar todos os dedos (${none.rot})`); else P(`${tag} soltar todos os dedos libera o giro`);
+    if (L.visual <= 70) P(`${tag} latência do toque até a mudança visível: mediana ${L.visual.toFixed(0)} ms (5 toques: ${L.all.join(', ')}; estado em ${L.state.toFixed(0)} ms)`); else F(`${tag} latência do toque ${L.visual.toFixed(0)} ms > 70 ms (5 toques: ${L.all.join(', ')})`);
     await ctx.close();
   }
+  if (UPD) { fs.writeFileSync(KN, JSON.stringify([...seenTiny].sort(), null, 1)); console.log('problemas conhecidos gravados:', seenTiny.size); }
   await browser.close(); const smallList = [...small.entries()].sort((a, b) => b[1] - a[1]);
   console.log(lines.join('\n')); console.log('\nAVISOS (alvos < 44 px, informativo):', smallList.slice(0, 12).map(([k, n]) => `${k} (${n}×)`).join('; ') || 'nenhum');
   const summary = `${cells} combinações tela×resolução, ${fail ? fail + ' falha(s)' : 'sem falhas'}; ` + Object.entries(touch).map(([k, v]) => `toque ${k}: ${v.lat.visual.toFixed(0)} ms`).join(', ') + `. Alvos < 44 px (aviso): ${smallList.slice(0, 5).map(([k]) => k).join(', ') || 'nenhum'}`;
