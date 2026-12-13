@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.8
+
+- **Fogo da reentrada nos painéis solares**: o fogo agora segue a abertura do painel. Recolhido, só o feixe dobrado fica exposto (fogo compacto); aberto, o fogo envolve o painel inteiro. Antes os dois eram iguais.
+
 ## Novidades 0.32.7
 
 - A linha de trajetória volta a sumir quando a nave está sem sinal (comportamento original: sem enlace, sem dados de órbita). Para vê-la longe da Terra, coloque um relé.
