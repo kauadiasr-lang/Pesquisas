@@ -715,12 +715,23 @@
     // esfera de influência
     soi(w, v);
   }
+  /** exposição ao escoamento: área frontal projetada da nave COMO ESTÁ AGORA (peças articuladas, como painéis, só contam o que está aberto) dividida pela de projeto.
+   *  Vem da mesma geometria do arrasto: o que fica mais exposto ao ar esquenta mais, sem número especial por peça. */
+  function flowExposure(v, rvx, rvy) {
+    const sp = Math.hypot(rvx, rvy); if (!(sp > 1)) return 1;
+    const [ux, uy] = rot(rvx / sp, rvy / sp, -v.ang); let now = 0, full = 0;
+    for (const p of v.parts) {
+      const f = p.ext != null ? 0.07 + 0.93 * clamp(p.ext, 0, 1) : 1, lm = p.def.latMul || 1, dm = p.def.dragMul || 1;
+      full += (p.w * Math.abs(uy) + p.h * Math.abs(ux) * lm) * dm; now += (p.w * f * Math.abs(uy) + p.h * Math.abs(ux) * lm) * dm;
+    }
+    return full > 0 ? clamp(now / full, 0.25, 1) : 1;
+  }
   function lowT(v, dt, F, rho) { // aquecimento
     const w = v.w, B = w.bodies[v.body];
     if (rho > 0 && !v.landed) {
       const [rvx, rvy] = relVel(w, B, v.x, v.y, v.vx, v.vy), sp = Math.hypot(rvx, rvy);
       const q0 = w.S.heatK * w.S.heatMul * rho * sp * sp * sp * dt;
-      v.T += q0 * (1 - v.shield);
+      v.T += q0 * (1 - v.shield) * flowExposure(v, rvx, rvy);
       let ab = false; for (const p of v.parts) if (p.def.ablative && (p.abl == null || p.abl > 0)) { p.abl = Math.max(0, (p.abl == null ? 1 : p.abl) - q0 / 6000); ab = true; }
       if (ab) computeProps(v);
     }
@@ -1259,6 +1270,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

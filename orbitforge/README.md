@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.9
+
+- **Aquecimento pela aerodinâmica**: o calor da reentrada agora depende da área frontal exposta ao ar naquele instante, calculada pela mesma geometria do arrasto. Painéis abertos expõem mais área e esquentam mais; recolhidos, menos (meio aberto fica no meio). Não há número especial por peça: qualquer peça articulada entra na conta pela abertura atual. A calibração das naves com painéis abertos continua a mesma; as recolhidas ficam mais frias.
+
 ## Novidades 0.32.8
 
 - **Fogo da reentrada nos painéis solares**: o fogo agora segue a abertura do painel. Recolhido, só o feixe dobrado fica exposto (fogo compacto); aberto, o fogo envolve o painel inteiro. Antes os dois eram iguais.
