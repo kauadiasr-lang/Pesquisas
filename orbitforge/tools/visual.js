@@ -1,15 +1,16 @@
 // Regressão visual: capturas determinísticas (relógio e aleatório controlados) comparadas com a referência, pixel a pixel.
-// Uso: node tools/visual.js [--update] [--thr 0.05] [--modo legado|sync] [--base DIR]
+// Uso: node tools/visual.js [--update] [--thr 0.05] [--modo sync|legado] [--base DIR]
 //   --thr   % máximo de pixels diferentes por cena (padrão 0.05; não afrouxar)
-//   --modo  legado (padrão): captura original da 0.32.9 — relógio livre, aleatório em sequência. Usa as 21 referências originais.
-//           sync: captura determinística entre versões (ver docs/QA-VISUAL-SYNC.md): aleatório cosmético semeado POR QUADRO
+//   --modo  sync (padrão): captura determinística entre versões (ver docs/QA-VISUAL-SYNC.md): aleatório cosmético semeado POR QUADRO
 //                 e cenas de voo capturadas no MESMO INSTANTE SIMULADO (relógio da simulação, não do navegador).
-//   --base  pasta das referências (padrão tools/baselines/visual). Em modo sync use outra pasta até as referências serem autorizadas.
+//           legado: captura original da 0.32.9 (relógio livre, aleatório em sequência) contra os PNGs originais arquivados em tools/baselines/visual-pre-etapa1 (só histórico; reprova após a Etapa 1 por desenho).
+//   --base  pasta das referências (padrão: baselines/visual no modo sync; baselines/visual-pre-etapa1 no legado).
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const args = process.argv.slice(2), UPDATE = args.includes('--update'), THR = args.includes('--thr') ? +args[args.indexOf('--thr') + 1] : 0.05;
 const URL = 'file://' + (process.env.OF_WWW || path.resolve(__dirname, '../app/src/main/assets/www')) + '/index.html?warn=0&guide=0';
-const MODO = args.includes('--modo') ? args[args.indexOf('--modo') + 1] : (process.env.OF_VISUAL_MODO || 'legado'), SYNC = MODO === 'sync';
-const BASE = args.includes('--base') ? path.resolve(args[args.indexOf('--base') + 1]) : path.resolve(__dirname, 'baselines/visual'), OUT = (process.env.OF_QA_OUT || '/tmp/orbitforge-qa') + '/visual'; fs.mkdirSync(BASE, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
+const MODO = args.includes('--modo') ? args[args.indexOf('--modo') + 1] : (process.env.OF_VISUAL_MODO || 'sync'), SYNC = MODO === 'sync';
+if (UPDATE && !SYNC) { console.error('--update no modo legado é proibido: as referências originais ficam arquivadas e preservadas'); process.exit(2); }
+const BASE = args.includes('--base') ? path.resolve(args[args.indexOf('--base') + 1]) : path.resolve(__dirname, SYNC ? 'baselines/visual' : 'baselines/visual-pre-etapa1'), OUT = (process.env.OF_QA_OUT || '/tmp/orbitforge-qa') + '/visual'; fs.mkdirSync(BASE, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
 const SEED = () => { let s = 12345; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
 // Modo sync — instrumentação só da página de teste (o jogo não muda). Três ajustes, todos no capturador:
 //  1) Math.random é re-semeado no início de cada quadro: o nº de sorteios de um quadro (ex.: tremor de tela, gfx.js:729, que depende do estado)

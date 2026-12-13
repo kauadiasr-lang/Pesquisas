@@ -26,13 +26,15 @@ Descoberta adicional corrigida no jogo: `timestep.js` perdia um passo quando o d
 voo não gerava passo. Agora há tolerância de 1 ns (`EPS`) e o dt do primeiro quadro vem de `F.last`.
 
 ## Uso
-- Modo original (`node tools/visual.js`, `--modo legado`, padrão): compara com os 21 PNGs originais de `tools/baselines/visual/` (preservados, não regravados).
-  Depois da Etapa 1 eles não são comparáveis (diferenças acima); ficam como histórico até a regravação ser autorizada.
-- Entre versões: `bash tools/visual-versoes.sh [REV]` gera referências temporárias do código em `REV` (padrão `24528d0`, 0.32.9) com o mesmo capturador e compara com a árvore atual.
-  Também: `bash tools/verify.sh --visual-sync[=REV]` (incluído em `--all`).
-- Referências oficiais no modo sync só serão gravadas (`--modo sync --update`) com autorização.
+- **Padrão:** `node tools/visual.js` (modo sync) compara com `tools/baselines/visual/` — referências regravadas (autorizado) a partir do código ORIGINAL da 0.32.9
+  (revisão `24528d0`, sem a Etapa 1) com o capturador sync. Origem e condições: `tools/baselines/visual/ORIGEM.md`; hashes em `SHA256SUMS`.
+- **Originais preservados:** os 21 PNGs da captura legada estão byte a byte em `tools/baselines/visual-pre-etapa1/` (`SHA256SUMS`, `ORIGEM.md`).
+  `--modo legado` ainda os compara (só histórico; reprova após a Etapa 1 por desenho). `--update` no modo legado é recusado.
+- Entre versões sem tocar nas referências oficiais: `bash tools/visual-versoes.sh [REV]` / `bash tools/verify.sh --visual-sync[=REV]` (incluído em `--all`).
+- Regravar as referências no futuro exige autorização e o mesmo procedimento: extrair o `www` da revisão de origem, `OF_WWW=<pasta> node tools/visual.js --update`, atualizar `ORIGEM.md` e `SHA256SUMS`.
 
 ## Garantias verificadas
 - Repetir a captura da mesma versão: 21/21, pior 0,000–0,019%.
+- Referências novas (0.32.9 original, sync) × originais legadas: 18 cenas idênticas (0,000%); reentrada ×3 diferem 7,8–9,2% (aleatório cosmético e cadência de quadros do capturador legado).
 - Mutação: densidade atmosférica +10% → reentrada 6,5–6,9% (reprovada); calor +2% → 0,56–1,06% (reprovada). Diferenças físicas reais continuam detectáveis.
 - Limite mantido em 0,05%; nenhum pixel ou região é excluído.

@@ -9,7 +9,7 @@ Tudo roda no ambiente remoto (Claude Code pelo navegador do celular). Não há c
 | `bash tools/verify.sh --all` | Tudo acima + regressão visual, resoluções/controles, benchmark e 10 min de estabilidade | ~30 min |
 | `node tools/golden.js [--update]` | 8 cenários de física comparados com a referência (erro máx. 2 mm; hoje é bit a bit idêntico) | 3 s |
 | `bash tools/visual-versoes.sh [REV]` | Compara a versão atual com uma revisão git (padrão `24528d0`, 0.32.9) **no mesmo instante simulado** (modo sync; não usa nem altera as referências oficiais) | 40 s |
-| `node tools/visual.js [--update]` | 21 capturas (7 telas × 3 viewports), relógio e aleatório controlados, limite 0,05% de pixels | 15 s |
+| `node tools/visual.js [--update]` | 21 capturas (7 telas × 3 viewports) no modo sync (aleatório por quadro, 1/60 s, mesmo instante simulado), limite 0,05% de pixels; refs em `tools/baselines/visual` (originais arquivados em `visual-pre-etapa1`) | 15 s |
 | `node tools/resolucoes.js` | 11 resoluções × 5 telas, controles essenciais visíveis/livres, multitoque real, latência do toque | ~1 min |
 | `node tools/bench.js [--update-baseline]` | Tempo de quadro por cena/viewport com CPU 4× mais lento e chamadas do canvas | ~10 min |
 | `node tools/estabilidade.js --min 10` | Voo contínuo alternando cenários; erros, heap após GC, DOM, ouvintes | 10 min |
