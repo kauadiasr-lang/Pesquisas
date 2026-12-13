@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.31.1
+
+- Menu inicial refeito do zero: vidro fosco sobre a Terra, cantos arredondados, tipografia limpa e paleta azul/branca (sem dourado). Em paisagem o título fica à esquerda e os botões à direita. Lista de mundos com ponto de cor por modo e folha de opções arredondada.
+
 ## Novidades 0.31.0
 
 - **Menu inicial e mundos**: o app abre num menu (Continuar, Novo mundo, Meus mundos, Blueprints, Ajuda, Sair). Cada mundo é um arquivo separado (projetos, fundos, missões e voo próprios): Sandbox, Carreira ou Difícil. Renomear, duplicar e excluir pelos três pontos; botão ☰ volta ao menu.

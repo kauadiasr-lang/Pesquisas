@@ -171,7 +171,7 @@
   };
 
   Object.assign(EXACT, {
-    'Peças que libera': 'Parts it unlocks', 'Peças liberadas': 'Unlocked parts',
+    'Peças que libera': 'Parts it unlocks', 'Difícil ×2': 'Hard ×2', 'Peças liberadas': 'Unlocked parts',
     'pendente': 'pending',
     'Centro de voo': 'Flight center',
     'Continuar jogo': 'Continue game',

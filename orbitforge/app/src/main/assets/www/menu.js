@@ -29,7 +29,7 @@
   function mainHtml() {
     const a = W.active(), sm = W.summary(a.id), n = W.list().length;
     const sub = esc(a.name) + ' · ' + MODE[sm.mode][0].charAt(0) + MODE[sm.mode][0].slice(1).toLowerCase() + (sm.hard ? ' · Difícil' : '') + (sm.mode === 'career' && sm.funds != null ? ' · ' + money(sm.funds) : '');
-    return `<div class="mn-logo"><b>ORBITFORGE</b><i>Centro de voo</i><span>${esc(window.OF_VER || '')}</span></div>
+    return `<div class="mn-logo"><b>Orbitforge</b><span>${esc(window.OF_VER || '')}</span></div>
     <div class="mn-list mn-bot">
       <button class="mn-b pri" data-m="continue">${ICON.play}<span>Continuar jogo<small>${sub}</small></span></button>
       <button class="mn-b" data-m="new">${ICON.add}<span>Novo mundo</span></button>
@@ -42,7 +42,7 @@
     const act = W.active().id;
     const items = W.list().map((w, i) => {
       const sm = W.summary(w.id), m = MODE[sm.mode], hard = sm.hard;
-      const bits = []; if (sm.mode === 'career') { if (sm.funds != null) bits.push(money(sm.funds)); bits.push(sm.done + ' ' + (sm.done === 1 ? 'missão' : 'missões')); } else bits.push((sm.designs || 0) + ' projetos'); if (sm.flying) bits.push('voo em andamento'); if (w.id === act) bits.push('aberto agora'); const meta = bits.join(' · ');
+      const bits = [hard ? 'Difícil ×2' : m[0].charAt(0) + m[0].slice(1).toLowerCase()]; if (sm.mode === 'career') { if (sm.funds != null) bits.push(money(sm.funds)); bits.push(sm.done + ' ' + (sm.done === 1 ? 'missão' : 'missões')); } else bits.push((sm.designs || 0) + ' projetos'); if (sm.flying) bits.push('voo em andamento'); if (w.id === act) bits.push('aberto agora'); const meta = bits.join(' · ');
       return `<div class="mn-fold ${hard ? 'h' : m[1]}"><span class="mn-tb">${hard ? 'DIFÍCIL ×2' : m[0]}</span><button class="mn-open" data-m="open" data-id="${w.id}"><b>${esc(w.name)}</b><small>${esc(meta)}</small></button><span class="mn-no">Nº ${String(i + 1).padStart(3, '0')}</span><button class="mn-dots" data-m="sheet" data-id="${w.id}" aria-label="Opções do mundo ${esc(w.name)}">${ICON.more}</button></div>`;
     }).join('');
     return `<div class="mn-hd"><button class="mn-back" data-m="main" aria-label="Voltar">‹</button><span>Arquivo de mundos</span><em>${W.list().length} / 12</em></div><div class="mn-scroll">${items}<button class="mn-b dash" data-m="new">${ICON.add}<span>Abrir novo arquivo</span></button><p class="mn-hint">Toque no arquivo para entrar. Os três pontos abrem renomear, duplicar e excluir.</p></div>`;
