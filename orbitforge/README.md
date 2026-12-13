@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.10
+
+- Com o paraquedas aberto e inflado (sem empuxo) o tempo pode ser acelerado até ×100; o salto por quadro é limitado a 20% do tempo até o chão e o pouso continua suave.
+
 ## Novidades 0.32.9
 
 - **Aquecimento pela aerodinâmica**: o calor da reentrada agora depende da área frontal exposta ao ar naquele instante, calculada pela mesma geometria do arrasto. Painéis abertos expõem mais área e esquentam mais; recolhidos, menos (meio aberto fica no meio). Não há número especial por peça: qualquer peça articulada entra na conta pela abertura atual. A calibração das naves com painéis abertos continua a mesma; as recolhidas ficam mais frias.

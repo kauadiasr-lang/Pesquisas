@@ -658,12 +658,20 @@
         else { const t = et[aw.kind]; if (t < 2.5 || (aw.t0 !== undefined && t > aw.t0 + 5)) { F.autoWarp = null; F.warpI = 0; toast(aw.kind === 'ap' ? 'Chegou ao apoastro' : aw.kind === 'nd' ? 'Hora de começar a manobra' : 'Chegou ao periastro'); } else { aw.t0 = t; const lv = warpLevels(); let i = 0; for (let k = 0; k < lv.length; k++) if (lv[k] <= t / 2) i = k; F.warpI = i; } }
       }
       let warp = warpLevels()[F.warpI] || 1;
-      if (a && warp > 5 && (Sim.fine(w, a) || a.throttle > 0)) { F.warpI = Math.max(0, warpLevels().findIndex(x => x > 5) - 1); warp = warpLevels()[F.warpI]; toast('Warp alto só no espaço, sem empuxo'); }
+      // Paraquedas aberto e inflado, sem empuxo: a descida é lenta e estável, então o tempo pode ser acelerado até ×100 (a física não muda: só o limite de warp).
+      const chuteOpen = !!(a && !a.dead && !a.landed && !(a.throttle > 0) && a.parts.some(p => p.def.type === 'chute' && p.deployed && (p.infl == null || p.infl > 0.99)));
+      const chuteMax = Math.max(...warpLevels().filter(x => x <= 100));
+      if (a && warp > 5 && (Sim.fine(w, a) || a.throttle > 0) && !(chuteOpen && warp <= chuteMax)) { F.warpI = chuteOpen ? warpLevels().indexOf(chuteMax) : Math.max(0, warpLevels().findIndex(x => x > 5) - 1); warp = warpLevels()[F.warpI]; toast('Warp alto só no espaço, sem empuxo (ou com paraquedas aberto)'); }
       if (warp > 10 && a) { a.throttle = 0; }
       // Aproximação do solo/atmosfera: limita o salto de tempo por quadro a 1/4 do tempo restante até a zona de passo fino (evita atravessar a atmosfera num único quadro).
       if (a && warp > 5 && !a.landed) {
         const Bd = w.bodies[a.body], r = Math.hypot(a.x, a.y) || 1, alt = Sim.groundAlt ? Sim.groundAlt(w, a) : r - Bd.radius, fineAlt = Math.max((Bd.atmo.height || 0) + 3000, 4000), vr = (a.x * a.vx + a.y * a.vy) / r;
         if (vr < -1 && alt > fineAlt) { const lim = Math.max(5, 0.25 * ((alt - fineAlt) / -vr) / Math.max(dt, 1e-3)); if (warp > lim) { warp = lim; if (!F.warpLim || now - F.warpLim > 15000) toast('Aceleração reduzida: aproximando do solo'); F.warpLim = now; } }
+      }
+      // Descendo de paraquedas: o salto de tempo por quadro nunca passa de 20% do tempo restante até o chão (chega ao solo no máximo a ×5).
+      if (chuteOpen && warp > 5) {
+        const Bd = w.bodies[a.body], r = Math.hypot(a.x, a.y) || 1, alt = Sim.groundAlt ? Sim.groundAlt(w, a) : r - Bd.radius, vr = (a.x * a.vx + a.y * a.vy) / r;
+        if (vr < -0.5) { const lim = Math.max(5, 0.2 * (Math.max(alt, 0) / -vr) / Math.max(dt, 1e-3)); if (warp > lim) { warp = lim; if (!F.warpLim || now - F.warpLim > 15000) toast('Aceleração reduzida: aproximando do solo'); F.warpLim = now; } }
       }
       // Passo fixo (1/60 s) com acumulador: a física avança em passos idênticos qualquer que seja o FPS; o desenho interpola entre o passo anterior e o atual.
       const stp = F.stp || (F.stp = OFStep.create());
@@ -1070,7 +1078,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.9 (build 164)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.10 (build 165)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>

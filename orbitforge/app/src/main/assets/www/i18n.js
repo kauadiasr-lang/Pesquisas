@@ -82,7 +82,7 @@
     'Perto do apoastro, aponte para o horizonte (SAS “PROGRADE”) e acenda o motor até o PERIASTRO passar de 80 km.': 'Near apoapsis, point at the horizon (SAS “PROGRADE”) and burn until PERIAPSIS passes 80 km.',
     'Órbita estável! Abra MISSÕES para coletar recompensas, ou use MAPA para planejar a viagem à Lua.': 'Stable orbit! Open MISSIONS to track goals, or use MAP to plan a trip to the Moon.',
     'Descendo rápido: o paraquedas abre sozinho abaixo da altitude dele. Reduza a velocidade para pousar a menos de 8 m/s.': 'Falling fast: the parachute opens by itself below its deploy altitude. Slow down to land under 8 m/s.',
-    'Warp alto só no espaço, sem empuxo': 'High warp only in space, with no thrust', 'Nave destruída': 'Craft destroyed',
+    'Warp alto só no espaço, sem empuxo (ou com paraquedas aberto)': 'High warp only in space with no thrust (or with the parachute open)', 'Nave destruída': 'Craft destroyed',
     'Repetir voo': 'Retry flight', 'Voltar à montagem': 'Back to build', 'Minha nave': 'My craft', 'Enquadrar': 'Frame',
     'POUSADO': 'LANDED', 'ÓRBITA': 'ORBIT', 'SUBORBITAL': 'SUBORBITAL', 'ÓRBITA BAIXA': 'LOW ORBIT', 'REENTRADA': 'REENTRY', 'ÓRBITA INSTÁVEL': 'UNSTABLE ORBIT', 'FUGA': 'ESCAPE', 'ABERTO': 'OPEN', 'ARMADO': 'ARMED', 'OFF': 'OFF',
     'ALTITUDE': 'ALTITUDE', 'VEL. SUP.': 'SURF. SPD', 'VEL. VERT.': 'VERT. SPD', 'APOASTRO': 'APOAPSIS', 'PERIASTRO': 'PERIAPSIS', 'ESTADO': 'STATUS',
