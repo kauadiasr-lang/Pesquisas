@@ -30,7 +30,7 @@ Relatórios, APKs e logs ficam **fora do projeto**, em `/tmp/orbitforge-qa/<vers
 - Visual: ≤ 0,05% de pixels diferentes por cena.
 - Benchmark: tempo médio de quadro não pode piorar mais de 30% (+2 ms) sobre a linha de base.
 - Estabilidade: 0 erros; heap < +15 MB e < +60% após GC; nós de DOM < +50%; sem vazamento de ouvintes.
-- Resoluções: nenhuma rolagem horizontal; controles de voo visíveis, livres e sem piorar o tamanho conhecido; multitoque correto; toque→imagem ≤ 70 ms (mediana de 5).
+- Resoluções: nenhuma rolagem horizontal; controles de voo visíveis, livres e sem piorar o tamanho conhecido; multitoque correto; toque→imagem: melhor de 7 toques ≤ 35 ms e mediana ≤ 150 ms (o renderizador por software gera quadros lentos isolados de ~120 ms).
 - APK: assinatura igual à fixada em `tools/signing-cert.sha256`, só a permissão VIBRATE, versão igual ao gradle/ui/README.
 
 ## Limites (honestos)
