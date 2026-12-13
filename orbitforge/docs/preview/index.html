@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
-<title>Orbitforge — pré-visualização do menu, carreira e peças</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Orbitforge — pré-visualização v2</title>
 <style>:root{--bg:#07090d;--panel:#0e1218;--panel2:#141a22;--line:#27303b;--tx:#d6dce5;--mut:#7b8695;--ui:#9db2ca;--acc:#d9a441;--good:#6fbf73;--bad:#d9534f;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.4 system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -338,208 +337,224 @@ body.lefty .rcsp{left:auto!important;right:8px}
 
 .bpcard{border:1px solid #38424f;border-radius:8px;padding:8px 10px;margin-bottom:6px;background:rgba(255,255,255,.04)}.bpmeta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}.bpwarn{color:var(--bad,#ff6b6b)}
 </style>
-<style>
-canvas{position:static;inset:auto;width:auto;height:auto}
+<style>canvas{position:static;inset:auto;width:auto;height:auto}
 .ph canvas.bg{position:absolute;inset:0;width:100%;height:100%}
-.bodyhd canvas{width:74px;height:74px}
 html,body{overflow:auto!important;height:auto!important;touch-action:auto;user-select:text;-webkit-user-select:text}
+:root{--mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;--brass:#a98b4a}
 body{background:#05070a;padding:20px 12px 80px;font:14px/1.5 system-ui,-apple-system,Roboto,sans-serif}
-h1{font:600 15px system-ui;letter-spacing:.2em;text-transform:uppercase;color:var(--ui);margin:34px 0 4px;text-align:center}
-h1:first-of-type{margin-top:8px}.sub{max-width:560px;margin:0 auto 16px;text-align:center;color:var(--mut);font-size:13px}
+h1{font:600 14px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ui);margin:38px 0 4px;text-align:center}
+h1:first-of-type{margin-top:8px}.sub{max-width:580px;margin:0 auto 16px;text-align:center;color:var(--mut);font-size:13px}
 .wrap{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;max-width:1200px;margin:0 auto}
 .ph{width:360px;height:700px;background:#0a0d12;border:1px solid #232b35;border-radius:22px;position:relative;overflow:hidden;flex:none;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-.ph .tag{position:absolute;left:10px;top:8px;font:600 9px system-ui;letter-spacing:.2em;color:var(--mut);text-transform:uppercase;z-index:9}
+.ph .tag{position:absolute;left:12px;top:9px;font:600 9px var(--mono);letter-spacing:.2em;color:var(--mut);text-transform:uppercase;z-index:9}
 .cap{width:360px;color:var(--mut);font-size:12px;margin-top:8px;text-align:center}
 .col{display:flex;flex-direction:column;align-items:center}
-.ph canvas.bg{position:absolute;inset:0;width:100%;height:100%}
-.sc{position:absolute;inset:0;display:flex;flex-direction:column;padding:34px 18px 18px}
-/* menu */
-.logo{margin-top:46px;text-align:center}.logo b{display:block;font:300 31px/1 system-ui;letter-spacing:.34em;color:#e8edf5;padding-left:.34em;text-shadow:0 2px 14px #000}
-.logo i{display:block;margin-top:9px;font:600 9.5px system-ui;font-style:normal;letter-spacing:.32em;color:var(--acc);text-transform:uppercase}
-.mm{margin-top:auto;display:flex;flex-direction:column;gap:9px}
-.mm .btn{padding:14px 14px;font-size:12px;text-align:left;display:flex;align-items:center;gap:12px;background:rgba(14,18,24,.84);border-radius:4px;border-color:#2a3441}
-.mm .btn svg{width:20px;height:20px;stroke:var(--ui);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.mm .btn.pri{background:linear-gradient(180deg,#e0b050,#c8913a)}.mm .btn.pri svg{stroke:#14100a}
-.mm .btn small{display:block;font:500 10px system-ui;letter-spacing:.06em;text-transform:none;opacity:.8;margin-top:1px}
-.mm .row2{display:flex;gap:9px}.mm .row2 .btn{flex:1;justify-content:center}
-.ver{text-align:center;font:10px var(--mono);color:#56616f;margin-top:12px}
-/* cards */
-.hd{font:600 12px system-ui;letter-spacing:.16em;text-transform:uppercase;color:var(--ui);display:flex;align-items:center;gap:10px;margin:6px 0 12px}
-.hd .back{width:30px;height:30px;border:1px solid #2a3441;border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--mut)}
-.wc{border:1px solid #232b35;border-left:3px solid var(--acc);background:rgba(18,24,32,.9);border-radius:3px;padding:11px 12px;margin-bottom:9px;position:relative}
-.wc.hard{border-left-color:#c85a54}.wc.sb{border-left-color:#5f8fc0}
-.wc h3{margin:0;font:600 14px system-ui;color:var(--tx)}.wc .m{font:11px var(--mono);color:var(--mut);margin-top:3px}
-.pill2{display:inline-block;font:700 8.5px system-ui;letter-spacing:.16em;padding:3px 6px;border-radius:2px;border:1px solid currentColor;margin-left:8px;vertical-align:2px}
-.pill2.c{color:var(--acc)}.pill2.s{color:#7aa7d4}.pill2.h{color:#e0827f}
-.bar{height:4px;background:#1a212b;border-radius:2px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#b98a35,#e0b050)}
-.dots{display:flex;gap:4px;margin-top:8px}.dots i{width:9px;height:9px;border-radius:50%;background:#1d2530;border:1px solid #2c3644}.dots i.on{background:var(--acc);border-color:var(--acc)}.dots i.cur{border-color:var(--good);box-shadow:0 0 6px var(--good)}
-.fld{margin-bottom:12px}.fld label{display:block;font:600 10px system-ui;letter-spacing:.16em;color:var(--mut);text-transform:uppercase;margin-bottom:5px}
-.inp{background:#0c1016;border:1px solid #2a3441;border-radius:3px;padding:10px;color:var(--tx);font:14px system-ui}
-.seg{display:flex;gap:6px}.seg .o{flex:1;border:1px solid #2a3441;border-radius:3px;padding:9px 6px;text-align:center;font:600 10.5px system-ui;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;background:#0c1016}
-.seg .o.on{border-color:var(--acc);color:var(--acc);background:#1b2430}.seg .o.lk{opacity:.55}.seg .o small{display:block;font:500 9px system-ui;letter-spacing:.03em;text-transform:none;margin-top:3px}
-.tg{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #1a212b;font-size:13px}.tg b{font:500 11px var(--mono);color:var(--ui)}
-/* carreira */
-.tabs{display:flex;gap:6px;overflow:hidden;margin-bottom:10px}.tabs .t{flex:none;border:1px solid #2a3441;border-radius:3px;padding:7px 10px;font:600 10px system-ui;letter-spacing:.12em;color:var(--mut);background:#0c1016;text-transform:uppercase}.tabs .t.on{color:var(--acc);border-color:var(--acc);background:#1b2430}.tabs .t.lk{opacity:.4}
-.bodyhd{display:flex;gap:12px;align-items:center;margin-bottom:12px}.bodyhd canvas{width:74px;height:74px;flex:none}.bodyhd h2{margin:0;font:300 22px system-ui;letter-spacing:.2em;text-transform:uppercase}.bodyhd p{margin:2px 0 0;color:var(--mut);font-size:12px}
-.ms{display:flex;gap:11px;align-items:center;border:1px solid #232b35;background:rgba(18,24,32,.9);border-radius:3px;padding:10px 11px;margin-bottom:7px}
-.ms .ic{width:34px;height:34px;border-radius:50%;border:1.5px solid #3a4656;display:flex;align-items:center;justify-content:center;flex:none;color:var(--mut)}
-.ms .ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.ms.done .ic{border-color:var(--good);color:var(--good);background:rgba(111,191,115,.08)}
-.ms.now .ic{border-color:var(--acc);color:var(--acc)}
-.ms .tx{flex:1;min-width:0}.ms .tx b{display:block;font:600 13px system-ui}.ms .tx span{font-size:11.5px;color:var(--mut)}
-.ms .rw{font:600 12px var(--mono);color:var(--acc);text-align:right}.ms.done .rw{color:var(--good)}
-.set{margin-top:10px;border:1px solid #3a3320;background:linear-gradient(180deg,rgba(217,164,65,.09),rgba(217,164,65,.02));border-radius:3px;padding:11px 12px}
-.set h4{margin:0 0 3px;font:600 11px system-ui;letter-spacing:.16em;color:var(--acc);text-transform:uppercase}.set p{margin:0 0 9px;font-size:11.5px;color:var(--mut)}
-.set .pr{display:flex;gap:8px}.set .pr .s{flex:1;height:66px;border:1px dashed #4a4330;border-radius:3px;background:rgba(0,0,0,.25);position:relative}.set .pr .s canvas{position:absolute;inset:0;width:100%;height:100%}.set .pr .s.lk canvas{opacity:.3;filter:grayscale(1)}
-.lockic{position:absolute;right:5px;top:4px;color:#8a7a4a;font-size:10px}
-/* contratos */
-.ct{border:1px solid #232b35;background:rgba(18,24,32,.92);border-radius:3px;padding:11px 12px;margin-bottom:8px}
-.ct .t1{display:flex;justify-content:space-between;gap:8px}.ct h3{margin:0;font:600 13.5px system-ui}.ct .loc{font:11px var(--mono);color:var(--ui);margin-top:5px}.ct .pay{font:11px var(--mono);color:var(--mut);margin-top:6px}.ct .pay b{color:var(--good);font-weight:600}
-.ct.rare{border-color:#5a4a8a;background:linear-gradient(180deg,rgba(111,90,150,.14),rgba(18,24,32,.92))}.rarep{font:700 8.5px system-ui;letter-spacing:.16em;color:#b9a4ee;border:1px solid #6f5a96;border-radius:2px;padding:3px 6px;height:max-content;white-space:nowrap}
-.ct .rwd{font:700 15px var(--mono);color:var(--acc);text-align:right;white-space:nowrap}
-.chip{display:inline-flex;gap:5px;align-items:center;font:600 9.5px system-ui;letter-spacing:.1em;padding:3px 7px;border-radius:2px;background:#10161e;border:1px solid #2a3441;color:var(--ui);text-transform:uppercase;margin-right:5px}
-/* notificações */
-.stage{position:absolute;inset:0;background:linear-gradient(#0b1018,#121a24 60%,#1b2430)}
-.ntf{position:absolute;left:50%;top:70px;transform:translate(-50%,-30px);opacity:0;width:318px;pointer-events:none}
-.ntf .card{position:relative;overflow:hidden;background:rgba(12,16,22,.94);border:1px solid #3a3320;border-left:3px solid var(--acc);border-radius:3px;padding:10px 12px 10px 12px;display:flex;gap:11px;align-items:center;box-shadow:0 8px 26px rgba(0,0,0,.55)}
-.ntf .card::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(90deg,transparent,rgba(224,176,80,.28),transparent);transform:skewX(-18deg)}
-.ntf .ic{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--acc);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}.ntf .ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ntf small{display:block;font:700 8.5px system-ui;letter-spacing:.22em;color:var(--acc);text-transform:uppercase}.ntf b{display:block;font:600 14px system-ui;margin:1px 0}.ntf em{font:600 12px var(--mono);color:var(--good);font-style:normal}
-.ntf.go{animation:nin 4.2s cubic-bezier(.2,.8,.2,1) forwards}.ntf.go .card::after{animation:sweep 1s .35s ease-out forwards}
-@keyframes nin{0%{opacity:0;transform:translate(-50%,-30px)}9%{opacity:1;transform:translate(-50%,0)}12%{transform:translate(-50%,2px)}14%{transform:translate(-50%,0)}80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-18px)}}
-@keyframes sweep{to{left:340px}}
-.big{position:absolute;left:50%;top:50%;width:320px;transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none}
-.big.go{animation:bin 5.2s cubic-bezier(.2,.8,.2,1) forwards}.big .card{background:rgba(12,16,22,.96);border:1px solid #5a4a24;border-radius:4px;padding:16px;text-align:center;box-shadow:0 0 0 1px #000,0 20px 60px rgba(0,0,0,.7),0 0 40px rgba(217,164,65,.15)}
-.big small{font:700 9px system-ui;letter-spacing:.26em;color:var(--acc);text-transform:uppercase}.big h2{margin:6px 0 2px;font:300 21px system-ui;letter-spacing:.14em;text-transform:uppercase}.big p{margin:0 0 12px;color:var(--mut);font-size:12px}
-.big .pr{display:flex;gap:8px;margin-bottom:12px}.big .pr .s{flex:1;height:78px;background:#0b0f15;border:1px solid #2c3644;border-radius:3px;position:relative}.big .pr canvas{position:absolute;inset:0;width:100%;height:100%}
-.big .pr .s span{position:absolute;bottom:3px;left:0;right:0;font:600 8.5px system-ui;letter-spacing:.08em;color:var(--ui);text-transform:uppercase}
+.sc{position:absolute;inset:0;display:flex;flex-direction:column;padding:34px 16px 16px}
+.logo{margin-top:44px;text-align:center}
+.logo b{display:block;font:700 30px/1 var(--mono);letter-spacing:.2em;color:#e6e1d0;padding-left:.2em;text-shadow:0 2px 0 #000,0 0 18px rgba(0,0,0,.8)}
+.logo i{display:inline-block;margin-top:10px;font:700 9px var(--mono);font-style:normal;letter-spacing:.3em;color:#14100a;background:var(--acc);padding:3px 8px;text-transform:uppercase}
+.logo .sn{display:block;margin-top:8px;font:9px var(--mono);letter-spacing:.2em;color:#6e7a88}
+.mm{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.mb{position:relative;display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid #0b0f15;border-radius:3px;background:linear-gradient(180deg,#2b3542,#1b232e);color:var(--tx);font:700 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 3px 0 #0b0f15;text-align:left}
+.mb::after{content:"";position:absolute;right:9px;top:50%;margin-top:-2px;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9dde6,#58606e 70%)}
+.mb small{display:block;font:500 9.5px var(--mono);letter-spacing:.04em;text-transform:none;opacity:.75;margin-top:2px}
+.mb svg{width:22px;height:22px;flex:none}
+.st{stroke:var(--brass);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mb.pri{background:linear-gradient(180deg,#e0b050,#bb8a35);color:#14100a;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 #6b4d17}.mb.pri .st{stroke:#14100a}
+.mb.pri::after{background:radial-gradient(circle at 35% 30%,#fff3cf,#8a6a2a 70%)}
+.mm .row2{display:flex;gap:8px}.mm .row2 .mb{flex:1;justify-content:center}.mm .row2 .mb::after{display:none}
+.ver{text-align:center;font:9.5px var(--mono);letter-spacing:.14em;color:#56616f;margin-top:11px}
+.hd{font:700 12px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ui);display:flex;align-items:center;gap:10px;margin:6px 0 14px;padding-bottom:8px;border-bottom:1px solid #2a3441}
+.hd .back{width:30px;height:30px;border:1px solid #2a3441;border-radius:2px;display:flex;align-items:center;justify-content:center;color:var(--mut);background:#10161e}
+.hd em{margin-left:auto;font:500 9px var(--mono);font-style:normal;color:#56616f;letter-spacing:.14em}
+.fold{position:relative;margin:18px 0 12px;padding:12px 12px 11px;background:linear-gradient(180deg,#252e3a,#1b232e);border:1px solid #0b0f15;border-radius:0 3px 3px 3px;box-shadow:0 3px 0 #0b0f15,inset 0 1px 0 rgba(255,255,255,.07)}
+.fold .tb{position:absolute;left:-1px;top:-15px;height:15px;padding:0 10px;border-radius:3px 3px 0 0;font:800 8.5px/15px var(--mono);letter-spacing:.2em;background:var(--acc);color:#14100a;border:1px solid #0b0f15;border-bottom:0}
+.fold.sb .tb{background:#7aa7d4}.fold.hard .tb{background:#d9776f}
+.fold h3{margin:0;font:700 15px var(--mono);color:var(--tx);letter-spacing:.04em}
+.fold .m{font:10.5px var(--mono);color:var(--mut);margin-top:4px}
+.fold .no{position:absolute;right:11px;top:10px;font:700 10px var(--mono);color:#56616f;letter-spacing:.1em}
+.trk{height:7px;margin-top:9px;background:#0b0f15;border:1px solid #2a3441;display:flex;gap:2px;padding:1px}
+.trk i{flex:1;background:#1a212b}.trk i.on{background:var(--acc)}
+.fld{margin-bottom:12px}.fld label{display:block;font:700 9.5px var(--mono);letter-spacing:.2em;color:var(--mut);text-transform:uppercase;margin-bottom:5px}
+.inp{background:#0c1016;border:1px solid #2a3441;border-bottom-color:var(--brass);border-radius:2px;padding:10px;color:var(--tx);font:600 14px var(--mono)}
+.seg{display:flex;gap:6px}.seg .o{flex:1;border:1px solid #2a3441;border-radius:2px;padding:9px 4px;text-align:center;font:700 10px var(--mono);letter-spacing:.1em;color:var(--mut);text-transform:uppercase;background:#0c1016}
+.seg .o.on{border-color:var(--acc);color:var(--acc);background:#1b2430;box-shadow:inset 0 0 0 1px rgba(217,164,65,.25)}.seg .o.lk{opacity:.6}.seg .o small{display:block;font:500 8.5px var(--mono);letter-spacing:.02em;text-transform:none;margin-top:3px}
+.tg{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed #2a3441;font-size:12.5px}.tg b{font:600 10.5px var(--mono);color:var(--ui);border:1px solid #2a3441;padding:2px 6px;border-radius:2px}
+.padl{width:11px;height:12px;display:inline-block;vertical-align:-2px;margin-right:3px}
+.tabs{display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid #2a3441}.tabs .t{flex:none;padding:7px 10px;font:700 9.5px var(--mono);letter-spacing:.12em;color:var(--mut);background:#10161e;border:1px solid #2a3441;border-bottom:0;border-radius:3px 3px 0 0;text-transform:uppercase;margin-bottom:-1px}.tabs .t.on{color:#14100a;background:var(--acc);border-color:var(--acc)}.tabs .t.lk{opacity:.4}
+.bodyhd{display:flex;gap:12px;align-items:center;margin-bottom:12px}.bodyhd canvas{width:70px;height:70px;flex:none}.bodyhd h2{margin:0;font:700 21px var(--mono);letter-spacing:.18em;text-transform:uppercase}.bodyhd p{margin:3px 0 0;color:var(--mut);font:10.5px var(--mono)}
+.ms{position:relative;display:flex;gap:11px;align-items:center;background:linear-gradient(90deg,#1b232e,#151c26);border:1px solid #0b0f15;padding:10px 11px 10px 24px;margin-bottom:7px;border-radius:2px;box-shadow:0 2px 0 #0b0f15}
+.ms::before{content:"";position:absolute;left:6px;top:0;bottom:0;width:6px;background:radial-gradient(circle,#05070a 2.2px,transparent 2.6px) center/6px 14px repeat-y}
+.ms .nm{font:700 9px var(--mono);color:#56616f;letter-spacing:.08em;flex:none}
+.ms .tx{flex:1;min-width:0}.ms .tx b{display:block;font:700 12.5px var(--mono);letter-spacing:.02em}.ms .tx span{font-size:11px;color:var(--mut);line-height:1.35;display:block;margin-top:2px}
+.ms .rw{font:700 11.5px var(--mono);color:var(--acc);text-align:right;white-space:nowrap}
+.ms.now{outline:1px solid rgba(217,164,65,.45);background:linear-gradient(90deg,#241f14,#1a1812)}
+.ms.done .tx b,.ms.done .tx span{opacity:.5}
+.stampd{position:absolute;right:76px;top:50%;margin-top:-15px;transform:rotate(-7deg);font:800 9.5px var(--mono);letter-spacing:.16em;color:var(--good);border:2px solid var(--good);outline:1px solid var(--good);outline-offset:2px;padding:3px 6px;border-radius:2px;opacity:.92;background:rgba(111,191,115,.07)}
+.ms.done .rw{color:var(--good)}
+.set{margin-top:10px;border:1px solid #3a3320;background:repeating-linear-gradient(135deg,rgba(217,164,65,.05) 0 8px,transparent 8px 16px),#14120d;border-radius:2px;padding:10px 11px}
+.set h4{margin:0 0 3px;font:700 10.5px var(--mono);letter-spacing:.18em;color:var(--acc);text-transform:uppercase}.set p{margin:0 0 8px;font-size:11px;color:var(--mut)}
+.set .pr{display:flex;gap:7px}.set .pr .s{flex:1;height:84px;border:1px solid #2a2618;background:#0a0c10;position:relative;display:flex;align-items:center;justify-content:center}.set .pr .s canvas{width:62px;height:78px}.set .pr .s.lk canvas{opacity:.3;filter:grayscale(1) brightness(.8)}
+.lockic{position:absolute;right:4px;top:4px;width:13px;height:14px}
+.os{position:relative;background:linear-gradient(180deg,#1d2530,#161d27);border:1px solid #0b0f15;padding:10px 14px;margin-bottom:9px;box-shadow:0 2px 0 #0b0f15;border-radius:2px;
+ -webkit-mask:radial-gradient(circle 6px at 0 66%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 66%,transparent 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 6px at 0 66%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 66%,transparent 98%,#000) right/51% 100% no-repeat}
+.os .top{display:flex;justify-content:space-between;font:700 9px var(--mono);letter-spacing:.16em;color:#56616f}
+.os h3{margin:4px 0 0;font:700 13px var(--mono)}
+.os .loc{font:10.5px var(--mono);color:var(--ui);margin-top:5px}
+.os .cut{border-top:1px dashed #3a4656;margin:8px 0 7px}
+.os .pay{display:flex;justify-content:space-between;align-items:baseline;font:10.5px var(--mono);color:var(--mut)}.os .pay b{color:var(--acc);font-size:15px}
+.os.rare{background:linear-gradient(180deg,#221d33,#17141f)}.os.rare .top{color:#a590d6}
+.rarel{display:inline-block;font:800 8.5px var(--mono);letter-spacing:.16em;color:#14101e;background:#b9a4ee;padding:2px 6px}
+.stage{position:absolute;inset:0}
+.ntf{position:absolute;left:50%;top:66px;transform:translate(-50%,-30px);opacity:0;width:322px;pointer-events:none}
+.ntf .card{position:relative;overflow:hidden;background:linear-gradient(180deg,#232c38,#171e28);border:1px solid #05070a;border-radius:2px;padding:11px 12px 11px 24px;display:flex;gap:11px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.ntf .card::before{content:"";position:absolute;left:6px;top:0;bottom:0;width:6px;background:radial-gradient(circle,#05070a 2.2px,transparent 2.6px) center/6px 14px repeat-y}
+.ntf small{display:block;font:700 8.5px var(--mono);letter-spacing:.22em;color:var(--acc);text-transform:uppercase}.ntf b{display:block;font:700 14px var(--mono);margin:2px 0}.ntf em{font:700 12px var(--mono);color:var(--good);font-style:normal}
+.ntf .stampn{margin-left:auto;font:800 9.5px var(--mono);letter-spacing:.16em;color:var(--good);border:2px solid var(--good);outline:1px solid var(--good);outline-offset:2px;padding:4px 6px;white-space:nowrap;opacity:0;transform:rotate(-8deg)}
+.ntf.blue small,.ntf.blue em{color:#7aa7d4}.ntf.blue .stampn{color:#7aa7d4;border-color:#7aa7d4;outline-color:#7aa7d4}
+.ntf.go{animation:nin 4.2s cubic-bezier(.2,.8,.2,1) forwards}.ntf.go .stampn{animation:stp 4.2s linear forwards}.ntf.go .card{animation:thud 4.2s linear}
+@keyframes nin{0%{opacity:0;transform:translate(-50%,-30px)}9%{opacity:1;transform:translate(-50%,0)}80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-18px)}}
+@keyframes stp{0%,14%{opacity:0;transform:rotate(-8deg) scale(2.4)}20%{opacity:.95;transform:rotate(-8deg) scale(.92)}23%{transform:rotate(-8deg) scale(1.05)}26%,100%{opacity:.95;transform:rotate(-8deg) scale(1)}}
+@keyframes thud{0%,19%{transform:none}21%{transform:translateY(2px)}24%,100%{transform:none}}
+.big{position:absolute;left:50%;top:50%;width:324px;transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none}
+.big.go{animation:bin 5.2s cubic-bezier(.2,.8,.2,1) forwards}
+.big .card{position:relative;background:linear-gradient(180deg,#232c38,#161d27);border:1px solid #05070a;border-radius:3px;padding:16px;text-align:center;box-shadow:0 0 0 1px #3a3320,0 20px 60px rgba(0,0,0,.75)}
+.big small{font:700 9px var(--mono);letter-spacing:.26em;color:var(--acc);text-transform:uppercase}.big h2{margin:6px 0 2px;font:700 20px var(--mono);letter-spacing:.14em;text-transform:uppercase}.big p{margin:0 0 12px;color:var(--mut);font-size:11.5px}
+.big .pr{display:flex;gap:7px;margin-bottom:12px}.big .pr .s{flex:1;height:100px;background:#0a0c10;border:1px solid #2a3441;position:relative;display:flex;align-items:center;justify-content:center}.big .pr canvas{width:58px;height:72px;margin-bottom:12px}
+.big .pr .s span{position:absolute;bottom:3px;left:0;right:0;font:700 7.5px var(--mono);letter-spacing:.04em;color:var(--ui);text-transform:uppercase}
+.big .stampb{position:absolute;right:8px;top:8px;font:800 9.5px var(--mono);letter-spacing:.16em;color:var(--good);border:2px solid var(--good);outline:1px solid var(--good);outline-offset:2px;padding:3px 7px;opacity:0;transform:rotate(9deg)}
+.big.go .stampb{animation:stb 5.2s linear forwards}
+@keyframes stb{0%,22%{opacity:0;transform:rotate(9deg) scale(2.4)}28%{opacity:.95;transform:rotate(9deg) scale(.92)}31%{transform:rotate(9deg) scale(1.05)}34%,100%{opacity:.95;transform:rotate(9deg) scale(1)}}
 @keyframes bin{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}8%{opacity:1;transform:translate(-50%,-50%) scale(1.02)}11%{transform:translate(-50%,-50%) scale(1)}86%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.97)}}
-.queue{position:absolute;left:14px;right:14px;bottom:16px;font:11.5px/1.5 system-ui;color:var(--mut);background:rgba(12,16,22,.7);border:1px solid #232b35;border-radius:3px;padding:9px 11px}
-.queue b{color:var(--ui)}
-.replay{position:absolute;left:50%;transform:translateX(-50%);bottom:112px}
-/* voo */
-.sky{position:absolute;inset:0}.hudm{position:absolute;left:10px;top:44px;width:218px}
-.link{position:absolute;right:10px;top:44px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
-.lk2{font:700 10px system-ui;letter-spacing:.14em;padding:6px 9px;border-radius:2px;background:rgba(8,11,15,.82);border:1px solid #2a3441;text-transform:uppercase;display:flex;gap:7px;align-items:center}
+.queue{position:absolute;left:12px;right:12px;bottom:14px;font:11px/1.5 system-ui;color:var(--mut);background:rgba(12,16,22,.78);border:1px solid #232b35;border-radius:2px;padding:9px 11px}.queue b{color:var(--ui)}
+.replay{position:absolute;left:50%;transform:translateX(-50%);bottom:118px}
+.rb{font:700 11px var(--mono);letter-spacing:.14em;padding:10px 16px;background:linear-gradient(180deg,#2b3542,#1b232e);color:var(--tx);border:1px solid #0b0f15;border-radius:3px;box-shadow:0 3px 0 #0b0f15;text-transform:uppercase;cursor:pointer}
+.hudm{position:absolute;left:10px;top:40px;width:218px}
+.link{position:absolute;right:10px;top:40px}
+.lk2{font:700 9.5px var(--mono);letter-spacing:.12em;padding:6px 9px;border-radius:2px;background:rgba(8,11,15,.86);border:1px solid #2a3441;text-transform:uppercase;display:flex;gap:7px;align-items:center}
 .lk2 i{width:8px;height:8px;border-radius:50%;display:inline-block}.lk2.ok{color:var(--good)}.lk2.ok i{background:var(--good);box-shadow:0 0 6px var(--good)}.lk2.no{color:#e0827f;border-color:#5a2f2c}.lk2.no i{background:#e0827f;animation:bl 1.2s infinite}
 @keyframes bl{50%{opacity:.25}}
 .tgt{position:absolute;left:50%;top:150px;transform:translateX(-50%);text-align:center}.tgt .ar{width:0;height:0;margin:0 auto;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:15px solid var(--acc);filter:drop-shadow(0 0 5px rgba(217,164,65,.6))}
-.tgt .tx{margin-top:4px;font:600 11px var(--mono);color:var(--acc);text-shadow:0 1px 3px #000}.tgt .tx2{font:10px system-ui;letter-spacing:.14em;color:var(--ui);text-transform:uppercase}
-.msg{position:absolute;left:10px;right:10px;bottom:22px;font:11.5px/1.45 system-ui;color:#e0827f;background:rgba(40,16,16,.82);border:1px solid #5a2f2c;border-radius:3px;padding:9px 11px}
-/* peças */
-.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;max-width:1100px;margin:0 auto}
-.pc{border:1px solid #232b35;border-radius:3px;background:rgba(14,18,24,.92);padding:10px;display:flex;gap:10px}
-.pc canvas{width:96px;height:120px;flex:none;background:radial-gradient(circle at 50% 30%,#16202c,#0a0d12);border:1px solid #1d2530;border-radius:3px}
-.pc h3{margin:0;font:600 13px system-ui}.pc .st{font:700 8.5px system-ui;letter-spacing:.16em;color:var(--acc);text-transform:uppercase;margin:2px 0 4px}.pc p{margin:0;font-size:11.5px;color:var(--mut);line-height:1.4}.pc .vb{margin-top:5px;font:600 10.5px var(--mono);color:var(--good)}
-.pc.al canvas{background:radial-gradient(circle at 50% 30%,#241a3a,#0a0d12)}
-.pc.al .st{color:#b9a4ee}
-.links{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-.lnk{border:1px solid #2c2540;background:linear-gradient(180deg,rgba(111,90,150,.1),rgba(14,18,24,.92));border-radius:3px;padding:12px}
-.lnk .pr{display:flex;align-items:center;gap:6px;margin-bottom:8px}.lnk .pr canvas{width:70px;height:84px;background:radial-gradient(circle at 50% 30%,#16202c,#0a0d12);border:1px solid #1d2530;border-radius:3px}.lnk .pr canvas.a{background:radial-gradient(circle at 50% 30%,#241a3a,#0a0d12)}.lnk .pr .pl{font:300 22px system-ui;color:var(--acc)}
-.lnk h3{margin:0 0 3px;font:600 13px system-ui}.lnk p{margin:0;font-size:12px;color:var(--mut)}
-.note{max-width:760px;margin:18px auto 0;border-left:2px solid var(--acc);padding:6px 12px;color:var(--mut);font-size:12.5px;background:rgba(217,164,65,.04)}
-.note b{color:var(--ui)}
-.bt{display:inline-block;margin:0 4px}
-@media(prefers-reduced-motion:reduce){.ntf.go,.big.go{animation-duration:.01s}.ntf.go .card::after{animation:none}}
+.tgt .tx{margin-top:4px;font:700 11px var(--mono);color:var(--acc);text-shadow:0 1px 3px #000}.tgt .tx2{font:9.5px var(--mono);letter-spacing:.14em;color:var(--ui);text-transform:uppercase}
+.msg{position:absolute;left:10px;right:10px;bottom:22px;font:11px/1.45 var(--mono);color:#e8a19e;background:rgba(40,16,16,.88);border:1px solid #5a2f2c;border-left:3px solid #d9534f;border-radius:2px;padding:9px 11px}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;max-width:1100px;margin:0 auto}
+.pc{border:1px solid #0b0f15;background:linear-gradient(180deg,#1a222d,#131a23);padding:10px;display:flex;gap:10px;box-shadow:0 2px 0 #0b0f15;position:relative}
+.pc canvas{width:104px;height:130px;flex:none;background:radial-gradient(circle at 50% 28%,#1b2735,#0a0d12);border:1px solid #0b0f15}
+.pc h3{margin:0;font:700 12.5px var(--mono)}.pc .st2{font:700 8px var(--mono);letter-spacing:.16em;color:var(--acc);text-transform:uppercase;margin:3px 0 5px}.pc p{margin:0;font-size:11.5px;color:var(--mut);line-height:1.4}
+.links{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.lnk{border:1px solid #0b0f15;background:linear-gradient(180deg,#1d1a2c,#131119);padding:12px;box-shadow:0 2px 0 #0b0f15}
+.lnk .pr{display:flex;align-items:center;gap:8px;margin-bottom:8px}.lnk .pr canvas{width:76px;height:92px;background:radial-gradient(circle at 50% 28%,#1b2735,#0a0d12);border:1px solid #0b0f15}.lnk .pr canvas.a{background:radial-gradient(circle at 50% 28%,#2a1f40,#0a0d12)}.lnk .pr .pl{font:300 22px var(--mono);color:var(--acc)}
+.lnk h3{margin:0 0 3px;font:700 12px var(--mono)}.lnk p{margin:0;font-size:11.5px;color:var(--mut)}
+.note{max-width:780px;margin:18px auto 0;border-left:2px solid var(--acc);padding:7px 12px;color:var(--mut);font-size:12.5px;background:rgba(217,164,65,.04)}.note b{color:var(--ui)}
+@media(prefers-reduced-motion:reduce){.ntf.go,.big.go,.ntf.go .stampn,.big.go .stampb,.ntf.go .card{animation-duration:.01s}}
+.ms.done .tx{padding-right:84px}.stampd{right:70px;font-size:8.5px}
+.os .pay b{white-space:nowrap}.os .pay span{max-width:62%}
 </style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="lock" viewBox="0 0 13 14"><path d="M3.5 6V4.2a3 3 0 016 0V6" fill="none" stroke="#8d95a3" stroke-width="1.4"/><rect x="1.5" y="6" width="10" height="7" rx="1" fill="#6d7584" stroke="#0e1322" stroke-width=".8"/><circle cx="6.5" cy="9.3" r="1" fill="#0e1322"/></symbol>
+<symbol id="ck" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" class="st"/></symbol>
+</defs></svg>
 
-<h1>Orbitforge · pré-visualização</h1>
-<p class="sub">Maquetes feitas com o <b>mesmo CSS e a mesma arte das peças do jogo</b> (as peças do Joaquim são as reais; as peças novas são <b>conceitos desenhados no mesmo estilo</b>). Nada disso está no jogo ainda — aprove, corte ou peça ajustes.</p>
+<h1>Orbitforge · pré-visualização v2</h1>
+<p class="sub">Direção nova: <b>painel de controle de agência espacial retrô</b> (pastas, fichas de voo, ordens de serviço, carimbos) e peças redesenhadas com o traço fino e realista do jogo. As cores são as mesmas. Nada disso está no jogo ainda.</p>
 
 <h1>1 · Menu inicial e mundos</h1>
-<p class="sub">Primeira tela do app. A cena de fundo é o próprio motor gráfico do jogo (planeta + foguete). Fica sóbrio: tipografia fina espaçada, âmbar só no que importa.</p>
+<p class="sub">Botões são placas de metal com parafuso. Cada mundo é uma pasta de arquivo com etiqueta colorida pelo modo.</p>
 <div class="wrap">
  <div class="col"><div class="ph"><span class="tag">Menu inicial</span><canvas class="bg" id="cMenu"></canvas>
-  <div class="sc"><div class="logo"><b>ORBITFORGE</b><i>Simulador de foguetes</i></div>
+  <div class="sc"><div class="logo"><b>ORBITFORGE</b><i>Centro de voo</i><span class="sn">REG. Nº 0153 · SÉRIE EXP.</span></div>
    <div class="mm">
-    <button class="btn pri"><svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg><span>Continuar<small>Alfa · Carreira · $ 52.300</small></span></button>
-    <button class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Novo mundo</span></button>
-    <button class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Meus mundos<small>3 mundos</small></span></button>
-    <button class="btn"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/></svg><span>Blueprints<small>Biblioteca compartilhada</small></span></button>
-    <div class="row2"><button class="btn"><span>Ajuda</span></button><button class="btn"><span>Ajustes</span></button></div>
-   </div><div class="ver">v0.31 · build 153</div></div></div><div class="cap">Continuar leva direto ao último mundo; o resto fica a um toque.</div></div>
+    <div class="mb pri"><svg viewBox="0 0 24 24"><path class="st" d="M7 4l12 8-12 8z"/></svg><span>Continuar<small>Alfa · Carreira · $ 52.300</small></span></div>
+    <div class="mb"><svg viewBox="0 0 24 24"><path class="st" d="M4 6h6l2 2h8v11H4z"/><path class="st" d="M12 11v5M9.5 13.5h5"/></svg><span>Novo mundo</span></div>
+    <div class="mb"><svg viewBox="0 0 24 24"><path class="st" d="M3 7h7l2 2h9v10H3z"/><path class="st" d="M3 11h18"/></svg><span>Meus mundos<small>3 arquivos</small></span></div>
+    <div class="mb"><svg viewBox="0 0 24 24"><path class="st" d="M5 3h10l4 4v14H5z"/><path class="st" d="M9 11h6M9 15h6M9 7h3"/></svg><span>Blueprints<small>Plantas compartilhadas</small></span></div>
+    <div class="row2"><div class="mb"><span>Ajuda</span></div><div class="mb"><span>Ajustes</span></div></div>
+   </div><div class="ver">V0.31 · BUILD 153</div></div></div><div class="cap">Continuar leva direto ao último mundo.</div></div>
 
  <div class="col"><div class="ph"><span class="tag">Meus mundos</span>
-  <div class="sc" style="padding-top:38px"><div class="hd"><span class="back">‹</span>Meus mundos</div>
-   <div class="wc"><h3>Alfa<span class="pill2 c">CARREIRA</span></h3><div class="m">$ 52.300 · missões 14/37 · jogado hoje</div><div class="dots"><i class="on"></i><i class="on"></i><i class="on cur"></i><i></i><i></i><i></i><i></i><i></i></div><div class="bar"><i style="width:38%"></i></div></div>
-   <div class="wc sb"><h3>Oficina livre<span class="pill2 s">SANDBOX</span></h3><div class="m">sem custos · 12 projetos · ontem</div></div>
-   <div class="wc hard"><h3>Titã<span class="pill2 h">DIFÍCIL ×2</span></h3><div class="m">$ 31.000 · missões 3/37 · há 6 dias</div><div class="dots"><i class="on cur"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bar"><i style="width:8%"></i></div></div>
-   <button class="btn" style="margin-top:6px;border-style:dashed;color:var(--mut)">+ Novo mundo</button>
-   <div style="margin-top:auto;color:var(--mut);font-size:11.5px">Toque num mundo para entrar; segure para renomear, duplicar, exportar ou excluir (sempre com confirmação).</div></div></div><div class="cap">Cada mundo é um save independente. O save atual vira “Alfa”.</div></div>
+  <div class="sc" style="padding-top:36px"><div class="hd"><span class="back">‹</span>Arquivo de mundos<em>3 / 12</em></div>
+   <div class="fold"><span class="tb">CARREIRA</span><span class="no">Nº 001</span><h3>Alfa</h3><div class="m">$ 52.300 · 14 de 37 missões · hoje</div><div class="trk"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div>
+   <div class="fold sb"><span class="tb">SANDBOX</span><span class="no">Nº 002</span><h3>Oficina livre</h3><div class="m">sem custos · 12 projetos · ontem</div></div>
+   <div class="fold hard"><span class="tb">DIFÍCIL ×2</span><span class="no">Nº 003</span><h3>Titã</h3><div class="m">$ 31.000 · 3 de 37 missões · há 6 dias</div><div class="trk"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+   <div class="mb" style="margin-top:8px;justify-content:center;border-style:dashed;color:var(--mut)"><span>+ Abrir novo arquivo</span></div>
+   <div style="margin-top:auto;color:var(--mut);font-size:11.5px">Toque para entrar; segure para renomear, duplicar, exportar ou excluir (sempre com confirmação).</div></div></div><div class="cap">Cada pasta é um save independente. O save atual vira “Alfa”.</div></div>
 
  <div class="col"><div class="ph"><span class="tag">Novo mundo</span>
-  <div class="sc" style="padding-top:38px"><div class="hd"><span class="back">‹</span>Novo mundo</div>
+  <div class="sc" style="padding-top:36px"><div class="hd"><span class="back">‹</span>Novo arquivo</div>
    <div class="fld"><label>Nome</label><div class="inp">Base Selene</div></div>
-   <div class="fld"><label>Modo</label><div class="seg"><div class="o">Sandbox<small>sem custos</small></div><div class="o on">Carreira<small>dinheiro e missões</small></div><div class="o lk">🔒 Difícil<small>complete as 37 missões</small></div></div></div>
-   <div class="fld"><label>Opções</label>
-    <div class="tg"><span>Comunicação obrigatória</span><b>ligada</b></div><div class="tg"><span>Peças do Joaquim</span><b>ligadas</b></div><div class="tg"><span>Gravidade</span><b>×1,0</b></div><div class="tg"><span>Custo das peças</span><b>×1,0</b></div></div>
-   <div style="margin-top:auto"><button class="btn pri" style="width:100%;padding:14px">Criar mundo</button></div></div></div><div class="cap">Difícil aparece trancado até o perfil completar todas as conquistas do normal.</div></div>
+   <div class="fld"><label>Modo</label><div class="seg"><div class="o">Sandbox<small>sem custos</small></div><div class="o on">Carreira<small>missões + $</small></div><div class="o lk"><svg class="padl"><use href="#lock"/></svg>Difícil<small>37 missões</small></div></div></div>
+   <div class="fld"><label>Regras</label>
+    <div class="tg"><span>Comunicação obrigatória</span><b>LIGADA</b></div><div class="tg"><span>Peças do Joaquim</span><b>LIGADAS</b></div><div class="tg"><span>Gravidade</span><b>×1,0</b></div><div class="tg"><span>Custo das peças</span><b>×1,0</b></div></div>
+   <div style="margin-top:auto"><div class="mb pri" style="justify-content:center">Criar mundo</div></div></div></div><div class="cap">Difícil fica trancado até completar as conquistas do normal.</div></div>
 </div>
 
-<h1>2 · Carreira: missões por corpo</h1>
-<p class="sub">Cada missão paga na hora. Completar todas as missões do corpo entrega o conjunto de peças dele (as peças aparecem como silhuetas trancadas até lá).</p>
+<h1>2 · Carreira: fichas de voo por corpo</h1>
+<p class="sub">Cada ficha paga na hora e ganha um carimbo ao concluir. Completar o corpo todo entrega o conjunto (silhuetas trancadas até lá).</p>
 <div class="wrap">
  <div class="col"><div class="ph"><span class="tag">Carreira · Terra</span>
-  <div class="sc" style="padding-top:38px"><div class="tabs"><div class="t on">Terra</div><div class="t">Luna</div><div class="t lk">Mira</div><div class="t lk">Nix</div><div class="t lk">Eos</div></div>
-   <div class="bodyhd"><canvas id="cBody1" width="148" height="148"></canvas><div><h2>Terra</h2><p>2 de 3 missões · $ 22.000 recebidos</p></div></div>
-   <div class="ms done"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div class="tx"><b>Órbita baixa</b><span>Periastro acima de 80 km, com enlace</span></div><div class="rw">+ $ 10.000</div></div>
-   <div class="ms done"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div class="tx"><b>Órbita alta</b><span>Órbita estável com apoastro ≥ 2.000 km</span></div><div class="rw">+ $ 12.000</div></div>
-   <div class="ms now"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg></div><div class="tx"><b>Pouso e retorno</b><span>Volte do espaço e pouse inteiro</span></div><div class="rw">$ 12.000</div></div>
-   <div class="set"><h4>Conjunto Fundação</h4><p>Falta 1 missão. Ao completar, as 3 peças abaixo são suas.</p><div class="pr"><div class="s lk"><canvas id="cs1"></canvas><span class="lockic">🔒</span></div><div class="s lk"><canvas id="cs2"></canvas><span class="lockic">🔒</span></div><div class="s lk"><canvas id="cs3"></canvas><span class="lockic">🔒</span></div></div></div>
-   <div style="margin-top:auto;color:var(--mut);font-size:11.5px">Bônus do conjunto: <b style="color:var(--acc)">+ $ 8.000</b> · libera a aba Luna</div></div></div><div class="cap">Peças trancadas aparecem como silhueta: dá vontade de abrir.</div></div>
+  <div class="sc" style="padding-top:34px"><div class="tabs"><div class="t on">Terra</div><div class="t">Luna</div><div class="t lk">Mira</div><div class="t lk">Nix</div><div class="t lk">Eos</div></div>
+   <div class="bodyhd"><canvas id="cBody1"></canvas><div><h2>Terra</h2><p>2 de 3 fichas · $ 22.000</p></div></div>
+   <div class="ms done"><span class="nm">T-01</span><div class="tx"><b>Órbita baixa</b><span>Periastro acima de 80 km, com enlace</span></div><span class="stampd">CONCLUÍDO</span><div class="rw">+10.000</div></div>
+   <div class="ms done"><span class="nm">T-02</span><div class="tx"><b>Órbita alta</b><span>Apoastro ≥ 2.000 km, estável</span></div><span class="stampd">CONCLUÍDO</span><div class="rw">+12.000</div></div>
+   <div class="ms now"><span class="nm">T-03</span><div class="tx"><b>Pouso e retorno</b><span>Volte do espaço e pouse inteiro</span></div><div class="rw">$ 12.000</div></div>
+   <div class="set"><h4>Conjunto Fundação</h4><p>Falta 1 ficha. Ao completar, as 3 peças são suas.</p><div class="pr"><div class="s lk"><canvas id="cs1"></canvas><svg class="lockic"><use href="#lock"/></svg></div><div class="s lk"><canvas id="cs2"></canvas><svg class="lockic"><use href="#lock"/></svg></div><div class="s lk"><canvas id="cs3"></canvas><svg class="lockic"><use href="#lock"/></svg></div></div></div>
+   <div style="margin-top:auto;color:var(--mut);font:10.5px var(--mono)">Bônus do conjunto: <b style="color:var(--acc)">+ $ 8.000</b> · libera Luna</div></div></div><div class="cap">Silhueta trancada: você já vê o que vai ganhar.</div></div>
 
  <div class="col"><div class="ph"><span class="tag">Carreira · Luna</span>
-  <div class="sc" style="padding-top:38px"><div class="tabs"><div class="t">Terra ✓</div><div class="t on">Luna</div><div class="t">Mira</div><div class="t">Nix</div><div class="t lk">Eos</div></div>
-   <div class="bodyhd"><canvas id="cBody2" width="148" height="148"></canvas><div><h2>Luna</h2><p>0 de 5 missões</p></div></div>
-   <div class="ms now"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg></div><div class="tx"><b>Órbita baixa</b><span>Órbita estável abaixo de 150 km</span></div><div class="rw">$ 14.000</div></div>
-   <div class="ms"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></div><div class="tx"><b>Órbita alta</b><span>Apoastro entre 600 e 1.200 km</span></div><div class="rw">$ 16.000</div></div>
-   <div class="ms"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg></div><div class="tx"><b>Pouso de sonda</b><span>Pouse e transmita telemetria</span></div><div class="rw">$ 18.000</div></div>
-   <div class="ms"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/><path d="M4 14l2-5h10l4 5"/></svg></div><div class="tx"><b>Rover lunar</b><span>Dirija 3 km mantendo o sinal</span></div><div class="rw">$ 15.000</div></div>
-   <div class="ms"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3c3 3 4 7 4 11H8c0-4 1-8 4-11zM8 14l-3 4M16 14l3 4"/></svg></div><div class="tx"><b>Tripulada e retorno</b><span>Pouso com cápsula e volta à Terra</span></div><div class="rw">$ 30.000</div></div>
-   <div class="set"><h4>Conjunto Pioneiro lunar</h4><p>Perfurador · Refinaria · Guincho · Lançador · Antena de cratera</p><div class="pr"><div class="s lk"><canvas id="cs4"></canvas><span class="lockic">🔒</span></div><div class="s lk"><canvas id="cs5"></canvas><span class="lockic">🔒</span></div><div class="s lk"><canvas id="cs6"></canvas><span class="lockic">🔒</span></div></div></div></div></div><div class="cap">Luna paga mais; o conjunto conversa com as peças do Joaquim (seção 6).</div></div>
+  <div class="sc" style="padding-top:34px"><div class="tabs"><div class="t">Terra</div><div class="t on">Luna</div><div class="t">Mira</div><div class="t">Nix</div><div class="t lk">Eos</div></div>
+   <div class="bodyhd"><canvas id="cBody2"></canvas><div><h2>Luna</h2><p>0 de 5 fichas</p></div></div>
+   <div class="ms now"><span class="nm">L-01</span><div class="tx"><b>Órbita baixa</b><span>Estável abaixo de 150 km</span></div><div class="rw">$ 14.000</div></div>
+   <div class="ms"><span class="nm">L-02</span><div class="tx"><b>Órbita alta</b><span>Apoastro entre 600 e 1.200 km</span></div><div class="rw">$ 16.000</div></div>
+   <div class="ms"><span class="nm">L-03</span><div class="tx"><b>Pouso de sonda</b><span>Pouse e transmita telemetria</span></div><div class="rw">$ 18.000</div></div>
+   <div class="ms"><span class="nm">L-04</span><div class="tx"><b>Rover lunar</b><span>Dirija 3 km mantendo o sinal</span></div><div class="rw">$ 15.000</div></div>
+   <div class="ms"><span class="nm">L-05</span><div class="tx"><b>Tripulada e retorno</b><span>Pouso com cápsula e volta</span></div><div class="rw">$ 30.000</div></div>
+   <div class="set"><h4>Conjunto Pioneiro lunar</h4><p>Perfurador · Refinaria · Guincho · Lançador · Antena</p><div class="pr"><div class="s lk"><canvas id="cs4"></canvas><svg class="lockic"><use href="#lock"/></svg></div><div class="s lk"><canvas id="cs5"></canvas><svg class="lockic"><use href="#lock"/></svg></div><div class="s lk"><canvas id="cs6"></canvas><svg class="lockic"><use href="#lock"/></svg></div></div></div></div></div><div class="cap">O conjunto lunar conversa com os itens do Joaquim (seção 6).</div></div>
+
+ <div class="col"><div class="ph"><span class="tag">Contratos</span>
+  <div class="sc" style="padding-top:34px"><div class="hd">Ordens de serviço<em>2 ABERTAS</em></div>
+   <div class="os"><div class="top"><span>OS Nº 0042</span><span>PRAZO ∞</span></div><h3>Combustível na Base Selene</h3><div class="loc">▸ Luna · Cratera Aldo · 3,2 km do pouso anterior</div><div class="cut"></div><div class="pay"><span>400 kg · custo $ 18.400</span><b>$ 24.800</b></div></div>
+   <div class="os rare"><div class="top"><span>OS Nº 0043 · <span class="rarel">RARO</span></span><span>PRAZO ∞</span></div><h3>Torre de comunicação, lado oculto</h3><div class="loc">▸ Luna · Borda Selene · sem linha de visada</div><div class="cut"></div><div class="pay"><span>Rende $ 31.000 + peça exclusiva</span><b>Antena-espelho</b></div></div>
+   <div class="os"><div class="top"><span>OS Nº 0044</span><span>PRAZO ∞</span></div><h3>Rover no Mar da Calma</h3><div class="loc">▸ Luna · Planície Calma · 6 km</div><div class="cut"></div><div class="pay"><span>Deixar rover com enlace ativo</span><b>$ 21.000</b></div></div>
+   <div style="margin-top:auto;color:var(--mut);font-size:11.5px">Pagam o custo dos foguetes + lucro de 25 a 40%. Aceitar marca o ponto no mapa.</div></div></div><div class="cap">Contrato = papel numerado com picote. Os raros têm tom roxo.</div></div>
 </div>
 
-<h1>3 · Notificações de conquista</h1>
-<p class="sub">Comemoram sem atrapalhar: aparecem por cima, <b>não bloqueiam toques</b>, somem sozinhas em ~3 s e vão para uma fila (uma por vez). Toque abre o diário de missões. Nada de pop-up que exige fechar.</p>
+<h1>3 · Notificações: o carimbo</h1>
+<p class="sub">O cartão desce, <b>um carimbo bate</b> (com um “tum” seco) e some em ~3 s. Não bloqueia toque, vai para uma fila e só os grandes marcos ganham o cartão central.</p>
 <div class="wrap">
  <div class="col"><div class="ph"><span class="tag">Missão / contrato concluído</span><div class="stage"><canvas class="bg" id="cNot1"></canvas></div>
-  <div class="ntf" id="n1"><div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><div><small>Missão concluída</small><b>Órbita baixa</b><em>+ $ 10.000</em></div></div></div>
-  <div class="ntf" id="n2" style="top:70px"><div class="card" style="border-left-color:#5f8fc0"><div class="ic" style="border-color:#7aa7d4;color:#7aa7d4"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4zM8 7V5h8v2"/></svg></div><div><small style="color:#7aa7d4">Contrato concluído</small><b>Combustível na Base Selene</b><em>+ $ 24.800 · lucro 35%</em></div></div></div>
-  <button class="btn replay" onclick="playN()">▶ Reproduzir</button>
-  <div class="queue"><b>Regras:</b> 1 banner por vez · ~3 s · fila se vierem vários · toque abre o diário · sem som repetido (um “ding” grave curto + brilho que cruza o cartão) · respeita “reduzir movimento”.</div></div><div class="cap">Missão (âmbar) e contrato (azul): cor + ícone + texto, nunca só cor.</div></div>
+  <div class="ntf" id="n1"><div class="card"><div><small>Ficha T-01</small><b>Órbita baixa</b><em>+ $ 10.000</em></div><span class="stampn">CONCLUÍDO</span></div></div>
+  <div class="ntf blue" id="n2"><div class="card"><div><small>Ordem de serviço 0042</small><b>Combustível na Selene</b><em>+ $ 24.800 · lucro 35%</em></div><span class="stampn">PAGO</span></div></div>
+  <div class="replay"><button class="rb" onclick="playN()">▶ Reproduzir</button></div>
+  <div class="queue"><b>Regras:</b> 1 por vez · ~3 s · fila se vierem vários · toque abre o diário · um “tum” grave de carimbo (som gravado) · respeita “reduzir movimento”.</div></div><div class="cap">Missão (âmbar) e contrato (azul): cor + texto + carimbo.</div></div>
 
- <div class="col"><div class="ph"><span class="tag">Conjunto desbloqueado (raro)</span><div class="stage"><canvas class="bg" id="cNot2"></canvas></div>
-  <div class="big" id="n3"><div class="card"><small>Conjunto completo</small><h2>Fundação</h2><p>Todas as missões da Terra concluídas · + $ 8.000</p>
+ <div class="col"><div class="ph"><span class="tag">Conjunto completo (marco)</span><div class="stage"><canvas class="bg" id="cNot2"></canvas></div>
+  <div class="big" id="n3"><div class="card"><span class="stampb">APROVADO</span><small>Conjunto liberado</small><h2>Fundação</h2><p>Todas as fichas da Terra concluídas · + $ 8.000</p>
    <div class="pr"><div class="s"><canvas id="cn1"></canvas><span>Perna telescópica</span></div><div class="s"><canvas id="cn2"></canvas><span>Aleta de grade</span></div><div class="s"><canvas id="cn3"></canvas><span>Escudo inflável</span></div></div>
-   <button class="btn pri" style="width:100%">Ver na oficina</button></div></div>
-  <button class="btn replay" onclick="playBig()">▶ Reproduzir</button>
-  <div class="queue">Só nos <b>grandes marcos</b> (conjunto do corpo): cartão central de ~5 s com as peças novas e um botão opcional. Some sozinho; nunca fica parado esperando clique.</div></div><div class="cap">Recompensa visível: você vê exatamente o que ganhou.</div></div>
+   <div class="mb pri" style="justify-content:center;padding:11px">Ver na oficina</div></div></div>
+  <div class="replay"><button class="rb" onclick="playBig()">▶ Reproduzir</button></div>
+  <div class="queue">Só no fim de um corpo: ~5 s, mostra as peças que você ganhou e some sozinho. O botão é opcional.</div></div><div class="cap">Você vê exatamente o que ganhou.</div></div>
 </div>
 
-<h1>4 · Voo: sinal, alvo de contrato e erro de comunicação</h1>
+<h1>4 · Voo: sinal e alvo de contrato</h1>
 <div class="wrap">
  <div class="col"><div class="ph"><span class="tag">Voo · Luna</span><canvas class="bg" id="cFly1"></canvas>
   <div class="hudm"><div class="tl"><div class="ttl">Luna · Sonda S1</div><span>ALTITUDE</span><b>412 m</b><span>VEL. VERT.</span><b class="a">−6 m/s</b><span>COMBUSTÍVEL</span><b>38%</b><span>BATERIA</span><b class="g">82%</b></div></div>
   <div class="link"><div class="lk2 ok"><i></i>Enlace · 2 relés</div></div>
-  <div class="tgt"><div class="ar"></div><div class="tx">ALVO 3,2 km ▲</div><div class="tx2">Entrega de combustível</div></div></div><div class="cap">Seta e distância até o ponto do contrato; chip verde quando há enlace.</div></div>
+  <div class="tgt"><div class="ar"></div><div class="tx">OS 0042 · 3,2 km</div><div class="tx2">Entrega de combustível</div></div></div><div class="cap">Seta + distância até o ponto; chip verde quando há enlace.</div></div>
  <div class="col"><div class="ph"><span class="tag">Voo · sem enlace</span><canvas class="bg" id="cFly2"></canvas>
   <div class="hudm"><div class="tl"><div class="ttl">Luna · Sonda S1</div><span>ALTITUDE</span><b>412 m</b><span>VEL. VERT.</span><b>—</b><span>COMBUSTÍVEL</span><b>—</b><span>STATUS</span><b class="r">SEM ENLACE</b></div></div>
   <div class="link"><div class="lk2 no"><i></i>Sem enlace</div></div>
-  <div class="msg"><b>Comandos bloqueados.</b> Sonda sem tripulação precisa de enlace. Alcance necessário: antena parabólica + relé em órbita da Terra voltado para a Luna. <u>Ver rede</u></div></div><div class="cap">Explica <i>por quê</i> e o que fazer, uma vez; depois só o chip vermelho.</div></div>
+  <div class="msg"><b>Comandos bloqueados.</b> Sonda sem tripulação precisa de enlace: antena parabólica + relé em órbita da Terra voltado para a Luna.</div></div><div class="cap">Explica por quê e o que fazer, uma vez.</div></div>
 </div>
 
-<h1>5 · Peças novas (conceitos no estilo do jogo)</h1>
-<p class="sub">Mesmo traço: aço escuro, parafusos, cobre, listras de aviso, nada de cores de brinquedo. Cada peça tem <b>um verbo só dela</b>.</p>
+<h1>5 · Peças novas — redesenhadas</h1>
+<p class="sub">Agora no mesmo traço das peças reais: casco creme, faixa dourada, costuras, rebites miúdos, contorno fino. Sem cores de brinquedo.</p>
 <div class="pg" id="pg"></div>
 
-<h1>6 · Luna × Joaquim: como as peças se conectam</h1>
-<p class="sub">Joaquim e seus itens continuam. A ideia: o conjunto lunar é a <b>indústria</b> (extrair, refinar, mover); o do Joaquim é a <b>tecnologia estranha</b> que fecha o ciclo. Cada par abaixo vira uma “receita” de base.</p>
+<h1>6 · Luna × Joaquim</h1>
+<p class="sub">Joaquim e os itens dele continuam. Luna é a <b>indústria</b> (extrair, refinar, mover); Joaquim é a <b>tecnologia estranha</b> que fecha o ciclo. À esquerda, a peça real do Joaquim.</p>
 <div class="links" id="lk"></div>
-<div class="note"><b>Joaquim como comprador:</b> ele troca pedras e gelo do Perfurador por créditos e por versões híbridas raras (ex.: <i>Perfurador de cristal</i>, mais rápido e eficiente). Isso dá um motivo narrativo para extrair recursos e liga o loop “minerar → refinar → vender/abastecer”. Os itens dele continuam vindo da loja da colônia e, em contratos raros, como recompensa.</div>
-
-<h1>Princípios de estilo (para manter a qualidade)</h1>
-<div class="note"><b>Sóbrio, não infantil:</b> paleta escura com âmbar como único destaque; tipografia fina e espaçada; ícones de traço (não emojis); animações curtas (150–300 ms), sempre com opção de reduzir movimento. <b>Recompensa sem insistência:</b> um brilho que cruza o cartão, contador de dinheiro e um som curto, só uma notificação por vez. <b>Toque ≥ 44 px</b>, texto ≥ 11 px, nunca só cor para dar significado. <b>Áudio:</b> um “ding” grave e curto para missão, um acorde um pouco maior para conjunto; sons novos serão gravados/baixados (nada de bip sintético) e documentados em AUDIO.md.</div>
-
+<div class="note"><b>Joaquim como comprador:</b> troca pedra e gelo do Perfurador por créditos e por versões híbridas raras (ex.: Perfurador de cristal). Dá motivo para extrair e fecha o ciclo minerar → refinar → vender/abastecer.</div>
 <script>/* Orbitforge — dados padrão. TUDO aqui é editável pelo jogador (Oficina) ou por mods (JSON).
    Unidades: metros, segundos, quilogramas, newtons, watts, watt-hora. */
 (function (root) {
@@ -1919,124 +1934,155 @@ h1:first-of-type{margin-top:8px}.sub{max-width:560px;margin:0 auto 16px;text-ali
 })(typeof window !== 'undefined' ? window : this);
 
 window.OFData=window.OF_DEFAULTS;</script>
-<script>
-/* ===== utilidades de desenho no estilo das peças do jogo ===== */
+<script>/* ===== arte conceito no traço do jogo: contorno fino, cilindros sombreados, costuras e rebites miúdos ===== */
+const INK='#0e1322',CREAM='#d6d9df',GOLD='#a98b4a',STEEL='#8a93a6',DARK='#3b4354',COPPER='#9a6a3f';
 function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,p=Math.abs(a);r=Math.round((f-r)*p+r);g=Math.round((f-g)*p+g);b=Math.round((f-b)*p+b);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
-function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath()}
-function metal(c,x,y,w,h,b,r){const g=c.createLinearGradient(x,y,x+w,y);g.addColorStop(0,shade(b,.28));g.addColorStop(.35,b);g.addColorStop(1,shade(b,-.45));c.fillStyle=g;rr(c,x,y,w,h,r==null?Math.min(w,h)*.18:r);c.fill();c.stroke()}
-function rod(c,x0,y0,x1,y1,th,b){c.lineCap='round';c.strokeStyle='#0e1322';c.lineWidth=th+2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();c.strokeStyle=b;c.lineWidth=th;c.stroke();c.strokeStyle=shade(b,.45);c.lineWidth=Math.max(1,th*.3);c.beginPath();c.moveTo(x0-th*.18,y0-th*.18);c.lineTo(x1-th*.18,y1-th*.18);c.stroke()}
-function bolt(c,x,y,r){c.fillStyle='#cfd6e6';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='#0e1322';c.lineWidth=1;c.stroke()}
-function hazard(c,x,y,w,h){c.save();rr(c,x,y,w,h,2);c.clip();c.fillStyle='#d9a441';c.fillRect(x,y,w,h);c.fillStyle='#14100a';for(let k=-h;k<w+h;k+=10){c.beginPath();c.moveTo(x+k,y+h);c.lineTo(x+k+5,y+h);c.lineTo(x+k+5+h,y);c.lineTo(x+k+h,y);c.fill()}c.restore();c.strokeStyle='#0e1322';c.lineWidth=1;rr(c,x,y,w,h,2);c.stroke()}
-function hull(c,x,y,w,h){metal(c,x,y,w,h,'#d6d9df',3);c.fillStyle='#b4542f';c.fillRect(x+1,y+h*.55,w-2,h*.12);c.strokeStyle='#0e1322';c.lineWidth=1;c.strokeRect(x+1,y+h*.55,w-2,h*.12)}
-function cv(el,w,h){const d=2;el.width=w*d;el.height=h*d;const c=el.getContext('2d');c.scale(d,d);c.lineJoin='round';c.strokeStyle='#0e1322';c.lineWidth=1.3;return c}
-/* peças conceito: desenhadas em 96x120 px */
+function cylg(c,x0,x1,base){const g=c.createLinearGradient(x0,0,x1,0);g.addColorStop(0,shade(base,.3));g.addColorStop(.28,shade(base,.1));g.addColorStop(.6,base);g.addColorStop(1,shade(base,-.5));return g}
+function tube(c,x,y,w,h,base,lw){c.fillStyle=cylg(c,x,x+w,base);c.fillRect(x,y,w,h);c.strokeStyle=INK;c.lineWidth=lw||.7;c.strokeRect(x,y,w,h)}
+function ln(c,x0,y0,x1,y1,col,lw){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()}
+function riv(c,x,y,r){c.fillStyle='#e4e8f1';c.beginPath();c.arc(x,y,r||.6,0,7);c.fill();c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.arc(x+.2,y+.2,(r||.6)*.7,0,7);c.fill()}
+function rivrow(c,x0,x1,y,n){for(let i=0;i<n;i++)riv(c,x0+(x1-x0)*i/(n-1),y)}
+function rod(c,x0,y0,x1,y1,w,base){c.lineCap='butt';c.strokeStyle=INK;c.lineWidth=w+1.2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();c.strokeStyle=base;c.lineWidth=w;c.stroke();c.strokeStyle=shade(base,.5);c.lineWidth=Math.max(.5,w*.28);c.beginPath();c.moveTo(x0-w*.2,y0-w*.2);c.lineTo(x1-w*.2,y1-w*.2);c.stroke()}
+function hull(c,x,y,w,h,band){tube(c,x,y,w,h,CREAM);ln(c,x+w*.9,y,x+w*.9,y+h,'rgba(0,0,0,.18)',.6);
+  const by=y+h*(band==null?.5:band);tube(c,x,by,w,Math.max(3,h*.07),GOLD,.6);tube(c,x,by+Math.max(3,h*.07)+1.4,w,.9,GOLD,.4);
+  ln(c,x,y+h*.2,x+w,y+h*.2,'rgba(0,0,0,.22)',.5);ln(c,x,y+h*.82,x+w,y+h*.82,'rgba(0,0,0,.22)',.5);riv(c,x+2,y+3,.55);riv(c,x+w-2,y+3,.55)}
+function plate(c,x,y,w,h,base){tube(c,x,y,w,h,base||DARK,.7);riv(c,x+2,y+2);riv(c,x+w-2,y+2);riv(c,x+2,y+h-2);riv(c,x+w-2,y+h-2)}
+function haz(c,x,y,w,h){c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle='#c9a24f';c.fillRect(x,y,w,h);c.fillStyle='#171a22';for(let k=-h;k<w+h;k+=5){c.beginPath();c.moveTo(x+k,y+h);c.lineTo(x+k+2.5,y+h);c.lineTo(x+k+2.5+h,y);c.lineTo(x+k+h,y);c.fill()}c.restore();c.strokeStyle=INK;c.lineWidth=.6;c.strokeRect(x,y,w,h)}
+function ring(c,cx,cy,rx,ry,base,lw){c.fillStyle=base;c.beginPath();c.ellipse(cx,cy,rx,ry,0,0,7);c.fill();c.strokeStyle=INK;c.lineWidth=lw||.7;c.stroke()}
+function led(c,x,y,col){c.fillStyle=col;c.beginPath();c.arc(x,y,1,0,7);c.fill();c.fillStyle='rgba(255,255,255,.6)';c.fillRect(x-.4,y-.5,.6,.5)}
 const CONCEPT={
- leg(c,ext){ext=ext==null?.6:ext;hull(c,4,2,40,34);const hx=40,hy=22;metal(c,34,10,14,30,'#4a5266',2);bolt(c,41,16,2);bolt(c,41,34,2);
-  const L0=26,L=L0+ext*58,ax=Math.sin(.42),ay=Math.cos(.42);let x=hx,y=hy;const seg=[[.52,13,'#8a93a6'],[.36,10,'#a7afc0'],[.30,7,'#c3cadb']];
-  c.fillStyle='#2b3347';c.beginPath();c.arc(hx,hy,6,0,7);c.fill();c.stroke();bolt(c,hx,hy,2);
-  let used=0;for(let i=0;i<3;i++){const len=L*seg[i][0]*(i?(.55+.45*ext):1);const x1=x+ax*len,y1=y+ay*len;rod(c,x,y,x1,y1,seg[i][1],seg[i][2]);if(i<2){c.fillStyle='#9a8a5a';c.save();c.translate(x1,y1);c.rotate(-.42);c.fillRect(-seg[i][1]/2-1,-2,seg[i][1]+2,4);c.strokeRect(-seg[i][1]/2-1,-2,seg[i][1]+2,4);c.restore()}x=x1;y=y1}
-  c.save();c.translate(x,y);metal(c,-13,-1,26,6,'#5b6479',2);c.restore();
-  rod(c,hx-14,hy+16,hx+ax*L*.3,hy+ay*L*.3,4,'#a7afc0');
-  c.strokeStyle='#d9a441';c.lineWidth=1;for(let k=1;k<4;k++){const t=k/4;c.beginPath();c.moveTo(hx+ax*L*.52*t-4,hy+ay*L*.52*t);c.lineTo(hx+ax*L*.52*t+4,hy+ay*L*.52*t);c.stroke()}},
- grid(c){hull(c,4,10,36,76);metal(c,34,32,12,10,'#4a5266',2);bolt(c,40,37,2);rod(c,44,37,56,37,6,'#8a93a6');
-  c.save();c.translate(56,18);c.rotate(.05);metal(c,0,0,34,38,'#6f7a92',2);c.fillStyle='#0b0f18';c.fillRect(4,4,26,30);c.strokeStyle='#aeb6c8';c.lineWidth=1.6;for(let i=1;i<5;i++){c.beginPath();c.moveTo(4+i*5.2,4);c.lineTo(4+i*5.2,34);c.stroke()}for(let i=1;i<5;i++){c.beginPath();c.moveTo(4,4+i*6);c.lineTo(30,4+i*6);c.stroke()}c.strokeStyle='#0e1322';c.lineWidth=1.2;c.strokeRect(4,4,26,30);bolt(c,2,2,1.4);bolt(c,32,2,1.4);bolt(c,2,36,1.4);bolt(c,32,36,1.4);c.restore();
-  rod(c,46,60,60,50,3,'#a7afc0');hazard(c,10,92,26,6)},
- hiad(c,inf){c.save();hull(c,34,2,28,26);c.restore();
-  for(let i=0;i<5;i++){const y=30+i*13,w=26+i*9,col=['#8a4a3c','#a85a43','#b4542f','#c4683d','#d9a441'][i];c.fillStyle=col;const g=c.createLinearGradient(48-w/2,0,48+w/2,0);g.addColorStop(0,shade(col,.2));g.addColorStop(.5,col);g.addColorStop(1,shade(col,-.4));c.fillStyle=g;rr(c,48-w/2,y,w,12,6);c.fill();c.stroke()}
-  c.strokeStyle='#e6c079';c.lineWidth=1.2;c.setLineDash([2,3]);c.beginPath();c.moveTo(48,30);c.lineTo(48,96);c.stroke();c.setLineDash([]);bolt(c,48,98,2.5)},
- drill(c){hazard(c,6,106,84,8);metal(c,14,98,68,9,'#4a5266',2);rod(c,22,98,40,40,5,'#8a93a6');rod(c,74,98,56,40,5,'#8a93a6');metal(c,36,30,24,14,'#6f7a92',2);bolt(c,42,37,2);bolt(c,54,37,2);
-  metal(c,43,14,10,20,'#aeb6c8',2);c.fillStyle='#d9a441';c.fillRect(44,16,8,4);
-  c.fillStyle='#8a93a6';c.save();c.beginPath();c.moveTo(44,44);c.lineTo(52,44);c.lineTo(48,98);c.closePath();c.fill();c.stroke();c.restore();c.strokeStyle='#d6d9df';c.lineWidth=1.4;for(let y=50;y<94;y+=7){c.beginPath();c.moveTo(45+(y-44)*.04,y);c.lineTo(51-(y-44)*.04,y+4);c.stroke()}
-  metal(c,64,52,22,22,'#6f7a92',3);c.fillStyle='#1f3a2a';c.fillRect(67,56,16,5);rod(c,52,46,66,58,3,'#a7afc0')},
- isru(c){hazard(c,4,106,88,8);metal(c,8,52,50,52,'#6f7a92',3);c.fillStyle='#10141f';rr(c,14,60,38,16,2);c.fill();c.stroke();c.fillStyle='#3f7f8a';for(let i=0;i<4;i++)c.fillRect(18+i*8,64,5,8);
-  for(let i=0;i<3;i++){c.fillStyle='#d9a441';c.beginPath();c.arc(18+i*12,92,3,0,7);c.fill();c.stroke()}
-  metal(c,62,40,14,64,'#c9bba0',6);metal(c,78,60,12,44,'#c9bba0',5);c.fillStyle='#b4542f';c.fillRect(63,64,12,5);c.fillRect(79,80,10,4);
-  rod(c,58,70,64,70,4,'#9a6a3f');rod(c,68,40,68,22,5,'#8a93a6');metal(c,62,14,14,8,'#4a5266',2);c.fillStyle='rgba(200,210,230,.25)';c.beginPath();c.arc(70,10,5,0,7);c.fill();c.beginPath();c.arc(75,4,4,0,7);c.fill()},
- winch(c){metal(c,10,14,76,16,'#4a5266',2);bolt(c,18,22,2);bolt(c,78,22,2);metal(c,24,30,48,36,'#6f7a92',4);
-  c.fillStyle='#171a22';c.beginPath();c.arc(48,50,17,0,7);c.fill();c.stroke();c.strokeStyle='#9a6a3f';c.lineWidth=2.2;for(let r=5;r<15;r+=3){c.beginPath();c.arc(48,50,r,0,7);c.stroke()}c.strokeStyle='#0e1322';c.lineWidth=1.3;bolt(c,48,50,3);
-  metal(c,70,44,18,14,'#4a5266',3);rod(c,48,66,48,98,1.8,'#c3a36a');c.strokeStyle='#d9a441';c.lineWidth=3;c.beginPath();c.arc(48,104,6,.3,Math.PI*1.7);c.stroke();c.strokeStyle='#0e1322';c.lineWidth=1.3},
- rail(c){c.save();c.translate(10,96);c.rotate(-.62);metal(c,0,-4,100,8,'#4a5266',2);for(let i=0;i<7;i++){c.fillStyle='#9a6a3f';c.beginPath();c.ellipse(12+i*13,0,3.5,9,0,0,7);c.fill();c.stroke();c.fillStyle='#c98f58';c.fillRect(11+i*13,-3,2,6)}
-  metal(c,62,-9,26,9,'#c9bba0',4);c.fillStyle='#d9a441';c.fillRect(68,-7,3,5);c.restore();
-  metal(c,4,92,44,10,'#4a5266',2);rod(c,26,92,16,108,4,'#8a93a6');rod(c,40,92,48,108,4,'#8a93a6');hazard(c,0,108,56,5);c.fillStyle='#3f7f8a';c.fillRect(52,98,18,8);c.strokeRect(52,98,18,8)},
- harpoon(c){hull(c,4,20,36,70);metal(c,34,44,22,12,'#4a5266',2);bolt(c,38,50,2);rod(c,52,50,76,38,6,'#8a93a6');rod(c,70,40,90,28,3,'#d6d9df');c.fillStyle='#d6d9df';c.beginPath();c.moveTo(90,24);c.lineTo(96,22);c.lineTo(92,32);c.closePath();c.fill();c.stroke();
-  c.strokeStyle='#c3a36a';c.lineWidth=1.4;c.setLineDash([4,3]);c.beginPath();c.moveTo(50,56);c.quadraticCurveTo(70,86,92,30);c.stroke();c.setLineDash([]);c.strokeStyle='#0e1322';c.lineWidth=1.3;rod(c,40,56,58,76,5,'#a7afc0');bolt(c,56,74,2.5)},
- rotor(c){hull(c,32,56,32,44);rod(c,48,56,48,26,5,'#8a93a6');metal(c,40,20,16,9,'#4a5266',2);bolt(c,48,24,2);
-  for(const[dx,dy,l]of[[-1,.18,44],[1,-.1,40]]){c.save();c.translate(48,18);c.rotate(dx*.0+dy);c.fillStyle='#c9bba0';c.beginPath();c.moveTo(0,-2);c.lineTo(dx*l,-1);c.lineTo(dx*l,3);c.lineTo(0,3);c.closePath();c.fill();c.stroke();c.fillStyle='#b4542f';c.fillRect(dx>0?l-9:-l,-1,9,3);c.restore()}
-  c.fillStyle='rgba(214,217,223,.1)';c.beginPath();c.ellipse(48,19,46,5,0,0,7);c.fill();rod(c,36,100,60,100,3,'#8a93a6');rod(c,40,92,38,100,2.4,'#8a93a6');rod(c,56,92,58,100,2.4,'#8a93a6')},
- scoop(c){hull(c,28,4,40,44);metal(c,22,46,52,14,'#4a5266',3);c.fillStyle='#10141f';c.beginPath();c.moveTo(30,60);c.lineTo(66,60);c.lineTo(60,92);c.lineTo(36,92);c.closePath();c.fill();c.stroke();c.strokeStyle='#3f7f8a';c.lineWidth=1.4;for(let i=0;i<4;i++){c.beginPath();c.moveTo(36+i*8,62);c.lineTo(40+i*5,90);c.stroke()}hazard(c,26,96,44,6)}
+ leg(c,ext){ext=ext==null?.6:ext;hull(c,2,0,36,62,.62);plate(c,32,12,10,26,'#4a5266');
+  const a=.3;ln(c,0,0,0,0,'#000',0);
+  c.save();c.translate(42,25);c.rotate(-a);
+  /* braço diagonal de reforço */
+  c.restore();
+  const bx=36,by=52,ex=42+Math.sin(a)*14,ey=25+Math.cos(a)*14;rod(c,bx,by,ex,ey,2.2,'#a7afc0');riv(c,bx,by,1);
+  c.save();c.translate(42,25);c.rotate(-a);
+  const Lm=24+ext*20,Li=22+ext*24;
+  tube(c,-2.2,8,4.4,Lm+2,'#b9c0cc',.6);c.fillStyle='rgba(0,0,0,.18)';
+  tube(c,-1.5,8+Lm-8,3,Li+8,'#cfd5e0',.6);
+  tube(c,-3.4,-1,6.8,20,'#9aa3b6');ln(c,-3.4,5,3.4,5,'rgba(0,0,0,.25)',.5);ln(c,-3.4,12,3.4,12,'rgba(0,0,0,.25)',.5);
+  tube(c,-4,17.6,8,2.6,GOLD,.5);tube(c,-3,8+Lm-1,6,2.2,GOLD,.5);
+  ring(c,0,0,3.6,3.6,'#2b3347',.7);riv(c,0,0,1.1);
+  const ye=8+Lm-8+Li+8;
+  ring(c,0,ye+1.2,2.1,2.1,'#59627a',.6);
+  c.fillStyle=cylg(c,-9,9,'#6b7488');c.beginPath();c.ellipse(0,ye+4,9,2.2,0,0,7);c.fill();c.strokeStyle=INK;c.lineWidth=.7;c.stroke();
+  c.fillStyle='#2b3140';c.beginPath();c.ellipse(0,ye+5.6,9,1.4,0,0,Math.PI);c.fill();
+  c.restore()},
+ grid(c){hull(c,2,6,34,100,.48);plate(c,32,32,16,16,'#4a5266');tube(c,34,36,12,3,GOLD,.4);led(c,44,44,'#6fbf73');
+  rod(c,46,40,54,36,3.2,'#a7afc0');
+  c.save();c.translate(54,14);c.transform(1,.14,0,1,0,0);
+  c.fillStyle='#10151f';c.fillRect(0,0,34,42);
+  c.strokeStyle='#7e879b';c.lineWidth=.7;for(let i=1;i<7;i++){ln(c,i*34/7,0,i*34/7,42,'#8a93a6',.7)}for(let j=1;j<8;j++){ln(c,0,j*42/8,34,j*42/8,'#8a93a6',.7)}
+  c.strokeStyle=INK;c.lineWidth=1.2;c.strokeRect(0,0,34,42);c.strokeStyle='#b9c0cc';c.lineWidth=1.6;c.strokeRect(.8,.8,32.4,40.4);
+  c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,0,34,2);for(const[x,y]of[[2,2],[32,2],[2,40],[32,40]])riv(c,x,y,.8);c.restore();
+  rod(c,48,60,60,54,2,'#8a93a6');haz(c,2,108,34,5)},
+ hiad(c){hull(c,34,0,28,24,.5);tube(c,30,23,36,5,'#4a5266');rivrow(c,33,63,25.5,6);
+  const rings=[[40,26],[52,26],[64,31],[76,38],[88,46]];
+  /* sombra do cone (escudo desdobrado, tecido grafite) */
+  for(let i=0;i<5;i++){const y=30+i*14,w=34+i*10,x=48-w/2;
+   const g=c.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'#8b90a0');g.addColorStop(.3,'#6b7080');g.addColorStop(.7,'#4a4e5b');g.addColorStop(1,'#262932');
+   c.fillStyle=g;c.beginPath();const r=7;c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w+1,y+8,x+w-r+1,y+16);c.lineTo(x+r-1,y+16);c.quadraticCurveTo(x-1,y+8,x+r,y);c.fill();c.strokeStyle=INK;c.lineWidth=.7;c.stroke();
+   c.strokeStyle='rgba(169,139,74,.8)';c.lineWidth=.6;c.setLineDash([2,2]);c.beginPath();c.moveTo(x+3,y+8);c.lineTo(x+w-3,y+8);c.stroke();c.setLineDash([]);
+   c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=.6;c.beginPath();c.moveTo(x+r,y+1.4);c.lineTo(x+w*.45,y+1.4);c.stroke()}
+  ln(c,48,28,48,100,'rgba(0,0,0,.25)',.6);haz(c,30,104,36,5)},
+ drill(c){haz(c,6,108,84,5);plate(c,12,100,72,8,'#4a5266');
+  rod(c,22,100,41,36,3,'#8a93a6');rod(c,74,100,55,36,3,'#8a93a6');rod(c,30,78,66,66,1.4,'#6f7a92');rod(c,66,78,30,66,1.4,'#6f7a92');
+  tube(c,38,18,20,22,CREAM);tube(c,38,26,20,3,GOLD,.5);rivrow(c,40,56,20,4);ln(c,38,34,58,34,'rgba(0,0,0,.22)',.5);
+  plate(c,43,40,10,7,'#4a5266');
+  /* broca helicoidal */
+  const g=c.createLinearGradient(44,0,52,0);g.addColorStop(0,'#c3cadb');g.addColorStop(.5,'#8a93a6');g.addColorStop(1,'#3d4558');
+  c.fillStyle=g;c.beginPath();c.moveTo(43.5,47);c.lineTo(52.5,47);c.lineTo(49.4,100);c.lineTo(46.6,100);c.closePath();c.fill();c.strokeStyle=INK;c.lineWidth=.7;c.stroke();
+  c.strokeStyle='#e4e8f1';c.lineWidth=.9;for(let y=50;y<96;y+=5.4){const t=(y-47)/53,hw=4.5-t*2.8;c.beginPath();c.moveTo(48-hw,y+2.4);c.lineTo(48+hw,y);c.stroke()}
+  c.fillStyle='#1c2029';c.beginPath();c.moveTo(46.6,100);c.lineTo(49.4,100);c.lineTo(48,105);c.closePath();c.fill();
+  plate(c,64,52,22,20,'#6f7a92');c.fillStyle='#0c1218';c.fillRect(67,56,16,6);c.fillStyle='#3f7f8a';c.fillRect(68,57,6,4);led(c,78,66,'#d9a441');rod(c,56,44,66,56,1.4,'#a7afc0')},
+ isru(c){haz(c,4,108,88,5);
+  tube(c,8,40,34,66,CREAM);tube(c,8,52,34,4,GOLD,.5);tube(c,8,88,34,4,GOLD,.5);ln(c,8,72,42,72,'rgba(0,0,0,.2)',.5);rivrow(c,10,40,42,6);
+  c.fillStyle=cylg(c,8,42,CREAM);c.beginPath();c.ellipse(25,40,17,5,0,0,7);c.fill();c.strokeStyle=INK;c.lineWidth=.7;c.stroke();
+  plate(c,13,60,24,12,'#2b3445');c.fillStyle='#0c1218';c.fillRect(15,62,20,8);c.fillStyle='#3f7f8a';for(let i=0;i<5;i++)c.fillRect(16+i*4,64+(i%2),2.4,4-(i%2));
+  tube(c,50,50,14,56,'#c9bba0');tube(c,50,62,14,3,GOLD,.5);tube(c,68,66,12,40,'#c9bba0');tube(c,68,76,12,3,GOLD,.5);
+  rod(c,42,70,50,70,2.4,COPPER);rod(c,64,76,68,76,2.4,COPPER);rod(c,57,50,57,26,3,'#8a93a6');plate(c,50,20,14,7,'#4a5266');
+  for(let i=0;i<4;i++){c.fillStyle='rgba(205,212,225,'+(.22-i*.04)+')';c.beginPath();c.arc(57+i*3,14-i*4,3+i,0,7);c.fill()}
+  c.strokeStyle='#8a93a6';c.lineWidth=.8;for(let i=0;i<5;i++)ln(c,84,50+i*5,92,50+i*5,'#8a93a6',1.2);ln(c,84,48,84,76,'#6f7a92',1);rod(c,80,70,84,70,1.4,COPPER)},
+ winch(c){plate(c,8,10,80,12,'#4a5266');tube(c,22,22,52,40,'#6f7a92');ln(c,22,32,74,32,'rgba(0,0,0,.25)',.5);
+  c.fillStyle='#10131a';c.beginPath();c.arc(44,44,17,0,7);c.fill();c.strokeStyle=INK;c.lineWidth=.8;c.stroke();
+  for(let r=4;r<16;r+=1.7){c.strokeStyle=r%3<1.7?'#c3a36a':'#8d7040';c.lineWidth=1.2;c.beginPath();c.arc(44,44,r,0,7);c.stroke()}
+  ring(c,44,44,3.2,3.2,'#4a5266',.7);riv(c,44,44,1);
+  tube(c,60,40,22,16,'#4a5266');tube(c,64,38,3,20,GOLD,.5);led(c,78,48,'#6fbf73');
+  ln(c,44,62,44,92,'#c3a36a',1.1);ln(c,44,62,44,92,'#0e1322',.4);
+  c.strokeStyle='#b9c0cc';c.lineWidth=2.2;c.beginPath();c.moveTo(44,92);c.lineTo(44,98);c.arc(44,102,4.2,-Math.PI/2,Math.PI*1.05);c.stroke();c.strokeStyle=INK;c.lineWidth=.6;c.stroke();ring(c,44,92,2,2,'#9aa3b6',.6)},
+ rail(c){c.save();c.translate(6,100);c.rotate(-.6);
+  rod(c,0,-3,98,-3,2,'#8a93a6');rod(c,0,3,98,3,2,'#8a93a6');for(let x=4;x<98;x+=8){ln(c,x,-3,x+4,3,'#6f7a92',.8);ln(c,x+4,-3,x,3,'#6f7a92',.8)}
+  for(let i=0;i<8;i++){const x=12+i*10;c.fillStyle=cylg(c,x-2,x+2,COPPER);c.beginPath();c.ellipse(x,0,2.6,9,0,0,7);c.fill();c.strokeStyle=INK;c.lineWidth=.6;c.stroke();ln(c,x-1,-7,x-1,7,'rgba(255,230,190,.35)',.5)}
+  tube(c,70,-5,22,8,'#c9bba0');tube(c,76,-5,3,8,GOLD,.4);c.restore();
+  plate(c,2,92,40,10,'#4a5266');rod(c,22,100,14,112,2.6,'#8a93a6');rod(c,36,100,44,112,2.6,'#8a93a6');haz(c,0,112,54,4);
+  tube(c,50,96,20,12,'#2b3445');led(c,54,100,'#6fbf73');led(c,58,100,'#d9a441')},
+ harpoon(c){hull(c,2,18,34,72,.55);plate(c,32,42,18,16,'#4a5266');
+  c.save();c.translate(44,50);c.rotate(-.6);tube(c,0,-4,34,8,CREAM);tube(c,8,-4,3,8,GOLD,.5);tube(c,24,-4,3,8,GOLD,.5);tube(c,32,-5,4,10,DARK,.6);
+  rod(c,34,0,52,0,1.6,'#d6d9df');c.fillStyle='#cfd5e0';c.beginPath();c.moveTo(52,0);c.lineTo(60,0);c.lineTo(56,-4);c.closePath();c.fill();c.strokeStyle=INK;c.lineWidth=.6;c.stroke();c.beginPath();c.moveTo(52,0);c.lineTo(60,0);c.lineTo(56,4);c.closePath();c.fill();c.stroke();c.restore();
+  c.strokeStyle='#c3a36a';c.lineWidth=1;c.beginPath();c.moveTo(48,56);c.quadraticCurveTo(66,96,92,40);c.stroke();
+  rod(c,36,66,52,80,2.8,'#a7afc0');ring(c,52,80,3,3,'#59627a',.6);tube(c,34,60,10,8,'#2b3445')},
+ rotor(c){tube(c,36,56,26,42,CREAM);tube(c,36,66,26,3,GOLD,.5);ln(c,36,84,62,84,'rgba(0,0,0,.2)',.5);rivrow(c,38,60,58,5);
+  rod(c,49,56,49,30,3.4,'#8a93a6');plate(c,42,22,14,9,'#4a5266');
+  for(const s of[-1,1]){c.save();c.translate(49,22);c.fillStyle=cylg(c,-1,1,'#3b4354');c.beginPath();c.moveTo(0,-1.4);c.lineTo(s*44,-.4);c.lineTo(s*44,1.2);c.lineTo(0,2.2);c.closePath();c.fill();c.strokeStyle=INK;c.lineWidth=.6;c.stroke();c.fillStyle='#c9a24f';c.fillRect(s>0?36:-44,-.5,8,1.5);c.restore()}
+  c.fillStyle='rgba(205,212,225,.07)';c.beginPath();c.ellipse(49,22,46,4,0,0,7);c.fill();riv(c,49,22,1.2);
+  rod(c,34,104,64,104,2,'#8a93a6');rod(c,40,96,38,104,1.6,'#8a93a6');rod(c,58,96,60,104,1.6,'#8a93a6')},
+ scoop(c){hull(c,28,2,40,46,.5);tube(c,22,48,52,9,'#4a5266');rivrow(c,25,71,52.5,7);
+  c.fillStyle='#0c1218';c.beginPath();c.moveTo(28,57);c.lineTo(68,57);c.lineTo(60,88);c.lineTo(36,88);c.closePath();c.fill();c.strokeStyle=INK;c.lineWidth=.8;c.stroke();
+  c.strokeStyle='#8a93a6';c.lineWidth=.7;for(let i=1;i<6;i++){const t=i/6;ln(c,28+t*40,57,36+t*24,88,'#8a93a6',.6)}for(let j=1;j<4;j++){const y=57+j*8,i=(y-57)/31;ln(c,28+i*8,y,68-i*8,y,'#8a93a6',.6)}
+  ln(c,36,88,60,88,'#b9c0cc',1.6);haz(c,26,96,44,5);
+  c.strokeStyle='rgba(63,127,138,.7)';c.lineWidth=.8;for(let i=0;i<4;i++)ln(c,38+i*7,91,39+i*7,100,'rgba(63,127,138,.6)',.8)}
 };
+
+function cv(el,w,h,css){const d=2;el.width=w*d;el.height=h*d;if(css!==false){el.style.width=w+'px';el.style.height=h+'px'}const c=el.getContext('2d');c.scale(d,d);c.lineJoin='round';c.lineCap='round';return c}
+function part(el,id,ext){const c=cv(el,96,120,false);CONCEPT[id](c,ext)}
 const PARTS=[
- ['Perna telescópica','Conjunto Fundação · Terra','Estende em comprimento (3 tamanhos) e dobra de volta. Muda altura, base de apoio e tolerância de pouso.','leg',null],
- ['Aleta de grade','Conjunto Fundação · Terra','Superfície móvel: guia o estágio na atmosfera sem gastar combustível; permite pousar um estágio de volta.','grid'],
- ['Escudo inflável','Conjunto Fundação · Terra','Fica compacto e infla antes da reentrada: proteção alta com pouca massa.','hiad'],
- ['Perfurador de regolito','Pioneiro lunar · Luna','No solo, extrai pedras e gelo (gasta energia) para encher o funil.','drill'],
- ['Refinaria ISRU','Pioneiro lunar · Luna','Transforma o material extraído em combustível. Muita energia: combine com Estação de recarga.','isru'],
- ['Guincho com cabo','Pioneiro lunar · Luna','Puxa rover ou carga até 60 m e prende em outra nave: monta bases.','winch'],
- ['Lançador eletromagnético','Pioneiro lunar · Luna','Lança cargas leves à órbita sem combustível, só energia.','rail'],
+ ['Perna telescópica','Fundação · Terra','Estende em comprimento (3 tamanhos) e recolhe. Muda altura, base de apoio e tolerância de pouso.','leg'],
+ ['Aleta de grade','Fundação · Terra','Superfície móvel: guia o estágio na atmosfera sem gastar combustível; permite pousar um estágio de volta.','grid'],
+ ['Escudo inflável','Fundação · Terra','Fica compacto e infla antes da reentrada: proteção alta com pouca massa.','hiad'],
+ ['Perfurador de regolito','Pioneiro lunar','No solo, extrai pedra e gelo (gasta energia) para encher o funil.','drill'],
+ ['Refinaria ISRU','Pioneiro lunar','Transforma o material extraído em combustível. Muita energia: combine com painéis.','isru'],
+ ['Guincho com cabo','Pioneiro lunar','Puxa rover ou carga até 60 m e prende em outra nave: monta bases.','winch'],
+ ['Lançador eletromagnético','Pioneiro lunar','Lança cargas leves à órbita sem combustível, só energia.','rail'],
  ['Arpão de ancoragem','Salto · luas minúsculas','Prende um cabo em corpos de gravidade quase nula: pouso sem motor.','harpoon'],
  ['Rotor','Voo local · Nix e Titã','Levanta a nave na atmosfera densa (drone); limitado pela bateria.','rotor'],
- ['Coletor de gás','Gigantes · Jovo e Glacia','Em voo baixo na atmosfera de um gigante, coleta combustível.','scoop']
-];
+ ['Coletor de gás','Gigantes · Jovo e Glacia','Em voo baixo na atmosfera de um gigante, coleta combustível.','scoop']];
 const pg=document.getElementById('pg');
-PARTS.forEach((p,i)=>{const d=document.createElement('div');d.className='pc';d.innerHTML='<canvas></canvas><div><h3>'+p[0]+'</h3><div class="st">'+p[1]+'</div><p>'+p[2]+'</p></div>';pg.appendChild(d);const c=cv(d.querySelector('canvas'),96,120);CONCEPT[p[3]](c,.7)});
-/* três estados da perna telescópica */
-(function(){const d=document.createElement('div');d.className='pc';d.innerHTML='<div style="display:flex;gap:4px"><canvas style="width:70px"></canvas><canvas style="width:70px"></canvas><canvas style="width:70px"></canvas></div><div><h3>Perna telescópica: 3 comprimentos</h3><div class="st">Curta · Média · Longa</div><p>Corrigindo a limitação atual (a perna só gira para fora): aqui os tubos <i>deslizam</i> uns dentro dos outros.</p></div>';d.style.gridColumn='1/-1';pg.insertBefore(d,pg.firstChild);[0,.5,1].forEach((e,i)=>{const c=cv(d.querySelectorAll('canvas')[i],96,120);CONCEPT.leg(c,e)})})();
-/* silhuetas trancadas e cartões de conjunto */
-function sil(id,fn,a){const el=document.getElementById(id);const c=cv(el,96,120);fn(c,a)}
-sil('cs1',CONCEPT.leg,.8);sil('cs2',CONCEPT.grid);sil('cs3',CONCEPT.hiad);sil('cs4',CONCEPT.drill);sil('cs5',CONCEPT.isru);sil('cs6',CONCEPT.winch);
-sil('cn1',CONCEPT.leg,.8);sil('cn2',CONCEPT.grid);sil('cn3',CONCEPT.hiad);
-/* animações das notificações */
+(function(){const d=document.createElement('div');d.className='pc';d.style.gridColumn='1/-1';d.innerHTML='<div style="display:flex;gap:6px"><canvas></canvas><canvas></canvas><canvas></canvas></div><div><h3>Perna telescópica: 3 comprimentos</h3><div class="st2">Curta · Média · Longa</div><p>Corrige a limitação atual (a perna só gira para fora): aqui os tubos <i>deslizam</i> uns dentro dos outros, com anéis de trava dourados.</p></div>';pg.appendChild(d);[0,.5,1].forEach((e,i)=>part(d.querySelectorAll('canvas')[i],'leg',e))})();
+PARTS.forEach(p=>{const d=document.createElement('div');d.className='pc';d.innerHTML='<canvas></canvas><div><h3>'+p[0]+'</h3><div class="st2">'+p[1]+'</div><p>'+p[2]+'</p></div>';pg.appendChild(d);part(d.querySelector('canvas'),p[3],.7)});
+[['cs1','leg',.8],['cs2','grid'],['cs3','hiad'],['cs4','drill'],['cs5','isru'],['cs6','winch'],['cn1','leg',.8],['cn2','grid'],['cn3','hiad']].forEach(a=>part(document.getElementById(a[0]),a[1],a[2]));
 function replay(el){el.classList.remove('go');void el.offsetWidth;el.classList.add('go')}
-function playN(){const a=document.getElementById('n1'),b=document.getElementById('n2');replay(a);setTimeout(()=>replay(b),4300)}
+function playN(){replay(document.getElementById('n1'));setTimeout(()=>replay(document.getElementById('n2')),4400)}
 function playBig(){replay(document.getElementById('n3'))}
-setTimeout(()=>{playN()},600);
-</script>
-<script>
-/* ===== cenas com o motor gráfico do jogo ===== */
-function paintBG(el,kind){
-  const r=el.parentElement.getBoundingClientRect();const w=360,h=700,d=2;el.width=w*d;el.height=h*d;const c=el.getContext('2d');c.scale(d,d);
-  const rng=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();
-  if(kind==='menu'||kind==='stars'){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#04060a');g.addColorStop(1,'#0b1220');c.fillStyle=g;c.fillRect(0,0,w,h);for(let i=0;i<110;i++){c.fillStyle='rgba(255,255,255,'+(.2+rng()*.6)+')';c.fillRect(rng()*w,rng()*h*.8,rng()<.1?2:1,1.2)}}
-  if(kind==='menu'){const cx=190,cy=470,R=250;const rg=c.createRadialGradient(cx,cy-30,R*.5,cx,cy,R*1.12);rg.addColorStop(0,'rgba(126,200,255,.0)');rg.addColorStop(.86,'rgba(126,200,255,.0)');rg.addColorStop(.93,'rgba(126,200,255,.35)');rg.addColorStop(1,'rgba(126,200,255,0)');c.fillStyle=rg;c.beginPath();c.arc(cx,cy,R*1.12,0,7);c.fill();
-    const pg=c.createRadialGradient(cx-70,cy-90,10,cx,cy,R);pg.addColorStop(0,'#3b6e8f');pg.addColorStop(.55,'#1d4258');pg.addColorStop(1,'#071624');c.fillStyle=pg;c.beginPath();c.arc(cx,cy,R,0,7);c.fill();
-    c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();for(let i=0;i<14;i++){c.fillStyle='rgba(95,140,90,'+(.18+rng()*.2)+')';c.beginPath();c.ellipse(cx-150+rng()*300,cy-200+rng()*120,20+rng()*50,8+rng()*18,rng(),0,7);c.fill()}c.fillStyle='rgba(255,255,255,.1)';for(let i=0;i<8;i++){c.beginPath();c.ellipse(cx-150+rng()*300,cy-190+rng()*100,30+rng()*50,4+rng()*5,0,0,7);c.fill()}c.restore();
-    const sg=c.createLinearGradient(0,0,w,0);sg.addColorStop(0,'rgba(0,0,0,.55)');sg.addColorStop(.6,'rgba(0,0,0,0)');c.fillStyle=sg;c.globalCompositeOperation='source-atop';
-    c.globalCompositeOperation='source-over';
-    /* foguete com a arte real das peças */
-    const D=window.OFData,G=window.OFGfx;if(G&&D){const S=15;c.save();c.translate(256,395);c.rotate(.28);const parts=[['pod',-1,13],['tank_l',-1,9],['tank_l',-1,5],['eng_hawk',-1,4]];
-     const stack=[['nose',0,0],['pod',0,0]];/* desenho simples por empilhamento */let y=0;const seq=['pod','tank_l','tank_l','eng_hawk'];let tot=0;const defs=seq.map(id=>D.parts.find(p=>p.id===id));defs.forEach(d=>tot+=d.h);y=-tot*S/2;
-     defs.forEach(d=>{c.save();c.translate(-d.w*S/2,y+d.h*S);c.scale(S,-S);G.drawPart(c,d,d.w,d.h,{});c.restore();y+=d.h*S});c.restore();
-     const fl=c.createRadialGradient(256+ -2,520,2,256,540,40);}
-  }
-  if(kind==='sky'||kind==='fly1'||kind==='fly2'){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#010208');g.addColorStop(1,'#0a0d14');c.fillStyle=g;c.fillRect(0,0,w,h);for(let i=0;i<80;i++){c.fillStyle='rgba(255,255,255,'+(.2+rng()*.6)+')';c.fillRect(rng()*w,rng()*h*.65,1,1.2)}
-    c.fillStyle='#51514f';c.beginPath();c.moveTo(0,560);for(let x=0;x<=w;x+=12)c.lineTo(x,540+Math.sin(x*.03)*10+Math.sin(x*.09)*4);c.lineTo(w,h);c.lineTo(0,h);c.fill();c.strokeStyle='rgba(255,255,255,.25)';c.beginPath();c.moveTo(0,560);for(let x=0;x<=w;x+=12)c.lineTo(x,540+Math.sin(x*.03)*10+Math.sin(x*.09)*4);c.stroke();
-    const D=window.OFData,G=window.OFGfx;if(G&&D){const S=16;const seq=['probe','tank_slim','eng_spark'];const defs=seq.map(id=>D.parts.find(p=>p.id===id));let tot=0;defs.forEach(d=>tot+=d.h);c.save();c.translate(180,kind==='fly1'?330:380);let y=-tot*S/2;defs.forEach(d=>{c.save();c.translate(-d.w*S/2,y+d.h*S);c.scale(S,-S);G.drawPart(c,d,d.w,d.h,{});c.restore();y+=d.h*S});c.restore()}
-    if(kind==='fly2'){c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,0,w,h)}}
-  if(kind==='planet'){const cx=el.width/2/d,cy=el.height/2/d,R=Math.min(cx,cy)-6;const pg=c.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);pg.addColorStop(0,el.dataset.c1);pg.addColorStop(1,el.dataset.c2);c.fillStyle=pg;c.beginPath();c.arc(cx,cy,R,0,7);c.fill()}
-}
+setTimeout(playN,600);
+
+function paintBG(el,kind){const w=360,h=700,d=2;el.width=w*d;el.height=h*d;const c=el.getContext('2d');c.scale(d,d);
+ const rng=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();
+ const stars=n=>{for(let i=0;i<n;i++){c.fillStyle='rgba(255,255,255,'+(.2+rng()*.6)+')';c.fillRect(rng()*w,rng()*h*.8,rng()<.1?2:1,1.2)}};
+ const sky=(a,b)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,w,h)};
+ const D=window.OFData,G=window.OFGfx;
+ const stack=(ids,S,cx,cy,rot)=>{const defs=ids.map(id=>D.parts.find(p=>p.id===id));let tot=0;defs.forEach(d=>tot+=d.h);c.save();c.translate(cx,cy);if(rot)c.rotate(rot);let y=-tot*S/2;defs.forEach(d=>{c.save();c.translate(-d.w*S/2,y+d.h*S);c.scale(S,-S);G.drawPart(c,d,d.w,d.h,{});c.restore();y+=d.h*S});c.restore()};
+ if(kind==='stars'){sky('#080b11','#111922');stars(70)}
+ if(kind==='menu'){sky('#04060a','#0b1220');stars(110);const cx=190,cy=470,R=250;
+  const rg=c.createRadialGradient(cx,cy,R*.9,cx,cy,R*1.1);rg.addColorStop(0,'rgba(126,200,255,.32)');rg.addColorStop(1,'rgba(126,200,255,0)');c.fillStyle=rg;c.beginPath();c.arc(cx,cy,R*1.1,0,7);c.fill();
+  const pg=c.createRadialGradient(cx-70,cy-90,10,cx,cy,R);pg.addColorStop(0,'#3b6e8f');pg.addColorStop(.55,'#1d4258');pg.addColorStop(1,'#071624');c.fillStyle=pg;c.beginPath();c.arc(cx,cy,R,0,7);c.fill();
+  c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();for(let i=0;i<14;i++){c.fillStyle='rgba(95,140,90,'+(.18+rng()*.2)+')';c.beginPath();c.ellipse(cx-150+rng()*300,cy-200+rng()*120,20+rng()*50,8+rng()*18,rng(),0,7);c.fill()}c.restore();
+  stack(['pod','tank_l','tank_l','eng_hawk'],14,290,330,.3)}
+ if(kind==='fly1'||kind==='fly2'){sky('#010208','#0a0d14');stars(80);c.fillStyle='#51514f';c.beginPath();c.moveTo(0,560);for(let x=0;x<=w;x+=12)c.lineTo(x,540+Math.sin(x*.03)*10+Math.sin(x*.09)*4);c.lineTo(w,h);c.lineTo(0,h);c.fill();
+  stack(['probe','tank_slim','eng_spark'],16,180,kind==='fly1'?330:380);if(kind==='fly2'){c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,0,w,h)}}}
+const LINKS=[['eng_rock','drill','Mastiga-Pedra ↔ Perfurador de regolito','O motor do Joaquim queima pedra. O perfurador enche o funil: fora da Terra, você abastece o motor alienígena com o que a Luna dá.'],
+ ['tank_pump','isru','Tanque-Bomba ↔ Refinaria ISRU','A refinaria converte gelo em combustível; o Tanque-Bomba o recebe 3× mais rápido com a nave pousada. Base reabastecedora de verdade.'],
+ ['solar_beam','rail','Raio-de-Cristal ↔ Lançador eletromagnético','O painel de cristal alimenta o lançador por feixe: refinaria e lançador funcionam na noite lunar sem bateria pesada.'],
+ ['claw','winch','Garra de Pedra ↔ Guincho com cabo','O guincho puxa, a garra agarra. Juntos capturam cápsulas de retorno e movem módulos para montar bases.'],
+ ['ant_w','ant_l','Antena Sussurro ↔ Antena-espelho de cratera','Sussurro é passiva (4.000 km). A antena-espelho numa cratera amplia o sinal para o lado oculto da Luna: acaba o “sem enlace”.'],
+ ['probe_cyc','leg_anchor','Ciclope + Pata-Âncora ↔ Pouso em cratera','O Ciclope enxerga o terreno; a Pata-Âncora trava em encosta íngreme. Habilita contratos raros em bordas de cratera.']];
+function real(el,id){const D=window.OFData,G=window.OFGfx,d=D.parts.find(p=>p.id===id);const S=Math.min(64/d.w,78/d.h,24);el.width=152;el.height=184;const c=el.getContext('2d');c.scale(2,2);c.translate(38-d.w*S/2,46+d.h*S/2);c.scale(S,-S);G.drawPart(c,d,d.w,d.h,{})}
 function ready(){
-
-const LINKS=[
- ['eng_rock','drill','Mastiga-Pedra ↔ Perfurador de regolito','O motor do Joaquim queima pedra como combustível. O perfurador enche o funil de pedra: fora da Terra, você abastece o motor alienígena com o que a Luna dá, sem tanque.'],
- ['tank_pump','isru','Tanque-Bomba ↔ Refinaria ISRU','A refinaria converte gelo em combustível; o Tanque-Bomba o recebe 3× mais rápido (bombeia enquanto a nave está pousada). Base reabastecedora de verdade.'],
- ['solar_beam','rail','Raio-de-Cristal ↔ Lançador eletromagnético','O painel de cristal alimenta o lançador à distância por feixe: a refinaria e o lançador funcionam à noite lunar sem bateria pesada.'],
- ['claw','winch','Garra de Pedra ↔ Guincho com cabo','Cabo + garra: o guincho puxa, a garra agarra. Juntos, capturam cápsulas de retorno e movem módulos para montar bases.'],
- ['ant_w','ant_l','Antena Sussurro ↔ Antena-espelho de cratera','Sussurro é passiva e alcança 4.000 km. Uma antena-espelho numa cratera lunar amplia o sinal dela para o lado oculto da Luna (resolve o “sem enlace”).'],
- ['probe_cyc','leg_anchor','Núcleo Ciclope + Pata-Âncora ↔ Pouso em cratera','O Ciclope enxerga o terreno; a Pata-Âncora trava em encosta íngreme. Habilita pousos de precisão para os contratos raros em bordas de cratera.']
-];
-(function(){const D=window.OFData,G=window.OFGfx,box=document.getElementById('lk');
- function real(el,id){const d=D.parts.find(p=>p.id===id);const S=Math.min(60/d.w,72/d.h,22);el.width=140;el.height=168;const c=el.getContext('2d');c.scale(2,2);c.translate(35-d.w*S/2,42+d.h*S/2);c.scale(S,-S);G.drawPart(c,d,d.w,d.h,{})}
+ paintBG(document.getElementById('cMenu'),'menu');paintBG(document.getElementById('cNot1'),'stars');paintBG(document.getElementById('cNot2'),'stars');paintBG(document.getElementById('cFly1'),'fly1');paintBG(document.getElementById('cFly2'),'fly2');
+ for(const[id,c1,c2]of[['cBody1','#4a8fbf','#0b2236'],['cBody2','#b9b9b4','#3a3a3d']]){const el=document.getElementById(id);const c=cv(el,70,70);const cx=35,cy=35,R=32;const g=c.createRadialGradient(cx-11,cy-13,3,cx,cy,R);g.addColorStop(0,c1);g.addColorStop(1,c2);c.fillStyle=g;c.beginPath();c.arc(cx,cy,R,0,7);c.fill();c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();for(let i=0;i<7;i++){c.fillStyle=id==='cBody1'?'rgba(95,150,95,.4)':'rgba(40,40,44,.35)';c.beginPath();c.ellipse(14+i*8,24+((i*37)%24),4+(i%3)*2.4,2.6+(i%2)*2,i,0,7);c.fill()}c.restore();c.strokeStyle='rgba(255,255,255,.12)';c.beginPath();c.arc(cx,cy,R,0,7);c.stroke()}
+ const box=document.getElementById('lk');
  LINKS.forEach(l=>{const d=document.createElement('div');d.className='lnk';d.innerHTML='<div class="pr"><canvas class="a"></canvas><span class="pl">+</span><canvas class="n"></canvas></div><h3>'+l[2]+'</h3><p>'+l[3]+'</p>';box.appendChild(d);
-  const ca=d.querySelector('.a'),cn=d.querySelector('.n');
-  if(D.parts.find(p=>p.id===l[0]))real(ca,l[0]);else{const c=cv(ca,70,84);CONCEPT.winch(c)}
-  if(CONCEPT[l[1]]){ cn.style.cssText='width:70px;height:84px';const c=cv(cn,96,120);cn.width=140;cn.height=168;const c2=cn.getContext('2d');c2.scale(140/96,140/96);c2.lineJoin='round';c2.strokeStyle='#0e1322';c2.lineWidth=1.3;CONCEPT[l[1]](c2,.7)}
-  else real(cn,l[1]);
-  ca.style.cssText+='width:70px;height:84px';cn.style.cssText+='width:70px;height:84px'});
-})();
+  const ca=d.querySelector('.a'),cn=d.querySelector('.n');real(ca,l[0]);ca.style.cssText='width:76px;height:92px';cn.style.cssText='width:76px;height:92px';
+  if(CONCEPT[l[1]]){cn.width=152;cn.height=184;const c=cn.getContext('2d');c.scale(152/96*1,152/96*1);c.lineJoin='round';c.lineCap='round';c.translate(0,-3);CONCEPT[l[1]](c,.7)}else real(cn,l[1])})}
 
-  paintBG(document.getElementById('cMenu'),'menu');paintBG(document.getElementById('cNot1'),'stars');paintBG(document.getElementById('cNot2'),'stars');paintBG(document.getElementById('cFly1'),'fly1');paintBG(document.getElementById('cFly2'),'fly2');
-  for(const [id,c1,c2] of [['cBody1','#4a8fbf','#0b2236'],['cBody2','#b9b9b4','#3a3a3d']]){const el=document.getElementById(id);const d=2;const cx=74,cy=74,R=66;el.width=148*d;el.height=148*d;const c=el.getContext('2d');c.scale(d,d);const g=c.createRadialGradient(cx-24,cy-28,6,cx,cy,R);g.addColorStop(0,c1);g.addColorStop(1,c2);c.fillStyle=g;c.beginPath();c.arc(cx,cy,R,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.12)';c.stroke();
-    c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();for(let i=0;i<7;i++){c.fillStyle=id==='cBody1'?'rgba(95,150,95,.4)':'rgba(40,40,44,.35)';c.beginPath();c.ellipse(30+i*16,50+((i*37)%50),8+(i%3)*5,5+(i%2)*4,i,0,7);c.fill()}c.restore()}
-}
-</script>
-<script>try{ready()}catch(e){console.error(e)}</script></body></html>
+try{ready()}catch(e){console.error(e)}</script></body></html>

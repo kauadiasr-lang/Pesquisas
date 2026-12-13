@@ -1,0 +1,105 @@
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="lock" viewBox="0 0 13 14"><path d="M3.5 6V4.2a3 3 0 016 0V6" fill="none" stroke="#8d95a3" stroke-width="1.4"/><rect x="1.5" y="6" width="10" height="7" rx="1" fill="#6d7584" stroke="#0e1322" stroke-width=".8"/><circle cx="6.5" cy="9.3" r="1" fill="#0e1322"/></symbol>
+<symbol id="ck" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" class="st"/></symbol>
+</defs></svg>
+
+<h1>Orbitforge · pré-visualização v2</h1>
+<p class="sub">Direção nova: <b>painel de controle de agência espacial retrô</b> (pastas, fichas de voo, ordens de serviço, carimbos) e peças redesenhadas com o traço fino e realista do jogo. As cores são as mesmas. Nada disso está no jogo ainda.</p>
+
+<h1>1 · Menu inicial e mundos</h1>
+<p class="sub">Botões são placas de metal com parafuso. Cada mundo é uma pasta de arquivo com etiqueta colorida pelo modo.</p>
+<div class="wrap">
+ <div class="col"><div class="ph"><span class="tag">Menu inicial</span><canvas class="bg" id="cMenu"></canvas>
+  <div class="sc"><div class="logo"><b>ORBITFORGE</b><i>Centro de voo</i><span class="sn">REG. Nº 0153 · SÉRIE EXP.</span></div>
+   <div class="mm">
+    <div class="mb pri"><svg viewBox="0 0 24 24"><path class="st" d="M7 4l12 8-12 8z"/></svg><span>Continuar<small>Alfa · Carreira · $ 52.300</small></span></div>
+    <div class="mb"><svg viewBox="0 0 24 24"><path class="st" d="M4 6h6l2 2h8v11H4z"/><path class="st" d="M12 11v5M9.5 13.5h5"/></svg><span>Novo mundo</span></div>
+    <div class="mb"><svg viewBox="0 0 24 24"><path class="st" d="M3 7h7l2 2h9v10H3z"/><path class="st" d="M3 11h18"/></svg><span>Meus mundos<small>3 arquivos</small></span></div>
+    <div class="mb"><svg viewBox="0 0 24 24"><path class="st" d="M5 3h10l4 4v14H5z"/><path class="st" d="M9 11h6M9 15h6M9 7h3"/></svg><span>Blueprints<small>Plantas compartilhadas</small></span></div>
+    <div class="row2"><div class="mb"><span>Ajuda</span></div><div class="mb"><span>Ajustes</span></div></div>
+   </div><div class="ver">V0.31 · BUILD 153</div></div></div><div class="cap">Continuar leva direto ao último mundo.</div></div>
+
+ <div class="col"><div class="ph"><span class="tag">Meus mundos</span>
+  <div class="sc" style="padding-top:36px"><div class="hd"><span class="back">‹</span>Arquivo de mundos<em>3 / 12</em></div>
+   <div class="fold"><span class="tb">CARREIRA</span><span class="no">Nº 001</span><h3>Alfa</h3><div class="m">$ 52.300 · 14 de 37 missões · hoje</div><div class="trk"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div>
+   <div class="fold sb"><span class="tb">SANDBOX</span><span class="no">Nº 002</span><h3>Oficina livre</h3><div class="m">sem custos · 12 projetos · ontem</div></div>
+   <div class="fold hard"><span class="tb">DIFÍCIL ×2</span><span class="no">Nº 003</span><h3>Titã</h3><div class="m">$ 31.000 · 3 de 37 missões · há 6 dias</div><div class="trk"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+   <div class="mb" style="margin-top:8px;justify-content:center;border-style:dashed;color:var(--mut)"><span>+ Abrir novo arquivo</span></div>
+   <div style="margin-top:auto;color:var(--mut);font-size:11.5px">Toque para entrar; segure para renomear, duplicar, exportar ou excluir (sempre com confirmação).</div></div></div><div class="cap">Cada pasta é um save independente. O save atual vira “Alfa”.</div></div>
+
+ <div class="col"><div class="ph"><span class="tag">Novo mundo</span>
+  <div class="sc" style="padding-top:36px"><div class="hd"><span class="back">‹</span>Novo arquivo</div>
+   <div class="fld"><label>Nome</label><div class="inp">Base Selene</div></div>
+   <div class="fld"><label>Modo</label><div class="seg"><div class="o">Sandbox<small>sem custos</small></div><div class="o on">Carreira<small>missões + $</small></div><div class="o lk"><svg class="padl"><use href="#lock"/></svg>Difícil<small>37 missões</small></div></div></div>
+   <div class="fld"><label>Regras</label>
+    <div class="tg"><span>Comunicação obrigatória</span><b>LIGADA</b></div><div class="tg"><span>Peças do Joaquim</span><b>LIGADAS</b></div><div class="tg"><span>Gravidade</span><b>×1,0</b></div><div class="tg"><span>Custo das peças</span><b>×1,0</b></div></div>
+   <div style="margin-top:auto"><div class="mb pri" style="justify-content:center">Criar mundo</div></div></div></div><div class="cap">Difícil fica trancado até completar as conquistas do normal.</div></div>
+</div>
+
+<h1>2 · Carreira: fichas de voo por corpo</h1>
+<p class="sub">Cada ficha paga na hora e ganha um carimbo ao concluir. Completar o corpo todo entrega o conjunto (silhuetas trancadas até lá).</p>
+<div class="wrap">
+ <div class="col"><div class="ph"><span class="tag">Carreira · Terra</span>
+  <div class="sc" style="padding-top:34px"><div class="tabs"><div class="t on">Terra</div><div class="t">Luna</div><div class="t lk">Mira</div><div class="t lk">Nix</div><div class="t lk">Eos</div></div>
+   <div class="bodyhd"><canvas id="cBody1"></canvas><div><h2>Terra</h2><p>2 de 3 fichas · $ 22.000</p></div></div>
+   <div class="ms done"><span class="nm">T-01</span><div class="tx"><b>Órbita baixa</b><span>Periastro acima de 80 km, com enlace</span></div><span class="stampd">CONCLUÍDO</span><div class="rw">+10.000</div></div>
+   <div class="ms done"><span class="nm">T-02</span><div class="tx"><b>Órbita alta</b><span>Apoastro ≥ 2.000 km, estável</span></div><span class="stampd">CONCLUÍDO</span><div class="rw">+12.000</div></div>
+   <div class="ms now"><span class="nm">T-03</span><div class="tx"><b>Pouso e retorno</b><span>Volte do espaço e pouse inteiro</span></div><div class="rw">$ 12.000</div></div>
+   <div class="set"><h4>Conjunto Fundação</h4><p>Falta 1 ficha. Ao completar, as 3 peças são suas.</p><div class="pr"><div class="s lk"><canvas id="cs1"></canvas><svg class="lockic"><use href="#lock"/></svg></div><div class="s lk"><canvas id="cs2"></canvas><svg class="lockic"><use href="#lock"/></svg></div><div class="s lk"><canvas id="cs3"></canvas><svg class="lockic"><use href="#lock"/></svg></div></div></div>
+   <div style="margin-top:auto;color:var(--mut);font:10.5px var(--mono)">Bônus do conjunto: <b style="color:var(--acc)">+ $ 8.000</b> · libera Luna</div></div></div><div class="cap">Silhueta trancada: você já vê o que vai ganhar.</div></div>
+
+ <div class="col"><div class="ph"><span class="tag">Carreira · Luna</span>
+  <div class="sc" style="padding-top:34px"><div class="tabs"><div class="t">Terra</div><div class="t on">Luna</div><div class="t">Mira</div><div class="t">Nix</div><div class="t lk">Eos</div></div>
+   <div class="bodyhd"><canvas id="cBody2"></canvas><div><h2>Luna</h2><p>0 de 5 fichas</p></div></div>
+   <div class="ms now"><span class="nm">L-01</span><div class="tx"><b>Órbita baixa</b><span>Estável abaixo de 150 km</span></div><div class="rw">$ 14.000</div></div>
+   <div class="ms"><span class="nm">L-02</span><div class="tx"><b>Órbita alta</b><span>Apoastro entre 600 e 1.200 km</span></div><div class="rw">$ 16.000</div></div>
+   <div class="ms"><span class="nm">L-03</span><div class="tx"><b>Pouso de sonda</b><span>Pouse e transmita telemetria</span></div><div class="rw">$ 18.000</div></div>
+   <div class="ms"><span class="nm">L-04</span><div class="tx"><b>Rover lunar</b><span>Dirija 3 km mantendo o sinal</span></div><div class="rw">$ 15.000</div></div>
+   <div class="ms"><span class="nm">L-05</span><div class="tx"><b>Tripulada e retorno</b><span>Pouso com cápsula e volta</span></div><div class="rw">$ 30.000</div></div>
+   <div class="set"><h4>Conjunto Pioneiro lunar</h4><p>Perfurador · Refinaria · Guincho · Lançador · Antena</p><div class="pr"><div class="s lk"><canvas id="cs4"></canvas><svg class="lockic"><use href="#lock"/></svg></div><div class="s lk"><canvas id="cs5"></canvas><svg class="lockic"><use href="#lock"/></svg></div><div class="s lk"><canvas id="cs6"></canvas><svg class="lockic"><use href="#lock"/></svg></div></div></div></div></div><div class="cap">O conjunto lunar conversa com os itens do Joaquim (seção 6).</div></div>
+
+ <div class="col"><div class="ph"><span class="tag">Contratos</span>
+  <div class="sc" style="padding-top:34px"><div class="hd">Ordens de serviço<em>2 ABERTAS</em></div>
+   <div class="os"><div class="top"><span>OS Nº 0042</span><span>PRAZO ∞</span></div><h3>Combustível na Base Selene</h3><div class="loc">▸ Luna · Cratera Aldo · 3,2 km do pouso anterior</div><div class="cut"></div><div class="pay"><span>400 kg · custo $ 18.400</span><b>$ 24.800</b></div></div>
+   <div class="os rare"><div class="top"><span>OS Nº 0043 · <span class="rarel">RARO</span></span><span>PRAZO ∞</span></div><h3>Torre de comunicação, lado oculto</h3><div class="loc">▸ Luna · Borda Selene · sem linha de visada</div><div class="cut"></div><div class="pay"><span>Rende $ 31.000 + peça exclusiva</span><b>Antena-espelho</b></div></div>
+   <div class="os"><div class="top"><span>OS Nº 0044</span><span>PRAZO ∞</span></div><h3>Rover no Mar da Calma</h3><div class="loc">▸ Luna · Planície Calma · 6 km</div><div class="cut"></div><div class="pay"><span>Deixar rover com enlace ativo</span><b>$ 21.000</b></div></div>
+   <div style="margin-top:auto;color:var(--mut);font-size:11.5px">Pagam o custo dos foguetes + lucro de 25 a 40%. Aceitar marca o ponto no mapa.</div></div></div><div class="cap">Contrato = papel numerado com picote. Os raros têm tom roxo.</div></div>
+</div>
+
+<h1>3 · Notificações: o carimbo</h1>
+<p class="sub">O cartão desce, <b>um carimbo bate</b> (com um “tum” seco) e some em ~3 s. Não bloqueia toque, vai para uma fila e só os grandes marcos ganham o cartão central.</p>
+<div class="wrap">
+ <div class="col"><div class="ph"><span class="tag">Missão / contrato concluído</span><div class="stage"><canvas class="bg" id="cNot1"></canvas></div>
+  <div class="ntf" id="n1"><div class="card"><div><small>Ficha T-01</small><b>Órbita baixa</b><em>+ $ 10.000</em></div><span class="stampn">CONCLUÍDO</span></div></div>
+  <div class="ntf blue" id="n2"><div class="card"><div><small>Ordem de serviço 0042</small><b>Combustível na Selene</b><em>+ $ 24.800 · lucro 35%</em></div><span class="stampn">PAGO</span></div></div>
+  <div class="replay"><button class="rb" onclick="playN()">▶ Reproduzir</button></div>
+  <div class="queue"><b>Regras:</b> 1 por vez · ~3 s · fila se vierem vários · toque abre o diário · um “tum” grave de carimbo (som gravado) · respeita “reduzir movimento”.</div></div><div class="cap">Missão (âmbar) e contrato (azul): cor + texto + carimbo.</div></div>
+
+ <div class="col"><div class="ph"><span class="tag">Conjunto completo (marco)</span><div class="stage"><canvas class="bg" id="cNot2"></canvas></div>
+  <div class="big" id="n3"><div class="card"><span class="stampb">APROVADO</span><small>Conjunto liberado</small><h2>Fundação</h2><p>Todas as fichas da Terra concluídas · + $ 8.000</p>
+   <div class="pr"><div class="s"><canvas id="cn1"></canvas><span>Perna telescópica</span></div><div class="s"><canvas id="cn2"></canvas><span>Aleta de grade</span></div><div class="s"><canvas id="cn3"></canvas><span>Escudo inflável</span></div></div>
+   <div class="mb pri" style="justify-content:center;padding:11px">Ver na oficina</div></div></div>
+  <div class="replay"><button class="rb" onclick="playBig()">▶ Reproduzir</button></div>
+  <div class="queue">Só no fim de um corpo: ~5 s, mostra as peças que você ganhou e some sozinho. O botão é opcional.</div></div><div class="cap">Você vê exatamente o que ganhou.</div></div>
+</div>
+
+<h1>4 · Voo: sinal e alvo de contrato</h1>
+<div class="wrap">
+ <div class="col"><div class="ph"><span class="tag">Voo · Luna</span><canvas class="bg" id="cFly1"></canvas>
+  <div class="hudm"><div class="tl"><div class="ttl">Luna · Sonda S1</div><span>ALTITUDE</span><b>412 m</b><span>VEL. VERT.</span><b class="a">−6 m/s</b><span>COMBUSTÍVEL</span><b>38%</b><span>BATERIA</span><b class="g">82%</b></div></div>
+  <div class="link"><div class="lk2 ok"><i></i>Enlace · 2 relés</div></div>
+  <div class="tgt"><div class="ar"></div><div class="tx">OS 0042 · 3,2 km</div><div class="tx2">Entrega de combustível</div></div></div><div class="cap">Seta + distância até o ponto; chip verde quando há enlace.</div></div>
+ <div class="col"><div class="ph"><span class="tag">Voo · sem enlace</span><canvas class="bg" id="cFly2"></canvas>
+  <div class="hudm"><div class="tl"><div class="ttl">Luna · Sonda S1</div><span>ALTITUDE</span><b>412 m</b><span>VEL. VERT.</span><b>—</b><span>COMBUSTÍVEL</span><b>—</b><span>STATUS</span><b class="r">SEM ENLACE</b></div></div>
+  <div class="link"><div class="lk2 no"><i></i>Sem enlace</div></div>
+  <div class="msg"><b>Comandos bloqueados.</b> Sonda sem tripulação precisa de enlace: antena parabólica + relé em órbita da Terra voltado para a Luna.</div></div><div class="cap">Explica por quê e o que fazer, uma vez.</div></div>
+</div>
+
+<h1>5 · Peças novas — redesenhadas</h1>
+<p class="sub">Agora no mesmo traço das peças reais: casco creme, faixa dourada, costuras, rebites miúdos, contorno fino. Sem cores de brinquedo.</p>
+<div class="pg" id="pg"></div>
+
+<h1>6 · Luna × Joaquim</h1>
+<p class="sub">Joaquim e os itens dele continuam. Luna é a <b>indústria</b> (extrair, refinar, mover); Joaquim é a <b>tecnologia estranha</b> que fecha o ciclo. À esquerda, a peça real do Joaquim.</p>
+<div class="links" id="lk"></div>
+<div class="note"><b>Joaquim como comprador:</b> troca pedra e gelo do Perfurador por créditos e por versões híbridas raras (ex.: Perfurador de cristal). Dá motivo para extrair e fecha o ciclo minerar → refinar → vender/abastecer.</div>
