@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.16
+- **Auditoria do sinal**: testei a cadeia de comunicação (sonda na Lua → relé → Terra) e as regras de alcance/bloqueio; não achei erro no cálculo. O alcance entre duas naves é √(alcance A × alcance B): da Lua (15 000 km da Terra) nem a antena parabólica sozinha chega à Terra, precisa de um relé com parabólica em órbita da Terra do lado voltado para a Lua.
+- Nova dica de voo quando fica sem sinal longe da Terra explicando isso. Teste `tests/signal.js`.
+
 ## Novidades 0.30.15
 - Botões da barra de ações do voo (pernas, painéis, RCS, recolher) com 44 px de altura (antes 29 px).
 - Telas muito estreitas (≤370 px): a leitura de altitude/velocidade desce e não fica mais por baixo da barra de controles quando ela quebra em duas linhas.
