@@ -574,7 +574,7 @@
     if (F.map) { const cc = $('#coach'); if (cc && cc.classList.contains('show')) cc.classList.remove('show'); return; }
     save.hints = save.hints || {}; if (F.coachId === 'h_stage' && !v.landed) { $('#coach').classList.remove('show'); F.coachUntil = 0; F.coachId = null; }
     if (F.coachUntil && now < F.coachUntil) return;
-    const el = Sim.elements(w, v), B = w.bodies[v.body]; el.alt = Math.hypot(v.x, v.y) - B.radius;
+    const el = Sim.elements(w, v), B = w.bodies[v.body]; el.alt = Sim.groundAlt ? Sim.groundAlt(w, v) : Math.hypot(v.x, v.y) - B.radius; // altitude acima do chão (com relevo)
     if (F.map) return; // dicas não cobrem a barra do mapa
     for (const [id, cond, text] of HINTS) {
       if (save.hints[id]) continue; let ok = false; try { ok = cond(v, el); } catch (e) { }
@@ -610,7 +610,7 @@
       if (warp > 10 && a) { a.throttle = 0; }
       // Aproximação do solo/atmosfera: limita o salto de tempo por quadro a 1/4 do tempo restante até a zona de passo fino (evita atravessar a atmosfera num único quadro).
       if (a && warp > 5 && !a.landed) {
-        const Bd = w.bodies[a.body], r = Math.hypot(a.x, a.y) || 1, alt = r - Bd.radius, fineAlt = Math.max((Bd.atmo.height || 0) + 3000, 4000), vr = (a.x * a.vx + a.y * a.vy) / r;
+        const Bd = w.bodies[a.body], r = Math.hypot(a.x, a.y) || 1, alt = Sim.groundAlt ? Sim.groundAlt(w, a) : r - Bd.radius, fineAlt = Math.max((Bd.atmo.height || 0) + 3000, 4000), vr = (a.x * a.vx + a.y * a.vy) / r;
         if (vr < -1 && alt > fineAlt) { const lim = Math.max(5, 0.25 * ((alt - fineAlt) / -vr) / Math.max(dt, 1e-3)); if (warp > lim) { warp = lim; if (!F.warpLim || now - F.warpLim > 15000) toast('Aceleração reduzida: aproximando do solo'); F.warpLim = now; } }
       }
       Sim.stepWorld(w, dt * warp, F.input); if (w.active && !w.active.dead) sampleTel(w, w.active);
@@ -720,6 +720,7 @@
     { const ab = $('#abar'); if (ab) {
         const bt = [], has = f => v.parts.some(f), Bv = F.w.bodies[v.body];
         if (has(p => p.def.type === 'solar')) { const open = v.solarTarget !== false && v.parts.some(p => p.def.type === 'solar' && (p.ext == null ? 1 : p.ext) > 0.02); bt.push(['a_solar', open ? 'Recolher painéis' : 'Abrir painéis', false]); }
+        if (has(p => p.def.id === 'leg')) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); bt.push(['a_legs', lo ? 'Recolher pernas' : 'Abrir pernas', false]); }
         if (Sim.fairingShells(v.parts).length) bt.push(['a_fair', 'Soltar carenagem', false]);
         if (has(p => p.def.pump)) bt.push(['a_pump', v.pump ? '■ Bombeando' : 'Bombear', v.pump]);
         if (v.beamMax > 0) bt.push(['a_beam', v.beam ? '■ Raio ligado' : 'Raio', v.beam]);
@@ -955,7 +956,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.4 (build 138)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.5 (build 139)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1108,6 +1109,7 @@
       case 'a_pump': { const v = F.w.active; if (v) { v.pump = !v.pump; toast(v.pump ? 'Bomba ligada: aproxime outra nave (< 50 m)' : 'Bomba desligada'); } return; }
       case 'a_beam': { const v = F.w.active; if (v) { v.beam = !v.beam; toast(v.beam ? 'Raio ligado: precisa de outra nave a menos de 20 km' : 'Raio desligado'); } return; }
       case 'a_fair': { const v = F.w.active; if (v && Sim.jettisonFairing(F.w, v, true)) { toast('Carenagem solta'); window.OFAudio && OFAudio.sfx('stage'); } return; }
+      case 'a_legs': { const v = F.w.active; if (v) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); v.legsWant = !lo; toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'a_anchor': { const v = F.w.active; if (!v) return; if (v.anchored) { v.anchored = false; toast('Âncoras soltas'); } else if (v.landed) { v.anchored = true; toast('Ancorado: sem tombar; minerando pedras'); } else toast('Só dá para ancorar pousado'); return; }

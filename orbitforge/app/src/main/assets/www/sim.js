@@ -56,6 +56,7 @@
       B.soi = B.soi || B.orbit.a * Math.pow(B.mu / P.mu, 0.4);
     }
     w.rootId = (w.S.home && w.bodies[w.S.home]) ? w.S.home : w.starId; // "raiz" para o jogo = corpo natal (onde se lança)
+    { const hb = w.bodies[w.rootId]; if (hb) hb.flat = (hb.flat || []).concat([[Math.PI / 2, 1200, 4000]]); for (const B of w.list) if (B.colony && B.colony.surf != null) B.flat = (B.flat || []).concat([[B.colony.surf, 900, 3000]]); }
     for (const p of cfg.parts) w.parts[p.id] = p;
     for (const s of cfg.scripts || []) {
       try { w.scripts.push({ mod: s.mod, fn: new Function('v', 'dt', 'api', '"use strict";' + s.code), err: false }); }
@@ -252,13 +253,50 @@
     w.vessels.push(v); w.active = v; v.holdAng = v.ang;
     return v;
   }
+
+  // ───────────── relevo do terreno (função só do corpo e do ângulo no corpo; a física e o desenho usam a mesma) ─────────────
+  // mt: amplitude das montanhas (m), lam: comprimento de onda base (m), cr: crateras [raio m, chance, profundidade/raio]
+  const TERRAIN = {
+    terra: { mt: 3200, lam: 90000 }, rusta: { mt: 2600, lam: 70000, cr: [[3000, 0.5, 0.1], [700, 0.6, 0.1]] }, vulc: { mt: 2000, lam: 50000, cr: [[2500, 0.3, 0.1]] },
+    luna: { mt: 700, lam: 45000, cr: [[5000, 0.75, 0.12], [1500, 0.8, 0.12], [350, 0.7, 0.12], [80, 0.6, 0.12]] },
+    mira: { mt: 260, lam: 20000, cr: [[2500, 0.7, 0.12], [600, 0.8, 0.12], [120, 0.7, 0.12]] }, nix: { mt: 1100, lam: 50000, cr: [[3000, 0.4, 0.1], [600, 0.5, 0.1]] },
+    eos: { mt: 140, lam: 9000, cr: [[1200, 0.7, 0.12], [250, 0.7, 0.12]] }, foba: { mt: 160, lam: 6000, cr: [[700, 0.7, 0.14], [160, 0.7, 0.14], [30, 0.7, 0.14]] },
+    dimo: { mt: 120, lam: 4000, cr: [[450, 0.7, 0.14], [100, 0.7, 0.14], [20, 0.7, 0.14]] }, cinza: { mt: 900, lam: 24000, cr: [[1800, 0.5, 0.2], [400, 0.6, 0.2]] },
+    gelo: { mt: 350, lam: 30000, cr: [[2500, 0.35, 0.08], [500, 0.5, 0.08]] }, titan: { mt: 900, lam: 50000, cr: [[3000, 0.25, 0.08]] }, nevo: { mt: 260, lam: 14000, cr: [[1500, 0.6, 0.1], [300, 0.7, 0.1]] }
+  };
+  const fr1 = x => x - Math.floor(x), h1 = (i, sd) => fr1(Math.sin(i * 127.1 + sd * 311.7) * 43758.5453);
+  const vn1 = (x, sd) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h1(i, sd) * (1 - u) + h1(i + 1, sd) * u; };
+  const fb1 = (x, lam, oct, sd, lod) => { let sum = 0, amp = 0.5, nrm = 0, l = lam; for (let o = 0; o < oct; o++) { if (l >= lod * 2.5) { sum += amp * vn1(x / l, sd + o * 7); nrm += amp; } amp *= 0.4; l /= 2.4; } return nrm ? sum / nrm : 0.5; };
+  /** altura do terreno (m, relativa ao raio médio) no ângulo s (rad, preso ao corpo); lod = metros por amostra do desenho (0 = detalhe total, usado pela física) */
+  function terrainH(B, s, lod) {
+    const sp = TERRAIN[B.id]; if (!sp || B.star) return 0; lod = lod || 0; const R = B.radius, x = s * R, sd = (B.id.charCodeAt(0) + B.id.length * 13) % 97;
+    let h = 0;
+    const cont = (() => { const t = Math.max(0, Math.min(1, (vn1(x / (sp.lam * 3), sd + 1) - 0.3) / 0.4)); return t * t * (3 - 2 * t); })();
+    const rg = 1 - Math.abs(2 * fb1(x, sp.lam, 5, sd, lod) - 1);
+    h += sp.mt * (0.28 * (fb1(x, sp.lam * 0.45, 3, sd + 3, lod) - 0.5) + cont * rg * rg * 0.95);
+    if (sp.cr) for (const [rc, pr, dp] of sp.cr) {
+      if (rc < lod * 1.5) continue; const cell = rc * 4.2, i0 = Math.floor(x / cell);
+      for (let i = i0 - 1; i <= i0 + 1; i++) {
+        if (h1(i, sd + rc) > pr) continue; const cx = (i + 0.2 + 0.6 * h1(i, sd + rc + 1)) * cell, rad = rc * (0.6 + 0.8 * h1(i, sd + rc + 2)), d = Math.abs(x - cx) / rad;
+        if (d < 1) { const q = 1 - d * d; h -= dp * rad * q * q * 1.6; } if (d < 1.7) h += 0.6 * dp * rad * Math.exp(-((d - 1) * (d - 1)) / 0.05);
+      }
+    }
+    // zonas planas: plataforma de lançamento do corpo raiz e colônia
+    const flat = B.flat; if (flat) for (const [a0, r0, r1] of flat) { const dd = Math.abs(Math.atan2(Math.sin(s - a0), Math.cos(s - a0))) * R; if (dd < r1) { const t = dd <= r0 ? 0 : (dd - r0) / (r1 - r0); h *= t * t * (3 - 2 * t); } }
+    return h;
+  }
+  const maxTerrain = B => { const sp = TERRAIN[B.id]; return sp ? sp.mt * 1.3 + 400 : 0; };
+  const groundR = (w, B, ph) => B.radius + (TERRAIN[B.id] ? terrainH(B, ph - B.omega * w.t) : 0);
+  /** altitude acima do chão (m) */
+  const groundAlt = (w, v) => { const B = w.bodies[v.body], r = Math.hypot(v.x, v.y); return TERRAIN[B.id] && r - B.radius < maxTerrain(B) ? r - groundR(w, B, Math.atan2(v.y, v.x)) : r - B.radius; };
+  const slopeAt = (w, B, ph) => { if (!TERRAIN[B.id]) return 0; const e = 6 / B.radius, s0 = ph - B.omega * w.t; return clamp(Math.atan2(terrainH(B, s0 + e) - terrainH(B, s0 - e), 12) , -0.45, 0.45); };
   function placeLanded(w, v, B) {
-    const ph = v.surf + B.omega * w.t, r = B.radius - v.b.y0 * 1; // y0 < 0 : ponto mais baixo
-    const lowest = lowestPoint(v, ph - Math.PI / 2 + v.tilt);
-    const rr = B.radius - lowest;
+    const ph = v.surf + B.omega * w.t, sl = slopeAt(w, B, ph); // sl: inclinação do chão (a nave se apoia nele)
+    const lowest = lowestPoint(v, ph - Math.PI / 2 + v.tilt - sl);
+    const rr = groundR(w, B, ph) - lowest;
     v.x = rr * Math.cos(ph); v.y = rr * Math.sin(ph);
     v.vx = -B.omega * v.y; v.vy = B.omega * v.x;
-    v.ang = ph - Math.PI / 2 + v.tilt; v.angVel = 0;
+    v.ang = ph - Math.PI / 2 + v.tilt - sl; v.angVel = 0;
   }
   /** menor componente radial (em metros relativos ao CoM) entre os cantos da nave, dado o ângulo */
   function lowestPoint(v, ang, radialAng) {
@@ -459,17 +497,18 @@
     v.charge = clamp(v.charge + (prod - cons) * dt / 3600, 0, v.batCap);
     v.powerW = prod - cons; const hasPower = v.charge > 0.001;
     // pouso assistido (Núcleo Ciclope): segura a razão de descida e freia a velocidade horizontal
-    if (v.assist && !v.landed && alt < 30000 && v.charge > 0.001) {
+    const galt = groundAlt(w, v);
+    if (v.assist && !v.landed && galt < 30000 && v.charge > 0.001) {
       const g = B.mu / (r * r), ux = v.x / r, uy = v.y / r, rv = relVel(w, B, v.x, v.y, v.vx, v.vy);
       const vr = rv[0] * ux + rv[1] * uy, hx = rv[0] - vr * ux, hy = rv[1] - vr * uy, vh = Math.hypot(hx, hy);
       const es1 = engineState(w, v, 1, pressure), aMax = es1.F / v.m;
       if (aMax > g * 1.05) {
-        const vd = -(1.2 + Math.sqrt(2 * 0.55 * (aMax - g) * Math.max(alt - 2, 0)));
+        const vd = -(1.2 + Math.sqrt(2 * 0.55 * (aMax - g) * Math.max(galt - 2, 0)));
         const tilt = vh > 2 ? clamp(vh / 25, 0, 0.9) : 0, hh = vh > 0.01 ? [hx / vh, hy / vh] : [0, 0];
         const pointX = ux * Math.cos(tilt) - hh[0] * Math.sin(tilt), pointY = uy * Math.cos(tilt) - hh[1] * Math.sin(tilt);
         v.holdAng = Math.atan2(-pointX, pointY); v.sas = 'hold';
         const aligned = Math.max(0, Math.cos(wrap(v.holdAng - v.ang)));
-        const aNeed = vr < -1.2 ? (vr * vr - 1.44) / (2 * Math.max(alt - 1, 0.5)) : 0;
+        const aNeed = vr < -1.2 ? (vr * vr - 1.44) / (2 * Math.max(galt - 1, 0.5)) : 0;
         if (aNeed > 0.45 * Math.max(aMax * Math.cos(tilt) - g, 0.1) || vh > 8) v.assistBrake = true;
         const brake = !!v.assistBrake;
         v.throttle = brake ? clamp((g + aNeed * 1.15 - (vr > -1.2 ? (vr + 1.2) * 3 : 0) + (vh > 8 ? 0.2 * aMax : 0)) / (aMax * Math.max(Math.cos(tilt), 0.3)), 0, 1) * aligned : 0;
@@ -609,7 +648,7 @@
     const rn = Math.hypot(v.x, v.y);
     const radAng = Math.atan2(v.y, v.x) - Math.PI / 2;
     const lowest = lowestPoint(v, v.ang, radAng);
-    if (rn + lowest <= B.radius) {
+    if (rn + lowest <= (rn - B.radius < maxTerrain(B) ? groundR(w, B, radAng + Math.PI / 2) : B.radius)) {
       const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy);
       const tilt = Math.abs(wrap(v.ang - radAng)) * 180 / Math.PI;
       let hard = sp > S.crashSpeed + (v.legBonus || 0) || tilt > S.crashTilt + (v.legBonus > 0 ? 12 : 0), spNow = sp, lost = [];
@@ -678,6 +717,7 @@
       for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0)) { placeLanded(w, v, w.bodies[v.body]); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
       w.t += dt;
     }
+    for (const v of live) if (v.landed && !v.dead) placeLanded(w, v, w.bodies[v.body]); // o chão gira: a nave pousada acompanha o tempo final do passo (senão ficava atrasada ~1 subpasso, ~3,5 m, em relação à plataforma)
     for (const v of live) autoChutes(w, v);
     collideVessels(w, live);
     for (const s of w.scripts) if (!s.err && w.active) {
@@ -710,7 +750,7 @@
   }
   function autoChutes(w, v) {
     if (v.dead || v.landed) return;
-    const B = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - B.radius, auto = w.S.autoChutes !== false;
+    const B = w.bodies[v.body], alt = groundAlt(w, v), auto = w.S.autoChutes !== false;
     const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, vr = (rvx * v.x + rvy * v.y) / Math.hypot(v.x, v.y); // velocidade radial relativa ao ar
     for (const p of v.parts) {
       if (p.def.type !== 'chute' || p.deployed) continue;
@@ -1041,6 +1081,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { collideVessels, solarDistFactor, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

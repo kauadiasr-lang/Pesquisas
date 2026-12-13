@@ -39,7 +39,7 @@ if(found){
   const {w,v}=mk(0); const L=w.bodies.luna; v.body='luna'; const r=L.radius+15000; v.x=0; v.y=r; v.vx=0; v.vy=0; v.ang=0; v.holdAng=0; v.sas='hold'; v.throttle=0; S.stage(w,v);
   v.throttle=0;
   for(let i=0;i<200000&&!v.dead&&!v.landed;i++){
-    const alt=Math.hypot(v.x,v.y)-L.radius, vv=(v.x*v.vx+v.y*v.vy)/Math.hypot(v.x,v.y), g=L.surfaceG;
+    const alt=S.groundAlt(w,v), vv=(v.x*v.vx+v.y*v.vy)/Math.hypot(v.x,v.y), g=L.surfaceG;
     const aMax=v.thrustN/v.m, net=aMax-g, stop=vv<0?vv*vv/(2*Math.max(net,0.1)):0;
     if(vv<0&&alt<stop*1.25+30) v.throttle=1; else v.throttle=0;
     if(alt<stop*1.25+30&&-vv<6) v.throttle=Math.min(1,g*(-vv>2?1.0:0.85)/aMax);

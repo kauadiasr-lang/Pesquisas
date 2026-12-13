@@ -562,7 +562,7 @@
     }
   }
   /** pernas de pouso abrem perto do solo (ou pousadas) e recolhem ao subir; animação suave */
-  function legExt(p, v, alt, now) { const tg = (v.landed || alt < 600 && v.vy * 0 === 0 && alt < 600) ? 1 : 0; const dt = p._lt ? Math.min(0.1, (now - p._lt) / 1000) : 0; p._lt = now; p._lx = p._lx == null ? tg : (p._lx < tg ? Math.min(tg, p._lx + dt / 0.9) : Math.max(tg, p._lx - dt / 0.9)); return Math.round(p._lx * 12) / 12; }
+  function legExt(p, v, alt, now) { const tg = v.legsWant != null ? (v.legsWant ? 1 : 0) : (v.landed || alt < 600) ? 1 : 0; const dt = p._lt ? Math.min(0.1, (now - p._lt) / 1000) : 0; p._lt = now; p._lx = p._lx == null ? tg : (p._lx < tg ? Math.min(tg, p._lx + dt / 0.9) : Math.max(tg, p._lx - dt / 0.9)); return Math.round(p._lx * 12) / 12; }
   function vessel(c, v, toS, z, camAng, active, d, X) {
     const { Sim, w, now } = X, Bd = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - Bd.radius, air = clamp(Sim.densityAt(Bd, alt) / 1.2, 0, 1);
     const s = toS(v.x, v.y); c.save(); c.translate(s[0], s[1]); c.rotate(-(v.ang - camAng)); c.scale(1 / z, -1 / z);
@@ -688,7 +688,7 @@
     c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(sx, sy, 0, sx, sy, H * 0.8); g.addColorStop(0, `rgba(255,225,170,${0.3 * vis})`); g.addColorStop(0.15, `rgba(255,200,130,${0.1 * vis})`); g.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     g = c.createRadialGradient(sx, sy, 0, sx, sy, H * 0.045); g.addColorStop(0, `rgba(255,255,240,${vis})`); g.addColorStop(0.7, `rgba(255,240,190,${0.9 * vis})`); g.addColorStop(1, 'rgba(255,220,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(sx, sy, H * 0.045, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
     // trajetos de polígono (terreno)
-    const dl = Math.min(Math.PI, 1.7 * diag / R + 0.002);
+    const dl = Math.min(Math.PI, 1.7 * diag / R + 0.002), thf = Sim.hasTerrain && Sim.hasTerrain(Bd) ? (() => { const lodM = 2 * dl * R / 170; return a => Sim.terrainH(Bd, a - rotA, lodM); })() : null;
     const polyPath = (Rr, hf) => { c.beginPath(); const n = hf ? 170 : 110; for (let i = 0; i <= n; i++) { const a = phi - dl + 2 * dl * i / n, rr = Rr + (hf ? hf(a) : 0), p = toS(rr * Math.cos(a), rr * Math.sin(a)); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } if (dl >= Math.PI) c.closePath(); else { const ri = Math.max(0, R - 3 * diag); for (const a of [phi + dl, phi - dl]) { const p = toS(ri * Math.cos(a), ri * Math.sin(a)); c.lineTo(p[0], p[1]); } c.closePath(); } };
     // halo atmosférico visto do espaço
     if (ah && alt > ah * 0.2) {
@@ -719,14 +719,14 @@
       }
     }
     // chão
-    polyPath(R); const sp0 = toS(R * Math.cos(phi), R * Math.sin(phi)), lit = 0.25 + 0.75 * day;
+    polyPath(R, thf); const sp0 = toS(R * Math.cos(phi), R * Math.sin(phi)), lit = 0.25 + 0.75 * day;
     g = c.createLinearGradient(sp0[0], sp0[1], sp0[0], sp0[1] + Math.min(H * 0.8, 9000 / z)); g.addColorStop(0, mix('#05070a', shade(gcol, 0.1), lit)); g.addColorStop(1, mix('#05070a', g2, lit)); c.fillStyle = g; c.fill();
     if (Rpx < Math.max(W, H) * 4) { // vista afastada: continentes, crateras e gelo em vez de uma bola lisa
       const fade = clamp(1 - (Rpx - Math.max(W, H) * 1.2) / (Math.max(W, H) * 2.8), 0, 1);
       if (fade > 0.01) { c.save(); c.globalAlpha = fade; planetFeatures(c, Bd, pc[0], pc[1], Rpx, d, sdx, sdy, camAng - (Bd.omega || 0) * w.t); c.restore(); }
     }
     if (z < 3) {
-      c.save(); polyPath(R); c.clip();
+      c.save(); polyPath(R, thf); c.clip();
       const cs = Math.pow(2, Math.round(Math.log2(Math.max(1.5, z * 16)))), k0 = Math.floor(((phi - rotA) * R - diag * 0.9) / cs), k1 = Math.ceil(((phi - rotA) * R + diag * 0.9) / cs);
       if (k1 - k0 < 300) for (let k = k0; k <= k1; k++) for (let j = 0; j < 3; j++) {
         const hh = hash(k * 3.1 + j * 17.7); if (hh < 0.35) continue;
@@ -736,7 +736,7 @@
       c.restore();
     }
     // linha do horizonte
-    c.beginPath(); for (let i = 0; i <= 110; i++) { const a = phi - dl + 2 * dl * i / 110, p = toS(R * Math.cos(a), R * Math.sin(a)); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
+    c.beginPath(); for (let i = 0; i <= 170; i++) { const a = phi - dl + 2 * dl * i / 170, rr = R + (thf ? thf(a) : 0), p = toS(rr * Math.cos(a), rr * Math.sin(a)); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
     if (ah) { c.strokeStyle = rgba(Bd.colors.atmo || '#9cf', 0.22 * (0.3 + day)); c.lineWidth = 7 * d; c.stroke(); }
     c.strokeStyle = mix(gcol, '#ffffff', 0.35 * lit); c.lineWidth = 1.6 * d; c.stroke();
     // plataforma e vegetação (só perto do ponto de lançamento do corpo raiz)

@@ -3,6 +3,14 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.5
+
+- **Relevo de verdade no chão**: montanhas altas nos planetas (Terra até ~3 km) e **crateras com bordas elevadas** nas luas (Luna, Mira, Foba, Dimo…), com picos e vales visíveis no horizonte. A pista de lançamento e a colônia continuam planas.
+- Veículos pousados se **inclinam com a inclinação do terreno**; a altitude do painel (ALTITUDE) agora é **acima do chão**, não acima do nível do mar.
+- **Correção**: o foguete não "teleporta" mais um pouco para a esquerda ao lançar (ficava um passo de física atrás da pista que gira).
+- **Botão "Abrir/Recolher pernas" no voo** (barra de ações): antes as pernas só abriam sozinhas abaixo de 600 m; agora dá para abrir e recolher quando quiser.
+- Teste novo: `tests/terrain.js`. Testado só em simulação, ainda não em celular real.
+
 ## Novidades 0.30.4
 
 - **Nó de manobra refeito**:
