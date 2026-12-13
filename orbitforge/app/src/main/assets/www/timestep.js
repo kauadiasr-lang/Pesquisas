@@ -38,11 +38,11 @@
       if (v.dead) continue; const p = st.prev.get(v.id); if (!p || p.body !== v.body) continue;
       const dx = v.x - p.x, dy = v.y - p.y, lim = 3 * (Math.hypot(v.vx, v.vy) * stepDt + 1);
       if (Math.hypot(dx, dy) > lim) continue; // salto (colisão, troca de referencial, teleporte): não interpola
-      saved.push([v, v.x, v.y, v.ang]);
+      saved.push([v, v.x, v.y, v.ang]); v._rv = { x: v.x, y: v.y }; // estado REAL (sem interpolar): o desenho das órbitas usa este, senão a linha treme
       v.x = p.x + dx * alpha; v.y = p.y + dy * alpha; v.ang = arc(p.ang, v.ang, alpha);
     }
     const t0 = w.t; if (st.prevT < t0 && t0 - st.prevT <= stepDt * 1.001 + 1e-9) w.t = st.prevT + (t0 - st.prevT) * alpha;
-    return function restore() { for (const s of saved) { s[0].x = s[1]; s[0].y = s[2]; s[0].ang = s[3]; } w.t = t0; };
+    return function restore() { for (const s of saved) { s[0].x = s[1]; s[0].y = s[2]; s[0].ang = s[3]; delete s[0]._rv; } w.t = t0; };
   }
   function noop() { }
   const api = { H, create, reset, advance, view, snap };

@@ -686,11 +686,13 @@
   }
 
   // ───────────── trajetória prevista (órbita kepleriana, sem arrasto) ─────────────
+  // Elementos orbitais do estado REAL (a vista interpolada move só a posição; elementos com posição interpolada + velocidade real fazem a linha da órbita tremer, mais visível com zoom)
+  function elReal(Sim, w, v) { return Sim.elements(w, v._rv ? Object.assign({}, v, v._rv) : v); }
   function pathLine(c, X, toS, d, diag, R, th) {
-    const { w, v, Sim } = X, el = Sim.elements(w, v);
+    const { w, v, Sim } = X, el = elReal(Sim, w, v), rx = v._rv ? v._rv.x : v.x, ry = v._rv ? v._rv.y : v.y;
     if (!isFinite(el.a) || !isFinite(el.e) || Math.abs(el.e - 1) < 1e-4) return;
     const s = el.ccw ? 1 : -1, p0 = el.a * (1 - el.e * el.e); if (!(p0 > 0)) return;
-    let nu0 = s * (Math.atan2(v.y, v.x) - el.argPe); nu0 = Math.atan2(Math.sin(nu0), Math.cos(nu0));
+    let nu0 = s * (Math.atan2(ry, rx) - el.argPe); nu0 = Math.atan2(Math.sin(nu0), Math.cos(nu0));
     const numax = el.bound ? Infinity : Math.acos(clamp(-1 / el.e, -1, 1)) * 0.995, span = clamp(diag * 1.5 / Math.max(el.r, 1), 0.01, Math.PI);
     let hit = null;
     const run = (from, to, n, alpha, dash) => {
@@ -1136,7 +1138,7 @@
     const mcx = (left + W) / 2, mcy = (top + H - bot) / 2, half = Math.max(40 * d, Math.min((W - left) / 2, (H - top - bot) / 2) * 0.88);
     if (!F.mz) {
       let ext = focus.radius * 3.2;
-      if (v.body === focus.id) { const e0 = Sim.elements(w, v); ext = Math.max(focus.radius * 1.5, e0.bound ? e0.ap * 1.12 : e0.r * 2, e0.r * 1.3); if (focus.parent && focus.soi && isFinite(focus.soi) && (!e0.bound || e0.ap > focus.soi)) ext = Math.max(ext, Math.min(focus.soi * 1.12, ext * 40)); }
+      if (v.body === focus.id) { const e0 = elReal(Sim, w, v); ext = Math.max(focus.radius * 1.5, e0.bound ? e0.ap * 1.12 : e0.r * 2, e0.r * 1.3); if (focus.parent && focus.soi && isFinite(focus.soi) && (!e0.bound || e0.ap > focus.soi)) ext = Math.max(ext, Math.min(focus.soi * 1.12, ext * 40)); }
       else for (const Cb of w.list) if (Cb.parent === focus.id && Cb.orbit) ext = Math.max(ext, Cb.orbit.a * 1.08);
       F.mz = ext / half * d; F.pan = [0, 0]; F.mzFit = F.mz;
     }
@@ -1176,7 +1178,7 @@
     };
     const blind = !Sim.hasSignal(w, v);
     if (v.body === focus.id && !blind) {
-      const el = Sim.elements(w, v), s = el.ccw ? 1 : -1, p0 = el.a * (1 - el.e * el.e), nmax = el.bound ? Math.PI : Math.acos(clamp(-1 / el.e, -1, 1)) * 0.98;
+      const el = elReal(Sim, w, v), s = el.ccw ? 1 : -1, p0 = el.a * (1 - el.e * el.e), nmax = el.bound ? Math.PI : Math.acos(clamp(-1 / el.e, -1, 1)) * 0.98;
       const path = () => conicPath(p0, el.e, s, el.argPe, nmax);
       path(); c.strokeStyle = rgba(th.trail, 0.25); c.lineWidth = 7 * d; c.stroke(); path(); c.strokeStyle = th.trail; c.lineWidth = 2.2 * d; c.stroke();
       const mark = (nu, label, alt) => { const r = p0 / (1 + el.e * Math.cos(nu)), ang = el.argPe + s * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); c.fillStyle = th.accent; c.save(); c.translate(pp[0], pp[1]); c.rotate(Math.PI / 4); c.fillRect(-4 * d, -4 * d, 8 * d, 8 * d); c.restore(); pill(pp[0] + 10 * d, pp[1] - 14 * d, label + ' ' + X.fmtD(alt), th.accent); };
@@ -1225,7 +1227,7 @@
       if (me) pill(p[0] + 16 * d, p[1] + 14 * d, 'Você', '#ffffff');
     }
     // cartão da órbita
-    { const L = [], el = v.body === focus.id && !blind ? Sim.elements(w, v) : null, T = X.fmtT || (s => s.toFixed(0) + 's');
+    { const L = [], el = v.body === focus.id && !blind ? elReal(Sim, w, v) : null, T = X.fmtT || (s => s.toFixed(0) + 's');
       L.push(['SUA NAVE', v.body === focus.id ? focus.name : '(em ' + w.bodies[v.body].name + ')']);
       if (blind) { L.push(['SINAL', 'SEM SINAL']); L.push(['Dados', 'indisponíveis']); } else if (w.S.commsMode !== false) { const ch = Sim.commsChain(w, v); if (ch) L.push(['Sinal', ch.length > 2 ? ch.length - 2 + ' relé' + (ch.length > 3 ? 's' : '') : 'direto']); }
       if (el) {
