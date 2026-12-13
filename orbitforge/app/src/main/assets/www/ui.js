@@ -125,7 +125,7 @@
   }
   function popItems(key) {
     const v = F && F.w && F.w.active, d = ui.screen === 'build' ? design() : null;
-    if (key === 'proj') return [{ act: 'ddup', label: 'Duplicar projeto' }, { act: 'drename', label: 'Renomear' }, { act: 'dcopy', label: 'Copiar projeto' }, { act: 'dpaste', label: 'Colar projeto' }, { sep: 1 }, { act: 'ddel', label: 'Excluir projeto' }];
+    if (key === 'proj') return [{ act: 'ddup', label: 'Duplicar projeto' }, { act: 'drename', label: 'Renomear' }, { act: 'bpshare', label: 'Compartilhar blueprint' }, { act: 'bpimport', label: 'Importar blueprint' }, { sep: 1 }, { act: 'ddel', label: 'Excluir projeto' }];
     if (key === 'stg') return [{ act: 'sdec', label: 'Estágio da peça −' }, { act: 'sinc', label: 'Estágio da peça +' }, { act: 'dauto', label: 'Estágios automáticos' }];
     if (key === 'man') return [{ act: 'node', label: F && F.node ? 'Remover nó de manobra' : 'Criar nó de manobra' }, { act: 'sasnode', label: 'Seguir a manobra (piloto)' }, { sep: 1 }, { act: 'wnd', label: 'Avançar até o nó' }, { act: 'wap', label: 'Avançar até o apoastro' }, { act: 'wpe', label: 'Avançar até o periastro' }];
     if (key === 'sas') return SAS.filter(m => (m !== 'target' || (v && Sim.nearestVessel(F.w, v, 5000))) && (m !== 'node' || F.node)).map(m => ({ act: 'sasset', label: SASN[m], on: v && v.sas === m, d: { m } }));
@@ -992,7 +992,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.17 (build 151)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.18 (build 152)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1032,6 +1032,9 @@
   function paintSet(k, v) {
     const d = design(), b = window.OFGfx.resolvePaint(d.paint || { seed: d.name }); d.paint = { hull: b.hull, acc: b.acc, pat: b.pat, text: b.text, emb: b.emb }; d.paint[k] = v; persist();
   }
+  function bpSummary() { const b = $('#bpbox'), s = $('#bpsum'); if (!b || !s) return; const r = OFBlueprint.decode(b.value, new Set(cfg.parts.map(q => q.id))); if (!b.value.trim()) { s.textContent = ''; return; }
+    s.innerHTML = r.ok ? `<b>${esc(r.design.name)}</b> · ${r.design.parts.length} <span>peças</span>` + (r.dropped ? ` · <span class="bpwarn">${r.dropped} <span>peças ignoradas</span></span>` : '') : `<span class="bpwarn">${esc(r.error)}</span>`; }
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'bpbox') bpSummary(); });
   function askPaste(title, cb) {
     ui.pasteCb = cb; const pre = N && N.paste ? N.paste() : '';
     modal(`<h2>${esc(title)}</h2><textarea id="pasteBox" style="min-height:160px" placeholder="Cole o JSON aqui">${esc(pre)}</textarea><div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="pok">Importar</button><button class="btn" data-act="mclose">Cancelar</button></div>`);
@@ -1076,6 +1079,12 @@
       case 'askok': { const i = $('#asktxt'), n = i ? i.value : '', cb = ui.askCb; ui.askCb = null; closeModal(); if (cb) cb(n); return; }
       case 'frn': { const q = F.w.vessels[+t.dataset.i]; if (!q) return; closeModal(); askText('Nome da nave', q.name, n => { n = (n || '').trim(); if (n) { q.name = n.slice(0, 40); try { persist(); } catch (e) { } toast('Renomeado'); } fleetModal(); }); return; }
       case 'ddel': if (save.designs.length > 1 && confirm('Excluir este projeto?')) { save.designs.splice(save.cur, 1); save.cur = 0; persist(); render(); } else if (save.designs.length <= 1) toast('Mantenha ao menos um projeto'); return;
+      case 'bpshare': { const st = stats(), code = OFBlueprint.encode(d), msg = 'Blueprint Orbitforge: ' + d.name + ' (' + d.parts.length + ' peças)\n' + code; ui.bpMsg = msg;
+        modal(`<h2>Blueprint</h2><div class="bpcard"><b>${esc(d.name)}</b><div class="bpmeta"><span>${d.parts.length} <span>peças</span></span><span>${(st.m / 1000).toFixed(1)} t</span><span>Δv ${Math.round(st.dv)} m/s</span><span>${money(st.cost)}</span></div></div><p class="bpmeta">Envie o código a um amigo; ele usa Projeto → Importar blueprint.</p><textarea id="bpcode" readonly style="min-height:110px">${esc(msg)}</textarea><div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="bpsend">Compartilhar</button><button class="btn" data-act="bpcopy">Copiar código</button><button class="btn" data-act="mclose">Fechar</button></div>`); return; }
+      case 'bpcopy': return copyText(ui.bpMsg || '');
+      case 'bpsend': { const m = ui.bpMsg || ''; if (N && N.share) N.share(m); else if (navigator.share) navigator.share({ text: m }).catch(() => { }); else copyText(m); return; }
+      case 'bpimport': { const pre = N && N.paste ? N.paste() : ''; modal(`<h2>Importar blueprint</h2><textarea id="bpbox" style="min-height:130px" placeholder="Cole aqui o código do blueprint">${esc(/OFBP1:/.test(pre) ? pre : '')}</textarea><div id="bpsum" class="bpmeta" aria-live="polite"></div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="bpok">Importar</button><button class="btn" data-act="mclose">Cancelar</button></div>`); bpSummary(); return; }
+      case 'bpok': { const r = OFBlueprint.decode(($('#bpbox') || {}).value, new Set(cfg.parts.map(q => q.id))); if (!r.ok) return toast(r.error); save.designs.push(r.design); save.cur = save.designs.length - 1; persist(); closeModal(); render(); toast(r.dropped ? 'Importado (' + r.dropped + ' peça(s) ignorada(s))' : 'Blueprint importado'); return; }
       case 'dcopy': return copyText(JSON.stringify(d));
       case 'dpaste': return askPaste('Colar projeto', txt => { const o = JSON.parse(txt); if (!o || !Array.isArray(o.parts)) throw new Error('Não é um projeto'); save.designs.push({ name: o.name || 'Importado', parts: o.parts, paint: o.paint && typeof o.paint === 'object' ? o.paint : undefined }); save.cur = save.designs.length - 1; persist(); render(); });
       case 'rot': if (ui.multi && ui.ms.length) return rotGroup(); return rotateSel();

@@ -332,3 +332,5 @@ body.lefty .rcsp{left:auto!important;right:8px}
 #abar .abi.off{opacity:.55;position:relative}#abar .abi.off::after{content:"";position:absolute;left:11px;right:11px;top:50%;border-top:2px solid var(--bad,#ff6b6b);transform:rotate(-35deg)}
 #abar .pill{flex-basis:100%}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.bpcard{border:1px solid #38424f;border-radius:8px;padding:8px 10px;margin-bottom:6px;background:rgba(255,255,255,.04)}.bpmeta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}.bpwarn{color:var(--bad,#ff6b6b)}

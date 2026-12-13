@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.18
+- **Blueprints para compartilhar foguetes**: no editor, menu ••• do projeto → **Compartilhar blueprint** (cartão com peças, massa, Δv e custo; botão Compartilhar abre o WhatsApp/Telegram etc., ou Copiar código) e **Importar blueprint** (cole a mensagem inteira; o código `OFBP1:…` é achado sozinho, com prévia antes de importar).
+- Validação do que vem de fora: peças desconhecidas (mods diferentes) são ignoradas e contadas, números limitados, nome limpo, máx. 400 peças. Aceita também o JSON antigo de "Copiar projeto".
+- Testes `tests/blueprint.js` e `tests/ui/bp.js`. Testado só em simulação (o botão de compartilhar do Android não foi testado em aparelho real).
+
 ## Novidades 0.30.17
 - **Pouso inclinado não explode mais**: se a nave pousa inclinada além do limite da base, ela tomba de lado e fica deitada (aviso "tombou de lado") em vez de explodir. Explosão por tombar continua só para projeto desequilibrado (centro de massa fora da base).
 - Testado só em simulação (sem aparelho Android real).

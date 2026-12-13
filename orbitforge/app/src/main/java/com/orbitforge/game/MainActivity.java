@@ -93,6 +93,16 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Abre a folha de compartilhamento do Android (WhatsApp, Telegram...) com o texto do blueprint. */
+        @JavascriptInterface
+        public void share(String text) {
+            runOnUiThread(() -> {
+                android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                it.setType("text/plain"); it.putExtra(android.content.Intent.EXTRA_TEXT, text);
+                startActivity(android.content.Intent.createChooser(it, "Compartilhar blueprint"));
+            });
+        }
+
         /** Texto da área de transferência (para importar mods colados de fora). */
         @JavascriptInterface
         public String paste() {
