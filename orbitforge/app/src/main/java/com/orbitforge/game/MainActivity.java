@@ -93,6 +93,10 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Fecha o app (botão Sair do menu inicial). */
+        @JavascriptInterface
+        public void exit() { runOnUiThread(() -> finish()); }
+
         /** Abre a folha de compartilhamento do Android (WhatsApp, Telegram...) com o texto do blueprint. */
         @JavascriptInterface
         public void share(String text) {

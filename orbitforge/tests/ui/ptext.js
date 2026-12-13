@@ -6,5 +6,5 @@ await p.evaluate(()=>__dev.act('dpaint',document.body));await p.waitForTimeout(2
 await p.click('#ptext');await p.keyboard.type('ABC DEF XYZ1234567890',{delay:20});
 const v=await p.inputValue('#ptext');
 const ok=v==='ABC DEF XYZ123'&&!!(await p.$('.overlay'));
-await p.mouse.click(5,5);const closed=!(await p.$('.overlay'));
+await p.mouse.click(5,400);const closed=!(await p.$('.overlay'));
 console.log(ok&&closed?'OK ptext':'FAIL ptext '+v+' '+closed);await b.close();process.exit(ok&&closed?0:1);})();

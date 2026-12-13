@@ -105,10 +105,11 @@
   function rod(c, x0, y0, x1, y1, th, base) { c.lineCap = 'round'; c.strokeStyle = '#0e1322'; c.lineWidth = th + 0.07; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = base; c.lineWidth = th; c.stroke(); c.strokeStyle = shade(base, 0.45); c.lineWidth = th * 0.32; c.beginPath(); c.moveTo(x0 - th * 0.15, y0); c.lineTo(x1 - th * 0.15, y1); c.stroke(); }
   function bolt(c, x, y, r) { c.fillStyle = '#cfd6e6'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.02; c.stroke(); }
   /** arte nova (perna, motor lateral, RCS, painel solar) desenhada em y para baixo; devolve true se tratou a peça */
+  const NEWART = { grid_fin: 1, shield_infl: 1, drill_reg: 1, isru: 1, ant_mirror: 1 };
   function artNew(c, def, w, h, o) {
     const id = def.id, t = def.type, steel = '#8a93a6', dark = '#4a5266';
     const isRcs = t === 'rcs' && def.look !== 'ring' && def.look !== 'wheel';
-    if (!(id === 'charger' || id === 'plug' || id === 'leg' || id === 'eng_side' || isRcs || def.wheel || (t === 'solar' && !def.alien))) return false;
+    if (!(id === 'charger' || id === 'plug' || id === 'leg' || def.tele || NEWART[id] || id === 'eng_side' || isRcs || def.wheel || (t === 'solar' && !def.alien))) return false;
     c.save(); c.translate(0, h); c.scale(1, -1); c.lineJoin = 'round'; c.strokeStyle = '#0e1322'; c.lineWidth = 0.04;
     if (id === 'charger') { // estação de recarga: caixa de baterias, para-raios e tomada
       metal(c, 0.04, h * 0.1, w - 0.08, h * 0.86, '#6f7a92', 0.05); for (let k = 0; k < 3; k++) { c.fillStyle = '#1f3a2a'; rr(c, w * 0.1, h * (0.2 + k * 0.2), w * 0.8, h * 0.13, 0.03); c.fill(); c.stroke(); c.fillStyle = '#5fe08a'; rr(c, w * 0.13, h * (0.22 + k * 0.2), w * (0.2 + 0.2 * k), h * 0.09, 0.02); c.fill(); }
@@ -128,6 +129,54 @@
         c.strokeStyle = '#0e1322'; c.lineWidth = 0.04; c.fillStyle = '#7a8398'; c.beginPath(); c.arc(0, 0, r * 0.6, 0, 7); c.fill(); c.stroke();
         for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; rod(c, 0, 0, Math.cos(a) * r * 0.52, Math.sin(a) * r * 0.52, r * 0.1, '#aab2c4'); }
         c.fillStyle = '#d0d6e4'; c.beginPath(); c.arc(0, 0, r * 0.16, 0, 7); c.fill(); c.stroke(); c.restore(); }
+    } else if (id === 'grid_fin') { // aleta de grade: moldura com treliça, eixo de articulação no casco
+      metal(c, 0, h * 0.04, w * 0.16, h * 0.34, dark, 0.04); bolt(c, w * 0.08, h * 0.12, 0.022); bolt(c, w * 0.08, h * 0.3, 0.022);
+      const fx0 = w * 0.16, fw = w * 0.82, fy0 = h * 0.08, fh = h * 0.86;
+      c.fillStyle = '#10151f'; c.fillRect(fx0, fy0, fw, fh);
+      c.strokeStyle = '#aeb6c8'; c.lineWidth = 0.05; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(fx0 + fw * k / 4, fy0); c.lineTo(fx0 + fw * k / 4, fy0 + fh); c.stroke(); }
+      for (let k = 1; k < 5; k++) { c.beginPath(); c.moveTo(fx0, fy0 + fh * k / 5); c.lineTo(fx0 + fw, fy0 + fh * k / 5); c.stroke(); }
+      c.strokeStyle = '#0e1322'; c.lineWidth = 0.04; c.strokeRect(fx0, fy0, fw, fh); c.strokeStyle = '#d9dfec'; c.lineWidth = 0.06; c.strokeRect(fx0 + 0.02, fy0 + 0.02, fw - 0.04, fh - 0.04);
+      c.fillStyle = '#d9b23c'; c.fillRect(fx0 + fw * 0.62, fy0 + 0.02, fw * 0.3, 0.07);
+    } else if (id === 'shield_infl') { // disco inflável: anel de tecido sobre núcleo rígido; abre ao esquentar
+      const ex = o && o.fired ? 1 : 0.55;
+      c.fillStyle = '#2a2f3d'; rr(c, w * 0.08, h * 0.45, w * 0.84, h * 0.5, 0.05); c.fill(); c.stroke();
+      const lobes = 5, lw = w * 0.84 / lobes;
+      for (let k = 0; k < lobes; k++) { const lx = w * 0.08 + k * lw, g2 = c.createLinearGradient(lx, 0, lx + lw, 0); g2.addColorStop(0, '#34394a'); g2.addColorStop(0.5, '#7a8296'); g2.addColorStop(1, '#2f3445');
+        c.fillStyle = g2; rr(c, lx + 0.01, h * (0.12 + 0.2 * (1 - ex)), lw - 0.02, h * (0.8 - 0.2 * (1 - ex)), lw * 0.4); c.fill(); c.stroke(); }
+      c.fillStyle = '#d9b23c'; c.fillRect(w * 0.08, h * 0.5, w * 0.84, h * 0.07); c.fillStyle = '#c6cde0'; c.beginPath(); c.arc(w * 0.5, h * 0.78, h * 0.09, 0, 7); c.fill(); c.stroke();
+    } else if (id === 'drill_reg') { // torre de perfuração: mastro de treliça, cabeçote e broca helicoidal
+      metal(c, w * 0.08, 0, w * 0.84, h * 0.12, dark, 0.04);
+      for (const sx of [0.22, 0.78]) rod(c, w * sx, h * 0.12, w * sx, h * 0.62, w * 0.06, '#aab2c4');
+      c.strokeStyle = '#7e879b'; c.lineWidth = 0.035; for (let k = 0; k < 4; k++) { const y0 = h * (0.12 + k * 0.125), y1 = y0 + h * 0.125; c.beginPath(); c.moveTo(w * 0.22, k % 2 ? y1 : y0); c.lineTo(w * 0.78, k % 2 ? y0 : y1); c.stroke(); }
+      const ph = o && o.t != null ? o.t : 0; metal(c, w * 0.3, h * 0.3, w * 0.4, h * 0.2, '#c9a24a', 0.04); metal(c, w * 0.38, h * 0.5, w * 0.24, h * 0.1, steel, 0.04);
+      const bx = w * 0.5, bw = w * 0.1; c.fillStyle = '#6a7388'; c.beginPath(); c.moveTo(bx - bw, h * 0.6); c.lineTo(bx + bw, h * 0.6); c.lineTo(bx, h * 0.97); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#d6dbe6'; c.lineWidth = 0.035; for (let k = 0; k < 5; k++) { const y = h * (0.64 + k * 0.065); c.beginPath(); c.moveTo(bx - bw * (1 - k * 0.19), y + (k % 2) * 0.02); c.lineTo(bx + bw * (1 - k * 0.19), y + 0.04 - (k % 2) * 0.02); c.stroke(); }
+      hazard(c, w * 0.1, h * 0.015, w * 0.8, h * 0.07, 0.12, '#d9b23c', '#1a1f2e');
+    } else if (id === 'isru') { // refinaria: tanque cilíndrico, funil de entrada de rocha, serpentina e chaminé
+      metal(c, w * 0.06, 0, w * 0.88, h * 0.1, dark, 0.04);
+      const g2 = c.createLinearGradient(w * 0.12, 0, w * 0.62, 0); g2.addColorStop(0, '#9c917c'); g2.addColorStop(0.4, '#e6dcc4'); g2.addColorStop(1, '#8c826d');
+      c.fillStyle = g2; rr(c, w * 0.12, h * 0.16, w * 0.5, h * 0.7, w * 0.12); c.fill(); c.stroke();
+      c.strokeStyle = '#6a604e'; c.lineWidth = 0.04; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(w * 0.12, h * (0.16 + 0.7 * k / 4)); c.lineTo(w * 0.62, h * (0.16 + 0.7 * k / 4)); c.stroke(); }
+      c.fillStyle = '#4a5266'; c.beginPath(); c.moveTo(w * 0.66, h * 0.12); c.lineTo(w * 0.96, h * 0.12); c.lineTo(w * 0.86, h * 0.34); c.lineTo(w * 0.76, h * 0.34); c.closePath(); c.fill(); c.stroke();
+      rod(c, w * 0.81, h * 0.34, w * 0.81, h * 0.5, w * 0.05, '#aab2c4'); rod(c, w * 0.81, h * 0.5, w * 0.62, h * 0.55, w * 0.04, '#aab2c4');
+      c.fillStyle = '#3aa86b'; c.beginPath(); c.arc(w * 0.74, h * 0.72, h * 0.04, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#d9b23c'; c.fillRect(w * 0.68, h * 0.8, w * 0.26, h * 0.06);
+      rod(c, w * 0.5, h * 0.86, w * 0.5, h * 0.97, w * 0.07, '#c9bba0');
+    } else if (id === 'ant_mirror') { // prato segmentado: bojo prateado, interior côncavo com nervuras, alimentador no foco
+      metal(c, w * 0.4, h * 0.72, w * 0.2, h * 0.28, dark, 0.04); rod(c, w * 0.5, h * 0.74, w * 0.5, h * 0.62, w * 0.06, '#aab2c4');
+      const cx = w * 0.5, rx = w * 0.47, ry = h * 0.13, ty = h * 0.34, g2 = c.createLinearGradient(0, ty, 0, h * 0.74); g2.addColorStop(0, '#e9edf5'); g2.addColorStop(1, '#7f889c');
+      c.fillStyle = g2; c.beginPath(); c.moveTo(cx - rx, ty); c.quadraticCurveTo(cx, h * 0.98, cx + rx, ty); c.ellipse(cx, ty, rx, ry, 0, 0, Math.PI, true); c.closePath(); c.fill(); c.stroke();
+      const g3 = c.createRadialGradient(cx, ty, 0.02, cx, ty, rx); g3.addColorStop(0, '#f6f8fc'); g3.addColorStop(1, '#9aa3b8'); c.fillStyle = g3; c.beginPath(); c.ellipse(cx, ty, rx, ry, 0, 0, 7); c.fill(); c.stroke();
+      c.strokeStyle = '#6a7388'; c.lineWidth = 0.03; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 8 * 2; c.beginPath(); c.moveTo(cx, ty); c.lineTo(cx + Math.cos(a) * rx * 0.96, ty + Math.sin(a) * ry * 0.96); c.stroke(); }
+      rod(c, cx, ty, cx, h * 0.06, w * 0.035, '#cfd6e6'); c.fillStyle = '#d9b23c'; c.beginPath(); c.arc(cx, h * 0.06, w * 0.06, 0, 7); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.03; c.stroke();
+    } else if (def.tele) { // perna telescópica: 3 tubos que deslizam, anéis de trava dourados e sapata larga
+      const ex = o && o.ext != null ? clamp(o.ext, 0, 1) : 0, L = h * (0.42 + 0.56 * ex), cx = w / 2, tw = [w * 0.62, w * 0.46, w * 0.32];
+      metal(c, w * 0.08, 0, w * 0.84, h * 0.07, dark, 0.03); bolt(c, w * 0.2, h * 0.035, 0.022); bolt(c, w * 0.8, h * 0.035, 0.022);
+      for (let k = 0; k < 3; k++) { const y0 = h * 0.07 + (L - h * 0.07 - h * 0.05) * k / 3 * (k === 0 ? 0 : 1), y1 = h * 0.07 + (L - h * 0.12) * (k + 1) / 3 + (k === 2 ? h * 0.05 : h * 0.02);
+        const g2 = c.createLinearGradient(cx - tw[k] / 2, 0, cx + tw[k] / 2, 0); g2.addColorStop(0, shade('#8f969f', -0.25)); g2.addColorStop(0.35, '#c4cad4'); g2.addColorStop(1, shade('#8f969f', -0.35));
+        c.fillStyle = g2; c.fillRect(cx - tw[k] / 2, y0, tw[k], y1 - y0); c.strokeRect(cx - tw[k] / 2, y0, tw[k], y1 - y0);
+        if (k < 2) { c.fillStyle = '#c9a24a'; c.fillRect(cx - tw[k] / 2 - 0.02, y1 - h * 0.025, tw[k] + 0.04, h * 0.03); c.strokeRect(cx - tw[k] / 2 - 0.02, y1 - h * 0.025, tw[k] + 0.04, h * 0.03); } }
+      rod(c, cx + tw[0] * 0.28, h * 0.1, cx + tw[0] * 0.28, L * 0.55, w * 0.05, '#a7afc0'); // pistão do amortecedor
+      metal(c, w * 0.04, L - h * 0.05, w * 0.92, h * 0.07, '#5b6479', 0.03); hazard(c, w * 0.12, L - h * 0.035, w * 0.76, h * 0.03, 0.08, '#d9b23c', '#1a1f2e');
     } else if (id === 'leg') { if (o && o.anch === 'R') { c.translate(w, 0); c.scale(-1, 1); } // perna articulada (espelhada quando fica à esquerda do eixo): recolhida junto ao casco, aberta em diagonal com amortecedor
       const ex = o && o.ext != null ? clamp(o.ext, 0, 1) : 0, hx = w * 0.2, hy = h * 0.16;
       const fx = w * (0.22 + 0.62 * ex), fy = h * (0.9 - 0.02 * ex);
@@ -599,7 +648,7 @@
         for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff4e6' : '#ff7e33'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, Math.PI + i * Math.PI / 6, Math.PI + (i + 1) * Math.PI / 6); c.closePath(); c.fill(); }
         c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 0.06; c.beginPath(); c.arc(cx, cy, r, Math.PI, 0); c.stroke();
       }
-      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { fx: p.fx, fy: p.fy, img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : p.def.id === 'leg' ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'leg') ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
+      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { fired: p.fired, fx: p.fx, fy: p.fy, img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : (p.def.id === 'leg' || p.def.tele) ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'leg' || p.def.tele) ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
     }
     if (v.jts) skirts(c, v.jts);
     if (v.fairFx && v.fairFx.length) { // carenagem aberta: as duas metades giram para fora e caem, depois somem
@@ -1032,6 +1081,11 @@
       const bg = c.createRadialGradient(p[0] + lx * r * 0.45, p[1] + ly * r * 0.45, r * 0.05, p[0], p[1], r); bg.addColorStop(0, shade(b.colors.ground || '#888', 0.35)); bg.addColorStop(0.6, b.colors.ground || '#888'); bg.addColorStop(1, shade(b.colors.ground || '#888', -0.7)); c.fillStyle = bg; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); planetFeatures(c, b, p[0], p[1], r, d, lx, ly, -(b.omega || 0) * w.t); drawRing(c, b, p[0], p[1], r, false);
     };
     ball(focus, 0, 0);
+    for (const mk of F.marks || []) if (mk.body === focus.id) { // ponto de pouso de uma ordem de serviço
+      const p = P(focus.radius * Math.cos(mk.th), focus.radius * Math.sin(mk.th)), s = 7 * d, col = '#f0a830';
+      c.save(); c.translate(p[0], p[1]); c.strokeStyle = '#0e1322'; c.lineWidth = 3 * d; c.fillStyle = col; c.beginPath(); c.moveTo(0, -s); c.lineTo(s, 0); c.lineTo(0, s); c.lineTo(-s, 0); c.closePath(); c.stroke(); c.fill();
+      c.fillStyle = '#0e1322'; c.fillRect(-1.2 * d, -s * 0.45, 2.4 * d, s * 0.9); c.restore();
+      pill(p[0] + 10 * d, p[1] - 8 * d, '◎ ' + (mk.label || 'OS'), col); }
     for (const Cb of w.list) if (Cb.parent === focus.id) {
       const s = Sim.bodyRel(w, Cb, w.t), p = P(s.x, s.y); c.strokeStyle = 'rgba(150,170,220,.28)'; c.lineWidth = d; c.beginPath(); c.arc(P(0, 0)[0], P(0, 0)[1], Cb.orbit.a / z, 0, 7); c.stroke();
       c.strokeStyle = 'rgba(255,255,255,.22)'; c.setLineDash([3 * d, 5 * d]); c.beginPath(); c.arc(p[0], p[1], Cb.soi / z, 0, 7); c.stroke(); c.setLineDash([]); ball(Cb, s.x, s.y); { const isT = F.tgtBody === Cb.id, pe = F.node && F.nodePred && F.nodePred.enc && F.nodePred.enc.id === Cb.id; if (isT) { c.strokeStyle = pe ? '#7be08a' : '#ffd36a'; c.lineWidth = 2 * d; c.setLineDash([4 * d, 3 * d]); c.beginPath(); c.arc(p[0], p[1], Math.max(Cb.radius / z, 3 * d) + 7 * d, 0, 7); c.stroke(); c.setLineDash([]); } pill(p[0] + 10 * d, p[1] - 12 * d, (isT ? '🎯 ' : '') + Cb.name + (pe ? ' ✔' : ''), pe ? '#7be08a' : isT ? '#ffd36a' : '#cfd8f0'); }

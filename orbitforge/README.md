@@ -3,6 +3,18 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.31.0
+
+- **Menu inicial e mundos**: o app abre num menu (Continuar, Novo mundo, Meus mundos, Blueprints, Ajuda, Sair). Cada mundo é um arquivo separado (projetos, fundos, missões e voo próprios): Sandbox, Carreira ou Difícil. Renomear, duplicar e excluir pelos três pontos; botão ☰ volta ao menu.
+- **Modo Difícil**: planetas, luas e órbitas ×2 (μ ×4, a gravidade de superfície não muda) e recompensas ×1,6. Libera ao concluir todas as missões numa Carreira.
+- **Comunicação obrigatória (Carreira/Difícil)**: nave sem tripulação sem enlace com o controle não obedece (motor e estágio bloqueados) até recuperar sinal; cápsulas tripuladas sempre obedecem. Sandbox não tem a regra.
+- **Conjuntos por corpo**: Fundação (Terra) e Pioneiro lunar (Luna) — completar as missões (novas: Órbita alta, Órbita lunar alta) libera peças exclusivas e paga bônus.
+- **Peças novas**: pernas telescópicas S/M/L, aleta de grade, escudo inflável (abre sozinho ao esquentar), perfurador de regolito, refinaria ISRU (rocha → combustível) e antena-espelho (exclusiva de contratos raros, alcance ×4 pousada).
+- **Contratos de pouso (ordens de serviço)**: pouse até 280 m de um ponto marcado na Luna/Mira, às vezes com combustível sobrando; o ponto aparece no mapa e a distância/direção no HUD. Pagam custo + lucro; 5% são raros e dão uma peça exclusiva.
+- **Avisos que não atrapalham**: faixa curta de 3 s para missão/contrato (toque abre o diário); cartão grande só ao completar um conjunto. Corrigido cartão que aparecia fora da tela.
+- Ainda não feito (previsto no preview): guincho, trilho, arpão, rotor e coletor.
+- Testado só em simulação (Chromium headless); não testado em aparelho Android real.
+
 ## Novidades 0.30.18
 - **Blueprints para compartilhar foguetes**: no editor, menu ••• do projeto → **Compartilhar blueprint** (cartão com peças, massa, Δv e custo; botão Compartilhar abre o WhatsApp/Telegram etc., ou Copiar código) e **Importar blueprint** (cole a mensagem inteira; o código `OFBP1:…` é achado sozinho, com prévia antes de importar).
 - Validação do que vem de fora: peças desconhecidas (mods diferentes) são ignoradas e contadas, números limitados, nome limpo, máx. 400 peças. Aceita também o JSON antigo de "Copiar projeto".

@@ -23,7 +23,7 @@
     }
   }
   /** Junta o padrão com todos os mods ativos (na ordem). Retorna a configuração final do mundo. */
-  function buildConfig(defaults, mods) {
+  function buildConfig(defaults, mods, opts) {
     const cfg = clone({ settings: defaults.settings, bodies: defaults.bodies, parts: defaults.parts });
     cfg.scripts = [];
     for (const m of mods || []) {
@@ -33,6 +33,8 @@
       mergeList(cfg.parts, m.parts);
       if (m.script && String(m.script).trim()) cfg.scripts.push({ mod: m.name || m.id || 'mod', code: String(m.script) });
     }
+    /* modo difícil: planetas e distâncias multiplicados (a gravidade de superfície fica; μ = g·R² cresce com k²) */
+    const K = opts && +opts.scale; if (K > 1 && K <= 4) { cfg.settings.worldScale = K; for (const b of cfg.bodies) { b.radius *= K; if (b.orbit && b.orbit.a) b.orbit.a *= K; if (b.soi) b.soi *= K; } }
     if (!isFinite(cfg.settings.cd)) cfg.settings.cd = 0.4;
     if (!isFinite(cfg.settings.heatK)) cfg.settings.heatK = 8e-7;
     if (!isFinite(cfg.settings.cool)) cfg.settings.cool = 0.02;
@@ -199,12 +201,12 @@
       if (d.antenna) antR = Math.max(antR, d.antenna);
       rcsT += d.rcsTorque || 0; rcsF += d.rcsFlow || 0; rcsL += d.rcsThrust || 0;
       if (d.type === 'fairing' && !p.fired && v.parts.some(q => q.def.fairTip)) shield += 0.55;
-      gen += d.genW || 0; shield += (d.heatResist || 0) * (d.ablative ? 0.63 + 0.37 * (p.abl == null ? 1 : p.abl) : 1);
+      gen += d.genW || 0; shield += (d.heatResist || 0) * (d.inflate && !p.fired ? 0.2 : 1) * (d.ablative ? 0.63 + 0.37 * (p.abl == null ? 1 : p.abl) : 1);
       if (d.passive) passR = Math.max(passR, d.antenna || 0); beamW += d.beamW || 0; if (d.assist) assist = 1; legs += d.crashBonus || 0;
       if (d.heatTol) htol = Math.min(htol, d.heatTol);
     }
-    v.passR = passR; v.beamMax = beamW; v.chargeRate = 0; v.depotRate = 0; v.hasPlug = false; for (const p of v.parts) { if (p.def.depotRate) v.depotRate += p.def.depotRate; if (p.def.chargeRate) v.chargeRate += p.def.chargeRate; if (p.def.plug) v.hasPlug = true; } v.hasAssist = !!assist;
-    v.antR = antR; v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
+    v.passR = passR; v.beamMax = beamW; v.chargeRate = 0; v.depotRate = 0; v.hasPlug = false; for (const p of v.parts) { if (p.def.depotRate) v.depotRate += p.def.depotRate; if (p.def.chargeRate) v.chargeRate += p.def.chargeRate; if (p.def.plug) v.hasPlug = true; } v.drillRate = 0; v.isruRate = 0; for (const p of v.parts) { if (p.def.drillRate) v.drillRate += p.def.drillRate; if (p.def.isruRate) v.isruRate += p.def.isruRate; } v.hasAssist = !!assist;
+    v.mirrorA = 1; for (const p of v.parts) if (p.def.landedBoost) v.mirrorA = Math.max(v.mirrorA, p.def.landedBoost); v.antR = antR; v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
     v.rcsLin = rcsL; v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
     { let dF = 0, dV = 0, dW = 0, n = 0; for (const p of v.parts) if (p.def.driveF) { dF += p.def.driveF; dV += p.def.speed || 8; dW += p.def.driveW || 50; n++; } v.hasCab = v.parts.some(p => p.def.id === 'rover_cab'); if (!v.hasCab) { dF = 0; dV = 0; dW = 0; } /* só a cabine de rover comanda rodas */ v.driveF = dF; v.driveV = n ? dV / n : 0; v.driveW = dW; v.wheels = n; } // rodas: tração, velocidade média e consumo
     { let lo = Infinity; for (const p of v.parts) for (const q of p.pts) lo = Math.min(lo, q[1]); let b0 = Infinity, b1 = -Infinity; // base de apoio = pontos reais do contorno rente ao solo
@@ -491,6 +493,12 @@
     const S = w.S; let B = w.bodies[v.body]; v.age += dt;
     const r = Math.hypot(v.x, v.y), alt = r - B.radius, rho = densityAt(B, alt), pressure = B.atmo && B.atmo.density0 ? rho / B.atmo.density0 : 0;
     const wasActive = v === w.active;
+    // comunicação obrigatória (carreira): nave SEM tripulação e sem enlace com o centro de controle não obedece (motor desliga, sem comandos; a atitude só se mantém)
+    if (S.commsRequired && v.age > 3) {
+      const crewed = v.parts.some(p => p.def.crew);
+      if (!crewed && !hasSignal(w, v)) { if (!v.noLink) { v.noLink = true; w.events.push({ t: w.t, kind: 'warn', msg: 'Sem enlace: a nave sem tripulação não obedece até recuperar o sinal', vid: v.id }); } v.throttle = 0; if (ctl) ctl = { rot: 0, drive: 0 }; }
+      else if (v.noLink) { v.noLink = false; w.events.push({ t: w.t, kind: 'info', msg: 'Enlace restabelecido', vid: v.id }); }
+    } else if (v.noLink) v.noLink = false;
     if (!v.landed && v.age > 0.5) v.flew = true; // já decolou alguma vez: não pode mais ser recolhido com reembolso
     if (v.throttle && !v.hasPod && !v.parts.some(p => p.def.type === 'pod')) v.throttle = 0; // sem cápsula/núcleo não há quem comande: motor a líquido desliga (foguete sólido queima até acabar)
     // energia
@@ -580,6 +588,7 @@
         v.x += radial[0] * 0.05; v.y += radial[1] * 0.05;
       } else {
         if (v.anchored && (F > 0 || !v.parts.some(p => p.def.anchor))) v.anchored = false;
+        drillIsru(w, v, dt);
         if (v.anchored) { v.rocks = Math.min(5000, (v.rocks || 0) + v.parts.reduce((a, p) => a + (p.def.mineRate || 0), 0) * dt); v.tipV = 0; v.tilt = v.tilt * 0.98; }
         else if (S.tipOver !== false && F <= 0 && v.baseX0 != null && v.rideOn == null) { // tombar: centro de massa fora da base de apoio
           let off = v.baseX0 > 0.02 ? 1 : v.baseX1 < -0.02 ? -1 : 0, byTilt = false;
@@ -705,6 +714,7 @@
       let ab = false; for (const p of v.parts) if (p.def.ablative && (p.abl == null || p.abl > 0)) { p.abl = Math.max(0, (p.abl == null ? 1 : p.abl) - q0 / 6000); ab = true; }
       if (ab) computeProps(v);
     }
+    if (v.T > 420 && v.parts.some(p => p.def.inflate && !p.fired)) { for (const p of v.parts) if (p.def.inflate) p.fired = true; computeProps(v); w.events.push({ t: w.t, kind: 'info', msg: 'Escudo inflável aberto', vid: v.id }); }
     v.T -= w.S.cool * (v.T - 300) * dt; if (v.T < 300) v.T = 300;
     if (B.star && Math.hypot(v.x, v.y) - B.radius < B.radius * 0.35) { destroy(w, v, 'incinerada pela estrela ' + B.name); return; }
     if (v.T > v.heatTol) destroy(w, v, 'superaqueceu (' + Math.round(v.T) + ' K)');
@@ -734,7 +744,7 @@
     let n = Math.max(1, Math.ceil(dtTotal / maxStep)); if (n > 500) n = 500;
     const dt = dtTotal / n;
     for (let i = 0; i < n; i++) {
-      for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0)) { placeLanded(w, v, w.bodies[v.body]); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
+      for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0) && !(v.drillRate > 0) && !(v.isruRate > 0)) { placeLanded(w, v, w.bodies[v.body]); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
       w.t += dt;
     }
     for (const v of live) if (v.landed && !v.dead) placeLanded(w, v, w.bodies[v.body]); // o chão gira: a nave pousada acompanha o tempo final do passo (senão ficava atrasada ~1 subpasso, ~3,5 m, em relação à plataforma)
@@ -1099,7 +1109,27 @@
   // ───────────── comunicações ─────────────
   // Cada nave com energia é um nó (alcance = maior antena, no mínimo o transponder básico). O centro de controle fica na plataforma de
   // lançamento (gira com o planeta-raiz). Dois nós se ligam se a distância <= sqrt(alcanceA*alcanceB) e nenhum corpo bloqueia a linha.
-  function commsRange(w, v) { if (v.dead) return 0; if (!(v.charge > 0.001)) return v.passR > 0 ? v.passR : 0; return Math.max(w.S.basicRange || 1.5e6, v.antR || 0); }
+  // Perfurador de regolito: pousado, em pé e com energia, junta rocha; Refinaria ISRU converte rocha em combustível
+  function drillIsru(w, v, dt) {
+    if (!(v.drillRate > 0 || v.isruRate > 0) || !v.landed || Math.abs(v.tilt || 0) > 0.35) { v.drilling = false; v.refining = false; return; }
+    v.drilling = false; v.refining = false;
+    if (v.drillRate > 0 && (v.rocks || 0) < 5000) {
+      const W = v.parts.reduce((a, p) => a + (p.def.drillW || 0), 0), need = W * dt / 3600;
+      if (v.charge > need + 0.002) { v.charge -= need; v.rocks = Math.min(5000, (v.rocks || 0) + v.drillRate * dt); v.drilling = true; }
+    }
+    if (v.isruRate > 0 && (v.rocks || 0) > 0) {
+      const tanks = v.parts.filter(p => p.def.type === 'tank' && !p.def.mono && p.fuel < (p.def.fuel || 0) * w.S.fuelMul - 1e-6);
+      if (tanks.length) {
+        const W = v.parts.reduce((a, p) => a + (p.def.isruW || 0), 0), need = W * dt / 3600, yld = v.parts.reduce((a, p) => Math.max(a, p.def.isruYield || 0), 0);
+        if (v.charge > need + 0.002) {
+          let rock = Math.min(v.rocks, v.isruRate * dt), fuel = rock * yld;
+          for (const t of tanks) { const room = (t.def.fuel || 0) * w.S.fuelMul - t.fuel, put = Math.min(room, fuel); t.fuel += put; fuel -= put; if (fuel <= 1e-9) break; }
+          const used = rock - fuel / yld; if (used > 0) { v.charge -= need; v.rocks -= used; v.refining = true; v.massDirty = true; }
+        }
+      }
+    }
+  }
+  function commsRange(w, v) { if (v.dead) return 0; if (!(v.charge > 0.001)) return v.passR > 0 ? v.passR : 0; return Math.max(w.S.basicRange || 1.5e6, (v.antR || 0) * (v.landed && v.mirrorA ? v.mirrorA : 1)); }
   /** raio que bloqueia sinal: com relevo, naves em vales/crateras ficam abaixo do raio médio e não podem ficar presas dentro da esfera */
   const commsBlockR = C => C.radius * (TERRAIN[C.id] && !C.star ? 0.975 : 0.999); // com relevo: margem de 2,5% do raio, mais funda que qualquer cratera
   function segBlocked(w, ax, ay, bx, by, bpos, skip) {
@@ -1185,6 +1215,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);
