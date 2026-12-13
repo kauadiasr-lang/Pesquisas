@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.6
+
+- **A linha de trajetória não some mais sem sinal**: ao se afastar da Terra (além do alcance do rádio, ~1.500 km) a órbita prevista continua no mapa e na tela de voo, tracejada. Apoastro/periastro, nó de manobra e números continuam escondidos sem sinal; para recuperá-los, coloque um relé.
+
 ## Novidades 0.32.5
 
 - **Lançar** agora já mantém as suas naves (sem janela de pergunta). Para apagar tudo, use **Ajuda → Naves salvas → Apagar todas as naves**, com confirmação.
