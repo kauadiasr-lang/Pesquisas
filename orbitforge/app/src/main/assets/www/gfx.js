@@ -1037,10 +1037,20 @@
       c.strokeStyle = 'rgba(255,255,255,.22)'; c.setLineDash([3 * d, 5 * d]); c.beginPath(); c.arc(p[0], p[1], Cb.soi / z, 0, 7); c.stroke(); c.setLineDash([]); ball(Cb, s.x, s.y); { const isT = F.tgtBody === Cb.id, pe = F.node && F.nodePred && F.nodePred.enc && F.nodePred.enc.id === Cb.id; if (isT) { c.strokeStyle = pe ? '#7be08a' : '#ffd36a'; c.lineWidth = 2 * d; c.setLineDash([4 * d, 3 * d]); c.beginPath(); c.arc(p[0], p[1], Math.max(Cb.radius / z, 3 * d) + 7 * d, 0, 7); c.stroke(); c.setLineDash([]); } pill(p[0] + 10 * d, p[1] - 12 * d, (isT ? '🎯 ' : '') + Cb.name + (pe ? ' ✔' : ''), pe ? '#7be08a' : isT ? '#ffd36a' : '#cfd8f0'); }
     }
     if (focus.parent) { const s = Sim.bodyRel(w, focus, w.t), p = P(-s.x, -s.y); pill(Math.min(Math.max(p[0], 8 * d), W - 90 * d), Math.min(Math.max(p[1], 20 * d), H - 20 * d), '↖ ' + w.bodies[focus.parent].name, '#7da0ff'); }
+    /** cônica sempre redonda: passo em pixels (≈3 px) em vez de número fixo de pontos; fora da tela o passo cresce */
+    const conicPath = (p0, e, s, argPe, nmax) => {
+      c.beginPath(); let nu = -nmax, st = false, it = 0; const m = 80 * d, put = (n2, r) => { const ang = argPe + s * n2, pp = P(r * Math.cos(ang), r * Math.sin(ang)); st ? c.lineTo(pp[0], pp[1]) : c.moveTo(pp[0], pp[1]); st = true; return pp; };
+      while (nu < nmax && it++ < 12000) {
+        const den = 1 + e * Math.cos(nu), r = p0 / den; if (!(r > 0) || !isFinite(r)) { nu += 0.02; continue; }
+        const pp = put(nu, r), dr = p0 * e * Math.sin(nu) / (den * den), ds = Math.sqrt(r * r + dr * dr) / z, off = Math.max(0, -m - pp[0], pp[0] - (W + m), -m - pp[1], pp[1] - (H + m));
+        nu += Math.min(0.1, Math.max(1e-10, Math.max(3 * d, Math.min(off * 0.25, 3000 * d)) / ds));
+      }
+      const den = 1 + e * Math.cos(nmax), r = p0 / den; if (r > 0 && isFinite(r)) put(nmax, r);
+    };
     const blind = !Sim.hasSignal(w, v);
     if (v.body === focus.id && !blind) {
       const el = Sim.elements(w, v), s = el.ccw ? 1 : -1, p0 = el.a * (1 - el.e * el.e), nmax = el.bound ? Math.PI : Math.acos(clamp(-1 / el.e, -1, 1)) * 0.98;
-      const path = () => { c.beginPath(); let st = false; for (let i = 0; i <= 260; i++) { const nu = -nmax + 2 * nmax * i / 260, r = p0 / (1 + el.e * Math.cos(nu)); if (r < 0 || !isFinite(r)) continue; const ang = el.argPe + s * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); st ? c.lineTo(pp[0], pp[1]) : c.moveTo(pp[0], pp[1]); st = true; } };
+      const path = () => conicPath(p0, el.e, s, el.argPe, nmax);
       path(); c.strokeStyle = rgba(th.trail, 0.25); c.lineWidth = 7 * d; c.stroke(); path(); c.strokeStyle = th.trail; c.lineWidth = 2.2 * d; c.stroke();
       const mark = (nu, label, alt) => { const r = p0 / (1 + el.e * Math.cos(nu)), ang = el.argPe + s * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); c.fillStyle = th.accent; c.save(); c.translate(pp[0], pp[1]); c.rotate(Math.PI / 4); c.fillRect(-4 * d, -4 * d, 8 * d, 8 * d); c.restore(); pill(pp[0] + 10 * d, pp[1] - 14 * d, label + ' ' + X.fmtD(alt), th.accent); };
       if (el.e > 1e-4) { mark(0, 'Pe', el.peAlt); if (el.bound) mark(Math.PI, 'Ap', el.apAlt); }
@@ -1055,7 +1065,7 @@
         const nd = F.node, elN = nd.el0 || el, e2 = Sim.applyNode(focus, elN, nd), q = Sim.stateAtNu(elN, nd.nu), pn = P(q.x, q.y);
         if (nd.pro || nd.rad) {
           const pp0 = e2.a * (1 - e2.e * e2.e), s2 = e2.ccw ? 1 : -1, nm2 = e2.bound ? Math.PI : Math.acos(clamp(-1 / e2.e, -1, 1)) * 0.98;
-          c.beginPath(); let st2 = false; for (let i = 0; i <= 260; i++) { const nu = -nm2 + 2 * nm2 * i / 260, r = pp0 / (1 + e2.e * Math.cos(nu)); if (r < 0 || !isFinite(r)) continue; const ang = e2.argPe + s2 * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); st2 ? c.lineTo(pp[0], pp[1]) : c.moveTo(pp[0], pp[1]); st2 = true; }
+          conicPath(pp0, e2.e, s2, e2.argPe, nm2);
           c.setLineDash([6 * d, 5 * d]); c.strokeStyle = '#6fe0ff'; c.lineWidth = 2 * d; c.stroke(); c.setLineDash([]);
         }
         { // setas de direção no nó (mesmas cores dos botões do painel): acelerar, frear, para fora, para dentro
