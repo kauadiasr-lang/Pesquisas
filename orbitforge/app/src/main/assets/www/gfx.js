@@ -861,7 +861,7 @@
       c.restore();
     }
     if (Bd.colony) colonyScene(c, w, Bd, R, phi, toS, camAng, z, now, day);
-    if (F.showPath !== false && !v.landed && !v.dead) pathLine(c, X, toS, d, diag, R, th);
+    if (F.showPath !== false && !v.landed && !v.dead && Sim.hasSignal(w, v)) pathLine(c, X, toS, d, diag, R, th);
     // partículas atrás da nave
     fxDraw(c, X, toS, z, d, day);
     // naves
@@ -1173,20 +1173,20 @@
       const den = 1 + e * Math.cos(nmax), r = p0 / den; if (r > 0 && isFinite(r)) put(nmax, r);
     };
     const blind = !Sim.hasSignal(w, v);
-    if (v.body === focus.id) {
+    if (v.body === focus.id && !blind) {
       const el = Sim.elements(w, v), s = el.ccw ? 1 : -1, p0 = el.a * (1 - el.e * el.e), nmax = el.bound ? Math.PI : Math.acos(clamp(-1 / el.e, -1, 1)) * 0.98;
       const path = () => conicPath(p0, el.e, s, el.argPe, nmax);
-      path(); c.strokeStyle = rgba(th.trail, blind ? 0.1 : 0.25); c.lineWidth = 7 * d; c.stroke(); path(); c.strokeStyle = th.trail; c.lineWidth = 2.2 * d; if (blind) c.setLineDash([10 * d, 6 * d]); c.stroke(); c.setLineDash([]); // sem sinal: a linha continua (computador de bordo), tracejada e sem números
+      path(); c.strokeStyle = rgba(th.trail, 0.25); c.lineWidth = 7 * d; c.stroke(); path(); c.strokeStyle = th.trail; c.lineWidth = 2.2 * d; c.stroke();
       const mark = (nu, label, alt) => { const r = p0 / (1 + el.e * Math.cos(nu)), ang = el.argPe + s * nu, pp = P(r * Math.cos(ang), r * Math.sin(ang)); c.fillStyle = th.accent; c.save(); c.translate(pp[0], pp[1]); c.rotate(Math.PI / 4); c.fillRect(-4 * d, -4 * d, 8 * d, 8 * d); c.restore(); pill(pp[0] + 10 * d, pp[1] - 14 * d, label + ' ' + X.fmtD(alt), th.accent); };
-      if (el.e > 1e-4 && !blind) { mark(0, 'Pe', el.peAlt); if (el.bound) mark(Math.PI, 'Ap', el.apAlt); }
-      if (!blind && el.e > 1e-4 && focus.parent && focus.soi && isFinite(focus.soi) && (!el.bound || el.ap > focus.soi)) { // marcador de saída da esfera de influência
+      if (el.e > 1e-4) { mark(0, 'Pe', el.peAlt); if (el.bound) mark(Math.PI, 'Ap', el.apAlt); }
+      if (el.e > 1e-4 && focus.parent && focus.soi && isFinite(focus.soi) && (!el.bound || el.ap > focus.soi)) { // marcador de saída da esfera de influência
         const cs = (p0 / focus.soi - 1) / el.e;
         if (cs >= -1 && cs <= 1) { const nuS = Math.acos(cs), rs = focus.soi, angS = el.argPe + s * nuS, pe2 = P(rs * Math.cos(angS), rs * Math.sin(angS));
           c.strokeStyle = '#ffb347'; c.lineWidth = 2 * d; c.beginPath(); c.arc(pe2[0], pe2[1], 7 * d, 0, 7); c.moveTo(pe2[0] - 11 * d, pe2[1]); c.lineTo(pe2[0] - 4 * d, pe2[1]); c.moveTo(pe2[0] + 4 * d, pe2[1]); c.lineTo(pe2[0] + 11 * d, pe2[1]); c.stroke();
           pill(pe2[0] + 12 * d, pe2[1] - 14 * d, 'Saída da esfera', '#ffb347'); }
       }
       // nó de manobra: marcador + órbita resultante
-      if (F.node && !blind) {
+      if (F.node) {
         const nd = F.node, elN = nd.el0 || el, e2 = Sim.applyNode(focus, elN, nd), q = Sim.stateAtNu(elN, nd.nu), pn = P(q.x, q.y);
         if (nd.pro || nd.rad) {
           const pp0 = e2.a * (1 - e2.e * e2.e), s2 = e2.ccw ? 1 : -1, nm2 = e2.bound ? Math.PI : Math.acos(clamp(-1 / e2.e, -1, 1)) * 0.98;
