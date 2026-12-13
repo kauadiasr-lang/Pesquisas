@@ -206,7 +206,7 @@
     v.passR = passR; v.beamMax = beamW; v.chargeRate = 0; v.depotRate = 0; v.hasPlug = false; for (const p of v.parts) { if (p.def.depotRate) v.depotRate += p.def.depotRate; if (p.def.chargeRate) v.chargeRate += p.def.chargeRate; if (p.def.plug) v.hasPlug = true; } v.hasAssist = !!assist;
     v.antR = antR; v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
     v.rcsLin = rcsL; v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
-    { let dF = 0, dV = 0, dW = 0, n = 0; for (const p of v.parts) if (p.def.driveF) { dF += p.def.driveF; dV += p.def.speed || 8; dW += p.def.driveW || 50; n++; } v.driveF = dF; v.driveV = n ? dV / n : 0; v.driveW = dW; v.wheels = n; } // rodas: tração, velocidade média e consumo
+    { let dF = 0, dV = 0, dW = 0, n = 0; for (const p of v.parts) if (p.def.driveF) { dF += p.def.driveF; dV += p.def.speed || 8; dW += p.def.driveW || 50; n++; } v.hasCab = v.parts.some(p => p.def.id === 'rover_cab'); if (!v.hasCab) { dF = 0; dV = 0; dW = 0; } /* só a cabine de rover comanda rodas */ v.driveF = dF; v.driveV = n ? dV / n : 0; v.driveW = dW; v.wheels = n; } // rodas: tração, velocidade média e consumo
     { let lo = Infinity; for (const p of v.parts) for (const q of p.pts) lo = Math.min(lo, q[1]); let b0 = Infinity, b1 = -Infinity; // base de apoio = pontos reais do contorno rente ao solo
       for (const p of v.parts) for (const q of p.pts) if (q[1] <= lo + 0.2) { b0 = Math.min(b0, q[0]); b1 = Math.max(b1, q[0]); }
       v.baseX0 = b0; v.baseX1 = b1; }
@@ -580,7 +580,8 @@
         }
         { // rover: rodas movem a nave pelo chão (precisa de bateria, estar em pé e sem âncora)
           const dr = wasActive && ctl ? clamp(ctl.drive || 0, -1, 1) : 0; v.drvV = v.drvV || 0; v.odo = v.odo || {};
-          const can = v.driveF > 0 && !v.anchored && v.charge > 0 && Math.abs(v.tilt) < 0.35 && F <= 0, tgt = can ? dr * v.driveV : 0;
+          const sig = !(v.driveF > 0) || hasSignal(w, v); v.drvNoSig = v.driveF > 0 && !sig; // rover só obedece com enlace (direto ou por relés)
+          const can = v.driveF > 0 && sig && !v.anchored && v.charge > 0 && Math.abs(v.tilt) < 0.35 && F <= 0, tgt = can ? dr * v.driveV : 0;
           const aMax = Math.min(v.driveF / v.m, 0.3 * g), braking = dr !== 0 && Math.sign(dr) !== Math.sign(v.drvV) && v.drvV !== 0, acc = dr === 0 ? Math.max(0.3, 0.1 * g) /* rodando solto: só o atrito de rolamento */ : braking ? aMax * 1.6 /* inverter = frear */ : aMax, dv = tgt - v.drvV; v.drvV += Math.abs(dv) <= acc * dt ? dv : Math.sign(dv) * acc * dt;
           if (!v.driveF || Math.abs(v.drvV) < 1e-4) v.drvV = 0;
           v.drvOn = can && dr !== 0;
@@ -1041,7 +1042,7 @@
   // lançamento (gira com o planeta-raiz). Dois nós se ligam se a distância <= sqrt(alcanceA*alcanceB) e nenhum corpo bloqueia a linha.
   function commsRange(w, v) { if (v.dead) return 0; if (!(v.charge > 0.001)) return v.passR > 0 ? v.passR : 0; return Math.max(w.S.basicRange || 1.5e6, v.antR || 0); }
   /** raio que bloqueia sinal: com relevo, naves em vales/crateras ficam abaixo do raio médio e não podem ficar presas dentro da esfera */
-  const commsBlockR = C => C.radius * 0.999 - (TERRAIN[C.id] ? Math.min(C.radius * 0.02, maxTerrain(C) * 0.8) : 0);
+  const commsBlockR = C => C.radius * (TERRAIN[C.id] && !C.star ? 0.975 : 0.999); // com relevo: margem de 2,5% do raio, mais funda que qualquer cratera
   function segBlocked(w, ax, ay, bx, by, bpos, skip) {
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
     for (const C of w.list) {

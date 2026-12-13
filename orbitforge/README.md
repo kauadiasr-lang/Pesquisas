@@ -3,6 +3,12 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.10
+
+- **Rover precisa de sinal**: sem enlace (direto ou por relés) as rodas não obedecem e o painel mostra "SEM SINAL".
+- **Só a Cabine de rover comanda rodas**: rodas com cápsula comum ou núcleo robótico não dirigem mais (a descrição das rodas avisa).
+- **Sinal em crateras (correção de verdade)**: na 0.30.7 a margem era pequena demais e crateras fundas (até ~1,7 km) ainda cortavam o sinal. Agora a margem é 2,5% do raio. Teste novo: `tests/rovsig.js` (nave no ponto mais fundo da Luna com enlace para um relé).
+
 ## Novidades 0.30.9
 
 - **Órbita sempre redonda no mapa**: com zoom máximo a linha da órbita (e a da manobra) virava um polígono. Agora os pontos são calculados por pixel na tela, então a curva fica lisa em qualquer zoom.

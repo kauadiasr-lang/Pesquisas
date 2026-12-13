@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { const v = __dev.F.w.active, B = __dev.F.w.bodies[v.body], r = B.radius + 120000, a = Math.PI / 2, sp = Math.sqrt(B.mu / r); v.x = r * Math.cos(a); v.y = r * Math.sin(a); v.vx = -sp; v.vy = 0; v.landed = false; v.age = 20; __dev.F.paused = false; }); await p.waitForTimeout(500);
   await p.click('[data-act=map]'); await p.waitForTimeout(400);
   await p.evaluate(() => { __dev.act('node', document.body); __dev.F.nodeCol = false; }); await p.waitForTimeout(400);
-  const clk = sel => p.evaluate(s => document.querySelector(s).click(), sel);
+  const clk = async sel => { await p.waitForSelector(sel, { state: 'attached', timeout: 8000 }); await p.evaluate(s => document.querySelector(s).click(), sel); };
   const txt = () => p.evaluate(() => (document.querySelector('.npred') || {}).textContent || '');
   const hasBtn = await p.evaluate(() => !!document.querySelector('#nodepan [data-act=mtgt][data-id=luna]')); // marcar a lua direto no painel do nó
   await clk('#nodepan [data-act=mtgt][data-id=luna]'); await p.waitForTimeout(300);
