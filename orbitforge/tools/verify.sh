@@ -5,7 +5,8 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT" || exit 1
 WWW=app/src/main/assets/www
-BUILD=1; UI=1; PHYS=1; for a in "$@"; do case "$a" in --no-build) BUILD=0;; --no-ui) UI=0;; --no-phys) PHYS=0;; esac; done
+BUILD=1; UI=1; PHYS=1; GOLD=1; VIS=0; RES=0; BENCH=0; STAB=0; STABMIN=3
+for a in "$@"; do case "$a" in --no-build) BUILD=0;; --no-ui) UI=0;; --no-phys) PHYS=0;; --no-golden) GOLD=0;; --visual) VIS=1;; --res) RES=1;; --bench) BENCH=1;; --stab) STAB=1;; --stab=*) STAB=1; STABMIN=${a#--stab=};; --all) VIS=1; RES=1; BENCH=1; STAB=1; STABMIN=10;; esac; done
 export NODE_PATH="${NODE_PATH:-$(npm root -g 2>/dev/null)}" ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
 VER=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1); CODE=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' app/build.gradle | head -1)
 OUT="${OF_QA_OUT:-/tmp/orbitforge-qa}/$VER"; LOGS="$OUT/logs"; rm -rf "$LOGS"; mkdir -p "$LOGS"; STEPS="$OUT/steps.tsv"; : > "$STEPS"
@@ -29,6 +30,17 @@ if [ $UI = 1 ]; then s=$(date +%s); mkdir -p "$LOGS/ui"
   grep -v '^#' tools/ui-tests.txt | xargs -P 3 -I{} sh -c 'if node tests/ui/{}.js > "'$LOGS'/ui/{}.log" 2>&1; then echo "OK   ui {}"; else echo "FAIL ui {}"; fi' > "$LOGS/interface.txt"
   n=$(grep -c '^OK' "$LOGS/interface.txt"); f=$(grep -c '^FAIL' "$LOGS/interface.txt")
   [ "$f" = 0 ] && rec interface PASS $(( $(date +%s)-s )) "$n testes OK" || rec interface FAIL $(( $(date +%s)-s )) "$f falhas: $(grep '^FAIL' $LOGS/interface.txt | tr '\n' ' ')"; fi
+
+# 4b) regressão de física (trajetórias de referência)
+if [ $GOLD = 1 ]; then s=$(date +%s); if GOLDEN_OUT="$OUT/golden.json" node tools/golden.js > "$LOGS/golden.txt" 2>&1; then rec golden PASS $(( $(date +%s)-s )) "$(grep -c '^PASS' $LOGS/golden.txt) cenários idênticos à referência"; else rec golden FAIL $(( $(date +%s)-s )) "$(grep '^FAIL' $LOGS/golden.txt | head -2 | tr '\n' ' ')"; fi; fi
+# 4c) regressão visual
+if [ $VIS = 1 ]; then s=$(date +%s); if VISUAL_OUT="$OUT/visual.json" node tools/visual.js > "$LOGS/visual.txt" 2>&1; then rec visual PASS $(( $(date +%s)-s )) "$(tail -1 $LOGS/visual.txt | sed 's/VISUAL: OK - //')"; else rec visual FAIL $(( $(date +%s)-s )) "$(grep '^FAIL' $LOGS/visual.txt | head -2 | tr '\n' ' ')"; fi; fi
+# 4d) resoluções e controles
+if [ $RES = 1 ]; then s=$(date +%s); if RES_OUT="$OUT/resolucoes.json" node tools/resolucoes.js > "$LOGS/resolucoes.txt" 2>&1; then rec resolucoes PASS $(( $(date +%s)-s )) "$(grep -c '^PASS' $LOGS/resolucoes.txt) checagens OK"; else rec resolucoes FAIL $(( $(date +%s)-s )) "$(grep '^FAIL' $LOGS/resolucoes.txt | head -2 | tr '\n' ' ')"; fi; fi
+# 4e) benchmark de desempenho (compara com tools/baselines/bench.json)
+if [ $BENCH = 1 ]; then s=$(date +%s); if node tools/bench.js --out "$OUT/benchdir" > "$LOGS/bench.txt" 2>&1; then rec bench PASS $(( $(date +%s)-s )) "sem regressão (tolerância 30%)"; else rec bench FAIL $(( $(date +%s)-s )) "$(grep REGRESS $LOGS/bench.txt | head -2 | tr '\n' ' ')"; fi;  fi
+# 4f) estabilidade prolongada
+if [ $STAB = 1 ]; then s=$(date +%s); if STAB_OUT="$OUT/estabilidade.json" node tools/estabilidade.js --min $STABMIN > "$LOGS/estabilidade.txt" 2>&1; then rec estabilidade PASS $(( $(date +%s)-s )) "${STABMIN} min sem erros, memória estável"; else rec estabilidade FAIL $(( $(date +%s)-s )) "$(grep '^FAIL' $LOGS/estabilidade.txt | head -2 | tr '\n' ' ')"; fi; fi
 
 # 5) build e validação do APK
 if [ $BUILD = 1 ]; then s=$(date +%s)
