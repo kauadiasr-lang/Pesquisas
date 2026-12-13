@@ -635,6 +635,7 @@
     raf = requestAnimationFrame(loop);
     if (ui.screen !== 'flight' || !F) return;
     const w = F.w, dt = Math.min(0.05, (now - F.last) / 1000); F.last = now;
+    let restoreView = null, viewA = 0, viewDt = 0;
     // qualidade adaptativa: se o aparelho não sustenta ~30 fps, reduz a resolução de desenho
     F.ema = (F.ema || 0.016) * 0.95 + Math.min(0.2, dt) * 0.05;
     if (!ui.qFixed && F.ema > 0.036 && (ui.q || QDEF) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || QDEF) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
@@ -642,6 +643,7 @@
       F.pauseModal = true; saveFlight();
       modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button>'+(canRecall()?'<button class="btn" data-act="recall">Recolher foguete (reembolso total)</button>':'')+'<button class="btn dng" data-act="endflight">Encerrar voo</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
     }
+    if (F.paused || F.over) { if (F.stp) OFStep.reset(F.stp); F.stT = now; }
     if (!F.paused && !F.over) {
       const a = w.active;
       if (a && a.sas === 'node') { // SAS MANOBRA: aponta para a direção da queima do nó (prógrado*pro + radial*rad na posição do nó)
@@ -663,8 +665,15 @@
         const Bd = w.bodies[a.body], r = Math.hypot(a.x, a.y) || 1, alt = Sim.groundAlt ? Sim.groundAlt(w, a) : r - Bd.radius, fineAlt = Math.max((Bd.atmo.height || 0) + 3000, 4000), vr = (a.x * a.vx + a.y * a.vy) / r;
         if (vr < -1 && alt > fineAlt) { const lim = Math.max(5, 0.25 * ((alt - fineAlt) / -vr) / Math.max(dt, 1e-3)); if (warp > lim) { warp = lim; if (!F.warpLim || now - F.warpLim > 15000) toast('Aceleração reduzida: aproximando do solo'); F.warpLim = now; } }
       }
-      Sim.stepWorld(w, dt * warp, F.input); if (w.active && !w.active.dead) sampleTel(w, w.active);
-      if (w.active) { const X = gx(now); window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); }
+      // Passo fixo (1/60 s) com acumulador: a física avança em passos idênticos qualquer que seja o FPS; o desenho interpola entre o passo anterior e o atual.
+      const stp = F.stp || (F.stp = OFStep.create()), rawDt = Math.max(0, (now - (F.stT || now)) / 1000); F.stT = now;
+      const adv = OFStep.advance(stp, w, rawDt, h => { Sim.stepWorld(w, h * warp, F.input); if (w.active && !w.active.dead) sampleTel(w, w.active); });
+      if (!(w.active && !w.active.dead) || warp > 5) stp.haveNext = false; // sem interpolação em warp alto ou sem nave viva
+      else { viewA = adv.alpha; viewDt = stp.h * warp; }
+      if (w.active) { // efeitos e partículas usam a vista interpolada (posição suave); a lógica de jogo abaixo usa o estado real
+        const X = gx(now), rv = OFStep.view(stp, w, viewA, viewDt);
+        try { window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); } finally { rv(); }
+      }
       for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.5); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; }
       { const ca = w.active, A = save.alien;
         if (ca && !ca.dead) {
@@ -685,7 +694,8 @@
       const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
       OFAudio.update({ rcs: (F.input.tx || F.input.ty) ? 1 : (a.rcsBurn || 0), active: !F.paused && !F.over && warp <= 1.5 && !a.dead, thr: a.thrustN > 0 ? a.throttle : 0, air: clamp(rho / 1.2, 0, 1), q: 0.5 * rho * sp * sp });
     }
-    drawFlight(now);
+    if (viewA > 0) restoreView = OFStep.view(F.stp, w, viewA, viewDt);
+    try { drawFlight(now); } finally { if (restoreView) restoreView(); }
   }
   function nodeInfo(v) {
     const nd = F.node; if (!nd) return null; const w = F.w, B = w.bodies[v.body]; if (nd.body !== v.body) { F.node = null; return null; }
