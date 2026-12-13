@@ -22,6 +22,7 @@ chk(m1.dt/m1.real>8,'o tempo simulado deveria correr bem mais rápido que o real
 await until(()=>__dev.F.w.active.landed||__dev.F.w.active.dead,null,'tocou o solo',40000);
 const m2=await p.evaluate(()=>({dead:!!__dev.F.w.active.dead,reason:__dev.F.w.active.reason||'',landed:!!__dev.F.w.active.landed,wi:__dev.F.warpI,sp:(()=>{const w=__dev.F.w,v=w.active,om=w.bodies[v.body].omega||0;return Math.hypot(v.vx+om*v.y,v.vy-om*v.x)})()}));
 chk(!m2.dead,'a nave não pode se destruir ao pousar acelerada: '+m2.reason);chk(m2.landed,'deveria ter pousado');
+chk(await p.evaluate(()=>__dev.F.w.active.parts.filter(q=>q.def.type==='chute').every(q=>!q.deployed)),'ao pousar, o paraquedas deve fechar (deployed=false)');
 await p.waitForTimeout(400);const wi=await p.evaluate(()=>__dev.F.warpI);chk(wi<=I5,'após pousar o warp deve voltar a ≤×5 (índice '+wi+')');
 // 3) sem paraquedas aberto, warp alto continua proibido perto do solo
 await p.evaluate(()=>{const F=__dev.F,w=F.w,v=w.active,B=w.bodies[v.body];v.landed=false;v.age=10;v.dead=false;v.x=0;v.y=B.radius+3500;v.vx=0;v.vy=-40;v.throttle=0;for(const q of v.parts)if(q.def.type==='chute'){q.deployed=false;q.infl=0}F.warpI=__dev.cfg.settings.warp.indexOf(100)});

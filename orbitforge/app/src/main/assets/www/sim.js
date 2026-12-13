@@ -707,8 +707,9 @@
       if (lost.length) w.events.push({ t: w.t, kind: 'warn', msg: 'Impacto: quebraram ' + [...new Set(lost)].join(', '), vid: v.id });
       if (hard) destroy(w, v, 'colidiu a ' + sp.toFixed(1) + ' m/s (inclinação ' + tilt.toFixed(0) + '°)' + (lost.length ? ' — peças perdidas: ' + [...new Set(lost)].join(', ') : ''));
       else {
-        v.landed = true; v.tilt = wrap(v.ang - radAng + slc); v.surf = Math.atan2(v.y, v.x) - B.omega * w.t; v.throttle = 0;
+        v.landed = true; v.tilt = wrap(v.ang - radAng + slc); v.surf = Math.atan2(v.y, v.x) - B.omega * (w.t + dt); v.throttle = 0; // (w.t + dt): a posição já é a do FIM do subpasso; com w.t a nave ganhava um salto lateral de ω·R·dt (~3 m a 60 Hz) ao tocar o solo
         placeLanded(w, v, B);
+        stowChutes(w, v);
         if (wasActive) w.events.push({ t: w.t, kind: 'land', msg: 'Pouso em ' + B.name + ' a ' + sp.toFixed(1) + ' m/s', vid: v.id });
       }
     }
@@ -846,6 +847,12 @@
   function scriptApi(w) {
     return { world: w, settings: w.S, log: m => w.events.push({ t: w.t, kind: 'script', msg: String(m) }), stage: () => stage(w, w.active),
       setThrottle: x => { w.active.throttle = clamp(+x || 0, 0, 1); }, altitude: v => Math.hypot(v.x, v.y) - w.bodies[v.body].radius };
+  }
+  // Ao pousar, o paraquedas aberto fecha (recolhe) e fica pronto para abrir de novo numa próxima queda.
+  function stowChutes(w, v) {
+    let n = 0;
+    for (const p of v.parts) if (p.def.type === 'chute' && p.deployed) { p.deployed = false; p.fired = false; p.infl = 0; p.depT = null; n++; }
+    if (n) { computeProps(v); w.events.push({ t: w.t, kind: 'info', msg: 'Paraquedas fechado', vid: v.id }); }
   }
   function autoChutes(w, v) {
     if (v.dead || v.landed) return;

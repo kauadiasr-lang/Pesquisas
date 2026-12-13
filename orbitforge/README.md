@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.11
+
+- Paraquedas fecha ao pousar
+
 ## Novidades 0.32.10
 
 - Com o paraquedas aberto e inflado (sem empuxo) o tempo pode ser acelerado até ×100; o salto por quadro é limitado a 20% do tempo até o chão e o pouso continua suave.
