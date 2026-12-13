@@ -142,7 +142,7 @@
       const def = w.parts[d.pid]; if (!def) throw new Error('Peça desconhecida no projeto: ' + d.pid);
       const rk = ((d.rot || 0) % 4 + 4) % 4, sw = rk % 2 === 1;
       return { def, rotK: rk, fx: d.fx ? 1 : 0, fy: d.fy ? 1 : 0, gx: d.x, gy: d.y, w: sw ? def.h : def.w, h: sw ? def.w : def.h, stage: d.stage != null ? d.stage : (def.stage != null ? def.stage : 99),
-        fuel: (def.fuel || 0) * w.S.fuelMul, active: false, fired: false, deployed: false, ext: def.type === 'solar' ? 0 : undefined };
+        fuel: (def.fuel || 0) * w.S.fuelMul, active: false, fired: false, deployed: false, ext: def.type === 'solar' ? 0 : undefined, sep: d.sep != null ? d.sep : undefined };
     });
   }
   /** valida o projeto: sobreposição, conectividade, existência de cápsula */
@@ -726,6 +726,7 @@
     }
     for (const v of live) if (v.landed && !v.dead) placeLanded(w, v, w.bodies[v.body]); // o chão gira: a nave pousada acompanha o tempo final do passo (senão ficava atrasada ~1 subpasso, ~3,5 m, em relação à plataforma)
     for (const v of live) autoChutes(w, v);
+    plumePush(w, live, dtTotal);
     collideVessels(w, live);
     for (const s of w.scripts) if (!s.err && w.active) {
       try { s.fn(w.active, dtTotal, scriptApi(w)); } catch (e) { s.err = true; w.events.push({ t: w.t, kind: 'warn', msg: 'Script "' + s.mod + '" falhou e foi desligado: ' + e.message }); }
@@ -738,17 +739,40 @@
   /** pontos (centros de peça + raio) no referencial do corpo */
   function hitCircles(v) { const ca = Math.cos(v.ang), sa = Math.sin(v.ang); return v.parts.map(p => { const [ox, oy] = rot(p.lx, p.ly, v.ang); return [v.x + ox, v.y + oy, 0.42 * Math.min(p.def.w, p.def.h) + 0.15]; }); }
   /** naves que se chocam em alta velocidade explodem juntas */
+  /** o jato do motor empurra para trás os estágios soltos que ficam atrás do bocal (cone ~20°, alcance ~60 m) */
+  function plumePush(w, live, dt) {
+    for (const v of live) {
+      if (v.dead || !(v.thrustN > 0) || !v.b) continue;
+      const [nx, ny] = rot(0, v.b.y0, v.ang), px = v.x + nx, py = v.y + ny, dx = Math.sin(v.ang), dy = -Math.cos(v.ang); // sentido do jato
+      for (const o of live) {
+        if (o === v || o.dead || o.landed || o.body !== v.body || !o.parts.length) continue;
+        const rx = o.x - px, ry = o.y - py, t = rx * dx + ry * dy; if (t <= 0 || t > 60) continue;
+        const l = Math.abs(rx * dy - ry * dx); if (l > 0.36 * t + 3) continue;
+        const a = (v.thrustN * 0.06 / Math.max(1, o.m)) * Math.exp(-t / 12) * (1 - l / (0.36 * t + 3) * 0.6);
+        o.vx += dx * a * dt; o.vy += dy * a * dt;
+      }
+    }
+  }
   function collideVessels(w, live) {
     const L = live.filter(v => !v.dead && v.parts.length); if (L.length < 2) return;
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j]; if (a.body !== b.body || a.dead || b.dead) continue;
       const ra = (a.b ? Math.max(a.b.y1 - a.b.y0, a.b.x1 - a.b.x0) : 20) / 2 + 2, rb = (b.b ? Math.max(b.b.y1 - b.b.y0, b.b.x1 - b.b.x0) : 20) / 2 + 2;
       if (Math.hypot(a.x - b.x, a.y - b.y) > ra + rb) continue;
-      if (w.t - (a.born || 0) < 30 || w.t - (b.born || 0) < 30) continue; /* estágios recém-soltos não batem na própria nave */
-      const rv = Math.hypot(a.vx - b.vx, a.vy - b.vy); if (rv < (w.S.crashSpeed || 6)) continue;
-      const A = hitCircles(a), Bc = hitCircles(b); let hit = false;
-      for (const p of A) { for (const q of Bc) if (Math.hypot(p[0] - q[0], p[1] - q[1]) < p[2] + q[2]) { hit = true; break; } if (hit) break; }
-      if (hit) { destroy(w, a, 'colidiu com ' + b.name + ' a ' + rv.toFixed(0) + ' m/s'); destroy(w, b, 'colidiu com ' + a.name + ' a ' + rv.toFixed(0) + ' m/s'); }
+      const A = hitCircles(a), Bc = hitCircles(b); let pen = 0, nx = 0, ny = 0;
+      for (const p of A) for (const q of Bc) { const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy), pn = p[2] + q[2] - d; if (pn > pen) { pen = pn; nx = d > 1e-6 ? dx / d : 0; ny = d > 1e-6 ? dy / d : 1; } }
+      if (pen <= 0) continue;
+      if ((a.ign && a.ign[b.id] > w.t) || (b.ign && b.ign[a.id] > w.t)) continue; // acabaram de se separar
+      if (a.landed && b.landed) continue;
+      const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny, rv = Math.hypot(a.vx - b.vx, a.vy - b.vy), appr = Math.max(0, -vn);
+      if (appr > (w.S.crashSpeed || 6) * 0.9 || (rv > (w.S.crashSpeed || 6) * 2.5)) { destroy(w, a, 'colidiu com ' + b.name + ' a ' + rv.toFixed(0) + ' m/s'); destroy(w, b, 'colidiu com ' + a.name + ' a ' + rv.toFixed(0) + ' m/s'); continue; }
+      // acoplamento e garra precisam encostar devagar: sem repulsão
+      if (a.parts.some(p => p.def.port || p.def.type === 'claw') && b.parts.some(p => p.def.port || p.def.type === 'claw')) continue;
+      // contato brando: empurra para fora e anula a velocidade de aproximação (nave pousada é imóvel)
+      const ia = a.landed ? 0 : 1 / Math.max(1, a.m), ib = b.landed ? 0 : 1 / Math.max(1, b.m), is = ia + ib; if (!is) continue;
+      const corr = pen / is; a.x -= nx * corr * ia; a.y -= ny * corr * ia; b.x += nx * corr * ib; b.y += ny * corr * ib;
+      { const tx = -ny, ty = nx, vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty, f = Math.abs(vt) < 3 ? 0.85 : 0.3, dvt = vt * f / is; a.vx += tx * dvt * ia; a.vy += ty * dvt * ia; b.vx -= tx * dvt * ib; b.vy -= ty * dvt * ib; } // atrito: peça apoiada em outra não escorrega à toa
+      if (vn < 0) { const e = 0.1, jj = -(1 + e) * vn / is; a.vx -= nx * jj * ia; a.vy -= ny * jj * ia; b.vx += nx * jj * ib; b.vy += ny * jj * ib; }
     }
   }
   function scriptApi(w) {
@@ -951,7 +975,7 @@
     for (const k of w.vessels) if (k !== v) for (const p of k.parts) if (p.capt) { p.capt = false; p.stage = 99; }
     w.events.push({ t: w.t, kind: 'info', msg: 'Garra soltou a nave', vid: v.id }); return true;
   }
-  function separate(w, v) {
+  function separate(w, v, opt) {
     const comps = components(v.parts);
     if (comps.length < 2) return;
     const mass = c => c.reduce((s, p) => s + (p.def.dryMass || 0) + p.fuel, 0);
@@ -967,8 +991,9 @@
       const k = newVessel(w, c, 'Estágio solto'); k.body = v.body; k.ang = v.ang; k.angVel = v.angVel; k.landed = v.landed; k.tilt = v.tilt; k.surf = v.surf;
       k.sas = 'off'; k.T = v.T; k.stageIdx = 99;
       let ddx = cx - mainCom[0], ddy = cy - mainCom[1]; const dn = Math.hypot(ddx, ddy); if (dn < 1e-6) { ddx = 0; ddy = -1; } else { ddx /= dn; ddy /= dn; }
-      const [ux, uy] = rot(ddx, ddy, v.ang), sep = push * (M - m) / M;
-      k.x = v.x + ox; k.y = v.y + oy; k.vx = v.vx - v.angVel * oy + ux * sep; k.vy = v.vy + v.angVel * ox + uy * sep;
+      const [ux, uy] = rot(ddx, ddy, v.ang); let sep = push * (M - m) / M, ax = ux, ay = uy;
+      if (opt && opt.sepV != null) { const mm = mass(comps[mainI]), sg = ddy >= 0 ? 1 : -1, [axx, axy] = rot(0, 1, v.ang); ax = axx * sg; ay = axy * sg; sep = opt.sepV * mm / (mm + m); k.sepRecoil = opt.sepV * m / (mm + m); } // porta: separação ao longo do eixo da nave, conservando momento
+      k.x = v.x + ox; k.y = v.y + oy; k.vx = v.vx - v.angVel * oy + ax * sep; k.vy = v.vy + v.angVel * ox + ay * sep;
       if (c.length === 1 && c[0].def.type === 'decoupler') { const side = (c[0].gx + c[0].w / 2 < 0 ? -1 : 1) * 0.9 + 0.5, [lx, ly] = rot(side, 0, v.ang); k.vx += lx; k.vy += ly; k.angVel += 0.6; k.name = 'Anel do conector'; } // cai de lado, girando devagar
       // reposiciona relativo ao próprio CoM
       for (const p of c) { p.lx -= cx; p.ly -= cy; }
@@ -981,9 +1006,11 @@
     for (const k of kids) { k.stageIdx = 99; w.vessels.push(k); }
     // impulso oposto na nave principal
     for (const k of kids) {
+      if (k.sepRecoil != null) { const [axx, axy] = rot(0, 1, v.ang), sg = ((k.x - v.x) * axx + (k.y - v.y) * axy) >= 0 ? 1 : -1; v.vx -= axx * sg * k.sepRecoil; v.vy -= axy * sg * k.sepRecoil; continue; }
       let dx = k.x - v.x, dy = k.y - v.y; const dn = Math.hypot(dx, dy) || 1; dx /= dn; dy /= dn; const sep = push * k.m / M;
       v.vx += dx * sep * -1; v.vy += dy * sep * -1;
     }
+    { const all = [v].concat(kids); for (const a of all) { a.ign = a.ign || {}; for (const b of all) if (a !== b) a.ign[b.id] = w.t + 3; } } // peças recém-separadas só colidem entre si depois de 3 s (tempo de se afastarem)
     v.stageIdx = null; computeProps(v);
   }
 
@@ -1085,7 +1112,7 @@
     if (!ps.length) return false;
     ps.sort((p, q) => p.gy - q.gy); const p = ps[0]; // a de baixo corta o que está acima
     p.fired = true; p.docked = false; ps.forEach(q => { if (q !== p) q.docked = false; });
-    separate(w, v); computeProps(v);
+    separate(w, v, { sepV: p.sep != null ? p.sep : 1 }); computeProps(v);
     w.events.push({ t: w.t, kind: 'info', msg: 'Desacoplado', vid: v.id }); return true;
   }
 

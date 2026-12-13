@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.11
+
+- **Força de separação da porta**: no construtor, selecione uma porta de acoplamento e toque em **⇅**. Ajuste de 0 a 10 m/s (padrão **1 m/s**: a parte de cima é arremessada para cima devagar, conservando momento).
+- **Estágios colidem de verdade**: encostar devagar numa peça/estágio apoia em cima dele (com atrito) em vez de atravessar; bater rápido (≈ acima da velocidade de queda segura) quebra os dois. Vale também para os detritos do próprio foguete — cuidado ao manobrar perto deles. Acoplar e garra continuam encostando sem repulsão.
+- **O jato empurra para trás**: estágios soltos que ficam atrás do bocal de um motor aceso (cone de ~20°, até ~60 m) são empurrados pelo escapamento.
+- Testes novos: `tests/stagecol.js`, `tests/ui/sep.js`. Só simulação; não testado em celular real.
+
 ## Novidades 0.30.10
 
 - **Rover precisa de sinal**: sem enlace (direto ou por relés) as rodas não obedecem e o painel mostra "SEM SINAL".

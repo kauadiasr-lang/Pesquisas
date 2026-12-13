@@ -170,7 +170,7 @@
       <div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
       <div class="panel tpanel" style="right:6px;top:50px;bottom:112px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
         <div class="ibar">${ibtn('rot', 'rot', 'Girar')}${ibtn('mirror', 'mirror', 'Espelho', ui.mirror ? 'on' : '')}${ibtn('dep', 'dep', ui.dep ? 'Recolher painéis e pernas' : 'Abrir painéis e pernas', ui.dep ? 'on' : '')}${ibtn('flipx', 'flipx', 'Inverter na horizontal')}${ibtn('flipy', 'flipy', 'Inverter na vertical')}${ibtn('undo', 'undo', 'Desfazer')}${ibtn('redo', 'redo', 'Refazer')}</div>
-        <div class="ibar">${ibtn('multi', 'multi', ui.multi ? 'Selecionar vários (' + ui.ms.length + ')' : 'Selecionar vários', ui.multi ? 'on' : '')}<button class="btn ib" data-act="pop_stg" data-popbtn="1" aria-label="Estágios" title="Estágios">${IC.stage}</button>${ibtn('dup', 'dup', 'Duplicar peça')}${ibtn('pdel', 'del', 'Remover', 'dng')}<button class="btn ib" data-act="pop_bmore" data-popbtn="1" aria-label="Mais" title="Mais">${IC.more}</button></div>
+        <div class="ibar">${ibtn('multi', 'multi', ui.multi ? 'Selecionar vários (' + ui.ms.length + ')' : 'Selecionar vários', ui.multi ? 'on' : '')}<button class="btn ib" data-act="pop_stg" data-popbtn="1" aria-label="Estágios" title="Estágios">${IC.stage}</button>${ibtn('dup', 'dup', 'Duplicar peça')}<button class="btn ib" data-act="psep" aria-label="Força de separação da porta" title="Força de separação da porta">⇅</button>${ibtn('pdel', 'del', 'Remover', 'dng')}<button class="btn ib" data-act="pop_bmore" data-popbtn="1" aria-label="Mais" title="Mais">${IC.more}</button></div>
         <div class="nudge"><button class="btn" data-act="nu" aria-label="Subir">▲</button><button class="btn" data-act="nl" aria-label="Esquerda">◀</button><button class="btn" data-act="nd" aria-label="Descer">▼</button><button class="btn" data-act="nr" aria-label="Direita">▶</button></div>
       </div>
       <button class="btn pri" style="position:absolute;left:8px;bottom:110px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
@@ -316,6 +316,17 @@
     if (B.ghost) { const g = B.ghost; B.ghost = null; if (g.pos) { placeAt(g.def, g.rk, g.pos[0], g.pos[1]); } else toast('Sem encaixe aqui — aproxime de uma peça'); return drawBuild(); }
     if (B.drag) { const g = B.drag; B.drag = null; if (g.on && g.pos) { const p = d.parts[g.idx]; if (p.x !== g.pos[0] || p.y !== g.pos[1]) { pushUndo(d); p.x = g.pos[0]; p.y = g.pos[1]; persist(); } } else if (g.on) toast('Sem encaixe aqui'); return drawBuild(); }
   }
+  /** força de separação das portas de acoplamento selecionadas (m/s; padrão 1 = a parte de cima sobe devagar) */
+  function openSep() {
+    const d = design(), l = selList().filter(i => d.parts[i] && partDef(d.parts[i].pid).port);
+    closeModal(); if (!l.length) return toast('Selecione uma porta de acoplamento');
+    const vals = l.map(i => d.parts[i].sep != null ? d.parts[i].sep : 1), cur = vals.every(x => x === vals[0]) ? vals[0] : null;
+    modal(`<h2>Força de separação</h2><p class="hint">Ao desacoplar, a parte de cima é empurrada para cima nessa velocidade (m/s) em relação à de baixo. 0 = só solta.</p>
+      <div class="sepv" aria-live="polite"><button class="btn" data-act="psd" data-v="-0.5" aria-label="Diminuir">−</button><b>${cur == null ? 'vários' : cur.toFixed(1) + ' m/s'}</b><button class="btn" data-act="psd" data-v="0.5" aria-label="Aumentar">+</button></div>
+      <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap;margin:8px 0">${[0, 0.5, 1, 2, 4, 8].map(x => `<button class="btn nchip ${cur === x ? 'on' : ''}" data-act="psv" data-v="${x}">${x}</button>`).join('')}</div>
+      <div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Pronto</button></div>`);
+  }
+  function setSep(fn) { const d = design(), l = selList().filter(i => d.parts[i] && partDef(d.parts[i].pid).port); if (!l.length) return; pushUndo(d); for (const i of l) { const c = d.parts[i].sep != null ? d.parts[i].sep : 1; d.parts[i].sep = Math.max(0, Math.min(10, Math.round(fn(c) * 2) / 2)); } persist(); openSep(); }
   function dupSel() {
     const d = design(), l = ui.multi && ui.ms.length ? ui.ms.filter(i => d.parts[i]) : (ui.sel >= 0 && d.parts[ui.sel] ? [ui.sel] : []);
     if (!l.length) return toast('Selecione uma peça para duplicar');
@@ -974,7 +985,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.10 (build 144)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.11 (build 145)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1051,6 +1062,9 @@
         modal(`<h2>Análise por estágio</h2><table class="tbl"><tr><th>Est.</th><th>Massa</th><th>Comb.</th><th>TWR</th><th>Isp vác.</th><th>Queima</th><th>Δv</th></tr>${body}</table><p>Δv total: <b>${tot.toFixed(0)} m/s</b> · chegar à órbita baixa de Terra exige ≈ 4150 m/s no melhor caso; mire em 4500 (2250 de velocidade orbital + perdas por gravidade e arrasto).</p><p style="opacity:.7;font-size:12px">Estimativa: motores do mesmo estágio queimam juntos até acabar o combustível.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Fechar</button></div>`);
         return; }
       case 'ddup': save.designs.push({ name: d.name + ' (cópia)', parts: clone(d.parts), paint: d.paint ? clone(d.paint) : undefined }); save.cur = save.designs.length - 1; persist(); return render();
+      case 'psep': return openSep();
+      case 'psd': return setSep(c => c + +t.dataset.v);
+      case 'psv': return setSep(() => +t.dataset.v);
       case 'drename': { askText('Nome do projeto', d.name, n => { n = (n || '').trim(); if (n) { d.name = n; persist(); render(); toast('Renomeado'); } }); return; }
       case 'askok': { const i = $('#asktxt'), n = i ? i.value : '', cb = ui.askCb; ui.askCb = null; closeModal(); if (cb) cb(n); return; }
       case 'frn': { const q = F.w.vessels[+t.dataset.i]; if (!q) return; closeModal(); askText('Nome da nave', q.name, n => { n = (n || '').trim(); if (n) { q.name = n.slice(0, 40); try { persist(); } catch (e) { } toast('Renomeado'); } fleetModal(); }); return; }

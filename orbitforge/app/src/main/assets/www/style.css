@@ -318,3 +318,4 @@ body.nohud .hud{display:none}
 
 .mapbar{justify-content:flex-start!important}
 .nodepan .ntg{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.nodepan .ntl{color:#9fb4d4;font-size:12px}
+.sepv{display:flex;align-items:center;justify-content:center;gap:14px;font-size:20px}.sepv .btn{min-width:48px;min-height:44px;font-size:22px}
