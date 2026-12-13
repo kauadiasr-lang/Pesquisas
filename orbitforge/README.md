@@ -3,6 +3,12 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.5
+
+- **Lançar** agora já mantém as suas naves (sem janela de pergunta). Para apagar tudo, use **Ajuda → Naves salvas → Apagar todas as naves**, com confirmação.
+- **Colisão no espaço**: o impulso agora é aplicado no ponto de contato, então o choque faz as peças girarem e quicarem em vez de ficarem "pesadas" e grudadas no mesmo ponto. Peças soltas sem controle mantêm o giro. Perto de outra nave a simulação usa passo fino para o contato ser resolvido com cuidado.
+- Não testado em aparelho real; a sensação da colisão só foi verificada em simulação.
+
 ## Novidades 0.32.4
 
 - **Órbita alta** (Terra e Luna) agora exige apoastro **e** periastro altos (Terra: ≥2.000 km / ≥1.000 km; Luna: ≥600 km / ≥300 km). Uma órbita só alta de um lado não conta mais. Quem já tinha cumprido a missão mantém o progresso.

@@ -439,6 +439,7 @@
   function fine(w, v) { // precisa de passo fino?
     const B = w.bodies[v.body];
     if (v.landed) return true;
+    for (const o of w.vessels) if (o !== v && !o.dead && o.body === v.body && o.parts.length && Math.abs(o.x - v.x) < 80 && Math.abs(o.y - v.y) < 80) return true; // perto de outra nave: passo fino para o contato ser resolvido com cuidado
     const alt = Math.hypot(v.x, v.y) - B.radius;
     if (alt < (B.atmo.height || 0) + 3000 || alt < 4000) return true;
     return v.parts.some(p => p.active && (p.def.type === 'engine' || p.def.type === 'srb') && (v.throttle > 0 || p.def.type === 'srb') && p.fuel + 1 > 0);
@@ -651,7 +652,7 @@
       alpha += (tau + aero.tau) / v.I; if (aero.damp) alpha += clamp(aero.damp / v.I, -Math.abs(v.angVel) / dt * 0.9, Math.abs(v.angVel) / dt * 0.9);
       v.angVel += alpha * dt; v.ang += v.angVel * dt;
     } else { // passo grosso: segue o alvo do SAS instantaneamente, sem giro
-      v.angVel = 0;
+      if (wasActive && hasPower && v.torqueMax > 0) v.angVel = 0; else v.ang += (v.angVel || 0) * dt; // peça solta/sem controle mantém o giro (inércia)
       if (wasActive && hasPower && v.torqueMax > 0 && v.sas !== 'off' && v.sas !== 'hold') {
         if (v.sas === 'pro') v.ang = Math.atan2(-v.vx, v.vy); else if (v.sas === 'retro') v.ang = Math.atan2(-v.vx, v.vy) + Math.PI;
         else if (v.sas === 'target') { const o = nearestVessel(w, v, 5000); if (o) v.ang = o.ang; }
@@ -801,8 +802,8 @@
       const a = L[i], b = L[j]; if (a.body !== b.body || a.dead || b.dead) continue;
       const ra = (a.b ? Math.max(a.b.y1 - a.b.y0, a.b.x1 - a.b.x0) : 20) / 2 + 2, rb = (b.b ? Math.max(b.b.y1 - b.b.y0, b.b.x1 - b.b.x0) : 20) / 2 + 2;
       if (Math.hypot(a.x - b.x, a.y - b.y) > ra + rb) continue;
-      const A = contactCircles(a), Bc = contactCircles(b); let pen = 0, nx = 0, ny = 0;
-      for (const p of A) for (const q of Bc) { const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy), pn = p[2] + q[2] - d; if (pn > pen) { pen = pn; nx = d > 1e-6 ? dx / d : 0; ny = d > 1e-6 ? dy / d : 1; } }
+      const A = contactCircles(a), Bc = contactCircles(b); let pen = 0, nx = 0, ny = 0, cx = 0, cy = 0;
+      for (const p of A) for (const q of Bc) { const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy), pn = p[2] + q[2] - d; if (pn > pen) { pen = pn; nx = d > 1e-6 ? dx / d : 0; ny = d > 1e-6 ? dy / d : 1; cx = p[0] + nx * (p[2] - pn / 2); cy = p[1] + ny * (p[2] - pn / 2); } }
       if (pen <= 0) continue;
       if ((a.ign && a.ign[b.id] > w.t) || (b.ign && b.ign[a.id] > w.t)) continue; // acabaram de se separar
       if (a.landed && b.landed) continue;
@@ -812,9 +813,18 @@
       if (a.parts.some(p => p.def.port || p.def.type === 'claw') && b.parts.some(p => p.def.port || p.def.type === 'claw')) continue;
       // contato brando: empurra para fora e anula a velocidade de aproximação (nave pousada é imóvel)
       const ia = a.landed ? 0 : 1 / Math.max(1, a.m), ib = b.landed ? 0 : 1 / Math.max(1, b.m), is = ia + ib; if (!is) continue;
-      const corr = pen / is; a.x -= nx * corr * ia; a.y -= ny * corr * ia; b.x += nx * corr * ib; b.y += ny * corr * ib;
+      const corr = pen / is * 1.02; a.x -= nx * corr * ia; a.y -= ny * corr * ia; b.x += nx * corr * ib; b.y += ny * corr * ib;
       { const tx = -ny, ty = nx, vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty, f = Math.abs(vt) < 3 ? 0.85 : 0.3, dvt = vt * f / is; a.vx += tx * dvt * ia; a.vy += ty * dvt * ia; b.vx -= tx * dvt * ib; b.vy -= ty * dvt * ib; } // atrito: peça apoiada em outra não escorrega à toa
-      if (vn < 0) { const e = 0.1, jj = -(1 + e) * vn / is; a.vx -= nx * jj * ia; a.vy -= ny * jj * ia; b.vx += nx * jj * ib; b.vy += ny * jj * ib; }
+      { // impulso no ponto de contato: o choque também gira as naves (antes só empurrava o centro de massa e as peças "grudavam" no mesmo ponto)
+        const rax = cx - a.x, ray = cy - a.y, rbx = cx - b.x, rby = cy - b.y, ja = a.landed ? 0 : 1 / Math.max(1, a.I || 1), jb = b.landed ? 0 : 1 / Math.max(1, b.I || 1);
+        const wa = a.landed ? 0 : (a.angVel || 0), wb = b.landed ? 0 : (b.angVel || 0);
+        const vnr = (b.vx - wb * rby - (a.vx - wa * ray)) * nx + (b.vy + wb * rbx - (a.vy + wa * rax)) * ny;
+        if (vnr < 0) {
+          const ca = rax * ny - ray * nx, cb = rbx * ny - rby * nx, e = 0.25, jj = -(1 + e) * vnr / (is + ca * ca * ja + cb * cb * jb);
+          a.vx -= nx * jj * ia; a.vy -= ny * jj * ia; b.vx += nx * jj * ib; b.vy += ny * jj * ib;
+          if (!a.landed) a.angVel = clamp(wa - ca * jj * ja, -2.5, 2.5); if (!b.landed) b.angVel = clamp(wb + cb * jj * jb, -2.5, 2.5);
+        }
+      }
       // apoio: nave livre pousando devagar em cima de outra pousada passa a "pousada sobre ela" (pode dirigir, acompanha a base)
       for (const [base, top, sg] of [[a, b, 1], [b, a, -1]]) {
         if (!base.landed || top.landed || rv > 2.5 || pen > 0.12) continue; const rt = Math.hypot(top.x, top.y) || 1, up = (top.x * nx * sg + top.y * ny * sg) / rt;

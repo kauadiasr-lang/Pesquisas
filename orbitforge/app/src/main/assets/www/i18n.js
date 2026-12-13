@@ -393,6 +393,9 @@
   for (const f of ['fillText', 'strokeText', 'measureText']) { const o = cp[f]; cp[f] = function (t, ...r) { return o.call(this, tr(String(t)), ...r); }; }
   for (const f of ['alert', 'confirm', 'prompt']) { const o = window[f]; window[f] = function (m, ...r) { return o.call(window, tr(String(m)), ...r); }; }
   api.tr = tr; api.trHTML = trHTML;
+  Object.assign(EXACT, { 'Naves salvas': 'Saved craft', 'Apagar todas as naves': 'Erase all craft', 'Apagar todas as naves?': 'Erase all craft?', 'Apagar tudo': 'Erase everything', 'Todas as naves foram apagadas': 'All craft were erased', 'Ao tocar em Lançar, a nova nave é adicionada ao voo e as suas naves continuam lá. Para começar do zero:': 'When you tap Launch, the new craft is added to the flight and your craft stay. To start from scratch:' });
+  Object.assign(FRAG, { 'Isso remove <b>todas</b> as naves salvas do voo (satélites, estações, foguetes pousados…). Não dá para desfazer. Seus fundos, missões e projetos continuam.': 'This removes <b>all</b> saved craft from the flight (satellites, stations, landed rockets…). It cannot be undone. Your funds, missions and designs stay.' });
+
   document.addEventListener('DOMContentLoaded', () => {
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; const ns = []; while ((n = w.nextNode())) ns.push(n);
     ns.forEach(x => { const t = tr(x.nodeValue); if (t !== x.nodeValue) x.nodeValue = t; });

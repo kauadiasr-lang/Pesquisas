@@ -10,8 +10,7 @@ await p.evaluate(()=>{__dev.ui.modal=null;document.querySelectorAll('.overlay').
 await p.evaluate(()=>__dev.act('tobuild',document.body));await p.waitForTimeout(300);
 ck(await p.evaluate(()=>{const o=JSON.parse(localStorage.getItem('orbitforge.flight')||'null');return !!o}),'foguete pousado continua salvo ao voltar à montagem');
 await p.click('[data-act=launch]');await p.waitForTimeout(600);
-ck(await p.evaluate(()=>/mantendo minhas naves/i.test(document.body.innerText)),'lançar de novo oferece manter as naves');
-await p.click('[data-act=launchadd]');await p.waitForTimeout(800);
+ck(await p.evaluate(()=>!/mantendo minhas naves/i.test(document.body.innerText)),'lançar de novo mantém as naves sem perguntar');
 ck(await p.evaluate(()=>__dev.F.w.vessels.filter(v=>!v.dead).length===2),'duas naves no mundo');
 // nova nave explode: a outra continua e o "repetir" mantém o mundo
 await p.evaluate(()=>{const v=__dev.F.w.active;v.dead=true;v.reason='teste'});await p.waitForTimeout(2500);
