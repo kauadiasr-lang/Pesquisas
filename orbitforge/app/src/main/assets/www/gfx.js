@@ -669,12 +669,7 @@
     }
     c.globalCompositeOperation = 'source-over';
     for (const p of v.parts) {
-      if (p.deployed && p.def.type === 'chute') {
-        const r = clamp(Math.sqrt((p.def.chuteArea || 60) / Math.PI) * 0.9, 3, 14), cx = p.lx, cy = p.ly + p.h / 2 + r * 1.9;
-        c.strokeStyle = 'rgba(230,230,230,.7)'; c.lineWidth = 0.05; for (const k of [-1, -0.5, 0.5, 1]) line(c, p.lx + k * 0.3, p.ly + p.h / 2, cx + k * r, cy, 'rgba(230,230,230,.7)', 0.05);
-        for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff4e6' : '#ff7e33'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, Math.PI + i * Math.PI / 6, Math.PI + (i + 1) * Math.PI / 6); c.closePath(); c.fill(); }
-        c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 0.06; c.beginPath(); c.arc(cx, cy, r, Math.PI, 0); c.stroke();
-      }
+      if (p.deployed && p.def.type === 'chute') drawCanopy(c, p, v, now, z);
       c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { fired: p.fired, fx: p.fx, fy: p.fy, img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : (p.def.id === 'leg' || p.def.tele) ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'leg' || p.def.tele) ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
     }
     if (v.jts) skirts(c, v.jts);
@@ -770,6 +765,19 @@
     const sdx = Math.cos(sa - camAng), sdy = -Math.sin(sa - camAng), sx = W / 2 + sdx * W * 0.5, sy = H * 0.5 + sdy * H * 0.8, vis = (ah ? clamp(0.25 + day, 0, 1) : 1) * (ah ? 1 - f * 0.3 : 1);
     c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(sx, sy, 0, sx, sy, H * 0.8); g.addColorStop(0, `rgba(255,225,170,${0.3 * vis})`); g.addColorStop(0.15, `rgba(255,200,130,${0.1 * vis})`); g.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     g = c.createRadialGradient(sx, sy, 0, sx, sy, H * 0.045); g.addColorStop(0, `rgba(255,255,240,${vis})`); g.addColorStop(0.7, `rgba(255,240,190,${0.9 * vis})`); g.addColorStop(1, 'rgba(255,220,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(sx, sy, H * 0.045, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+    // luas: na direção real de cada uma, com a fase certa (iluminada pelo Sol); perto do Sol ficam "novas" e quase invisíveis
+    for (const Cb of w.list) if (Cb.parent === Bd.id && Cb.orbit && Sim.bodyRel) {
+      const s = Sim.bodyRel(w, Cb, w.t), mx = s.x - v.x, my = s.y - v.y, dist = Math.hypot(mx, my); if (!(dist > Cb.radius)) continue;
+      const psi = Math.atan2(my, mx), ux = Math.cos(psi - camAng), uy = -Math.sin(psi - camAng), mxs = W / 2 + ux * W * 0.5, mys = H * 0.5 + uy * H * 0.8;
+      const rpx = clamp(Cb.radius / dist * H * 2.6, 6 * d, H * 0.085), k = (1 + (Math.cos(sa) * -mx + Math.sin(sa) * -my) / dist) / 2; // fração iluminada
+      if (mxs < -rpx || mxs > W + rpx || mys < -rpx || mys > H + rpx) continue;
+      const al = (ah ? 0.5 + 0.5 * (1 - day) * (1 - f * 0.0) : 1), gc = Cb.colors && Cb.colors.ground || '#b9bcc4';
+      c.save(); c.translate(mxs, mys); c.globalAlpha = al;
+      c.fillStyle = 'rgba(30,36,52,.55)'; c.beginPath(); c.arc(0, 0, rpx, 0, 7); c.fill(); // lado escuro (luz cinérea)
+      c.rotate(Math.atan2(sdy, sdx)); c.fillStyle = mix(gc, '#ffffff', 0.35);
+      c.beginPath(); c.arc(0, 0, rpx, -Math.PI / 2, Math.PI / 2); const rxe = rpx * Math.abs(1 - 2 * k); if (k < 0.5) c.ellipse(0, 0, rxe, rpx, 0, Math.PI / 2, -Math.PI / 2, true); else c.ellipse(0, 0, rxe, rpx, 0, Math.PI / 2, Math.PI * 1.5, false); c.closePath(); c.fill();
+      c.restore();
+    }
     // trajetos de polígono (terreno)
     const dl = Math.min(Math.PI, 1.7 * diag / R + 0.002), thf = Sim.hasTerrain && Sim.hasTerrain(Bd) ? (() => { const lodM = 2 * dl * R / 170; return a => Sim.terrainH(Bd, a - rotA, lodM); })() : null;
     const polyPath = (Rr, hf) => { c.beginPath(); const n = hf ? 170 : 110; for (let i = 0; i <= n; i++) { const a = phi - dl + 2 * dl * i / n, rr = Rr + (hf ? hf(a) : 0), p = toS(rr * Math.cos(a), rr * Math.sin(a)); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } if (dl >= Math.PI) c.closePath(); else { const ri = Math.max(0, Math.min(R, Math.hypot(v.x, v.y)) - 3 * diag); for (const a of [phi + dl, phi - dl]) { const p = toS(ri * Math.cos(a), ri * Math.sin(a)); c.lineTo(p[0], p[1]); } c.closePath(); } };
@@ -791,7 +799,7 @@
       for (let k = k0; k <= k1; k++) {
         if (hash(k) < 0.78 - 0.55 * Math.min(1, WX.cloud)) continue;
         const cAlt = (1500 + hash(k * 1.7) * 6500) * (ah / 45000), cw = 900 + hash(k * 2.3) * 2600, ang = (k * sp + (hash(k * 3.1) - 0.5) * sp * 0.8) / R + rotA, p = toS((R + cAlt) * Math.cos(ang), (R + cAlt) * Math.sin(ang)), px = cw / z;
-        if (px < 3 || px > 9000 || p[0] < -px || p[0] > W + px) continue;
+        if (px < 3 || px > 80000 || p[0] < -px || p[0] > W + px) continue;
         for (let j = 0; j < 7; j++) {
           const ox = (j - 3) * cw * 0.15 / z + (hash(k + j * 0.7) - 0.5) * cw * 0.1 / z, oy = -(hash(k + j) * 0.3) * cw * 0.05 / z, rx = cw * (0.16 + 0.1 * hash(k + j * 1.3)) / z, ry = rx * (0.2 + 0.1 * hash(k + j));
           const tint = mix('#9fb4d2', '#ffffff', 0.25 + 0.4 * day);
@@ -807,6 +815,11 @@
     if (Rpx < Math.max(W, H) * 4) { // vista afastada: continentes, crateras e gelo em vez de uma bola lisa
       const fade = clamp(1 - (Rpx - Math.max(W, H) * 1.2) / (Math.max(W, H) * 2.8), 0, 1);
       if (fade > 0.01) { c.save(); c.globalAlpha = fade; planetFeatures(c, Bd, pc[0], pc[1], Rpx, d, sdx, sdy, camAng - (Bd.omega || 0) * w.t); c.restore(); }
+      if (fade > 0.01 && !Bd.star) { // terminador: o lado oposto ao Sol fica escuro (antes o globo inteiro aparecia iluminado)
+        c.save(); c.beginPath(); c.arc(pc[0], pc[1], Rpx, 0, 7); c.clip(); c.globalAlpha = fade;
+        const ng = c.createLinearGradient(pc[0] + sdx * Rpx, pc[1] + sdy * Rpx, pc[0] - sdx * Rpx, pc[1] - sdy * Rpx);
+        ng.addColorStop(0, 'rgba(2,4,12,0)'); ng.addColorStop(0.43, 'rgba(2,4,12,0)'); ng.addColorStop(0.52, 'rgba(2,4,12,.5)'); ng.addColorStop(0.64, 'rgba(2,4,12,.86)'); ng.addColorStop(1, 'rgba(2,4,12,.92)');
+        c.fillStyle = ng; c.fillRect(pc[0] - Rpx, pc[1] - Rpx, 2 * Rpx, 2 * Rpx); c.restore(); }
     }
     if (z < 3) {
       c.save(); polyPath(R, thf); c.clip();
@@ -1082,6 +1095,37 @@
     // luaginigenas passeando
     const walkers = [['filhote', -6, 3.2, 0.9, 0.9], ['mineiro', 6, 5, 1.7, 0.6], ['anciao', 12, 4, 2.2, 0.5], ['filhote', -12, 2.5, 1.1, 1.3], ['mineiro', 22, 6, 1.7, 0.8]];
     for (const [k, bx, amp, hh, sp] of walkers) { const ph = hash(bx) * 6; const xx = bx + Math.sin(now / 1000 * sp * 0.4 + ph) * amp; drawLua(c, xx, Math.abs(Math.sin(now / 1000 * sp * 6 + ph)) * 0.09, hh * 1.4, k, dm); }
+    c.restore();
+  }
+  /** paraquedas: cúpula de gomos com barra recortada, linhas que ficam tensas e copa que acompanha o vento relativo (puxa a nave para cima), infla ao abrir e balança */
+  function drawCanopy(c, p, v, now, z) {
+    const r = clamp(Math.sqrt((p.def.chuteArea || 60) / Math.PI) * 0.9, 3, 14), ax = p.lx, ay = p.ly + p.h / 2;
+    if (p._t0 == null) { p._t0 = now; p._ca = null; p._ct = now; }
+    const k = clamp((now - p._t0) / 1700, 0, 1), ez = 1 - Math.pow(1 - k, 3), dt = clamp((now - p._ct) / 1000, 0, 0.1); p._ct = now;
+    // direção do vento relativo no referencial da nave (copa fica "a barlavento": puxa para cima)
+    const Bw = v.w && v.w.bodies[v.body], om = (Bw && Bw.omega) || 0, rvx = v.vx + om * v.y, rvy = v.vy - om * v.x, sp = Math.hypot(rvx, rvy); let dx, dy; if (sp > 3) { dx = -rvx / sp; dy = -rvy / sp; } else { const rr = Math.hypot(v.x, v.y) || 1; dx = v.x / rr; dy = v.y / rr; }
+    const lx = dx * Math.cos(v.ang) + dy * Math.sin(v.ang), ly = -dx * Math.sin(v.ang) + dy * Math.cos(v.ang);
+    let tg = Math.atan2(-lx, ly); if (p._ca == null) p._ca = Math.atan2(0, 1);
+    let da = tg - p._ca; da = Math.atan2(Math.sin(da), Math.cos(da)); p._ca += da * (1 - Math.exp(-dt * 2.4)); // inércia: a copa demora a acompanhar
+    const sw = Math.sin(now / 820 + p.lx) * 0.05 * Math.min(1, 0.3 + sp / 60) * ez, ang = p._ca + sw;
+    const L = r * (0.6 + 2.5 * ez), cx = ax - Math.sin(ang) * L, cy = ay + Math.cos(ang) * L, H = r * (0.45 + 0.35 * ez), W = r * (0.35 + 0.65 * ez), n = 8;
+    // linhas
+    c.lineWidth = Math.max(0.045, 1.4 * (z || 0)); c.strokeStyle = 'rgba(235,235,235,.8)';
+    const tips = []; for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n; tips.push([u * W, 0]); }
+    const toW = (x, y) => [cx + x * Math.cos(ang) - y * Math.sin(ang), cy + x * Math.sin(ang) + y * Math.cos(ang)];
+    for (let i = 0; i <= n; i += 2) { const t = toW(tips[i][0], 0), bx = ax + (i / n - 0.5) * Math.min(p.w, 1.2), by = ay, mx = (t[0] + bx) / 2 + Math.cos(ang) * 0.12 * (i - n / 2) * 0.1, my = (t[1] + by) / 2; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(mx, my, t[0], t[1]); c.stroke(); }
+    c.save(); c.translate(cx, cy); c.rotate(ang);
+    const breath = 1 + 0.025 * Math.sin(now / 430);
+    c.scale(breath, 1 / breath);
+    const dep = r * 0.16 * ez;
+    for (let i = 0; i < n; i++) {
+      const x0 = tips[i][0], x1 = tips[i + 1][0];
+      c.beginPath(); c.moveTo(0, H); c.quadraticCurveTo(x0 * 1.02, H * 0.84, x0, 0); c.quadraticCurveTo((x0 + x1) / 2, dep * 2, x1, 0); c.quadraticCurveTo(x1 * 1.02, H * 0.84, 0, H); c.closePath();
+      c.fillStyle = i % 2 ? '#f6ead6' : '#e8742c'; c.fill(); c.strokeStyle = 'rgba(40,20,10,.55)'; c.lineWidth = 0.04; c.stroke();
+    }
+    const gr = c.createLinearGradient(-W, 0, W, 0); gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(0.35, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(0,0,0,.4)');
+    c.fillStyle = gr; c.beginPath(); c.moveTo(-W, 0); c.quadraticCurveTo(-W * 1.02, H * 0.84, 0, H); c.quadraticCurveTo(W * 1.02, H * 0.84, W, 0); c.quadraticCurveTo(0, dep * 2, -W, 0); c.fill();
+    c.fillStyle = '#3a2a1c'; c.beginPath(); c.arc(0, H * 0.99, r * 0.05, 0, 7); c.fill();
     c.restore();
   }
   function map(c, W, H, d, X) {

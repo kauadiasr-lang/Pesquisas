@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.1
+
+- **Paraquedas refeito**: cúpula de gomos com barra recortada, sombreada e a parte convexa para cima (antes aparecia de cabeça para baixo). A copa acompanha o vento relativo e fica "a barlavento", puxando a nave para cima, com inércia e balanço leve. Abre inflando (cerca de 1,7 s) e as linhas ficam visíveis em qualquer zoom.
+- **Nuvens** não somem mais ao dar zoom muito perto.
+- **Dia e noite no planeta**: visto de longe, o globo agora tem terminador (o lado oposto ao Sol fica escuro) em vez de aparecer todo iluminado.
+- **Luas no céu**: aparecem na direção real, com a fase certa em relação ao Sol (lua nova fica junto do Sol, quase invisível).
+
 ## Novidades 0.32.0
 
 - **As cinco peças que faltavam**, todas funcionais:
