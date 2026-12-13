@@ -3,6 +3,16 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.0
+
+- **As cinco peças que faltavam**, todas funcionais:
+  - **Guincho com cabo** (Pioneiro lunar): garra com alcance de 60 m.
+  - **Lançador eletromagnético** (Pioneiro lunar): pousado em corpo sem atmosfera, com bateria ≥90%, dá 1 000 m/s sem combustível (até 3 t); botão *Lançar (trilho)*.
+  - **Arpão de ancoragem** (Conjunto Saltador: pouso em Foba e Dimo): ancora sem motor em luas de raio até 30 km, a menos de 500 m do chão e 60 m/s; botão *Arpoar o solo*.
+  - **Rotor** (Conjunto Voo local: pouso em Nix e Titã): empurra a nave para cima conforme o GÁS e a densidade do ar, gasta 1 200 W.
+  - **Coletor de gás** (Conjunto Gigantes: órbita de Jovo e Glacia): em voo baixo e rápido (>250 m/s) na atmosfera de um gigante, enche os tanques.
+- Três conjuntos novos na tela Missões, com bônus próprio; o Pioneiro lunar agora libera também o guincho e o lançador.
+
 ## Novidades 0.31.1
 
 - Menu inicial refeito do zero: vidro fosco sobre a Terra, cantos arredondados, tipografia limpa e paleta azul/branca (sem dourado). Em paisagem o título fica à esquerda e os botões à direita. Lista de mundos com ponto de cor por modo e folha de opções arredondada.
@@ -16,7 +26,6 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 - **Peças novas**: pernas telescópicas S/M/L, aleta de grade, escudo inflável (abre sozinho ao esquentar), perfurador de regolito, refinaria ISRU (rocha → combustível) e antena-espelho (exclusiva de contratos raros, alcance ×4 pousada).
 - **Contratos de pouso (ordens de serviço)**: pouse até 280 m de um ponto marcado na Luna/Mira, às vezes com combustível sobrando; o ponto aparece no mapa e a distância/direção no HUD. Pagam custo + lucro; 5% são raros e dão uma peça exclusiva.
 - **Avisos que não atrapalham**: faixa curta de 3 s para missão/contrato (toque abre o diário); cartão grande só ao completar um conjunto. Corrigido cartão que aparecia fora da tela.
-- Ainda não feito (previsto no preview): guincho, trilho, arpão, rotor e coletor.
 - Testado só em simulação (Chromium headless); não testado em aparelho Android real.
 
 ## Novidades 0.30.18

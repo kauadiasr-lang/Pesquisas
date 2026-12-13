@@ -105,7 +105,7 @@
   function rod(c, x0, y0, x1, y1, th, base) { c.lineCap = 'round'; c.strokeStyle = '#0e1322'; c.lineWidth = th + 0.07; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = base; c.lineWidth = th; c.stroke(); c.strokeStyle = shade(base, 0.45); c.lineWidth = th * 0.32; c.beginPath(); c.moveTo(x0 - th * 0.15, y0); c.lineTo(x1 - th * 0.15, y1); c.stroke(); }
   function bolt(c, x, y, r) { c.fillStyle = '#cfd6e6'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.02; c.stroke(); }
   /** arte nova (perna, motor lateral, RCS, painel solar) desenhada em y para baixo; devolve true se tratou a peça */
-  const NEWART = { grid_fin: 1, shield_infl: 1, drill_reg: 1, isru: 1, ant_mirror: 1 };
+  const NEWART = { grid_fin: 1, shield_infl: 1, drill_reg: 1, isru: 1, ant_mirror: 1, winch: 1, rail: 1, harpoon: 1, rotor: 1, scoop: 1 };
   function artNew(c, def, w, h, o) {
     const id = def.id, t = def.type, steel = '#8a93a6', dark = '#4a5266';
     const isRcs = t === 'rcs' && def.look !== 'ring' && def.look !== 'wheel';
@@ -161,6 +161,33 @@
       rod(c, w * 0.81, h * 0.34, w * 0.81, h * 0.5, w * 0.05, '#aab2c4'); rod(c, w * 0.81, h * 0.5, w * 0.62, h * 0.55, w * 0.04, '#aab2c4');
       c.fillStyle = '#3aa86b'; c.beginPath(); c.arc(w * 0.74, h * 0.72, h * 0.04, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#d9b23c'; c.fillRect(w * 0.68, h * 0.8, w * 0.26, h * 0.06);
       rod(c, w * 0.5, h * 0.86, w * 0.5, h * 0.97, w * 0.07, '#c9bba0');
+    } else if (id === 'winch') { // tambor com cabo, braço articulado e gancho
+      metal(c, 0, h * 0.5, w, h * 0.5, dark, 0.04); bolt(c, w * 0.1, h * 0.9, 0.022); bolt(c, w * 0.9, h * 0.9, 0.022);
+      c.fillStyle = '#c9a24a'; c.beginPath(); c.arc(w * 0.34, h * 0.55, h * 0.26, 0, 7); c.fill(); c.stroke();
+      c.strokeStyle = '#6a5a2a'; c.lineWidth = 0.035; for (let k = 1; k < 4; k++) { c.beginPath(); c.arc(w * 0.34, h * 0.55, h * 0.26 * k / 4, 0, 7); c.stroke(); }
+      c.fillStyle = '#2b3347'; c.beginPath(); c.arc(w * 0.34, h * 0.55, h * 0.05, 0, 7); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.04; c.stroke();
+      rod(c, w * 0.52, h * 0.5, w * 0.9, h * 0.2, w * 0.07, '#aab2c4'); rod(c, w * 0.9, h * 0.2, w * 0.9, h * 0.04, w * 0.025, '#e8ecf6');
+      c.strokeStyle = '#0e1322'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(w * 0.86, h * 0.04); c.quadraticCurveTo(w * 0.98, h * 0.1, w * 0.9, h * 0.1); c.stroke();
+    } else if (id === 'rail') { // trilho: duas barras paralelas com bobinas e carro
+      metal(c, 0, 0, w, h * 0.06, dark, 0.04);
+      for (const sx of [0.16, 0.74]) { c.fillStyle = '#8f98ab'; c.fillRect(w * sx, h * 0.06, w * 0.1, h * 0.92); c.strokeRect(w * sx, h * 0.06, w * 0.1, h * 0.92); }
+      for (let k = 0; k < 7; k++) { const y = h * (0.12 + k * 0.125); c.fillStyle = k % 2 ? '#3d78c9' : '#5b93df'; rr(c, w * 0.04, y, w * 0.92, h * 0.07, 0.04); c.fill(); c.stroke(); }
+      metal(c, w * 0.3, h * 0.82, w * 0.4, h * 0.12, '#d9b23c', 0.04); c.fillStyle = '#3aa86b'; c.beginPath(); c.arc(w * 0.5, h * 0.88, h * 0.02, 0, 7); c.fill();
+    } else if (id === 'harpoon') { // tubo lançador com ponta farpada e cabo
+      metal(c, w * 0.2, 0, w * 0.6, h * 0.5, dark, 0.04); rod(c, w * 0.5, h * 0.5, w * 0.5, h * 0.82, w * 0.12, '#cfd6e6');
+      c.fillStyle = '#e8ecf6'; c.beginPath(); c.moveTo(w * 0.5, h); c.lineTo(w * 0.15, h * 0.76); c.lineTo(w * 0.42, h * 0.8); c.lineTo(w * 0.42, h * 0.72); c.lineTo(w * 0.58, h * 0.72); c.lineTo(w * 0.58, h * 0.8); c.lineTo(w * 0.85, h * 0.76); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#d9b23c'; c.lineWidth = 0.04; c.setLineDash([0.08, 0.06]); c.beginPath(); c.moveTo(w * 0.5, h * 0.2); c.lineTo(w * 0.5, h * 0.72); c.stroke(); c.setLineDash([]);
+    } else if (id === 'rotor') { // cubo central com quatro pás e proteção
+      metal(c, w * 0.38, h * 0.3, w * 0.24, h * 0.7, dark, 0.04);
+      const sp = o && o.t != null ? o.t : 0;
+      for (const s of [-1, 1]) { c.fillStyle = 'rgba(140,150,175,.35)'; c.beginPath(); c.ellipse(w * 0.5 + s * w * 0.27, h * 0.14, w * 0.22, h * 0.07, 0, 0, 7); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.03; c.stroke();
+        rod(c, w * 0.5 + s * w * 0.06, h * 0.2, w * 0.5 + s * w * 0.46, h * 0.14, w * 0.07, '#cfd6e6'); }
+      c.fillStyle = '#c9a24a'; c.beginPath(); c.arc(w * 0.5, h * 0.24, h * 0.1, 0, 7); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.04; c.stroke(); bolt(c, w * 0.5, h * 0.24, 0.03);
+    } else if (id === 'scoop') { // boca de captação cônica com grade e tubo de coleta
+      c.fillStyle = '#3d5878'; c.beginPath(); c.moveTo(w * 0.04, 0); c.lineTo(w * 0.96, 0); c.lineTo(w * 0.7, h * 0.62); c.lineTo(w * 0.3, h * 0.62); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#0c1422'; c.beginPath(); c.ellipse(w * 0.5, h * 0.04, w * 0.42, h * 0.05, 0, 0, 7); c.fill(); c.stroke();
+      c.strokeStyle = '#9fb4cc'; c.lineWidth = 0.035; for (let k = 1; k < 5; k++) { c.beginPath(); c.moveTo(w * (0.04 + 0.92 * k / 5), h * 0.04); c.lineTo(w * (0.3 + 0.4 * k / 5), h * 0.6); c.stroke(); }
+      metal(c, w * 0.4, h * 0.62, w * 0.2, h * 0.38, dark, 0.04); rod(c, w * 0.5, h * 0.8, w * 0.9, h * 0.8, w * 0.05, '#aab2c4');
     } else if (id === 'ant_mirror') { // prato segmentado: bojo prateado, interior côncavo com nervuras, alimentador no foco
       metal(c, w * 0.4, h * 0.72, w * 0.2, h * 0.28, dark, 0.04); rod(c, w * 0.5, h * 0.74, w * 0.5, h * 0.62, w * 0.06, '#aab2c4');
       const cx = w * 0.5, rx = w * 0.47, ry = h * 0.13, ty = h * 0.34, g2 = c.createLinearGradient(0, ty, 0, h * 0.74); g2.addColorStop(0, '#e9edf5'); g2.addColorStop(1, '#7f889c');

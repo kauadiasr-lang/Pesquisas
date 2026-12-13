@@ -382,7 +382,10 @@
   /* conjuntos por corpo: completar todas as missões do corpo libera peças exclusivas e paga um bônus */
   const BODYSETS = {
     fundacao: { name: 'Conjunto Fundação', body: 'terra', ms: ['m_orbit', 'm_orbit_hi', 'm_return'], bonus: 8000, parts: ['leg_t1', 'leg_t2', 'leg_t3', 'grid_fin', 'shield_infl'] },
-    pioneiro: { name: 'Conjunto Pioneiro lunar', body: 'luna', ms: ['m_luna_orbit', 'm_luna_orbit_hi', 'm_luna_land', 'm_rv_luna', 'm_luna_return'], bonus: 20000, parts: ['drill_reg', 'isru'] }
+    pioneiro: { name: 'Conjunto Pioneiro lunar', body: 'luna', ms: ['m_luna_orbit', 'm_luna_orbit_hi', 'm_luna_land', 'm_rv_luna', 'm_luna_return'], bonus: 20000, parts: ['drill_reg', 'isru', 'winch', 'rail'] },
+    saltador: { name: 'Conjunto Saltador', body: 'foba', ms: ['m_foba_land', 'm_dimo_land'], bonus: 30000, parts: ['harpoon'] },
+    aereo: { name: 'Conjunto Voo local', body: 'nix', ms: ['m_nix_land', 'm_titan_land'], bonus: 50000, parts: ['rotor'] },
+    gigantes: { name: 'Conjunto Gigantes', body: 'jovo', ms: ['m_jovo_orbit', 'm_glacia_orbit'], bonus: 90000, parts: ['scoop'] }
   };
   const hardMul = () => (save.hard ? HARD_REW : 1);
   function setDone(k) { return BODYSETS[k].ms.every(id => save.missions[id]); }
@@ -496,7 +499,7 @@
     const [h, p] = TOUR[i]; modal(`<h2>${h}</h2><p>${p}</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Pular</button><button class="btn pri" data-act="tournext" data-i="${i + 1}">${i + 1 >= TOUR.length ? 'Começar!' : 'Próximo'}</button></div>`);
   }
   /** foguete ainda na rampa, nunca decolou e é a única nave: pode ser recolhido sem gastar dinheiro */
-  const ABI = { a_solar: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M9 7v10M15 7v10M3 12h18M12 17v4"/>', a_legs: '<path d="M12 3v9M12 12L5 20M12 12l7 8M3 20h5M16 20h5"/>', a_rcs: '<circle cx="12" cy="12" r="2.5"/><path d="M12 7V3M12 17v4M7 12H3M17 12h4"/>', a_recall: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>', a_recover: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>', a_fair: '<path d="M12 3c4 4 5 9 5 15H7c0-6 1-11 5-15z"/>', a_pump: '<path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/>', a_beam: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>', a_jet: '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z"/>', a_anchor: '<path d="M12 3v15M7 8h10M5 14a7 7 0 0014 0"/>', a_assist: '<path d="M12 3v11M8 10l4 4 4-4"/><circle cx="12" cy="19" r="2"/>', a_claw: '<path d="M6 4v8a6 6 0 0012 0V4"/>' };
+  const ABI = { a_solar: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M9 7v10M15 7v10M3 12h18M12 17v4"/>', a_legs: '<path d="M12 3v9M12 12L5 20M12 12l7 8M3 20h5M16 20h5"/>', a_rcs: '<circle cx="12" cy="12" r="2.5"/><path d="M12 7V3M12 17v4M7 12H3M17 12h4"/>', a_recall: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>', a_recover: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>', a_fair: '<path d="M12 3c4 4 5 9 5 15H7c0-6 1-11 5-15z"/>', a_pump: '<path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/>', a_beam: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>', a_jet: '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z"/>', a_anchor: '<path d="M12 3v15M7 8h10M5 14a7 7 0 0014 0"/>', a_assist: '<path d="M12 3v11M8 10l4 4 4-4"/><circle cx="12" cy="19" r="2"/>', a_claw: '<path d="M6 4v8a6 6 0 0012 0V4"/>', a_rail: '<path d="M4 20L20 4M4 14l6 6M14 4l6 6"/>', a_harpoon: '<path d="M12 3v13M8 12l4 5 4-5M12 17v4"/>' };
   function canRecall() { if (!F || !F.w || F.over) return false; const vs = F.w.vessels.filter(q => !q.dead && q.parts.length); return vs.length === 1 && vs[0] === F.w.active && !!vs[0].landed && !vs[0].flew && F.w.vessels.length === 1; }
   /** pousado e parado no planeta de origem, único veículo: pode ser recuperado (50% do valor na carreira) */
   function canRecover() { if (!F || !F.w || F.over) return false; const vs = F.w.vessels.filter(q => !q.dead && q.parts.length), v = vs[0]; return vs.length === 1 && v === F.w.active && !!v.landed && v.flew && v.body === F.w.rootId && Math.hypot(v.vx + (F.w.bodies[v.body].omega || 0) * v.y, v.vy - (F.w.bodies[v.body].omega || 0) * v.x) < 1; }
@@ -796,6 +799,8 @@
         if (has(p => p.def.ablative)) bt.push(['a_jet', 'Soltar escudo']);
         if (has(p => p.def.anchor) && (v.landed || v.anchored)) bt.push(['a_anchor', v.anchored ? 'Soltar âncora' : 'Ancorar', v.anchored]);
         if (v.hasAssist && !v.landed) bt.push(['a_assist', v.assist ? '■ Pouso assistido' : 'Pouso assistido', v.assist]);
+        if (has(p => p.def.type === 'rail')) bt.push(['a_rail', 'Lançar (trilho)', false]);
+        if (has(p => p.def.type === 'harpoon') && !v.landed) bt.push(['a_harpoon', 'Arpoar o solo', false]);
         if (has(p => p.def.type === 'claw')) bt.push(['a_claw', has(p => p.held) ? 'Soltar nave' : 'Capturar nave', has(p => p.held)]);
         let cd = null; if (Bv && Bv.colony) { let ds = Bv.colony.surf - Math.atan2(v.y, v.x); ds = Math.atan2(Math.sin(ds), Math.cos(ds)); cd = { km: Math.abs(ds) * Bv.radius / 1000, dir: ds > 0 ? '◀' : '▶' }; F.colD = cd.km * 1000; if (v.landed && cd.km * 1000 < Bv.colony.radius) bt.push(['colshop', 'Loja do Joaquim']); }
         const key = bt.map(b => b[0] + b[1]).join('|') + (cd ? (cd.dir + (cd.km < 10 ? cd.km.toFixed(1) : Math.round(cd.km))) : '');
@@ -1055,7 +1060,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.31.1 (build 154)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.0 (build 155)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1231,6 +1236,8 @@
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'a_anchor': { const v = F.w.active; if (!v) return; if (v.anchored) { v.anchored = false; toast('Âncoras soltas'); } else if (v.landed) { v.anchored = true; toast('Ancorado: sem tombar; minerando pedras'); } else toast('Só dá para ancorar pousado'); return; }
       case 'a_assist': { const v = F.w.active; if (v) { v.assist = !v.assist; v.assistBrake = false; toast(v.assist ? 'Pouso assistido ligado (abaixo de 30 km)' : 'Pouso assistido desligado'); } return; }
+      case 'a_rail': { const v = F.w.active; if (!v) return; const r = Sim.railLaunch(F.w, v); if (r.ok) { window.OFAudio && OFAudio.sfx('stage'); toast('Lançado pelo trilho!'); } else { window.OFAudio && OFAudio.sfx('deny'); toast(r.msg); } return; }
+      case 'a_harpoon': { const v = F.w.active; if (!v) return; const r = Sim.harpoonFire(F.w, v); if (r.ok) { window.OFAudio && OFAudio.sfx('chime'); toast('Arpão fixou a nave'); } else { window.OFAudio && OFAudio.sfx('deny'); toast(r.msg); } return; }
       case 'a_claw': { const v = F.w.active; if (!v) return; if (v.parts.some(p => p.def.type === 'claw' && p.held)) { Sim.releaseClaw(F.w, v); toast('Garra solta a nave'); } else { const r = Sim.capture(F.w, v); toast(r.ok ? 'Nave capturada!' : r.msg); } return; }
       case 'fleet': if (F) { F.paused = true; F.pauseModal = true; fleetModal(); } return;
       case 'fgo': { const q = F.w.vessels[+t.dataset.i]; if (q && !q.dead) { F.w.active = q; toast('Controlando: ' + q.name); } closeModal(); return; }
