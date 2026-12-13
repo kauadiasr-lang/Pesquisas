@@ -8,3 +8,6 @@ local.properties
 
 # capturas geradas pelos testes de UI (tests/ui)
 /*.png
+
+# APKs não vão para o repositório (entrega pelo chat); o de 0.32.9 já versionado permanece
+*.apk
