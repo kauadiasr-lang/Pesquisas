@@ -41,6 +41,9 @@ for (const name of Object.keys(pat)) {
 // 4) quadro rápido não roda passo; alpha cresce; pausa/reset zera
 { const { w } = mk(), stp = O.create(); let n = 0, al = []; for (let i = 0; i < 12; i++) { const a = O.advance(stp, w, 1 / 144, h => { S.stepWorld(w, h, { rot: 0 }); }); n += a.n; al.push(a.alpha); }
   ck(n === 5 || n === 4, 'a 144 Hz, 12 quadros ≈ 5 passos (foi ' + n + ')'); ck(al.every(a => a >= 0 && a < 1), 'alpha fora de [0,1)'); O.reset(stp); ck(stp.acc === 0 && !stp.haveNext, 'reset deve zerar'); }
+// 4b) quadros de exatamente 1/60 s (com ruído de ponto flutuante nos carimbos) geram exatamente 1 passo por quadro, desde o primeiro
+{ const { w } = mk(), stp = O.create(); let n = 0; const P0 = 1000; let prev = P0; for (let k = 1; k <= 600; k++) { const now = P0 + k * 1000 / 60, dt = (now - prev) / 1000; prev = now; n += O.advance(stp, w, dt, h => S.stepWorld(w, h, { rot: 0 })).n; }
+  ck(n === 600, '60 Hz exatos: esperado 600 passos em 600 quadros, houve ' + n); ck(Math.abs(w.t - 10) < 1e-6, '60 Hz exatos: tempo simulado ' + w.t); }
 // 5) vista interpolada: entre prev e atual, restaura exatamente, não interpola nave nova/troca de corpo/salto
 { const { w, v } = mk(), stp = O.create(); for (let i = 0; i < 30; i++) O.advance(stp, w, 1 / 60, h => S.stepWorld(w, h, { rot: 0 }));
   const x1 = v.x, y1 = v.y, ang1 = v.ang, t1 = w.t, p = stp.prev.get(v.id), rs = O.view(stp, w, 0.5, O.H);

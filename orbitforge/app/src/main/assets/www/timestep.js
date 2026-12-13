@@ -3,7 +3,7 @@
  * e fornece uma "vista interpolada" temporária do estado para o desenho. */
 (function (root) {
   'use strict';
-  const H = 1 / 60;
+  const H = 1 / 60, EPS = 1e-9; // EPS: tolerância de 1 ns — evita perder um passo quando o dt do quadro difere de 1/60 só por ruído de ponto flutuante
   function create(o) {
     o = o || {};
     return { h: o.h || H, maxSteps: o.maxSteps || 5, cap: o.cap || 0.1, acc: 0, dropped: 0, steps: 0, frames: 0, prev: null, prevT: 0, haveNext: false };
@@ -21,13 +21,13 @@
     st.frames++;
     st.acc += Math.min(Math.max(frameDt, 0), st.cap);
     let n = 0;
-    while (st.acc >= st.h && n < st.maxSteps) {
+    while (st.acc >= st.h - EPS && n < st.maxSteps) {
       st.prev = snap(w); st.prevT = w.t;
       stepFn(st.h); st.acc -= st.h; n++; st.haveNext = true;
     }
-    if (st.acc >= st.h) { st.dropped += Math.floor(st.acc / st.h); st.acc %= st.h; }
+    if (st.acc >= st.h - EPS) { st.dropped += Math.floor((st.acc + EPS) / st.h); st.acc = Math.max(0, st.acc % st.h); }
     st.steps += n;
-    return { n, alpha: st.acc / st.h };
+    return { n, alpha: Math.max(0, st.acc / st.h) };
   }
   const arc = (a, b, k) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; return a + d * k; };
   // Aplica temporariamente o estado interpolado (alpha entre o passo anterior e o atual). Devolve função que restaura o real.

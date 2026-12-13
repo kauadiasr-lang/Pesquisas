@@ -634,7 +634,7 @@
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (ui.screen !== 'flight' || !F) return;
-    const w = F.w, dt = Math.min(0.05, (now - F.last) / 1000); F.last = now;
+    const w = F.w, dtRaw = Math.max(0, (now - F.last) / 1000), dt = Math.min(0.05, dtRaw); F.last = now;
     let restoreView = null, viewA = 0, viewDt = 0;
     // qualidade adaptativa: se o aparelho não sustenta ~30 fps, reduz a resolução de desenho
     F.ema = (F.ema || 0.016) * 0.95 + Math.min(0.2, dt) * 0.05;
@@ -643,7 +643,7 @@
       F.pauseModal = true; saveFlight();
       modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button>'+(canRecall()?'<button class="btn" data-act="recall">Recolher foguete (reembolso total)</button>':'')+'<button class="btn dng" data-act="endflight">Encerrar voo</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
     }
-    if (F.paused || F.over) { if (F.stp) OFStep.reset(F.stp); F.stT = now; }
+    if (F.paused || F.over) { if (F.stp) OFStep.reset(F.stp); }
     if (!F.paused && !F.over) {
       const a = w.active;
       if (a && a.sas === 'node') { // SAS MANOBRA: aponta para a direção da queima do nó (prógrado*pro + radial*rad na posição do nó)
@@ -666,8 +666,8 @@
         if (vr < -1 && alt > fineAlt) { const lim = Math.max(5, 0.25 * ((alt - fineAlt) / -vr) / Math.max(dt, 1e-3)); if (warp > lim) { warp = lim; if (!F.warpLim || now - F.warpLim > 15000) toast('Aceleração reduzida: aproximando do solo'); F.warpLim = now; } }
       }
       // Passo fixo (1/60 s) com acumulador: a física avança em passos idênticos qualquer que seja o FPS; o desenho interpola entre o passo anterior e o atual.
-      const stp = F.stp || (F.stp = OFStep.create()), rawDt = Math.max(0, (now - (F.stT || now)) / 1000); F.stT = now;
-      const adv = OFStep.advance(stp, w, rawDt, h => { Sim.stepWorld(w, h * warp, F.input); if (w.active && !w.active.dead) sampleTel(w, w.active); });
+      const stp = F.stp || (F.stp = OFStep.create());
+      const adv = OFStep.advance(stp, w, dtRaw, h => { Sim.stepWorld(w, h * warp, F.input); if (w.active && !w.active.dead) sampleTel(w, w.active); });
       if (!(w.active && !w.active.dead) || warp > 5) stp.haveNext = false; // sem interpolação em warp alto ou sem nave viva
       else { viewA = adv.alpha; viewDt = stp.h * warp; }
       if (w.active) { // efeitos e partículas usam a vista interpolada (posição suave); a lógica de jogo abaixo usa o estado real

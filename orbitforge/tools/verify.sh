@@ -5,8 +5,8 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT" || exit 1
 WWW=app/src/main/assets/www
-BUILD=1; UI=1; PHYS=1; GOLD=1; VIS=0; RES=0; BENCH=0; STAB=0; STABMIN=3
-for a in "$@"; do case "$a" in --no-build) BUILD=0;; --no-ui) UI=0;; --no-phys) PHYS=0;; --no-golden) GOLD=0;; --visual) VIS=1;; --res) RES=1;; --bench) BENCH=1;; --stab) STAB=1;; --stab=*) STAB=1; STABMIN=${a#--stab=};; --all) VIS=1; RES=1; BENCH=1; STAB=1; STABMIN=10;; esac; done
+BUILD=1; UI=1; PHYS=1; GOLD=1; VIS=0; VSYNC=0; VREV=24528d0; RES=0; BENCH=0; STAB=0; STABMIN=3
+for a in "$@"; do case "$a" in --no-build) BUILD=0;; --no-ui) UI=0;; --no-phys) PHYS=0;; --no-golden) GOLD=0;; --visual) VIS=1;; --visual-sync) VSYNC=1;; --visual-sync=*) VSYNC=1; VREV=${a#--visual-sync=};; --res) RES=1;; --bench) BENCH=1;; --stab) STAB=1;; --stab=*) STAB=1; STABMIN=${a#--stab=};; --all) VIS=1; VSYNC=1; RES=1; BENCH=1; STAB=1; STABMIN=10;; esac; done
 export NODE_PATH="${NODE_PATH:-$(npm root -g 2>/dev/null)}" ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
 VER=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1); CODE=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' app/build.gradle | head -1)
 OUT="${OF_QA_OUT:-/tmp/orbitforge-qa}/$VER"; LOGS="$OUT/logs"; rm -rf "$LOGS"; mkdir -p "$LOGS"; STEPS="$OUT/steps.tsv"; : > "$STEPS"
@@ -34,7 +34,9 @@ if [ $UI = 1 ]; then s=$(date +%s); mkdir -p "$LOGS/ui"
 # 4b) regressão de física (trajetórias de referência)
 if [ $GOLD = 1 ]; then s=$(date +%s); if GOLDEN_OUT="$OUT/golden.json" node tools/golden.js > "$LOGS/golden.txt" 2>&1; then rec golden PASS $(( $(date +%s)-s )) "$(grep -c '^PASS' $LOGS/golden.txt) cenários idênticos à referência"; else rec golden FAIL $(( $(date +%s)-s )) "$(grep '^FAIL' $LOGS/golden.txt | head -2 | tr '\n' ' ')"; fi; fi
 # 4c) regressão visual
-if [ $VIS = 1 ]; then s=$(date +%s); if VISUAL_OUT="$OUT/visual.json" node tools/visual.js > "$LOGS/visual.txt" 2>&1; then rec visual PASS $(( $(date +%s)-s )) "$(tail -1 $LOGS/visual.txt | sed 's/VISUAL: OK - //')"; else rec visual FAIL $(( $(date +%s)-s )) "$(grep '^FAIL' $LOGS/visual.txt | head -2 | tr '\n' ' ')"; fi; fi
+if [ $VIS = 1 ]; then s=$(date +%s); if VISUAL_OUT="$OUT/visual.json" node tools/visual.js > "$LOGS/visual.txt" 2>&1; then rec visual PASS $(( $(date +%s)-s )) "$(tail -1 $LOGS/visual.txt | sed 's/VISUAL: OK - //')"; else rec visual FAIL $(( $(date +%s)-s )) "$(grep -c '^FAIL' $LOGS/visual.txt) cena(s): $(grep '^FAIL' $LOGS/visual.txt | head -3 | cut -c1-70 | tr '\n' ' ')"; fi; fi
+# 4c2) comparação visual entre versões no mesmo instante simulado (modo sync; revisão VREV como referência temporária)
+if [ $VSYNC = 1 ]; then s=$(date +%s); if bash tools/visual-versoes.sh "$VREV" > "$LOGS/visual-sync.txt" 2>&1; then rec visual-sync PASS $(( $(date +%s)-s )) "vs $VREV: $(tail -1 $LOGS/visual-sync.txt | sed 's/VISUAL: OK - //')"; else rec visual-sync FAIL $(( $(date +%s)-s )) "vs $VREV: $(grep -c '^FAIL' $LOGS/visual-sync.txt) cena(s): $(grep '^FAIL' $LOGS/visual-sync.txt | head -3 | cut -c1-70 | tr '\n' ' ')"; fi; fi
 # 4d) resoluções e controles
 if [ $RES = 1 ]; then s=$(date +%s); if RES_OUT="$OUT/resolucoes.json" node tools/resolucoes.js > "$LOGS/resolucoes.txt" 2>&1; then rec resolucoes PASS $(( $(date +%s)-s )) "$(grep -c '^PASS' $LOGS/resolucoes.txt) checagens OK"; else rec resolucoes FAIL $(( $(date +%s)-s )) "$(grep '^FAIL' $LOGS/resolucoes.txt | head -2 | tr '\n' ' ')"; fi; fi
 # 4e) benchmark de desempenho (compara com tools/baselines/bench.json)
