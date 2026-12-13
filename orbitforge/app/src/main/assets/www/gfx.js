@@ -696,7 +696,7 @@
     g = c.createRadialGradient(sx, sy, 0, sx, sy, H * 0.045); g.addColorStop(0, `rgba(255,255,240,${vis})`); g.addColorStop(0.7, `rgba(255,240,190,${0.9 * vis})`); g.addColorStop(1, 'rgba(255,220,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(sx, sy, H * 0.045, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
     // trajetos de polígono (terreno)
     const dl = Math.min(Math.PI, 1.7 * diag / R + 0.002), thf = Sim.hasTerrain && Sim.hasTerrain(Bd) ? (() => { const lodM = 2 * dl * R / 170; return a => Sim.terrainH(Bd, a - rotA, lodM); })() : null;
-    const polyPath = (Rr, hf) => { c.beginPath(); const n = hf ? 170 : 110; for (let i = 0; i <= n; i++) { const a = phi - dl + 2 * dl * i / n, rr = Rr + (hf ? hf(a) : 0), p = toS(rr * Math.cos(a), rr * Math.sin(a)); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } if (dl >= Math.PI) c.closePath(); else { const ri = Math.max(0, R - 3 * diag); for (const a of [phi + dl, phi - dl]) { const p = toS(ri * Math.cos(a), ri * Math.sin(a)); c.lineTo(p[0], p[1]); } c.closePath(); } };
+    const polyPath = (Rr, hf) => { c.beginPath(); const n = hf ? 170 : 110; for (let i = 0; i <= n; i++) { const a = phi - dl + 2 * dl * i / n, rr = Rr + (hf ? hf(a) : 0), p = toS(rr * Math.cos(a), rr * Math.sin(a)); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } if (dl >= Math.PI) c.closePath(); else { const ri = Math.max(0, Math.min(R, Math.hypot(v.x, v.y)) - 3 * diag); for (const a of [phi + dl, phi - dl]) { const p = toS(ri * Math.cos(a), ri * Math.sin(a)); c.lineTo(p[0], p[1]); } c.closePath(); } };
     // halo atmosférico visto do espaço
     if (ah && alt > ah * 0.2) {
       const k = clamp((alt - ah * 0.2) / (ah * 0.5), 0, 1) * (0.35 + 0.65 * day), ac = Bd.colors.atmo || '#7ec8ff';

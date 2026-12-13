@@ -3,6 +3,15 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.15
+- Botões da barra de ações do voo (pernas, painéis, RCS, recolher) com 44 px de altura (antes 29 px).
+- Telas muito estreitas (≤370 px): a leitura de altitude/velocidade desce e não fica mais por baixo da barra de controles quando ela quebra em duas linhas.
+- A dica "Toque em ESTÁGIO" e a barra de ações somem enquanto o mapa está aberto (antes ficavam por cima da barra de corpos).
+- **Barra de ações do voo agora é uma fileira de ícones 44×44** (menos espremida): painéis, pernas, RCS, carenagem, recolher/recuperar etc., com risco quando fechado/desligado.
+- **Cratera funda na Lua**: o chão é desenhado até o fim da tela (antes aparecia espaço preto com estrelas embaixo) e a ALTITUDE mostra a altura sobre o chão (não "-1,33 km").
+- **Encerrar voo** no menu de pausa (com confirmação); antes de decolar ele recolhe o foguete com reembolso total.
+- Medição de desempenho (celular simulado, sem GPU): o JavaScript do jogo usa menos de 10% do quadro; o resto é o navegador desenhando o canvas, então a medição real precisa de um aparelho.
+
 ## Novidades 0.30.14
 - **Pouso inclinado não fica mais preso no ângulo**: com base larga (pernas) a nave assenta e fica em pé; inclinada além do limite da base (largura ÷ altura do centro de massa) ela tomba.
 - **Botões Recolher foguete / Recuperar foguete** na barra de ações do voo: recolher antes de decolar (reembolso total), recuperar pousado e parado no planeta de origem (50% na carreira).

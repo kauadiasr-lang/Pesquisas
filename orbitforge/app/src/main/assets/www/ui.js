@@ -465,6 +465,7 @@
     const [h, p] = TOUR[i]; modal(`<h2>${h}</h2><p>${p}</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Pular</button><button class="btn pri" data-act="tournext" data-i="${i + 1}">${i + 1 >= TOUR.length ? 'Começar!' : 'Próximo'}</button></div>`);
   }
   /** foguete ainda na rampa, nunca decolou e é a única nave: pode ser recolhido sem gastar dinheiro */
+  const ABI = { a_solar: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M9 7v10M15 7v10M3 12h18M12 17v4"/>', a_legs: '<path d="M12 3v9M12 12L5 20M12 12l7 8M3 20h5M16 20h5"/>', a_rcs: '<circle cx="12" cy="12" r="2.5"/><path d="M12 7V3M12 17v4M7 12H3M17 12h4"/>', a_recall: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>', a_recover: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>', a_fair: '<path d="M12 3c4 4 5 9 5 15H7c0-6 1-11 5-15z"/>', a_pump: '<path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/>', a_beam: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>', a_jet: '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z"/>', a_anchor: '<path d="M12 3v15M7 8h10M5 14a7 7 0 0014 0"/>', a_assist: '<path d="M12 3v11M8 10l4 4 4-4"/><circle cx="12" cy="19" r="2"/>', a_claw: '<path d="M6 4v8a6 6 0 0012 0V4"/>' };
   function canRecall() { if (!F || !F.w || F.over) return false; const vs = F.w.vessels.filter(q => !q.dead && q.parts.length); return vs.length === 1 && vs[0] === F.w.active && !!vs[0].landed && !vs[0].flew && F.w.vessels.length === 1; }
   /** pousado e parado no planeta de origem, único veículo: pode ser recuperado (50% do valor na carreira) */
   function canRecover() { if (!F || !F.w || F.over) return false; const vs = F.w.vessels.filter(q => !q.dead && q.parts.length), v = vs[0]; return vs.length === 1 && v === F.w.active && !!v.landed && v.flew && v.body === F.w.rootId && Math.hypot(v.vx + (F.w.bodies[v.body].omega || 0) * v.y, v.vy - (F.w.bodies[v.body].omega || 0) * v.x) < 1; }
@@ -604,7 +605,7 @@
     if (!ui.qFixed && F.ema > 0.036 && (ui.q || QDEF) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || QDEF) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
     if (F.paused && !F.over && !F.pauseModal && !$('.overlay')) {
       F.pauseModal = true; saveFlight();
-      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button>'+(canRecall()?'<button class="btn" data-act="recall">Recolher foguete (reembolso total)</button>':'')+'<button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
+      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button>'+(canRecall()?'<button class="btn" data-act="recall">Recolher foguete (reembolso total)</button>':'')+'<button class="btn dng" data-act="endflight">Encerrar voo</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
     }
     if (!F.paused && !F.over) {
       const a = w.active;
@@ -732,7 +733,7 @@
     let tgt = ''; { let bo = null, bd = 5000; for (const o of w.vessels) { if (o === v || o.dead || o.body !== v.body) continue; const d = Math.hypot(o.x - v.x, o.y - v.y); if (d < bd) { bd = d; bo = o; } } if (bo) { const rv = Math.hypot(bo.vx - v.vx, bo.vy - v.vy); tgt = '<div class="msgs" style="color:var(--acc,#f0a830)">ALVO ' + esc(bo.name) + ' · ' + (bd < 1000 ? bd.toFixed(0) + ' m' : (bd / 1000).toFixed(1) + ' km') + ' · Δv ' + rv.toFixed(1) + ' m/s</div>'; } }
     const r = (k, val, c) => `<span>${k}</span><b class="${c || ''}">${val}</b>`;
     h.innerHTML = `<div class="tl"><div class="ttl">${esc(B0.name)} · ${esc(v.name)}</div>` +
-      r('ALTITUDE', fmtD(alt)) + r('VEL. SUP.', Sim.surfaceSpeed(w, v).toFixed(0) + ' m/s') + r('VEL. VERT.', vs.toFixed(0) + ' m/s') +
+      r('ALTITUDE', fmtD(Sim.groundAlt(w, v))) + r('VEL. SUP.', Sim.surfaceSpeed(w, v).toFixed(0) + ' m/s') + r('VEL. VERT.', vs.toFixed(0) + ' m/s') +
       r('APOASTRO', blind ? '—' : el.bound ? fmtD(el.apAlt) : '—') + r('PERIASTRO', blind ? '—' : fmtD(el.peAlt)) + r('ESTADO', blind ? 'SEM SINAL' : orb[0], blind ? 'r' : orb[1]) + '</div>' +
       `<div class="tl tl4">` + r('COMB.', blind ? '—' : fp.toFixed(0) + '%', !blind && fp < 10 ? 'r' : '') + r('BAT.', blind ? '—' : bp.toFixed(0) + '%', !blind && bp < 10 && v.batCap ? 'r' : '') +
       r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', blind ? '—' : (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + 'K', hot ? 'r' : '') + (v.aeroG > 0.05 ? r('DESACEL.', v.aeroG.toFixed(v.aeroG < 10 ? 1 : 0) + ' g', v.aeroG > 4 ? 'r' : '') : '') +
@@ -746,14 +747,15 @@
     { const ff = $('#fuelf'); if (ff) { ff.style.height = Math.max(0, Math.min(100, fp)) + '%'; ff.style.background = fp < 10 ? 'var(--bad)' : ''; } }
     $('#bsas').textContent = SASN[v.sas]; $('#bwarp').textContent = 'x' + warp; $('#bmap').classList.toggle('on', F.map); mapBarUpdate(h, v);
     $('#thrf').style.height = `calc(${v.throttle * 100}% - ${v.throttle * 8}px)`; $('#bstage').textContent = v.stageIdx >= 99 ? '—' : 'ESTÁGIO ' + v.stageIdx;
+    { const co = $('#coach'); if (co) co.style.visibility = F.map ? 'hidden' : ''; } { const ab0 = $('#abar'); if (ab0) ab0.style.visibility = F.map ? 'hidden' : ''; } // dica de voo não cobre o mapa
     v._rcsUi = v.rcsLin > 0 && !v.rcsOff && !(v.driveF > 0 && v.landed); { const rp = $('#rcsp'); if (rp) rp.style.display = v._rcsUi ? '' : 'none'; } document.body.classList.toggle('rcsui', !!v._rcsUi); { const ab = $('#abar'); if (ab) { const cs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cs')) || 1; ab.style.bottom = Math.round(v._rcsUi ? 16 + 136 * cs : 16 + 68 * cs) + 'px'; } }
     { const dp = $('#drvp'), rt = document.querySelector('.rotpan'), on = !!(v.driveF > 0 && v.landed); if (dp) { dp.style.display = on ? 'flex' : 'none'; if (rt) rt.style.display = on || v._rcsUi ? 'none' : 'flex'; const di = $('#drvi'); if (di && on) di.innerHTML = Math.abs(v.drvV || 0).toFixed(1) + ' m/s<br>' + (v.drvNoSig ? '<b style="color:var(--bad,#ff6b6b)">SEM SINAL</b>' : v.charge > 0 ? 'Bat ' + Math.round(100 * v.charge / Math.max(1, v.batCap)) + '%' : '<b style="color:var(--bad,#ff6b6b)">SEM ENERGIA</b>'); } }
     { const ab = $('#abar'); if (ab) {
         const bt = [], has = f => v.parts.some(f), Bv = F.w.bodies[v.body];
         if (canRecall()) bt.push(['a_recall', 'Recolher foguete', false]); else if (canRecover()) bt.push(['a_recover', 'Recuperar foguete', false]);
-        if (has(p => p.def.type === 'solar')) { const open = v.solarTarget !== false && v.parts.some(p => p.def.type === 'solar' && (p.ext == null ? 1 : p.ext) > 0.02); bt.push(['a_solar', open ? 'Recolher painéis' : 'Abrir painéis', false]); }
-        if (has(p => p.def.id === 'leg')) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); bt.push(['a_legs', lo ? 'Recolher pernas' : 'Abrir pernas', false]); }
-        if (has(p => p.def.type === 'rcs' && (p.def.rcsTorque || p.def.rcsThrust))) bt.push(['a_rcs', v.rcsOff ? 'Ligar RCS' : 'Desligar RCS', false]);
+        if (has(p => p.def.type === 'solar')) { const open = v.solarTarget !== false && v.parts.some(p => p.def.type === 'solar' && (p.ext == null ? 1 : p.ext) > 0.02); bt.push(['a_solar', open ? 'Recolher painéis' : 'Abrir painéis', false, open]); }
+        if (has(p => p.def.id === 'leg')) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); bt.push(['a_legs', lo ? 'Recolher pernas' : 'Abrir pernas', false, lo]); }
+        if (has(p => p.def.type === 'rcs' && (p.def.rcsTorque || p.def.rcsThrust))) bt.push(['a_rcs', v.rcsOff ? 'Ligar RCS' : 'Desligar RCS', false, !v.rcsOff]);
         if (Sim.fairingShells(v.parts).length) bt.push(['a_fair', 'Abrir carenagem', false]);
         if (has(p => p.def.pump)) bt.push(['a_pump', v.pump ? '■ Bombeando' : 'Bombear', v.pump]);
         if (v.beamMax > 0) bt.push(['a_beam', v.beam ? '■ Raio ligado' : 'Raio', v.beam]);
@@ -763,7 +765,7 @@
         if (has(p => p.def.type === 'claw')) bt.push(['a_claw', has(p => p.held) ? 'Soltar nave' : 'Capturar nave', has(p => p.held)]);
         let cd = null; if (Bv && Bv.colony) { let ds = Bv.colony.surf - Math.atan2(v.y, v.x); ds = Math.atan2(Math.sin(ds), Math.cos(ds)); cd = { km: Math.abs(ds) * Bv.radius / 1000, dir: ds > 0 ? '◀' : '▶' }; F.colD = cd.km * 1000; if (v.landed && cd.km * 1000 < Bv.colony.radius) bt.push(['colshop', 'Loja do Joaquim']); }
         const key = bt.map(b => b[0] + b[1]).join('|') + (cd ? (cd.dir + (cd.km < 10 ? cd.km.toFixed(1) : Math.round(cd.km))) : '');
-        if (key !== ab._k) { ab._k = key; ab.innerHTML = (cd ? `<span class="pill">Colônia ${cd.dir} ${cd.km < 10 ? cd.km.toFixed(1) : Math.round(cd.km)} km</span>` : '') + bt.map(b => `<button class="btn ${b[2] ? 'pri' : ''}" data-act="${b[0]}">${b[1]}</button>`).join(''); }
+        if (key !== ab._k) { ab._k = key; ab.innerHTML = (cd ? `<span class="pill">Colônia ${cd.dir} ${cd.km < 10 ? cd.km.toFixed(1) : Math.round(cd.km)} km</span>` : '') + bt.map(b => ABI[b[0]] ? `<button class="btn abi ${b[2] ? 'pri' : ''} ${b[3] === false ? 'off' : ''}" data-act="${b[0]}" title="${b[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ABI[b[0]]}</svg><span class="sr">${b[1]}</span></button>` : `<button class="btn ${b[2] ? 'pri' : ''}" data-act="${b[0]}">${b[1]}</button>`).join(''); }
       } }
     { const bd = $('#bdock'), c = Sim.dockCandidate(F.w, v), du = v.parts.some(p => p.docked && !p.fired); bd.style.display = (c || du) ? '' : 'none'; if (c) { bd.textContent = 'ACOPLAR'; bd.dataset.mode = 'dock'; } else if (du) { bd.textContent = 'DESACOPLAR'; bd.dataset.mode = 'undock'; } }
   }
@@ -989,7 +991,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.14 (build 148)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.15 (build 149)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1175,6 +1177,8 @@
       case 'pause': F.paused = true; return;
       case 'fexit': saveFlight(); F = null; closeModal(); toast('Voo salvo: satélites e estações continuam em órbita'); return go('build');
       case 'fresume': if (resumeFlight()) { closeModal(); go('flight'); } return;
+      case 'endflight': { if (canRecall()) return act('recall', t); closeModal(); modal('<h2>Encerrar voo?</h2><p>A nave e o progresso deste voo serão descartados. Para guardar as naves, use <b>Frota</b> ou volte para <b>Montar</b> sem encerrar.</p><div class="row" style="justify-content:center"><button class="btn dng" data-act="endflight2">Encerrar voo</button><button class="btn" data-act="mclose">Cancelar</button></div>'); return; }
+      case 'endflight2': { F = null; clearFlight(); refundJoaquim('Voo encerrado: Joaquim voltou à colônia (reembolso)'); closeModal(); return go('build'); }
       case 'fdiscard2': clearFlight(); closeModal(); return;
       case 'fdiscard': clearFlight(); refundJoaquim('Voo descartado: Joaquim voltou à colônia (reembolso)'); render(); return;
       case 'retry': { if (F && F.w.vessels.some(q => !q.dead && q !== F.w.active && q.parts.length)) { closeModal(); if (addToFlight()) { PAID = 0; return go('flight'); } return; } F = null; clearFlight(); closeModal(); return go('flight'); }

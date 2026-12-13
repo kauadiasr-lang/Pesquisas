@@ -217,7 +217,7 @@ body.bigtext .hud .tl span{font-size:11px!important}
 .tarr{align-self:center;color:var(--mut);flex:0 0 auto}
 .tn small i{font-style:normal}
 .pill{display:inline-block;padding:4px 9px;border-radius:12px;background:rgba(20,26,38,.85);border:1px solid #3a4560;color:#cfe6ff;font-size:12px}
-#abar .btn{font-size:12px;padding:6px 9px;min-height:0;background:rgba(14,18,30,.88)}
+#abar .btn{font-size:12px;padding:6px 9px;min-height:44px;background:rgba(14,18,30,.88)}
 #abar .btn.pri{background:var(--acc,#e4aa3c);color:#111}
 .overlay .box{max-height:90%;overflow-y:auto}
 .overlay .box .item{text-align:left}
@@ -269,7 +269,7 @@ body.nohud .hud{display:none}
   #ctl .ib svg{width:19px;height:19px}
   #ctl .btn:not(.ib){padding:6px 7px;min-height:36px;font-size:10px}
 }
-@media (max-width:370px){#ctl{flex-wrap:wrap!important;border-radius:22px}}
+@media (max-width:370px){#ctl{flex-wrap:wrap!important;border-radius:22px}.hud{top:106px!important}}
 /* mapa com 16 corpos: chips compactos */
 .mapbar .btn[data-act=mfocus]{padding:5px 8px;min-height:34px;font-size:11px;letter-spacing:0}
 .mapbar{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.mapbar .btn{flex:0 0 auto}
@@ -323,3 +323,12 @@ body.lefty .rcsp{left:auto!important;right:8px}
 
 .rcsp{transform:scale(var(--cs,1));transform-origin:bottom left}body.lefty .rcsp{transform-origin:bottom right}
 @media (max-width:640px){body:not(.lefty) #dial{left:calc(8px + 138px*var(--cs,1))!important}}
+
+/* barra de ações do voo: ícones 44×44 em fileira (menos espremido) */
+#abar{flex-direction:row!important;flex-wrap:wrap;max-width:200px!important;gap:6px!important;align-items:center!important}
+#abar .abi{width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(10,13,18,.78)}
+#abar .abi svg{width:24px;height:24px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#abar .abi.pri{border:2px solid var(--acc)}#abar .abi.pri svg{stroke:var(--acc)}
+#abar .abi.off{opacity:.55;position:relative}#abar .abi.off::after{content:"";position:absolute;left:11px;right:11px;top:50%;border-top:2px solid var(--bad,#ff6b6b);transform:rotate(-35deg)}
+#abar .pill{flex-basis:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
