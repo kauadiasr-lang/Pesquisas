@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.13
+- **Botão Ligar/Desligar RCS** na barra de ações do voo (aparece em naves com RCS): desligado, o RCS não gira, não empurra e não gasta combustível, e o direcional ▲◀▶▼ some.
+- **Com RCS ligado, o direcional ▲◀▶▼ (com ↺ ↻ nos cantos) substitui os botões normais de girar**, no mesmo lugar; a barra de ações sobe e não fica mais por cima dele.
+
 ## Novidades 0.30.12
 - **Soltar peças com tudo pousado**: ao separar pela porta (ou decoupler) numa nave pousada, só o pedaço mais baixo continua pousado; a parte de cima passa a ficar na posição certa do próprio centro de massa (antes ficava dentro do estágio e "teleportava" para o chão), sem ser empurrada para dentro do chão.
 - Um veículo solto que encosta devagar em cima de um estágio pousado (ex.: Rover) fica apoiado nele e pode dirigir; sem graça de colisão quando a separação acontece em solo.

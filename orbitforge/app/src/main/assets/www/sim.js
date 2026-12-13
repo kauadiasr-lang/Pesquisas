@@ -604,7 +604,7 @@
     if (aero.lat > 0 && aero.lat / v.m > maxLat && v.age > 1) { destroy(w, v, 'desintegrou: carga aerodinâmica lateral de ' + (aero.lat / v.m / S.g0).toFixed(0) + ' g'); return; }
     // atitude
     if (dt <= 0.1) {
-      let alpha = 0; const rcsOn = v.rcsTorque > 0 && wasActive && ctl && rcsTanks(v).length > 0;
+      let alpha = 0; const rcsOn = !v.rcsOff && v.rcsTorque > 0 && wasActive && ctl && rcsTanks(v).length > 0;
       const wmax = ((hasPower ? v.torqueMax : 0) + (hasPower && v.hasPod ? es.gim * scale : 0)) / v.I, rmax = rcsOn ? v.rcsTorque / v.I : 0, tmax = wmax + rmax;
       if (wasActive && ctl && tmax > 0) {
         if (ctl.rot !== 0) { alpha = clamp(ctl.rot, -1, 1) * tmax; v.holdAng = v.ang; }
@@ -639,7 +639,7 @@
     // translação (RK4)
     const [cdA, chuteA] = dragAreas(w, v, B);
     let rfx = 0, rfy = 0; v.rcsTx = 0; v.rcsTy = 0;
-    if (v.rcsLin > 0 && wasActive && ctl && (ctl.tx || ctl.ty)) { // translação por RCS: força no referencial da nave, gasta combustível (Isp 220 s)
+    if (!v.rcsOff && v.rcsLin > 0 && wasActive && ctl && (ctl.tx || ctl.ty)) { // translação por RCS: força no referencial da nave, gasta combustível (Isp 220 s)
       const tx = clamp(ctl.tx || 0, -1, 1), ty = clamp(ctl.ty || 0, -1, 1), Fm = Math.hypot(tx, ty) * v.rcsLin;
       let need = Fm / (220 * S.g0) * dt; const tk = rcsTanks(v), have = tk.reduce((a, p) => a + p.fuel, 0);
       if (have > 0 && dt <= 0.1) { const k = Math.min(1, have / Math.max(need, 1e-12)); for (const p of tk) { const d = Math.min(p.fuel, need * k * p.fuel / have); p.fuel -= d; } [rfx, rfy] = rot(tx * v.rcsLin * k, ty * v.rcsLin * k, v.ang); v.rcsLinOn = true; v.rcsTx = tx * k; v.rcsTy = ty * k; }
