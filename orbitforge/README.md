@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.3
+
+- **Temperatura visível**: o painel mostra TEMP. atual/limite (ex.: 1552/1700K) assim que passa de 50% do limite, e o alerta SUPERAQUECENDO mostra a temperatura, o limite e a porcentagem.
+
 ## Novidades 0.32.2
 
 - **Ciclo dia/noite de verdade**: a direção do Sol agora vem da órbita real (a Terra gira ao redor de Solis; cada planeta/lua vê o Sol num ângulo próprio e que muda ao longo do ano). O dia e a noite dependem de onde você está no planeta (a rotação leva cada lado do dia para a noite), não do mundo inteiro de uma vez.
