@@ -3,6 +3,14 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.7
+
+- **Pouso na Luna e nos planetas**: corrigi a inclinação exagerada ao pousar (a nave ficava deitada). A inclinação agora é medida em relação ao chão, o terreno ficou mais suave (crateras menos fundas, inclinação máxima do apoio 11°) e o relevo não tem mais um **degrau escondido** na emenda do mapa (onde a nave podia "cair" no vazio).
+- **Renomear funciona**: projeto salvo (menu do projeto → Renomear) e nave salva (Frota → ✎). Antes usava uma caixa do navegador que o Android não mostra.
+- **Limpar detritos** agora apaga tudo que não tem cápsula, cabine de rover ou núcleo robótico (estágios usados, partes de carenagem, ruínas, satélites sem controle).
+- **Sinal**: naves pousadas em vales e crateras não perdem mais o enlace por ficarem "dentro" da esfera do corpo (o relevo deixou o chão abaixo do raio médio).
+- Testes: `tests/terrain.js` (40 quedas livres na Luna), `tests/ui/ren.js`. Só simulação; não testado em celular real.
+
 ## Novidades 0.30.6
 
 - **Nó de manobra com previsão**: marque uma lua como **alvo 🎯** (botão no mapa ou dentro do painel do nó). O painel diz na hora se a manobra **faz encontro** com ela (e o periastro), ou **não chega** (e a que distância passa). No mapa o alvo ganha um anel e o ponto do encontro é marcado.

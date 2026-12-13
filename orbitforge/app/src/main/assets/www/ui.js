@@ -152,6 +152,11 @@
   let raf = 0;
   function stopLoops() { cancelAnimationFrame(raf); raf = 0; }
   function modal(html) { ui.modal = `<div class="overlay" data-act="mclose"><div class="box" data-stop="1">${html}</div></div>`; $('#main').insertAdjacentHTML('beforeend', ui.modal); }
+  /** caixa de texto própria (o WebView do Android não mostra prompt(), então renomear nunca funcionava) */
+  function askText(title, val, cb) {
+    ui.askCb = cb; modal(`<h2>${esc(title)}</h2><input id="asktxt" class="askin" type="text" maxlength="40" value="${esc(val || '')}" aria-label="${esc(title)}" autocomplete="off"><div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="askok">Salvar</button></div>`);
+    setTimeout(() => { const i = $('#asktxt'); if (i) { i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); act('askok', i); } }; } }, 60);
+  }
   function closeModal() { if (F && F.pauseModal) { F.pauseModal = false; F.paused = false; F.last = performance.now(); } ui.modal = null; const o = $('#main .overlay'); if (o) o.remove(); }
 
   // ═════════════════════════ MONTAGEM ═════════════════════════
@@ -418,12 +423,8 @@
     try { const an = Sim.analyze(bw, d); if (an && an.cop && an.aeroMargin < -0.3 && !an.hasFin) out.push('Instável: CP à frente do CM.'); } catch (e) { }
     return out;
   }
-  /** detrito = ruína ou resto sem função (nada de cápsula/núcleo, antena, energia, RCS, porta, garra, rodas) */
-  function isDebris(v) {
-    if (v.parts.some(p => p.def.type === 'pod' || (p.def.torque || 0) > 0)) return false; // cápsulas e núcleos robóticos nunca
-    if (v.dead) return true;
-    return !v.parts.some(p => p.def.antenna || p.def.battery || p.def.watts || p.def.genW || p.def.type === 'solar' || p.def.type === 'rcs' || p.def.port || p.def.type === 'claw' || p.def.type === 'leg' || p.def.type === 'chute' && false);
-  }
+  /** detrito = qualquer coisa sem cápsula, cabine de rover ou núcleo robótico (estágios usados, partes de carenagem, ruínas, satélites sem controle) */
+  function isDebris(v) { return v.dead || !v.parts.some(p => p.def.type === 'pod'); }
   function flightAlive() { return !!(F && F.w && F.w.vessels.some(q => !q.dead && q.parts.length)); } /* qualquer nave viva no mundo conta (mesmo se a ativa acabou de ser destruída) */
   /** lança a nave do editor na plataforma do mundo atual (estações e satélites em órbita continuam) */
   function addToFlight() {
@@ -931,7 +932,7 @@
   function fleetModal() {
     const w = F.w, list = w.vessels.filter(q => !q.dead);
     const st = q => { const B = w.bodies[q.body], alt = Math.hypot(q.x, q.y) - B.radius; return q.landed || alt < 0 ? 'pousada em ' + B.name : 'voando perto de ' + B.name + ' (' + (alt / 1000).toFixed(0) + ' km)'; };
-    modal('<h2>Frota</h2><p class="hint">Todas as naves ficam salvas. Só somem se você apagar aqui.</p>' + (list.map((q, i) => `<div class="item"><div class="meta"><b>${esc(q.name)}${q === w.active ? ' ★' : ''}</b><small>${esc(st(q))}</small></div><button class="btn" data-act="fgo" data-i="${w.vessels.indexOf(q)}">Controlar</button><button class="btn dng" data-act="fdel" data-i="${w.vessels.indexOf(q)}">${F.delAsk === q.id ? 'Confirmar?' : 'Apagar'}</button></div>`).join('') || '<p>Nenhuma nave.</p>') + '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="mclose">Fechar</button></div>');
+    modal('<h2>Frota</h2><p class="hint">Todas as naves ficam salvas. Só somem se você apagar aqui.</p>' + (list.map((q, i) => `<div class="item"><div class="meta"><b>${esc(q.name)}${q === w.active ? ' ★' : ''}</b><small>${esc(st(q))}</small></div><button class="btn" data-act="frn" data-i="${w.vessels.indexOf(q)}" aria-label="Renomear nave">✎</button><button class="btn" data-act="fgo" data-i="${w.vessels.indexOf(q)}">Controlar</button><button class="btn dng" data-act="fdel" data-i="${w.vessels.indexOf(q)}">${F.delAsk === q.id ? 'Confirmar?' : 'Apagar'}</button></div>`).join('') || '<p>Nenhuma nave.</p>') + '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="mclose">Fechar</button></div>');
   }
   function viewShop(m) {
     const tabs = [['parts', 'Peças'], ['bodies', 'Corpos'], ['physics', 'Física'], ['mods', 'Mods'], ['script', 'Scripts']];
@@ -973,7 +974,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.6 (build 140)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.7 (build 141)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1050,7 +1051,9 @@
         modal(`<h2>Análise por estágio</h2><table class="tbl"><tr><th>Est.</th><th>Massa</th><th>Comb.</th><th>TWR</th><th>Isp vác.</th><th>Queima</th><th>Δv</th></tr>${body}</table><p>Δv total: <b>${tot.toFixed(0)} m/s</b> · chegar à órbita baixa de Terra exige ≈ 4150 m/s no melhor caso; mire em 4500 (2250 de velocidade orbital + perdas por gravidade e arrasto).</p><p style="opacity:.7;font-size:12px">Estimativa: motores do mesmo estágio queimam juntos até acabar o combustível.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Fechar</button></div>`);
         return; }
       case 'ddup': save.designs.push({ name: d.name + ' (cópia)', parts: clone(d.parts), paint: d.paint ? clone(d.paint) : undefined }); save.cur = save.designs.length - 1; persist(); return render();
-      case 'drename': { const n = prompt('Nome do projeto', d.name); if (n) { d.name = n; persist(); render(); } return; }
+      case 'drename': { askText('Nome do projeto', d.name, n => { n = (n || '').trim(); if (n) { d.name = n; persist(); render(); toast('Renomeado'); } }); return; }
+      case 'askok': { const i = $('#asktxt'), n = i ? i.value : '', cb = ui.askCb; ui.askCb = null; closeModal(); if (cb) cb(n); return; }
+      case 'frn': { const q = F.w.vessels[+t.dataset.i]; if (!q) return; closeModal(); askText('Nome da nave', q.name, n => { n = (n || '').trim(); if (n) { q.name = n.slice(0, 40); try { persist(); } catch (e) { } toast('Renomeado'); } fleetModal(); }); return; }
       case 'ddel': if (save.designs.length > 1 && confirm('Excluir este projeto?')) { save.designs.splice(save.cur, 1); save.cur = 0; persist(); render(); } else if (save.designs.length <= 1) toast('Mantenha ao menos um projeto'); return;
       case 'dcopy': return copyText(JSON.stringify(d));
       case 'dpaste': return askPaste('Colar projeto', txt => { const o = JSON.parse(txt); if (!o || !Array.isArray(o.parts)) throw new Error('Não é um projeto'); save.designs.push({ name: o.name || 'Importado', parts: o.parts, paint: o.paint && typeof o.paint === 'object' ? o.paint : undefined }); save.cur = save.designs.length - 1; persist(); render(); });
@@ -1096,7 +1099,7 @@
       case 'launch': { const errs = Sim.validateDesign(bw, d); if (errs.length) return toast(errs[0]); const lk = design().parts.find(q => isLocked(q.pid)); if (lk) return toast(lockMsg(lk.pid)); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); { const skip = ui.noWarn; ui.noWarn = false; const wn = skip ? [] : launchWarnings(d); if (wn.length && !(navigator.webdriver && !/[?&]warn=1/.test(location.search))) { return modal('<h2>Aviso</h2><p>' + wn.map(x => '- ' + x).join('<br>') + '</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="launchwarn">Lançar mesmo assim</button></div>'); } } const askAdd = !(navigator.webdriver && !/[?&]add=1/.test(location.search)); if (!F && askAdd) resumeFlight(); /* voo salvo em disco também conta */ if (flightAlive() && askAdd) { return modal('<h2>Suas naves estão salvas</h2><p>Todas as naves do voo (satélites, estações, foguetes pousados…) continuam lá. Toque em <b>Lançar mantendo minhas naves</b> para lançar esta sem apagar nenhuma (o tempo continua).</p><p class="hint">“Apagar tudo” remove <b>todas</b> as naves. Para apagar só algumas, use <b>Frota</b> no menu de voo.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="launchadd">Lançar mantendo minhas naves</button></div><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn dng" data-act="launchgo">Apagar tudo e começar do zero</button></div>'); } F = null; clearFlight(); if (career()) { save.funds -= cst; persist(); } PAID = cst; return go('flight'); }
       case 'clrdeb': { if (!F) return; const w = F.w, list = w.vessels.filter(v => v !== w.active && isDebris(v)); closeModal();
         if (!list.length) return toast('Nenhum detrito para limpar');
-        return modal('<h2>Limpar detritos?</h2><p>Serão removidos <b>' + list.length + '</b> objetos sem função (estágios vazios e ruínas):</p><p class="hint">' + esc(list.slice(0, 8).map(v => v.name).join(', ') + (list.length > 8 ? '…' : '')) + '</p><p class="hint">Nunca removo naves com cápsula ou núcleo robótico, nem satélites e estações (antena, painel, bateria, porta de acoplamento…).</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn dng" data-act="clrdebgo">Remover</button></div>'); }
+        return modal('<h2>Limpar detritos?</h2><p>Serão removidos <b>' + list.length + '</b> objetos sem cápsula, cabine de rover ou núcleo robótico (estágios usados, carenagens, ruínas…):</p><p class="hint">' + esc(list.slice(0, 8).map(v => v.name).join(', ') + (list.length > 8 ? '…' : '')) + '</p><p class="hint">Só ficam as naves com cápsula, cabine de rover ou núcleo robótico.</p><div class="row" style="justify-content:center"><button class="btn" data-act="mclose">Cancelar</button><button class="btn dng" data-act="clrdebgo">Remover</button></div>'); }
       case 'clrdebgo': { if (!F) return; const w = F.w, n0 = w.vessels.length; w.vessels = w.vessels.filter(v => v === w.active || !isDebris(v)); closeModal(); const n = n0 - w.vessels.length; saveFlight(); return toast(n + ' detritos removidos'); }
       case 'launchwarn': closeModal(); ui.noWarn = true; return act('launch', t); // "mesmo assim" só ignora o aviso: NÃO apaga as naves salvas
       case 'launchadd': { closeModal(); const cst = stats().cost; if (career() && cst > save.funds) return toast('Fundos insuficientes: custo ' + money(cst) + ', você tem ' + money(save.funds)); if (!flightAlive() || !addToFlight()) return; if (career()) { save.funds -= cst; persist(); } PAID = 0; return go('flight'); }

@@ -258,7 +258,7 @@
   // mt: amplitude das montanhas (m), lam: comprimento de onda base (m), cr: crateras [raio m, chance, profundidade/raio]
   const TERRAIN = {
     terra: { mt: 3200, lam: 90000 }, rusta: { mt: 2600, lam: 70000, cr: [[3000, 0.5, 0.1], [700, 0.6, 0.1]] }, vulc: { mt: 2000, lam: 50000, cr: [[2500, 0.3, 0.1]] },
-    luna: { mt: 700, lam: 45000, cr: [[5000, 0.75, 0.12], [1500, 0.8, 0.12], [350, 0.7, 0.12], [80, 0.6, 0.12]] },
+    luna: { mt: 700, lam: 45000, cr: [[5000, 0.75, 0.1], [1500, 0.8, 0.09], [350, 0.7, 0.07], [80, 0.6, 0.05]] },
     mira: { mt: 260, lam: 20000, cr: [[2500, 0.7, 0.12], [600, 0.8, 0.12], [120, 0.7, 0.12]] }, nix: { mt: 1100, lam: 50000, cr: [[3000, 0.4, 0.1], [600, 0.5, 0.1]] },
     eos: { mt: 140, lam: 9000, cr: [[1200, 0.7, 0.12], [250, 0.7, 0.12]] }, foba: { mt: 160, lam: 6000, cr: [[700, 0.7, 0.14], [160, 0.7, 0.14], [30, 0.7, 0.14]] },
     dimo: { mt: 120, lam: 4000, cr: [[450, 0.7, 0.14], [100, 0.7, 0.14], [20, 0.7, 0.14]] }, cinza: { mt: 900, lam: 24000, cr: [[1800, 0.5, 0.2], [400, 0.6, 0.2]] },
@@ -268,8 +268,14 @@
   const vn1 = (x, sd) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h1(i, sd) * (1 - u) + h1(i + 1, sd) * u; };
   const fb1 = (x, lam, oct, sd, lod) => { let sum = 0, amp = 0.5, nrm = 0, l = lam; for (let o = 0; o < oct; o++) { if (l >= lod * 2.5) { sum += amp * vn1(x / l, sd + o * 7); nrm += amp; } amp *= 0.4; l /= 2.4; } return nrm ? sum / nrm : 0.5; };
   /** altura do terreno (m, relativa ao raio médio) no ângulo s (rad, preso ao corpo); lod = metros por amostra do desenho (0 = detalhe total, usado pela física) */
+  /** relevo periódico: normaliza o ângulo e funde a emenda em ±π para não haver degrau */
   function terrainH(B, s, lod) {
-    const sp = TERRAIN[B.id]; if (!sp || B.star) return 0; lod = lod || 0; const R = B.radius, x = s * R, sd = (B.id.charCodeAt(0) + B.id.length * 13) % 97;
+    const sp = TERRAIN[B.id]; if (!sp || B.star) return 0; s = s - TAU * Math.floor((s + Math.PI) / TAU); const fw = 0.04;
+    if (s > Math.PI - fw) { const u0 = (s - (Math.PI - fw)) / fw, u = u0 * u0 * (3 - 2 * u0); return terrainH0(B, s, lod) * (1 - u) + terrainH0(B, s - TAU, lod) * u; }
+    return terrainH0(B, s, lod);
+  }
+  function terrainH0(B, s, lod) {
+    const sp = TERRAIN[B.id]; lod = lod || 0; const R = B.radius, x = s * R, sd = (B.id.charCodeAt(0) + B.id.length * 13) % 97;
     let h = 0;
     const cont = (() => { const t = Math.max(0, Math.min(1, (vn1(x / (sp.lam * 3), sd + 1) - 0.3) / 0.4)); return t * t * (3 - 2 * t); })();
     const rg = 1 - Math.abs(2 * fb1(x, sp.lam, 5, sd, lod) - 1);
@@ -289,7 +295,7 @@
   const groundR = (w, B, ph) => B.radius + (TERRAIN[B.id] ? terrainH(B, ph - B.omega * w.t) : 0);
   /** altitude acima do chão (m) */
   const groundAlt = (w, v) => { const B = w.bodies[v.body], r = Math.hypot(v.x, v.y); return TERRAIN[B.id] && r - B.radius < maxTerrain(B) ? r - groundR(w, B, Math.atan2(v.y, v.x)) : r - B.radius; };
-  const slopeAt = (w, B, ph) => { if (!TERRAIN[B.id]) return 0; const e = 6 / B.radius, s0 = ph - B.omega * w.t; return clamp(Math.atan2(terrainH(B, s0 + e) - terrainH(B, s0 - e), 12) , -0.45, 0.45); };
+  const slopeAt = (w, B, ph) => { if (!TERRAIN[B.id]) return 0; const e = 20 / B.radius, s0 = ph - B.omega * w.t; return clamp(Math.atan2(terrainH(B, s0 + e) - terrainH(B, s0 - e), 40), -0.2, 0.2); };
   function placeLanded(w, v, B) {
     const ph = v.surf + B.omega * w.t, sl = slopeAt(w, B, ph); // sl: inclinação do chão (a nave se apoia nele)
     const lowest = lowestPoint(v, ph - Math.PI / 2 + v.tilt - sl);
@@ -650,7 +656,7 @@
     const lowest = lowestPoint(v, v.ang, radAng);
     if (rn + lowest <= (rn - B.radius < maxTerrain(B) ? groundR(w, B, radAng + Math.PI / 2) : B.radius)) {
       const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy);
-      const tilt = Math.abs(wrap(v.ang - radAng)) * 180 / Math.PI;
+      const slc = slopeAt(w, B, radAng + Math.PI / 2), tilt = Math.abs(wrap(v.ang - radAng + slc)) * 180 / Math.PI; // inclinação em relação ao chão, não à vertical
       let hard = sp > S.crashSpeed + (v.legBonus || 0) || tilt > S.crashTilt + (v.legBonus > 0 ? 12 : 0), spNow = sp, lost = [];
       // impacto parcial: as peças que tocam o solo e não aguentam a velocidade quebram e absorvem energia
       for (let round = 0; hard && round < 4 && S.partBreak !== false && v.parts.length > 1 && spNow < (S.crashSpeed + (v.legBonus || 0)) * 3.2 && tilt <= S.crashTilt + 30; round++) {
@@ -668,7 +674,7 @@
       if (lost.length) w.events.push({ t: w.t, kind: 'warn', msg: 'Impacto: quebraram ' + [...new Set(lost)].join(', '), vid: v.id });
       if (hard) destroy(w, v, 'colidiu a ' + sp.toFixed(1) + ' m/s (inclinação ' + tilt.toFixed(0) + '°)' + (lost.length ? ' — peças perdidas: ' + [...new Set(lost)].join(', ') : ''));
       else {
-        v.landed = true; v.tilt = wrap(v.ang - radAng); v.surf = Math.atan2(v.y, v.x) - B.omega * w.t; v.throttle = 0;
+        v.landed = true; v.tilt = wrap(v.ang - radAng + slc); v.surf = Math.atan2(v.y, v.x) - B.omega * w.t; v.throttle = 0;
         placeLanded(w, v, B);
         if (wasActive) w.events.push({ t: w.t, kind: 'land', msg: 'Pouso em ' + B.name + ' a ' + sp.toFixed(1) + ' m/s', vid: v.id });
       }
@@ -1034,12 +1040,14 @@
   // Cada nave com energia é um nó (alcance = maior antena, no mínimo o transponder básico). O centro de controle fica na plataforma de
   // lançamento (gira com o planeta-raiz). Dois nós se ligam se a distância <= sqrt(alcanceA*alcanceB) e nenhum corpo bloqueia a linha.
   function commsRange(w, v) { if (v.dead) return 0; if (!(v.charge > 0.001)) return v.passR > 0 ? v.passR : 0; return Math.max(w.S.basicRange || 1.5e6, v.antR || 0); }
+  /** raio que bloqueia sinal: com relevo, naves em vales/crateras ficam abaixo do raio médio e não podem ficar presas dentro da esfera */
+  const commsBlockR = C => C.radius * 0.999 - (TERRAIN[C.id] ? Math.min(C.radius * 0.02, maxTerrain(C) * 0.8) : 0);
   function segBlocked(w, ax, ay, bx, by, bpos, skip) {
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
     for (const C of w.list) {
       if (C.id === skip) continue;
       const c = bpos[C.id], t = L2 > 0 ? clamp(((c.x - ax) * dx + (c.y - ay) * dy) / L2, 0, 1) : 0;
-      if (Math.hypot(ax + dx * t - c.x, ay + dy * t - c.y) < C.radius * 0.999) return true;
+      if (Math.hypot(ax + dx * t - c.x, ay + dy * t - c.y) < commsBlockR(C)) return true;
     }
     return false;
   }
