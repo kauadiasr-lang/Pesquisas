@@ -844,8 +844,8 @@
     { id: 'm_return', name: 'Retorno seguro', desc: 'Volte do espaço e pouse inteiro no planeta de origem (use escudo térmico e paraquedas).', chk: S => S.landedHome },
     { id: 'm_alt200', name: 'Altitude extrema', desc: 'Alcance 200 km de altitude.', chk: S => S.maxAlt >= 200000 },
     { id: 'm_luna_soi', name: 'Rumo à Luna', desc: 'Entre na esfera de influência da Luna.', chk: S => S.visited.luna },
-    { id: 'm_orbit_hi', name: 'Órbita alta', desc: 'Entre em órbita estável da Terra com apoastro acima de 2.000 km.', chk: S => ((S.apBy || {}).terra || 0) >= 2e6 },
-    { id: 'm_luna_orbit_hi', name: 'Órbita lunar alta', desc: 'Entre em órbita estável da Luna com apoastro acima de 600 km.', chk: S => ((S.apBy || {}).luna || 0) >= 6e5 },
+    { id: 'm_orbit_hi', name: 'Órbita alta', desc: 'Entre em órbita estável da Terra com apoastro acima de 2.000 km e periastro acima de 1.000 km (a órbita inteira alta, não só um lado).', chk: S => !!(S.hiOrb || {}).terra },
+    { id: 'm_luna_orbit_hi', name: 'Órbita lunar alta', desc: 'Entre em órbita estável da Luna com apoastro acima de 600 km e periastro acima de 300 km (a órbita inteira alta, não só um lado).', chk: S => !!(S.hiOrb || {}).luna },
     { id: 'm_luna_orbit', name: 'Órbita lunar', desc: 'Entre em órbita estável da Luna.', chk: S => S.orbited.luna },
     { id: 'm_luna_land', name: 'Pouso lunar', desc: 'Pouse na Luna.', chk: S => S.landedOn.luna },
     { id: 'm_nix_orbit', name: 'Órbita de Nix', desc: 'Entre em órbita estável de Nix, a lua alaranjada.', chk: S => S.orbited.nix },
@@ -927,7 +927,7 @@
     const S = F.S, B0 = w.bodies[v.body], el = Sim.elements(w, v);
     if (B0.id === w.rootId) { S.maxAlt = Math.max(S.maxAlt, el.alt); if (el.stable && !v.landed) S.orbitedHome = true; if (v.landed && S.maxAlt >= (B0.atmo.height || 0) + 1 && S.maxAlt > 1000) S.landedHome = true; }
     else if (el.stable && !v.landed) S.orbited[B0.id] = true;
-    if (el.stable && !v.landed && isFinite(el.apAlt)) { S.apBy = S.apBy || {}; S.apBy[B0.id] = Math.max(S.apBy[B0.id] || 0, el.apAlt); }
+    if (el.stable && !v.landed && isFinite(el.apAlt)) { S.apBy = S.apBy || {}; S.apBy[B0.id] = Math.max(S.apBy[B0.id] || 0, el.apAlt);  const HI = { terra: [2e6, 1e6], luna: [6e5, 3e5] }[B0.id]; if (HI && el.apAlt >= HI[0] && el.peAlt >= HI[1]) { S.hiOrb = S.hiOrb || {}; S.hiOrb[B0.id] = true; } }
     S.visited[B0.id] = true; if (v.landed) S.landedOn[B0.id] = true; S.driven = S.driven || {}; if (v.odo) for (const k in v.odo) S.driven[k] = Math.max(S.driven[k] || 0, v.odo[k]);
     if (S.m0 == null) S.m0 = v.m; S.maxSpd = Math.max(S.maxSpd || 0, Math.hypot(v.vx + (B0.omega || 0) * v.y, v.vy - (B0.omega || 0) * v.x)); if (B0.id === w.rootId && el.stable && !v.landed) S.bestPe = Math.max(S.bestPe == null ? -1e9 : S.bestPe, el.peAlt);
     trackContracts(S, v, w); S.driven = S.driven || {};
@@ -1060,7 +1060,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.3 (build 158)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.4 (build 159)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>

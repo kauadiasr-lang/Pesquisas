@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.4
+
+- **Órbita alta** (Terra e Luna) agora exige apoastro **e** periastro altos (Terra: ≥2.000 km / ≥1.000 km; Luna: ≥600 km / ≥300 km). Uma órbita só alta de um lado não conta mais. Quem já tinha cumprido a missão mantém o progresso.
+
 ## Novidades 0.32.3
 
 - **Temperatura visível**: o painel mostra TEMP. atual/limite (ex.: 1552/1700K) assim que passa de 50% do limite, e o alerta SUPERAQUECENDO mostra a temperatura, o limite e a porcentagem.
