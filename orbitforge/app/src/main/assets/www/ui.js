@@ -657,9 +657,8 @@
       else if (pr.minAlt != null) h += ch('miss', '🎯', '✖ ' + S('Não chega em') + ' <b>' + esc(T.name) + '</b><br>' + S('Passa a') + ' ' + fmtD(Math.max(0, pr.minAlt)));
       else h += ch('miss', '🎯', '<b>' + esc(T.name) + '</b> · ' + S('Previsão só da órbita do planeta dela'));
     }
-    { const fb = F.focus && w.bodies[F.focus], vb = w.active && w.active.body;
-      if (T) h += `<button class="btn nchip ntb" data-act="mtgt" data-id="${T.id}">✕ ${S('Tirar alvo')}</button>`;
-      else if (fb && fb.id !== vb) h += `<button class="btn nchip ntb" data-act="mtgt" data-id="${fb.id}">🎯 ${S('Marcar alvo')}: ${esc(fb.name)}</button>`; }
+    { const vb = w.active && w.active.body, moons = w.list.filter(b => b.parent === vb);
+      if (moons.length) h = `<div class="ntg"><span class="ntl">🎯 ${S('Alvo')}</span>` + moons.map(b => `<button class="btn nchip ${F.tgtBody === b.id ? 'on' : ''}" data-act="mtgt" data-id="${b.id}" aria-pressed="${F.tgtBody === b.id}">${esc(b.name)}</button>`).join('') + '</div>' + h; }
     return h;
   }
   function nodePanelUpdate(v) {
@@ -697,6 +696,7 @@
     if (mb.dataset.k !== key) {
       mb.dataset.k = key;
       mb.innerHTML = F.w.list.map(b => `<button class="btn ${b.id === fid ? 'on' : ''}" data-act="mfocus" data-id="${b.id}">${esc(b.name)}</button>`).join('') + (fid !== v.body ? '<button class="btn ' + (F.tgtBody === fid ? 'on' : '') + '" data-act="mtgt" data-id="' + fid + '" aria-label="Marcar como alvo">🎯 ' + (F.tgtBody === fid ? 'Alvo marcado' : 'Marcar alvo') + '</button>' : '') + (F.node && F.nodeHide ? '<button class="btn pri" data-act="nopen">✎ Editar nó</button>' : '') + '<button class="btn pri" data-act="mship">Minha nave</button><button class="btn" data-act="mfit">Enquadrar</button><label class="mzl">−<input type="range" id="mzs" min="0" max="1000" value="500">+</label>';
+      { const on = mb.querySelector('.btn.on'); if (on) mb.scrollLeft = Math.max(0, on.offsetLeft - (mb.clientWidth - on.offsetWidth) / 2); } // mostra o corpo em foco
       const zs = $('#mzs'); zs.oninput = () => { zs.dataset.drag = 1; if (F.mzMin && F.mzMax) F.mz = F.mzMax * Math.pow(F.mzMin / F.mzMax, zs.value / 1000); }; zs.onchange = () => { delete zs.dataset.drag; };
     }
     const zs = $('#mzs'); if (zs && !zs.dataset.drag && F.mzMin && F.mzMax && F.mz) zs.value = Math.round(1000 * Math.log(F.mz / F.mzMax) / Math.log(F.mzMin / F.mzMax));
@@ -974,7 +974,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.30.7 (build 141)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.30.8 (build 142)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>

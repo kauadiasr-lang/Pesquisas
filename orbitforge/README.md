@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.8
+
+- **Barra do mapa**: Terra, Luna e os outros corpos da esquerda ficavam cortados e inalcançáveis em telas estreitas (a barra crescia para os dois lados). Agora ela começa em Solis, rola para o lado e já abre centrada no corpo em foco. Teste novo: `tests/ui/mbar.js`.
+- **Alvo no painel do nó**: uma linha "🎯 Alvo" com as luas do corpo (toque para marcar/desmarcar), sem precisar sair do painel.
+
 ## Novidades 0.30.7
 
 - **Pouso na Luna e nos planetas**: corrigi a inclinação exagerada ao pousar (a nave ficava deitada). A inclinação agora é medida em relação ao chão, o terreno ficou mais suave (crateras menos fundas, inclinação máxima do apoio 11°) e o relevo não tem mais um **degrau escondido** na emenda do mapa (onde a nave podia "cair" no vazio).

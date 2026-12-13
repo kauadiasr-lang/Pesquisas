@@ -9,9 +9,8 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { __dev.act('node', document.body); __dev.F.nodeCol = false; }); await p.waitForTimeout(400);
   const clk = sel => p.evaluate(s => document.querySelector(s).click(), sel);
   const txt = () => p.evaluate(() => (document.querySelector('.npred') || {}).textContent || '');
-  await p.evaluate(() => { const bt = document.querySelector('[data-act=mfocus][data-id=luna]'); bt.click(); }); await p.waitForTimeout(300);
-  const hasBtn = await p.evaluate(() => !!document.querySelector('[data-act=mtgt]'));
-  await clk('[data-act=mtgt]'); await p.waitForTimeout(300);
+  const hasBtn = await p.evaluate(() => !!document.querySelector('#nodepan [data-act=mtgt][data-id=luna]')); // marcar a lua direto no painel do nó
+  await clk('#nodepan [data-act=mtgt][data-id=luna]'); await p.waitForTimeout(300);
   const tg = await p.evaluate(() => __dev.F.tgtBody);
   console.log((await p.evaluate(() => [document.querySelector('#nodepan').style.display, !!__dev.F.node, document.querySelector('#nodepan').innerHTML.length]))); await clk('[data-act=nstep][data-v="500"]'); await p.waitForTimeout(100); for (let i = 0; i < 2; i++) await clk('[data-k=pro][data-v="500"]'); await p.waitForTimeout(400);
   const t1 = await txt();
