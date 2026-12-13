@@ -424,8 +424,15 @@
     while (id && w.bodies[id] && w.bodies[id].parent && n++ < 6) { const B = w.bodies[id], r = bodyRel(w, B, w.t); x += r.x; y += r.y; id = B.parent; }
     const d = Math.hypot(x, y), a0 = (home && home.orbit) ? home.orbit.a : d; return clamp((a0 * a0) / Math.max(d * d, 1), 0.02, 6);
   }
+  /** direção do Sol (ângulo, rad) vista do corpo `id` no tempo t: sai da posição heliocêntrica real (as órbitas em trilhos); sem estrela, usa o ajuste fixo */
+  function sunAngleAt(w, id, t) {
+    const fb = (w.S && w.S.sunAngle) || 0; let B = w.bodies[id]; if (!w.starId || !B || !B.parent) return fb;
+    let x = 0, y = 0, n = 0;
+    while (B && B.parent && n++ < 6) { const r = bodyRel(w, B, t); x += r.x; y += r.y; B = w.bodies[B.parent]; }
+    return (x || y) ? Math.atan2(-y, -x) : fb;
+  }
   function sunFactor(w, v, B) {
-    const sx = Math.cos(w.S.sunAngle), sy = Math.sin(w.S.sunAngle);
+    const sa = sunAngleAt(w, B.id, w.t), sx = Math.cos(sa), sy = Math.sin(sa);
     const along = v.x * sx + v.y * sy, perp = Math.abs(v.x * sy - v.y * sx);
     return (along < 0 && perp < B.radius) ? 0 : 1;
   }
@@ -1242,6 +1249,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

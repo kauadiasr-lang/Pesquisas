@@ -3,6 +3,12 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.2
+
+- **Ciclo dia/noite de verdade**: a direção do Sol agora vem da órbita real (a Terra gira ao redor de Solis; cada planeta/lua vê o Sol num ângulo próprio e que muda ao longo do ano). O dia e a noite dependem de onde você está no planeta (a rotação leva cada lado do dia para a noite), não do mundo inteiro de uma vez.
+- **Fases da Lua alinhadas** com o mesmo Sol (nova perto do Sol, cheia no lado oposto); sombra do corpo (eclipse), terminador na vista afastada e iluminação no mapa usam essa mesma direção.
+- Não testado em aparelho real, só em simulação.
+
 ## Novidades 0.32.1
 
 - **Paraquedas refeito**: cúpula de gomos com barra recortada, sombreada e a parte convexa para cima (antes aparecia de cabeça para baixo). A copa acompanha o vento relativo e fica "a barlavento", puxando a nave para cima, com inércia e balanço leve. Abre inflando (cerca de 1,7 s) e as linhas ficam visíveis em qualquer zoom.

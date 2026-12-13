@@ -722,7 +722,7 @@
   }
   function world(c, W, H, d, X) {
     const { F, w, v, cfg, Sim, now } = X, Bd = w.bodies[v.body], z = F.zoom / d, R = Bd.radius, ah = Bd.atmo.height || 0, th = cfg.settings.theme;
-    const alt = Math.hypot(v.x, v.y) - R, phi = Math.atan2(v.y, v.x), rotA = (Bd.omega || 0) * w.t, camAng = phi - Math.PI / 2, sa = cfg.settings.sunAngle || 0;
+    const alt = Math.hypot(v.x, v.y) - R, phi = Math.atan2(v.y, v.x), rotA = (Bd.omega || 0) * w.t, camAng = phi - Math.PI / 2, sa = Sim.sunAngleAt(w, v.body, w.t);
     const day = sstep(-0.2, 0.3, Math.cos(phi - sa)), cy0 = H * 0.5, cx0 = W / 2, diag = Math.hypot(W, H) * z;
     const toS = (x, y) => { const r = Sim.rot(x - v.x, y - v.y, -camAng); return [cx0 + r[0] / z, cy0 - r[1] / z]; };
     const shk = Math.min(1, Math.max(0, ((v.aeroG || 0) - 0.5) / 5)) * 5 * d; // tremor leve proporcional à desaceleração do ar
@@ -1145,7 +1145,7 @@
     for (let i = 0; i < F.stars.length; i++) { const s = F.stars[i]; c.globalAlpha = s[2] * 0.8; c.fillStyle = '#fff'; c.fillRect(Math.abs(s[0]) * W, Math.abs(s[1]) * H, 1.6 * d, 1.6 * d); } c.globalAlpha = 1;
     const pill = (x, y, txt, col) => { c.font = `600 ${11 * d}px system-ui`; const tw = c.measureText(txt).width + 12 * d; x = Math.max(4 * d, Math.min(x, W - tw - 4 * d)); c.fillStyle = 'rgba(8,12,28,.72)'; c.strokeStyle = rgba(col, 0.6); c.lineWidth = d; c.beginPath(); c.roundRect ? c.roundRect(x, y - 9 * d, tw, 18 * d, 9 * d) : c.rect(x, y - 9 * d, tw, 18 * d); c.fill(); c.stroke(); c.fillStyle = col; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(txt, x + 6 * d, y); };
     const ball = (b, x, y) => {
-      const p = P(x, y), r = Math.max(b.radius / z, 3 * d), lx = Math.cos(sa), ly = -Math.sin(sa);
+      const p = P(x, y), r = Math.max(b.radius / z, 3 * d), sab = Sim.sunAngleAt(w, b.id, w.t), lx = Math.cos(sab), ly = -Math.sin(sab);
       if (b.star) { const gg = c.createRadialGradient(p[0], p[1], r * 0.8, p[0], p[1], r * 3); gg.addColorStop(0, 'rgba(255,200,90,.55)'); gg.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = gg; c.beginPath(); c.arc(p[0], p[1], r * 3, 0, 7); c.fill(); }
       drawRing(c, b, p[0], p[1], r, true);
       if (b.atmo.height) { const rr = (b.radius + b.atmo.height) / z, hg = c.createRadialGradient(p[0], p[1], r * 0.9, p[0], p[1], Math.max(rr, r + 3 * d)); hg.addColorStop(0, rgba(b.colors.atmo || '#7ec8ff', 0.5)); hg.addColorStop(1, rgba(b.colors.atmo || '#7ec8ff', 0)); c.fillStyle = hg; c.beginPath(); c.arc(p[0], p[1], Math.max(rr, r + 3 * d), 0, 7); c.fill(); }
