@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.30.17
+- **Pouso inclinado não explode mais**: se a nave pousa inclinada além do limite da base, ela tomba de lado e fica deitada (aviso "tombou de lado") em vez de explodir. Explosão por tombar continua só para projeto desequilibrado (centro de massa fora da base).
+- Testado só em simulação (sem aparelho Android real).
+
 ## Novidades 0.30.16
 - **Auditoria do sinal**: testei a cadeia de comunicação (sonda na Lua → relé → Terra) e as regras de alcance/bloqueio; não achei erro no cálculo. O alcance entre duas naves é √(alcance A × alcance B): da Lua (15 000 km da Terra) nem a antena parabólica sozinha chega à Terra, precisa de um relé com parabólica em órbita da Terra do lado voltado para a Lua.
 - Nova dica de voo quando fica sem sinal longe da Terra explicando isso. Teste `tests/signal.js`.

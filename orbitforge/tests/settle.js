@@ -7,6 +7,6 @@ const legs = [mk('pod', -1, 5), mk('tank_l', -1, 1), mk('eng_vac', -1, 0, 1), mk
 const a = run(legs, 0.15, 12), b = run(legs, 0.9, 12);
 const lw = [mk('pod', -1, 9), mk('tank_l', -1, 5), mk('tank_l', -1, 1), mk('eng_vac', -1, 0, 1)];
 const c = run(lw, 0.3, 12);
-console.log('pernas 9°:', a.v.tilt.toFixed(3), a.v.dead, '| pernas 52°:', b.v.dead, b.v.reason, '| estreito 17°:', c.v.dead, c.v.tilt.toFixed(2));
-const ok = !a.v.dead && Math.abs(a.v.tilt) < 0.02 && b.v.dead && c.v.dead;
+console.log('pernas 9°:', a.v.tilt.toFixed(3), a.v.dead, '| pernas 52°:', b.v.dead, b.v.toppled, '| estreito 17°:', c.v.dead, c.v.tilt.toFixed(2));
+const ok = !a.v.dead && Math.abs(a.v.tilt) < 0.02 && !b.v.dead && b.v.toppled && !c.v.dead && c.v.toppled;
 console.log(ok ? 'OK   settle' : 'FAIL settle'); process.exit(ok ? 0 : 1);

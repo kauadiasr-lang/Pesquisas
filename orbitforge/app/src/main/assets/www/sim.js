@@ -582,12 +582,13 @@
         if (v.anchored && (F > 0 || !v.parts.some(p => p.def.anchor))) v.anchored = false;
         if (v.anchored) { v.rocks = Math.min(5000, (v.rocks || 0) + v.parts.reduce((a, p) => a + (p.def.mineRate || 0), 0) * dt); v.tipV = 0; v.tilt = v.tilt * 0.98; }
         else if (S.tipOver !== false && F <= 0 && v.baseX0 != null && v.rideOn == null) { // tombar: centro de massa fora da base de apoio
-          let off = v.baseX0 > 0.02 ? 1 : v.baseX1 < -0.02 ? -1 : 0;
+          let off = v.baseX0 > 0.02 ? 1 : v.baseX1 < -0.02 ? -1 : 0, byTilt = false;
           if (!off && Math.abs(v.tilt) > 0.01) { // inclinada no chão: acima do ângulo limite da base (largura/altura do CG) tomba; abaixo, assenta nas pernas e fica em pé
             const hw = Math.max(0.3, (v.baseX1 - v.baseX0) / 2), hC = Math.max(0.3, -lowestPoint(v, 0)), thc = Math.atan(hw / hC), sgn = Math.sign(v.tilt);
-            if (Math.abs(v.tilt) > thc) off = sgn; else { v.tilt -= sgn * Math.min(Math.abs(v.tilt), 0.3 * dt); v.tipV = 0; }
+            if (Math.abs(v.tilt) > thc) { off = sgn; byTilt = true; } else { v.tilt -= sgn * Math.min(Math.abs(v.tilt), 0.3 * dt); v.tipV = 0; }
           }
-          if (off) { v.tipV = (v.tipV || 0) + 0.35 * dt; v.tilt += off * v.tipV * dt; if (Math.abs(v.tilt) > S.crashTilt * Math.PI / 180) { placeLanded(w, v, B); destroy(w, v, 'tombou: centro de massa fora da base de apoio (adicione pernas ou equilibre o peso)'); return; } }
+          if (off && byTilt && Math.abs(v.tilt) >= 1.45) { v.tilt = Math.sign(v.tilt) * 1.5; v.tipV = 0; if (!v.toppled) { v.toppled = true; w.events.push({ t: w.t, kind: 'warn', msg: 'A nave tombou de lado (pouso inclinado demais para a base). Recupere ou encerre o voo.', vid: v.id }); } }
+          else if (off) { v.tipV = (v.tipV || 0) + 0.35 * dt; v.tilt += off * v.tipV * dt; if (!byTilt && Math.abs(v.tilt) > S.crashTilt * Math.PI / 180) { placeLanded(w, v, B); destroy(w, v, 'tombou: centro de massa fora da base de apoio (adicione pernas ou equilibre o peso)'); return; } }
           else v.tipV = 0;
         }
         { // rover: rodas movem a nave pelo chão (precisa de bateria, estar em pé e sem âncora)
