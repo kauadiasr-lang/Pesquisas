@@ -50,6 +50,8 @@
       B.omega = B.rotPeriod ? TAU / B.rotPeriod : 0;
       w.bodies[B.id] = B; w.list.push(B);
     }
+    // luas sem período de rotação definido ficam travadas por maré (a rotação acompanha a órbita): dia e noite alternam em vez de um hemisfério ficar escuro para sempre
+    for (const B of w.list) { const P = B.parent && w.bodies[B.parent]; if (P && !P.star && !B.rotPeriod && B.orbit && B.orbit.a > 0) B.omega = Math.sqrt(P.mu / Math.pow(B.orbit.a, 3)); }
     for (const B of w.list) {
       if (!B.parent) { B.soi = Infinity; w.starId = w.starId || B.id; continue; }
       const P = w.bodies[B.parent];

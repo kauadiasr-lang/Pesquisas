@@ -13,7 +13,7 @@ function sepTest(sep){ const w=S.makeWorld(cfg), v=S.launch(w,stack(sep)); v.lan
 // nave nova da Luna: rover cai devagar sobre um estágio pousado e fica em cima (sem atravessar)
 { const w=S.makeWorld(cfg), L=w.bodies.luna; const st=S.launch(w,{name:'E',parts:[{pid:'tank_l',x:-1,y:0,stage:99},{pid:'pod',x:-1,y:4,stage:99}]}); const rv=S.launch(w,{name:'R',parts:[{pid:'pod',x:-1,y:0,stage:99}]});
   for(const q of [st,rv]){ q.body='luna'; q.age=10; } const ph=0.5; st.surf=ph; st.landed=true; st.tilt=0; S.stepWorld(w,0.05,{rot:0});
-  const top=st.y*Math.sin(ph)+st.x*Math.cos(ph); rv.landed=false; const R=Math.hypot(st.x,st.y)+12; rv.x=R*Math.cos(ph); rv.y=R*Math.sin(ph); rv.vx=0; rv.vy=0; rv.ang=ph-Math.PI/2; w.active=rv;
+  const top=st.y*Math.sin(ph)+st.x*Math.cos(ph); rv.landed=false; const R=Math.hypot(st.x,st.y)+12; rv.x=R*Math.cos(ph); rv.y=R*Math.sin(ph); rv.vx=-L.omega*rv.y; rv.vy=L.omega*rv.x; /* cai com a velocidade do chão (a Luna agora gira, travada por maré) */ rv.ang=ph-Math.PI/2; w.active=rv;
   let dead=false; for(let i=0;i<400&&!rv.dead;i++) S.stepWorld(w,0.05,{rot:0});
   const dr=Math.hypot(rv.x,rv.y)-Math.hypot(st.x,st.y); check(!rv.dead&&!st.dead,'queda suave de ~8 m na Luna não destrói'); check(dr>4,'o rover ficou em cima do estágio ('+dr.toFixed(1)+' m acima do centro dele)'); check(rv.landed&&rv.rideOn===st.id,'e passou a contar como pousado sobre ele (pode dirigir)'); }
 // soltar pela porta com tudo pousado: a parte de cima NÃO desce para o chão (sem teleporte)

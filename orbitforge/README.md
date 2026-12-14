@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.15
+
+- Corrigido: as luas (Luna, Mira, Nix, Eos, Foba, Dimo, Cinza, Gelo, Titã, Nevo) não giravam, então um hemisfério ficava em noite permanente e o outro em dia permanente. Agora a rotação é travada por maré (igual ao período da órbita): dia e noite alternam. A Terra já girava a cada 6 h
+
 ## Novidades 0.32.14
 
 - Corrigido: o jogo travava ao usar tempo ×1000 com um estágio solto na atmosfera — os destroços forçavam passos de 0,02 s em todas as naves; agora, com passo grande e nave ativa no espaço, não forçam
