@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.14
+
+- Corrigido: o jogo travava ao usar tempo ×1000 com um estágio solto na atmosfera — os destroços forçavam passos de 0,02 s em todas as naves; agora, com passo grande e nave ativa no espaço, não forçam
+
 ## Novidades 0.32.13
 
 - Corrigido: nave pousada inclinada (relevo) não conseguia decolar de novo — o toque era detectado outra vez a cada passo, o acelerador era zerado e todo o combustível queimava no chão

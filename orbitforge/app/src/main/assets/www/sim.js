@@ -766,7 +766,10 @@
   function stepWorld(w, dtTotal, ctl) {
     if (dtTotal <= 0) return;
     const live = w.vessels.filter(v => !v.dead);
-    let maxStep = 2; for (const v of live) maxStep = Math.min(maxStep, v === w.active || fine(w, v) ? maxStepFor(w, v) : 2);
+    // Warp alto (passo > 1 s): se a nave ATIVA está em passo grosso (órbita/espaço), um estágio solto na atmosfera não obriga o mundo todo a subpassos de 0,02 s
+    // (até 500 por quadro × cada nave → o jogo travava em ×1000). Com o tempo normal (passo ≤ 1 s) nada muda.
+    const warped = dtTotal > 1 && w.active && !w.active.dead && !fine(w, w.active);
+    let maxStep = 2; for (const v of live) maxStep = Math.min(maxStep, v === w.active || (!warped && fine(w, v)) ? maxStepFor(w, v) : 2);
     let n = Math.max(1, Math.ceil(dtTotal / maxStep)); if (n > 500) n = 500;
     const dt = dtTotal / n;
     for (let i = 0; i < n; i++) {
