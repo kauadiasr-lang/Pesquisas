@@ -594,7 +594,7 @@
       const g = B.mu / (B.radius * B.radius);
       const tw = rot(es.Fx * scale, es.Fy * scale + rotY, v.ang);
       if ((F > 0 || rotY > 0) && (tw[0] * radial[0] + tw[1] * radial[1]) > v.m * g * 1.0005) {
-        v.landed = false; placeLanded(w, v, B); v.vx += radial[0] * 0.5; v.vy += radial[1] * 0.5; // solta do solo
+        v.landed = false; v.liftT = w.t; placeLanded(w, v, B); v.vx += radial[0] * 0.5; v.vy += radial[1] * 0.5; // solta do solo
         v.x += radial[0] * 0.05; v.y += radial[1] * 0.05;
       } else {
         if (v.anchored && (F > 0 || !v.parts.some(p => p.def.anchor))) v.anchored = false;
@@ -687,7 +687,9 @@
     const rn = Math.hypot(v.x, v.y);
     const radAng = Math.atan2(v.y, v.x) - Math.PI / 2;
     const lowest = lowestPoint(v, v.ang, radAng);
-    if (rn + lowest <= (rn - B.radius < maxTerrain(B) ? groundR(w, B, radAng + Math.PI / 2) : B.radius)) {
+    // recém-decolada (empuxo > peso) e subindo: não reaterrissa no mesmo instante — com a nave inclinada no relevo o ponto mais baixo recalculado ainda tocava o solo e a nave ficava presa, queimando todo o combustível
+    const liftingOff = v.liftT != null && w.t - v.liftT < 2 && F > 0 && (v.x * v.vx + v.y * v.vy) > 0;
+    if (!liftingOff && rn + lowest <= (rn - B.radius < maxTerrain(B) ? groundR(w, B, radAng + Math.PI / 2) : B.radius)) {
       const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy);
       const slc = slopeAt(w, B, radAng + Math.PI / 2), tilt = Math.abs(wrap(v.ang - radAng + slc)) * 180 / Math.PI; // inclinação em relação ao chão, não à vertical
       let hard = sp > S.crashSpeed + (v.legBonus || 0) || tilt > S.crashTilt + (v.legBonus > 0 ? 12 : 0), spNow = sp, lost = [];
