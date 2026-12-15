@@ -140,7 +140,7 @@
   }
   // ───────────── navegação ─────────────
   function renderNav() { try { applyInfoVis(); } catch (e) { }
-    const items = [['menu', '☰']].concat([['build', 'MONTAR'], ['flight', 'VOAR'], ['missions', 'MISSÕES']].concat(save.alien && save.alien.joaquim ? [['joaquim', 'JOAQUIM']] : [], (career() ? [] : [['shop', 'OFICINA']]), [['help', 'AJUDA']]));
+    const items = [['menu', '☰']].concat([['build', 'MONTAR'], ['flight', 'VOAR'], ['missions', 'MISSÕES']].concat(save.alien && save.alien.joaquim ? [['joaquim', 'JOAQUIM']] : [], (career() ? [] : [['shop', 'OFICINA']])));
     $('#nav').innerHTML = items.map(([k, n]) => `<button data-go="${k}" class="${ui.screen === k ? 'on' : ''}"${k === 'menu' ? ' aria-label="Menu inicial" title="Menu inicial"' : ''}>${n}</button>`).join('');
   }
   function applyInfoVis() { document.body.classList.toggle('nobinfo', !!(save.hide && save.hide.b)); document.body.classList.toggle('nohud', !!(save.hide && save.hide.f)); if (F) F.hideInfo = !!(save.hide && save.hide.f); }
@@ -148,13 +148,17 @@
     if (s === 'menu') { if (F && ui.screen === 'flight' && !F.over) { F.paused = true; saveFlight(); } if (window.OFMenu) OFMenu.show('main'); return; }
     if (s === 'shop' && career()) { toast('A Oficina só existe no Modo Livre'); s = 'build'; }
     if (s === 'flight' && !F) { if (savedFlight()) { if (!resumeFlight() && !startFlight()) return; } else if (!startFlight()) return; } // aba VOAR com voo salvo: retoma (não cria um voo novo por cima do satélite)
-    ui.screen = s; ui.modal = null; document.body.classList.remove('inmap'); applyInfoVis(); renderNav(); render();
+    ui.screen = s; ui.modal = null; ui.helpModal = false; document.body.classList.remove('inmap'); if (s === 'missions' && window.OFNotify && OFNotify.dismiss) OFNotify.dismiss(); applyInfoVis(); renderNav(); render();
   }
   function render() { setTimeout(syncPop, 0);
-    const m = $('#main'); stopLoops(); if (window.OFAudio) OFAudio.update({ active: false });
+    const m = $('#main'); stopLoops(); if (window.OFAudio) OFAudio.update({ active: false }); document.body.dataset.scr = ui.screen; if (ui.helpModal) ui.modal = helpModalHtml(); if (ui.screen !== 'flight' || ui.modal) hideCoach();
     if (ui.screen === 'build') viewBuild(m); else if (ui.screen === 'flight') viewFlight(m); else if (ui.screen === 'shop') viewShop(m); else if (ui.screen === 'joaquim') viewJoaquim(m); else if (ui.screen === 'missions') viewMissions(m); else viewHelp(m);
     if (ui.modal) m.insertAdjacentHTML('beforeend', ui.modal);
   }
+  function pauseTabs(cur) { return '<div class="row ptabbar" style="justify-content:center;margin-bottom:8px"><button class="btn ' + (cur === 'p' ? 'pri' : '') + '" data-act="ptab" data-t="p">Pausa</button><button class="btn ' + (cur === 'help' ? 'pri' : '') + '" data-act="ptab" data-t="help">Ajuda</button></div>'; }
+  function pauseHtml() { return pauseTabs('p') + '<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button>'+(canRecall()?'<button class="btn" data-act="recall">Recolher foguete (reembolso total)</button>':'')+'<button class="btn dng" data-act="endflight">Encerrar voo</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>'; }
+  function helpModalHtml() { return '<div class="overlay" data-act="mclose"><div class="box helpbox" data-stop="1">' + pauseTabs('help') + helpHtml() + '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn pri" data-act="mclose">Continuar</button></div></div></div>'; }
+  function hideCoach() { const c = document.getElementById('coach'); if (c) c.classList.remove('show'); }
   let raf = 0;
   function stopLoops() { cancelAnimationFrame(raf); raf = 0; }
   function modal(html) { ui.modal = `<div class="overlay" data-act="mclose"><div class="box" data-stop="1">${html}</div></div>`; $('#main').insertAdjacentHTML('beforeend', ui.modal); }
@@ -163,10 +167,11 @@
     ui.askCb = cb; modal(`<h2>${esc(title)}</h2><input id="asktxt" class="askin" type="text" maxlength="40" value="${esc(val || '')}" aria-label="${esc(title)}" autocomplete="off"><div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="askok">Salvar</button></div>`);
     setTimeout(() => { const i = $('#asktxt'); if (i) { i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); act('askok', i); } }; } }, 60);
   }
-  function closeModal() { if (F && F.pauseModal) { F.pauseModal = false; F.paused = false; F.last = performance.now(); } ui.modal = null; const o = $('#main .overlay'); if (o) o.remove(); }
+  function closeModal() { ui.helpModal = false; if (F && F.pauseModal) { F.pauseModal = false; F.paused = false; F.last = performance.now(); } ui.modal = null; const o = $('#main .overlay'); if (o) o.remove(); }
 
   // ═════════════════════════ MONTAGEM ═════════════════════════
   function viewBuild(m) {
+    const _ps = { i: (document.querySelector('.pitems') || {}).scrollLeft || 0, t: (document.querySelector('.ptabs') || {}).scrollLeft || 0, reset: ui.palReset }; ui.palReset = false;
     const d = design(), valid = Sim.validateDesign(bw, d);
     m.innerHTML = `<canvas id="bc"></canvas>
       <div class="toolbar">
@@ -192,10 +197,11 @@
     cfg.parts.forEach(p => {
       if (ui.palCat !== 'all' && cat(p) !== ui.palCat) return;
       const el = document.createElement('div'); el.className = 'pitem' + (ui.tool === p.id ? ' on' : '') + (isLocked(p.id) ? ' locked' : ''); el.dataset.part = p.id;
-      const cv = document.createElement('canvas'); cv.width = 84; cv.height = 34; el.appendChild(cv);
+      const cv = document.createElement('canvas'); cv.width = 168; cv.height = 68; el.appendChild(cv);
       const t = document.createElement('div'); t.textContent = (isLocked(p.id) ? '🔒 ' : '') + p.name; el.appendChild(t); items.appendChild(el);
-      const c = cv.getContext('2d'), s = Math.min(70 / p.w, 30 / p.h); c.translate((84 - p.w * s) / 2, 32); c.scale(s, -s); drawPartShape(c, p, p.w, p.h);
+      const c = cv.getContext('2d'), s = Math.min(140 / p.w, 60 / p.h); c.translate((168 - p.w * s) / 2, 64); c.scale(s, -s); drawPartShape(c, p, p.w, p.h);
     });
+    { const on = tabs.querySelector('.ptab.on'); items.scrollLeft = _ps.reset ? 0 : _ps.i; tabs.scrollLeft = _ps.reset && on ? Math.max(0, on.offsetLeft - 48) : _ps.t; }
     const cv = $('#bc');
     if (!B.init) { B.init = true; B.cell = cfg.settings.cellPx || 26; }
     gestures(cv, {
@@ -660,9 +666,10 @@
     // qualidade adaptativa: se o aparelho não sustenta ~30 fps, reduz a resolução de desenho
     F.ema = (F.ema || 0.016) * 0.95 + Math.min(0.2, dt) * 0.05;
     if (!ui.qFixed && F.ema > 0.036 && (ui.q || QDEF) > 1 && now - (F.qT || 0) > 3000) { ui.q = (ui.q || QDEF) > 1.5 ? 1.5 : 1; F.qT = now; F.ema = 0.016; const cv = document.querySelector('canvas'); document.querySelectorAll('canvas').forEach(fitCanvas); }
+    { const co = $('#coach'); if (co && co.classList.contains('show') && (F.over || F.pauseModal || document.querySelector('#main .overlay'))) co.classList.remove('show'); }
     if (F.paused && !F.over && !F.pauseModal && !$('.overlay')) {
       F.pauseModal = true; saveFlight();
-      modal('<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button>'+(canRecall()?'<button class="btn" data-act="recall">Recolher foguete (reembolso total)</button>':'')+'<button class="btn dng" data-act="endflight">Encerrar voo</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>');
+      modal(pauseHtml());
     }
     if (F.paused || F.over) { if (F.stp) OFStep.reset(F.stp); }
     if (!F.paused && !F.over) {
@@ -1099,9 +1106,10 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.18 (build 173)'; // manter igual ao app/build.gradle
-  function viewHelp(m) {
-    m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
+  const APP_VERSION = '0.32.19 (build 174)'; // manter igual ao app/build.gradle
+  function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
+  function helpHtml() {
+    return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
     <div class="card"><h2>Naves salvas</h2><p>Ao tocar em Lançar, a nova nave é adicionada ao voo e as suas naves continuam lá. Para começar do zero:</p><div class="row"><button class="btn dng" data-act="wipeask">Apagar todas as naves</button></div></div>
     <div class="card"><h2>Física que importa</h2><p><b>Peso e equilíbrio:</b> o círculo branco no editor é o <b>centro de massa (CM)</b>, o losango azul é o <b>centro de pressão (CP)</b> e o triângulo âmbar é o <b>empuxo</b>. Se o empuxo passa longe do CM a nave gira; se o CM fica fora da base de apoio ela <b>tomba</b> na plataforma (use pernas e equilibre os tanques).</p>
@@ -1116,7 +1124,7 @@
     <p>Para a órbita: suba, incline para o leste, corte o motor ao chegar a ~100 km de apoastro, espere o apoastro e queime prógrado até o periastro passar de ${'45'} km.</p></div>
     <div class="card"><h2>Carreira e salvamento</h2><p><b>Fundos:</b> cada lançamento custa o valor das peças; ao pousar inteiro no planeta de origem você recupera 50% do valor. Missões pagam recompensas. Troque para o <b>Modo Livre</b> (sem custos) no botão no topo desta aba.</p><p><b>Salvamento:</b> o voo é salvo automaticamente (a cada 5 s, ao pausar e ao sair do app). Ao abrir o jogo, escolha <b>Continuar voo</b>.</p><p><b>Mapa:</b> mostra o Δv para circularizar e para a transferência à Luna (queime prógrado no periastro). O botão <b>Nó</b> cria um nó de manobra: ajuste o Δv e veja a órbita resultante tracejada.</p></div>
     <div class="card"><h2>Personalização</h2><p>Na <b>Oficina</b> cada peça tem dezenas de campos (massa, empuxo, ISP, formato, cor, bateria, painéis, paraquedas…), cada planeta tem raio, gravidade, atmosfera, rotação, órbita e cores, e a <b>Física</b> tem multiplicadores para quase tudo. Crie peças e corpos novos (copiando outros), importe/exporte mods em JSON e escreva scripts que rodam durante o voo.</p>
-    <p class="hint">Formato do mod e dos campos: veja <code>README.md</code> do projeto. Tudo é salvo no aparelho.</p></div></div>`;
+    <p class="hint">Formato do mod e dos campos: veja <code>README.md</code> do projeto. Tudo é salvo no aparelho.</p></div>`;
   }
 
   // ═════════════════════════ EVENTOS GLOBAIS ═════════════════════════
@@ -1155,7 +1163,7 @@
     if (t.classList.contains('overlay') || (t.dataset.act === 'mclose')) { if (t.classList.contains('overlay') && e.target.closest('[data-stop]')) return; closeModal(); return; }
     if (t.dataset.go) return go(t.dataset.go);
     if (t.dataset.shop) { ui.shop = t.dataset.shop; ui.edit = null; return render(); }
-    if (t.dataset.cat) { ui.palCat = t.dataset.cat; render(); return; }
+    if (t.dataset.cat) { ui.palCat = t.dataset.cat; ui.palReset = true; render(); return; }
     if (t.dataset.part) { if (isLocked(t.dataset.part)) return toast(lockMsg(t.dataset.part)); ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
     act(t.dataset.act, t, e);
   });
@@ -1298,6 +1306,7 @@
       case 'ncol': F.nodeCol = !F.nodeCol; { const p = $('#nodepan'); if (p) p.dataset.sig = ''; } return;
       case 'ndv': { const nd = F.node; if (!nd) return; const k = t.dataset.k, val = +t.dataset.v; if (k === 'pro') nd.pro += val; else if (k === 'rad') nd.rad += val; else if (k === 'nu') nd.nu = ((nd.nu + val * Math.PI / 180 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; else if (k === 'at') nd.nu = val ? Math.PI : 0; else if (k === 'zero') { nd.pro = 0; nd.rad = 0; } else if (k === 'circ') { const v = F.w.active, B = v && F.w.bodies[v.body], el = v && (nd.el0 || Sim.elements(F.w, v)); if (!el || !el.bound) return toast('Só dá para circularizar uma órbita fechada'); nd.nu = val ? Math.PI : 0; nd.rad = 0; const st = Sim.stateAtNu(el, nd.nu); nd.pro = Math.sqrt(B.mu / st.r) - Math.hypot(st.vx, st.vy); toast(val ? 'Nó no ponto alto: queime para circularizar' : 'Nó no ponto baixo: queime para circularizar'); } else if (k === 'del') F.node = null; return; }
       case 'pause': F.paused = true; return;
+      case 'ptab': { const o = $('#main .overlay'); if (o) o.remove(); if (t.dataset.t === 'help') { ui.helpModal = true; ui.modal = helpModalHtml(); $('#main').insertAdjacentHTML('beforeend', ui.modal); } else { ui.helpModal = false; modal(pauseHtml()); } return; }
       case 'fexit': saveFlight(); F = null; closeModal(); toast('Voo salvo: satélites e estações continuam em órbita'); return go('build');
       case 'fresume': if (resumeFlight()) { closeModal(); go('flight'); } return;
       case 'endflight': { if (canRecall()) return act('recall', t); closeModal(); modal('<h2>Encerrar voo?</h2><p>A nave e o progresso deste voo serão descartados. Para guardar as naves, use <b>Frota</b> ou volte para <b>Montar</b> sem encerrar.</p><div class="row" style="justify-content:center"><button class="btn dng" data-act="endflight2">Encerrar voo</button><button class="btn" data-act="mclose">Cancelar</button></div>'); return; }
@@ -1366,7 +1375,7 @@
     if (savedFlight()) modal('<h2>Voo salvo</h2><p>Você tem um voo em andamento. Quer continuar?</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="fresume">Continuar voo</button><button class="btn" data-act="fdiscard2">Descartar</button></div>');
   }
   if (window.OFMenu) {
-    if (window.OFNotify) { const openMis = () => { if (F && ui.screen === 'flight' && !F.over) { F.paused = true; saveFlight(); } go('missions'); }; OFNotify.init({ open: openMis, openSet: () => { go('build'); }, sound: () => { try { window.OFAudio && OFAudio.sfx('chime'); } catch (e) { } } }); }
+    if (window.OFNotify) { const openMis = () => { if (F && ui.screen === 'flight' && !F.over) { F.paused = true; saveFlight(); } go('missions'); }; OFNotify.init({ hold: () => !!(document.querySelector('#main .overlay') || ui.screen === 'missions' || (F && ui.screen === 'flight' && F.over)), open: openMis, openSet: () => { go('build'); }, sound: () => { try { window.OFAudio && OFAudio.sfx('chime'); } catch (e) { } } }); }
     try { checkSets(true); } catch (e) { }
     OFMenu.init({ toast, enter: afterEnter, exit: () => { if (N && N.exit) N.exit(); else { try { window.close(); } catch (e) { } } } });
     let skip = null; try { skip = sessionStorage.getItem('of.enter'); sessionStorage.removeItem('of.enter'); } catch (e) { }

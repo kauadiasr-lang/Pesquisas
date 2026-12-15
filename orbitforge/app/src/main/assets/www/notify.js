@@ -3,18 +3,20 @@
 (function () {
   'use strict';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const q = []; let busy = false, host = null, cbs = {}, bigEl = null, bigT = 0;
+  const q = []; let busy = false, cur = null, host = null, cbs = {}, bigEl = null, bigT = 0;
   const SHOW = 3300, GAP = 350, BIG = 6500;
   const KINDS = { mission: ['FICHA', 'CONCLUÍDO', ''], contract: ['ORDEM DE SERVIÇO', 'PAGO', 'blue'], set: ['CONJUNTO', 'APROVADO', ''], info: ['AVISO', 'OK', 'blue'] };
   function init(o) { cbs = o || {}; host = document.createElement('div'); host.id = 'nf'; host.setAttribute('role', 'status'); host.setAttribute('aria-live', 'polite'); document.body.appendChild(host); }
   function next() {
-    if (busy || bigEl || !q.length || !host) return; busy = true;
+    if (busy || bigEl || !q.length || !host) return;
+    if (cbs.hold && cbs.hold()) { clearTimeout(next.h); next.h = setTimeout(next, 700); return; }
+    busy = true;
     const n = q.shift(), K = KINDS[n.kind] || KINDS.info;
     const el = document.createElement('button'); el.type = 'button'; el.className = 'nf-card ' + K[2];
     el.innerHTML = `<span class="nf-t"><small>${esc(n.head || K[0])}</small><b>${esc(n.title)}</b>${n.sub ? '<em>' + esc(n.sub) + '</em>' : ''}</span><span class="nf-stamp">${esc(n.stamp || K[1])}</span>`;
     el.addEventListener('click', () => { if (cbs.open) cbs.open(n); done(); });
     host.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
-    let fin = false; function done() { if (fin) return; fin = true; el.classList.remove('in'); el.classList.add('out'); setTimeout(() => { el.remove(); busy = false; setTimeout(next, GAP); }, 260); }
+    let fin = false; cur = done; function done() { if (fin) return; fin = true; el.classList.remove('in'); el.classList.add('out'); setTimeout(() => { el.remove(); busy = false; setTimeout(next, GAP); }, 260); }
     n._t = setTimeout(done, SHOW);
     if (cbs.sound) { try { cbs.sound(n); } catch (e) { } }
   }
@@ -31,6 +33,7 @@
     el.querySelector('.nf-go').addEventListener('click', () => { if (cbs.openSet) cbs.openSet(o); close(); });
     bigT = setTimeout(close, BIG); if (cbs.sound) { try { cbs.sound({ kind: 'set' }); } catch (e) { } }
   }
+  function dismiss() { if (cur) { const f = cur; cur = null; f(); } }
   function clear() { q.length = 0; if (host) host.innerHTML = ''; busy = false; bigEl = null; clearTimeout(bigT); }
-  window.OFNotify = { init, show, big, clear, _q: q, isBusy: () => busy || !!bigEl };
+  window.OFNotify = { init, show, big, clear, dismiss, _q: q, isBusy: () => busy || !!bigEl };
 })();

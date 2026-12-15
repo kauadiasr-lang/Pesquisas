@@ -499,3 +499,16 @@ input[type=color]{border-radius:12px;border-color:rgba(255,255,255,.2);backgroun
 #abar .btn.pri{background:#f4f8ff;color:#0b1830}
 body,.item,.bset,.card,.overlay .box,.panel,.tl{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 .item small,.item .d,.bset small,.card p,.card small{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+
+/* 0.32.19 — avisos sem cobrir a UI, paleta estável, Ajuda dentro do Pause */
+#coach{width:max-content;top:96px}
+@media (orientation:portrait) and (max-width:700px){#coach{top:auto;bottom:176px;max-width:90%}}
+@media (orientation:landscape) and (max-height:520px){#coach{top:44%}}
+body[data-scr=flight] #nf{top:34%}
+.pitem{height:68px;overflow:hidden;box-sizing:border-box;padding:3px 4px}
+.pitem canvas{height:27px;margin-bottom:1px}
+.pitem div{font-size:9px;line-height:1.1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+@media (max-width:700px){.ptab{padding:2px 7px;gap:3px}.ptab span,.ptab i{display:none}.ptab.on span,.ptab.on i{display:inline}}
+.overlay .box.helpbox{max-width:560px;text-align:left}
+.helpbox .card{margin:0 0 8px}
+.helpbox h2{text-align:left}

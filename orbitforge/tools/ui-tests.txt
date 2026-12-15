@@ -39,3 +39,4 @@ chutewarp
 palcat
 recover
 colony
+pausehelp
