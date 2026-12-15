@@ -697,7 +697,7 @@
         }
         { // rover: rodas movem a nave pelo chão (precisa de bateria, estar em pé e sem âncora)
           const dr = wasActive && ctl ? clamp(ctl.drive || 0, -1, 1) : 0; v.drvV = v.drvV || 0; v.odo = v.odo || {};
-          const sig = !(v.driveF > 0) || hasSignal(w, v); v.drvNoSig = v.driveF > 0 && !sig; // rover só obedece com enlace (direto ou por relés)
+          const sig = !(v.driveF > 0) || v.parts.some(p => p.def.crew) || hasSignal(w, v); v.drvNoSig = v.driveF > 0 && !sig; // rover sem tripulação só obedece com enlace (direto ou por relés); com tripulação a bordo dirige sem sinal (como as naves tripuladas)
           const can = v.driveF > 0 && sig && !v.anchored && v.charge > 0 && Math.abs(v.tilt) < 0.35 && F <= 0, tgt = can ? dr * v.driveV : 0;
           const aMax = Math.min(v.driveF / v.m, 0.3 * g), braking = dr !== 0 && Math.sign(dr) !== Math.sign(v.drvV) && v.drvV !== 0, acc = dr === 0 ? Math.max(0.3, 0.1 * g) /* rodando solto: só o atrito de rolamento */ : braking ? aMax * 1.6 /* inverter = frear */ : aMax, dv = tgt - v.drvV; v.drvV += Math.abs(dv) <= acc * dt ? dv : Math.sign(dv) * acc * dt;
           if (!v.driveF || Math.abs(v.drvV) < 1e-4) v.drvV = 0;

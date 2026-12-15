@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.22
+- **Rover tripulado dirige sem sinal**: antes, um rover com cápsula a bordo ficava parado fora do alcance dos relés (as naves tripuladas já eram isentas da regra de comunicação, o rover não). Sem isso as missões de rover em mundos distantes (Rusta, Titã) eram impossíveis: a Terra fica a milhões de km, e o alcance máximo de antena é 30 000 km. Rover sem tripulação continua exigindo enlace.
+
 ## Novidades 0.32.21
 - Paraquedas (e outras peças de 1 célula) agora encaixam **centralizados** sobre peças de 2 células (posição de meia célula) em vez de ficarem de lado.
 
