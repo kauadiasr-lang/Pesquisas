@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.34
+
+- **Colisão das peças casada com a arte** (revisão das 98 peças, giradas e invertidas): a esteira usava o contorno em T da perna de pouso (metade da arte ficava fora da colisão); cabines de rover e a cápsula modular usavam a cúpula da cápsula comum (cantos de cima sem colisão); a aleta de grade usava a ponta da aleta comum; o motor lateral ganhou contorno próprio (placas em cima, sino embaixo). **Inverter na vertical** agora inverte também a colisão e a carenagem (um cone invertido embaixo do tanque antes seguia com a ponta da colisão para cima).
+- **Pernas de pouso**: com a nave pousada, o botão não recolhe mais as pernas (a nave continua apoiada nelas; antes a arte recolhia e a nave parecia flutuar); perto do chão elas abrem sozinhas.
+- **Ferramentas de construção**: duplicar um grupo (ex.: cápsula sobre adaptador largo) dizia "Sem espaço para duplicar" com espaço livre; estágio +/− agora vale para todas as peças marcadas em Vários. 400 ações aleatórias das ferramentas (girar, mover, duplicar, inverter, centralizar, apagar, desfazer) sem nenhuma peça sobreposta. Testes novos `tests/ui/partfit.js` e `tests/ui/buildtools.js` (a versão anterior falha nos dois).
+- Pendente (muda a referência de física, precisa de autorização): o paraquedas tem a tampa curva acima da colisão e o escudo térmico desenhado retangular sobre colisão trapezoidal.
+
 ## Novidades 0.32.33
 - **Tradução (inglês)**: varredura de todas as telas, janelas, menus do voo, mapa e Oficina. Corrigidos textos que ficavam em português ou meio traduzidos: modo e missões no menu de mundos ("Carreira · 0 missões"), aviso de apagar naves, "Sem texto" da pintura, "Marcar alvo/Alvo marcado" e "(em Terra)" no mapa, "Corpos celestes" e "raio" na Oficina, dicas de mods e scripts, botões de girar (leitor de tela) e o rótulo do menu inicial. Teste novo `tests/ui/i18n-more.js` (a versão anterior falha 31 checagens).
 - **Daltonismo**: telas principais conferidas com simulação de protanopia, deuteranopia e tritanopia. Quase tudo já tinha forma ou texto além da cor (✓ nas missões, X no ponto de impacto, órbita planejada tracejada, estado escrito no painel). Corrigido o único caso só de cor: no mapa, nave sem sinal agora mostra "⊘" antes do nome (antes só ficava cinza).

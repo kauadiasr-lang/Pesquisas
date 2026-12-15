@@ -48,3 +48,5 @@ fx
 modscript
 worldio
 i18n-more
+partfit
+buildtools

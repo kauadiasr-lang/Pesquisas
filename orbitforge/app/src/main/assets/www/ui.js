@@ -356,7 +356,9 @@
     if (!l.length) return toast('Selecione uma peça para duplicar');
     const bx = l.map(i => pbox(d.parts[i])); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of bx) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x + q.w); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y + q.h); }
     const W = x1 - x0, Hh = y1 - y0, offs = []; for (let k = 1; k <= 3; k++) offs.push([W * k, 0], [-W * k, 0], [0, Hh * k], [0, -Hh * k]);
-    const fits = (dx, dy) => bx.every(q => q.y + dy >= 0 && okAt(d, q.w, q.h, q.x + dx, q.y + dy, -1));
+    // o grupo copiado precisa caber sem sobrepor e encostar no projeto por ALGUMA peça (antes cada peça da cópia tinha de encostar sozinha num original: cápsula sobre adaptador largo nunca duplicava)
+    const free = (q, dx, dy) => q.y + dy >= 0 && d.parts.every(o => { const c = pbox(o); return !c || Math.min(q.x + dx + q.w, c.x + c.w) - Math.max(q.x + dx, c.x) <= EPS || Math.min(q.y + dy + q.h, c.y + c.h) - Math.max(q.y + dy, c.y) <= EPS; });
+    const fits = (dx, dy) => bx.every(q => free(q, dx, dy)) && bx.some(q => okAt(d, q.w, q.h, q.x + dx, q.y + dy, -1));
     const o = offs.find(([dx, dy]) => fits(dx, dy)); if (!o) return toast('Sem espaço para duplicar');
     pushUndo(d); const n0 = d.parts.length;
     for (const i of l) { const p = Object.assign({}, d.parts[i]); if (p.col) p.col = Object.assign({}, p.col); p.x += o[0]; p.y += o[1]; d.parts.push(p); }
@@ -854,7 +856,7 @@
         const bt = [], has = f => v.parts.some(f), Bv = F.w.bodies[v.body];
         if (canRecall()) bt.push(['a_recall', 'Recolher foguete', false]); else if (canRecover()) bt.push(['a_recover', 'Recuperar foguete', false]);
         if (has(p => p.def.type === 'solar')) { const open = v.solarTarget !== false && v.parts.some(p => p.def.type === 'solar' && (p.ext == null ? 1 : p.ext) > 0.02); bt.push(['a_solar', open ? 'Recolher painéis' : 'Abrir painéis', false, open]); }
-        if (has(p => p.def.id === 'leg' || p.def.tele)) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); bt.push(['a_legs', lo ? 'Recolher pernas' : 'Abrir pernas', false, lo]); }
+        if (has(p => p.def.id === 'leg' || p.def.tele)) { const lo = v.landed || (v.legsWant != null ? v.legsWant : Sim.groundAlt(F.w, v) < 600); bt.push(['a_legs', lo ? 'Recolher pernas' : 'Abrir pernas', false, lo]); }
         if (has(p => p.def.type === 'rcs' && (p.def.rcsTorque || p.def.rcsThrust))) bt.push(['a_rcs', v.rcsOff ? 'Ligar RCS' : 'Desligar RCS', false, !v.rcsOff]);
         if (Sim.fairingShells(v.parts).length) bt.push(['a_fair', 'Abrir carenagem', false]);
         if (has(p => p.def.pump)) bt.push(['a_pump', v.pump ? '■ Bombeando' : 'Bombear', v.pump]);
@@ -1123,7 +1125,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.33 (build 188)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.34 (build 189)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
@@ -1256,7 +1258,7 @@
       case 'flipx': case 'flipy': return flipSel(a === 'flipy');
       case 'zoom+': B.cell = clamp(B.cell * 1.2, 10, 70); return drawBuild();
       case 'zoom-': B.cell = clamp(B.cell / 1.2, 10, 70); return drawBuild();
-      case 'sinc': case 'sdec': { const p = d.parts[ui.sel]; if (!p) return toast('Selecione uma peça'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; p.stage = order[i]; persist(); return drawBuild(); }
+      case 'sinc': case 'sdec': { const sl = selList(), p = d.parts[sl[0]]; if (!p) return toast('Selecione uma peça (ou use Vários)'); pushUndo(d); const order = [99, 0, 1, 2, 3, 4, 5, 6, 7, 8]; let i = order.indexOf(p.stage); if (i < 0) i = 0; i = (i + (a === 'sinc' ? 1 : -1) + order.length) % order.length; for (const k of sl) d.parts[k].stage = order[i]; persist(); return drawBuild(); } // com Vários, todas vão juntas para o estágio da primeira
       case 'mode': if (save.hard) return toast('Mundo difícil: sempre Carreira'); save.mode = career() ? 'free' : 'career'; persist(); renderNav(); if (career() && ui.screen === 'shop') ui.screen = 'build'; rebuild(); toast(career() ? 'Modo Carreira: custos e recompensas' : 'Modo Livre: sem custos'); render(); return;
       case 'sexp': return copyText(JSON.stringify({ orbitforge: 1, save }));
       case 'simp': return askPaste('Importar progresso', txt => {
@@ -1324,7 +1326,7 @@
       case 'a_rcs': { const v = F.w.active; if (v) { v.rcsOff = !v.rcsOff; v.rcsBurn = 0; v.rcsRot = 0; toast(v.rcsOff ? 'RCS desligado' : 'RCS ligado'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_recall': return act('recall', t);
       case 'a_recover': { if (!canRecover()) return toast('Só dá para recuperar pousado e parado no planeta de origem'); if (career() && PAID > 0) { const g = Math.round(PAID * 0.5); save.funds += g; persist(); toast('Foguete recuperado: ' + money(g) + ' devolvidos (50%)'); } else toast('Foguete recuperado'); PAID = 0; F = null; clearFlight(); closeModal(); return go('build'); }
-      case 'a_legs': { const v = F.w.active; if (v) { const lo = v.legsWant != null ? v.legsWant : (v.landed || Sim.groundAlt(F.w, v) < 600); v.legsWant = !lo; toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
+      case 'a_legs': { const v = F.w.active; if (v) { const lo = v.landed || (v.legsWant != null ? v.legsWant : Sim.groundAlt(F.w, v) < 600); if (v.landed) { toast('Pousada, a nave se apoia nas pernas: decole para recolher'); window.OFAudio && OFAudio.sfx('deny'); return; } v.legsWant = !lo; toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'a_anchor': { const v = F.w.active; if (!v) return; if (v.anchored) { v.anchored = false; toast('Âncoras soltas'); } else if (v.landed) { v.anchored = true; toast('Ancorado: sem tombar; minerando pedras'); } else toast('Só dá para ancorar pousado'); return; }

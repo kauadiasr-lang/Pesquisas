@@ -104,6 +104,9 @@
     cone: [[0, 0], [1, 0], [0.9, 0.4], [0.58, 1], [0.42, 1], [0.1, 0.4]],
     ogive: [[0, 0], [1, 0], [0.97, 0.3], [0.82, 0.6], [0.64, 0.86], [0.5, 1], [0.36, 0.86], [0.18, 0.6], [0.03, 0.3]],
     trap: [[0, 1], [1, 1], [0.8, 0], [0.2, 0]],
+    rect: RECT,
+    track: [[0.08, 0], [0.92, 0], [1, 0.3], [1, 0.75], [0.94, 1], [0.06, 1], [0, 0.75], [0, 0.3]], // esteira: caixa de cantos arredondados (antes caía no contorno em T da perna)
+    sidebell: [[0.1, 0], [0.9, 0], [0.68, 0.44], [1, 0.44], [1, 0.96], [0, 0.96], [0, 0.44], [0.32, 0.44]], // motor lateral: placas de fixação em cima, sino embaixo
     taper: [[0, 0], [1, 0], [0.75, 1], [0.25, 1]]
   };
   const WHEEL_HULLS = {};
@@ -117,21 +120,25 @@
     return WHEEL_HULLS[k] = pts.map(p => [Math.min(1, Math.max(0, p[0])), Math.min(1, Math.max(0, p[1]))]);
   }
   function hullOf(def) {
-    if (def.wheel && def.look !== 'track') return wheelHull(def);
+    if (def.wheel) return def.look === 'track' ? HULLS.track : wheelHull(def);
+    if (def.hull && HULLS[def.hull]) return HULLS[def.hull]; // contorno escolhido para casar com a arte
+    if (def.type === 'pod' && def.flat) return RECT; // cabines de topo reto (rover, cápsula modular): a arte é uma caixa, não a cúpula da cápsula
     if (def.shape === 'poly' && Array.isArray(def.poly) && def.poly.length > 2) return def.poly;
     if (HULLS[def.type] && def.type !== 'decoupler') return HULLS[def.type];
     return HULLS[def.shape] || RECT;
   }
   /** pontos do contorno no referencial da nave (relativo ao CoM), já girados pelo giro da peça */
   function partPts(p) {
-    const hu = hullOf(p.def), k = p.rotK || 0, dw = p.def.w, dh = p.def.h;
-    return hu.map(([u, v]) => { const [x, y] = rot((u - 0.5) * dw, (v - 0.5) * dh, k * Math.PI / 2); return [p.lx + x, p.ly + y]; });
+    const hu = hullOf(p.def), k = p.rotK || 0, dw = p.def.w, dh = p.def.h, fx = !!p.fx, fy = !!p.fy;
+    // a inversão (fx/fy) espelha a arte no sistema da peça antes do giro: o contorno espelha junto (antes um cone invertido seguia com a ponta para cima na colisão)
+    const out = hu.map(([u, v]) => { const [x, y] = rot(((fx ? 1 - u : u) - 0.5) * dw, ((fy ? 1 - v : v) - 0.5) * dh, k * Math.PI / 2); return [p.lx + x, p.ly + y]; });
+    return fx !== fy ? out.reverse() : out; // mantém o sentido de giro do polígono
   }
   /** junções entre peças empilhadas no mesmo eixo: largura da base da peça de cima (A) e do topo da de baixo (B); serve ao arrasto e à carenagem visual.
    *  Usa p.pts (contorno em coordenadas da nave) ou, no editor, calcula a partir de gx/gy. */
   function joints(parts) {
     const E = parts.map(p => {
-      const q = { def: p.def, rotK: p.rotK || 0, lx: p.gx + p.w / 2, ly: p.gy + p.h / 2 }, pts = p.pts || partPts(q); if (!pts || pts.length < 3) return null;
+      const q = { def: p.def, rotK: p.rotK || 0, fx: p.fx, fy: p.fy, lx: p.gx + p.w / 2, ly: p.gy + p.h / 2 }, pts = p.pts || partPts(q); if (!pts || pts.length < 3) return null;
       let y0 = Infinity, y1 = -Infinity; for (const a of pts) { y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]); }
       const wd = (y, up) => { let a = Infinity, b = -Infinity; for (const r of pts) if (up ? r[1] >= y - 0.06 : r[1] <= y + 0.06) { a = Math.min(a, r[0]); b = Math.max(b, r[0]); } return [a, b]; };
       return { p, y0, y1, bot: wd(y0, false), top: wd(y1, true) };
