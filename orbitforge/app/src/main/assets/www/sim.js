@@ -31,7 +31,7 @@
       if (m.settings) deepMerge(cfg.settings, m.settings);
       mergeList(cfg.bodies, m.bodies);
       mergeList(cfg.parts, m.parts);
-      if (m.script && String(m.script).trim()) cfg.scripts.push({ mod: m.name || m.id || 'mod', code: String(m.script) });
+      if (m.script && !m.scriptOff && String(m.script).trim()) cfg.scripts.push({ mod: m.name || m.id || 'mod', code: String(m.script) });
     }
     /* modo difícil: planetas e distâncias multiplicados (a gravidade de superfície fica; μ = g·R² cresce com k²) */
     const K = opts && +opts.scale; if (K > 1 && K <= 4) { cfg.settings.worldScale = K; for (const b of cfg.bodies) { b.radius *= K; if (b.orbit && b.orbit.a) b.orbit.a *= K; if (b.soi) b.soi *= K; } }

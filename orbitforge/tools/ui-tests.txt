@@ -45,3 +45,4 @@ cc
 fr
 uifit
 fx
+modscript

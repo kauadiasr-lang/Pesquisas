@@ -1098,7 +1098,7 @@
       body = `<div class="card"><h2>Física e regras</h2>${fieldsHtml(cfg.settings, '')}<div class="row" style="margin-top:8px"><button class="btn" data-act="resetphys">Restaurar padrão</button></div></div>`;
     } else if (ui.shop === 'mods') {
       body = `<div class="card"><h2>Mods instalados</h2>` + save.mods.map((md, i) => `<div class="item"><div class="meta"><b>${esc(md.name || md.id)}</b><small>${(md.parts || []).length} peças · ${(md.bodies || []).length} corpos${md.script ? ' · script' : ''}</small></div>
-        <input type="checkbox" data-mod="${i}" ${md.enabled !== false ? 'checked' : ''} ${md.id === 'user' ? '' : ''}><button class="btn" data-act="mcopy" data-i="${i}">Copiar</button>${md.id === 'user' ? '' : `<button class="btn dng" data-act="mdel" data-i="${i}">🗑</button>`}</div>`).join('') +
+        <input type="checkbox" data-mod="${i}" ${md.enabled !== false ? 'checked' : ''} ${md.id === 'user' ? '' : ''}><button class="btn" data-act="mcopy" data-i="${i}">Copiar</button>${md.scriptOff && md.script ? `<button class="btn" data-act="mscr" data-i="${i}">Ligar script</button>` : ''}${md.id === 'user' ? '' : `<button class="btn dng" data-act="mdel" data-i="${i}">🗑</button>`}</div>`).join('') +
         `<div class="row" style="margin-top:8px"><button class="btn pri" data-act="mimport">Importar mod (colar JSON)</button></div>
         <p class="hint">Um mod é um JSON: <code>{"name":"…","settings":{…},"parts":[…],"bodies":[…],"script":"…"}</code>. Partes e corpos com o mesmo <code>id</code> substituem/mesclam os do jogo; <code>"remove":true</code> apaga um item.</p></div>`;
     } else {
@@ -1120,7 +1120,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.30 (build 185)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.31 (build 186)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
@@ -1165,6 +1165,13 @@
   function bpSummary() { const b = $('#bpbox'), s = $('#bpsum'); if (!b || !s) return; const r = OFBlueprint.decode(b.value, new Set(cfg.parts.map(q => q.id))); if (!b.value.trim()) { s.textContent = ''; return; }
     s.innerHTML = r.ok ? `<b>${esc(r.design.name)}</b> · ${r.design.parts.length} <span>peças</span>` + (r.dropped ? ` · <span class="bpwarn">${r.dropped} <span>peças ignoradas</span></span>` : '') : `<span class="bpwarn">${esc(r.error)}</span>`; }
   document.addEventListener('input', e => { if (e.target && e.target.id === 'bpbox') bpSummary(); });
+  /** mods ligados que trazem script (código que roda dentro do jogo) */
+  const scriptMods = ms => (Array.isArray(ms) ? ms : []).filter(m => m && typeof m === 'object' && m.enabled !== false && !m.scriptOff && m.script && String(m.script).trim());
+  /** aviso antes de ativar scripts vindos de fora: o padrão (botão principal) importa com os scripts desligados */
+  function askScripts(list, cb) {
+    ui.scrCb = cb;
+    modal(`<h2>Este arquivo traz scripts</h2><p>Scripts de mod rodam código dentro do jogo e podem alterar ou apagar seu progresso. Só ative se você confia em quem enviou.</p><ul class="scrlist">${list.map(m => `<li><b>${esc(String(m.name || m.id || 'mod'))}</b></li>`).join('')}</ul><p><small>Desligados, o resto do mod (peças, planetas, regras) continua valendo. Dá para ligar depois em Oficina › Mods.</small></p><div class="row" style="justify-content:center;margin-top:8px;flex-wrap:wrap"><button class="btn pri" data-act="scroff">Importar com scripts desligados</button><button class="btn" data-act="scron">Importar e ativar scripts</button><button class="btn" data-act="mclose">Cancelar</button></div>`);
+  }
   function askPaste(title, cb) {
     ui.pasteCb = cb; const pre = N && N.paste ? N.paste() : '';
     modal(`<h2>${esc(title)}</h2><textarea id="pasteBox" style="min-height:160px" placeholder="Cole o JSON aqui">${esc(pre)}</textarea><div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="pok">Importar</button><button class="btn" data-act="mclose">Cancelar</button></div>`);
@@ -1237,8 +1244,11 @@
       case 'simp': return askPaste('Importar progresso', txt => {
         const o = JSON.parse(txt), sv = o && o.orbitforge ? o.save : o;
         if (!sv || !Array.isArray(sv.designs) || !sv.designs.length || !sv.designs.every(d => d && Array.isArray(d.parts))) throw new Error('Não é um progresso do Orbitforge');
-        try { localStorage.setItem(KEY + '.bak', localStorage.getItem(KEY) || ''); localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { throw new Error('Sem espaço para salvar'); }
-        location.reload();
+        const go = on => { if (!on) for (const m of scriptMods(sv.mods)) m.scriptOff = true;
+          try { localStorage.setItem(KEY + '.bak', localStorage.getItem(KEY) || ''); localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { throw new Error('Sem espaço para salvar'); }
+          location.reload(); };
+        const sm = scriptMods(sv.mods); if (sm.length) { closeModal(); askScripts(sm, go); return 'keep'; } // progresso com scripts: pergunta antes de rodar código de terceiros
+        go(true);
       });
       case 'tel': closeModal(); return openTel();
       case 'gskip': save.guide = 1; persist(); guideTick(null); return;
@@ -1339,9 +1349,13 @@
       case 'resetphys': userMod().settings = {}; persist(); rebuild(); return render();
       case 'mcopy': return copyText(JSON.stringify(save.mods[+t.dataset.i], null, 1));
       case 'mdel': if (confirm('Excluir este mod?')) { save.mods.splice(+t.dataset.i, 1); persist(); rebuild(); render(); } return;
-      case 'mimport': return askPaste('Importar mod', txt => { const o = JSON.parse(txt); if (!isObj(o)) throw new Error('JSON deve ser um objeto'); o.id = 'mod_' + Date.now().toString(36); o.enabled = true; o.name = o.name || 'Mod importado'; save.mods.push(o); persist(); rebuild(); render(); toast('Mod importado'); });
-      case 'pok': { const txt = ($('#pasteBox') || {}).value || ''; try { ui.pasteCb(txt); closeModal(); } catch (e) { toast('Falhou: ' + e.message); } return; }
-      case 'scrsave': userMod().script = $('#scr').value; persist(); rebuild(); return toast('Script salvo (vale no próximo voo)');
+      case 'mimport': return askPaste('Importar mod', txt => { const o = JSON.parse(txt); if (!isObj(o)) throw new Error('JSON deve ser um objeto'); o.id = 'mod_' + Date.now().toString(36); o.enabled = true; o.name = o.name || 'Mod importado'; delete o.scriptOff;
+        const go = on => { if (!on) o.scriptOff = true; else delete o.scriptOff; save.mods.push(o); persist(); rebuild(); render(); toast(on ? 'Mod importado' : 'Mod importado com o script desligado'); };
+        if (scriptMods([o]).length) { closeModal(); askScripts([o], go); return 'keep'; } go(true); });
+      case 'mscr': { const md = save.mods[+t.dataset.i]; if (md && confirm('Ligar o script deste mod? Ele roda código dentro do jogo.')) { delete md.scriptOff; persist(); rebuild(); render(); toast('Script ligado (vale no próximo voo)'); } return; }
+      case 'scroff': case 'scron': { const cb = ui.scrCb; ui.scrCb = null; closeModal(); if (cb) { try { cb(a === 'scron'); } catch (e) { toast('Falhou: ' + e.message); } } return; }
+      case 'pok': { const txt = ($('#pasteBox') || {}).value || ''; try { if (ui.pasteCb(txt) !== 'keep') closeModal(); } catch (e) { toast('Falhou: ' + e.message); } return; }
+      case 'scrsave': userMod().script = $('#scr').value; delete userMod().scriptOff; persist(); rebuild(); return toast('Script salvo (vale no próximo voo)');
     }
   }
   window.onBack = () => { if (window.OFMenu && OFMenu.isOpen()) return OFMenu.back(); if (ui.modal) { closeModal(); return true; } if (ui.screen === 'flight' && F && !F.over) { if (F.map) { F.map = false; return true; } if (!F.paused) { F.paused = true; return true; } } if (ui.screen !== 'build') { go('build'); return true; } return false; };

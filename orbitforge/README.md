@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.31
+- Importar progresso ou mod que traz script agora mostra um aviso antes de rodar código de terceiros. O padrão importa com os scripts desligados: peças, planetas e regras do mod continuam valendo. Dá para ligar depois em Oficina › Mods ("Ligar script"). Teste novo `tests/ui/modscript.js`.
+- Ficha da loja (`STORE.md`) atualizada: 39 missões (antes dizia 19), 4 planetas e 10 luas além da Terra (antes "quatro luas"), sem prometer pouso nos gigantes gasosos.
+
 ## Novidades 0.32.30 — animações e partículas
 - Reentrada e subida rápida no ar: as chamas viraram uma bainha contínua de plasma, com ondulação suave e brasas soltas (antes eram ~60 riscos finos que pareciam cabelo).
 - Explosão nova: clarão, onda de choque, faíscas com rastro, estilhaços girando que quicam no chão e nuvem de fumaça que sobe devagar. Ela continua animando depois da queda (antes congelava no primeiro quadro) e fica no lugar da queda (antes escorregava ~70 m/s com a rotação do planeta).

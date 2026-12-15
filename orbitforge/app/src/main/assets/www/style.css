@@ -580,3 +580,7 @@ body[data-scr=flight] #nf{top:34%;top:max(34%,224px)}
   #toast.show{transform:translateX(-50%)}
   #nav button{transition:color .2s}
 }
+
+/* 0.32.31 — aviso de scripts */
+.scrlist{list-style:none;padding:0;margin:6px 0;text-align:center}
+.scrlist li{margin:2px 0}
