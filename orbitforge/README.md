@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.27
+- **Todas as 98 peças testadas em 7 cenários** (`tests/parts.js`): montagem, plataforma, subida, órbita com salto de tempo, toque no chão, salvar/restaurar e a função de cada tipo. 686 cenários.
+- Corrigido: a força do "corpo" do foguete usava a largura da peça mais larga em vez da do nariz. Motores largos ou laterais na base deixavam o foguete instável no voo enquanto o editor o mostrava estável; com aletas ele capotava e se partia já com empuxo 6× o peso. Agora editor e voo concordam.
+- Corrigido: choque entre naves proporcional à massa: um anel de desacoplador de 60 kg atingido pelo foguete quebra só o anel (antes o foguete inteiro se desintegrava ao lançar com desacoplador no topo).
+- Corrigido: contato entre naves, jato sobre estágios soltos e paraquedas automático agora rodam a cada subpasso da física (antes uma vez por quadro): o resultado não muda com a taxa de quadros e, com tempo acelerado, naves rápidas não se atravessam mais (antes 11 de 17 atravessavam).
+- Teste `ascent2`: o piloto do teste inclinava para oeste e só chegava à órbita porque o foguete capotava; agora faz uma curva de gravidade para leste. Teste novo `tests/aerocons.js`.
+
 ## Novidades 0.32.26
 - **Relatório de falha**: ao perder a nave, a tela mostra a causa em palavras simples e "Como evitar" (paraquedas, escudo, queima de pouso, inclinação, pernas…). A simulação grava uma caixa-preta no instante da perda (`Sim.diagnose`). Testes `tests/diag.js` e `tests/ui/fr.js`.
 - **Missões provadas alcançáveis** (`tests/missions.js`): para cada uma das 39 missões calcula o Δv por cônicas remendadas, acha o foguete de referência mais barato só com peças já liberadas e confere que, sem contratos, o dinheiro nunca fica negativo. Prova analítica (Δv, empuxo, custo), não um voo pilotado.

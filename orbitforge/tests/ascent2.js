@@ -9,12 +9,12 @@ const tankF=lo=>v.parts.filter(p=>p.def.type==='tank'&&(lo?p.gy<14:p.gy>=14)).re
 let phase='ascent',staged=false,last=-1;v.sas='hold';v.throttle=1;Sim.stage(w,v);
 for(let i=0;i<600000&&!v.dead;i++){
   const B=w.bodies[v.body],r=Math.hypot(v.x,v.y),alt=r-B.radius,el=Sim.elements(w,v),ph=Math.atan2(v.y,v.x),radAng=ph-Math.PI/2;
+  // piloto: curva de gravidade padrão para LESTE (sentido da rotação), inclinação por altitude; estágio solto em qualquer fase.
+  // (Até a 0.32.26 o piloto inclinava para oeste e trocava para o prógrado inercial a 260 m/s; só chegava à órbita porque o foguete capotava no ar por um defeito aerodinâmico.)
+  if(!staged&&tankF(true)<=1){Sim.stage(w,v);staged=true;v=w.active;}
   if(phase==='ascent'){
-    if(alt<800){v.sas='hold';v.holdAng=radAng;}
-    else if(Sim.surfaceSpeed(w,v)<260||alt<2500){v.sas='hold';v.holdAng=radAng-Math.min(0.45,0.08+(alt-800)/1700*0.3);}
-    else v.sas='pro';
+    v.sas='hold';v.holdAng=radAng+Math.min(1.48,Math.pow(Math.max(alt-500,0)/55000,0.6)*1.48);
     v.throttle=(alt<35000&&Sim.surfaceSpeed(w,v)>400+alt*0.03)?0.35:1;
-    if(!staged&&tankF(true)<=1){Sim.stage(w,v);staged=true;0&&console.log('vessels',w.vessels.map(q=>q.name+':'+q.dead+':'+q.parts.length+':'+(q===w.active)).join(' '));v=w.active;}
     if(el.bound&&el.apAlt>=110000){v.throttle=0;phase='coast';}
     if(staged&&tankF(false)<=0.5){console.log('sem combustível');break;}
   }else if(phase==='coast'){v.sas='pro';v.throttle=0;const vr=(v.x*v.vx+v.y*v.vy)/r;if(alt>70000&&vr<15)phase='circ';}

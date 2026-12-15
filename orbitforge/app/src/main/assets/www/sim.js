@@ -605,9 +605,10 @@
           const Fx = odd ? 0 : Fn, Fy = odd ? Fn : 0; out.fx += Fx; out.fy += Fy; out.tau += p.lx * Fy - p.ly * Fx; latF += Fx;
         }
       }
-      if (S.bodyLift !== 0) { // força normal do corpo esbelto: age perto do nariz (por isso o CP fica à frente sem aletas)
-        let top = null, maxW = 0; for (const p of v.parts) { if (!top || p.ly + p.h / 2 > top.ly + top.h / 2) top = p; maxW = Math.max(maxW, p.w); }
-        const Fn = -q * (S.bodyLift == null ? 0.7 : S.bodyLift) * 2 * 0.785 * maxW * maxW * ux * Math.abs(uy), yN = top.ly + top.h / 2 - 0.47 * top.h;
+      if (S.bodyLift !== 0) { // força normal do corpo esbelto: age perto do nariz (por isso o CP fica à frente sem aletas).
+        // Usa a largura do NARIZ (peça do topo). Antes usava a peça mais larga do foguete inteiro: motores largos ou laterais embaixo multiplicavam a força no nariz e deixavam instável o foguete que o editor mostrava como estável.
+        let top = null; for (const p of v.parts) if (!p.def.lift && (!top || p.ly + p.h / 2 > top.ly + top.h / 2)) top = p; top = top || v.parts[0];
+        const nw = top.w, Fn = -q * (S.bodyLift == null ? 0.7 : S.bodyLift) * 2 * 0.785 * nw * nw * ux * Math.abs(uy), yN = top.ly + top.h / 2 - 0.47 * top.h;
         out.fx += Fn; out.tau += -yN * Fn; latF += Fn;
       }
       out.lat = Math.abs(latF); out.tau *= mul;
@@ -912,15 +913,16 @@
     const warped = dtTotal > 1 && w.active && !w.active.dead && !fine(w, w.active);
     let maxStep = 2; for (const v of live) maxStep = Math.min(maxStep, v === w.active || (!warped && fine(w, v)) ? maxStepFor(w, v) : 2);
     let n = Math.max(1, Math.ceil(dtTotal / maxStep)); if (n > 500) n = 500;
-    const dt = dtTotal / n;
+    const dt = dtTotal / n, fineSub = dt <= 0.05;
     for (let i = 0; i < n; i++) {
       for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0) && !(v.drillRate > 0) && !(v.isruRate > 0)) { placeLanded(w, v, w.bodies[v.body]); idleCharge(w, v, dt); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
       w.t += dt;
+      // contato entre naves, jato sobre estágios soltos e paraquedas automático: a cada SUBPASSO fino (antes era uma vez por quadro — o resultado de um esbarrão
+      // mudava com a taxa de quadros, 30 × 60 fps, e com o tempo acelerado naves rápidas podiam atravessar umas às outras entre dois quadros). Em passo grosso (espaço), uma vez no fim.
+      if (fineSub) { for (const v of live) autoChutes(w, v); plumePush(w, live, dt); collideVessels(w, live); }
     }
     for (const v of live) if (v.landed && !v.dead) placeLanded(w, v, w.bodies[v.body]); // o chão gira: a nave pousada acompanha o tempo final do passo (senão ficava atrasada ~1 subpasso, ~3,5 m, em relação à plataforma)
-    for (const v of live) autoChutes(w, v);
-    plumePush(w, live, dtTotal);
-    collideVessels(w, live);
+    if (!fineSub) { for (const v of live) autoChutes(w, v); plumePush(w, live, dtTotal); collideVessels(w, live); }
     for (const s of w.scripts) if (!s.err && w.active) {
       try { s.fn(w.active, dtTotal, scriptApi(w)); } catch (e) { s.err = true; w.events.push({ t: w.t, kind: 'warn', msg: 'Script "' + s.mod + '" falhou e foi desligado: ' + e.message }); }
     }
@@ -967,7 +969,19 @@
       if (a.landed && b.landed) continue;
       if (a.debris && b.debris) continue;
       const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny, rv = Math.hypot(a.vx - b.vx, a.vy - b.vy), appr = Math.max(0, -vn);
-      if (appr > (w.S.crashSpeed || 6) * 0.9 || (rv > (w.S.crashSpeed || 6) * 2.5)) { const sa = a.debris && !b.debris, sb = b.debris && !a.debris; if (!sa) breakup(w, a, 'colidiu com ' + b.name + ' a ' + rv.toFixed(0) + ' m/s', { sp: rv }); else destroy(w, a, ''); if (!sb) breakup(w, b, 'colidiu com ' + a.name + ' a ' + rv.toFixed(0) + ' m/s', { sp: rv }); else destroy(w, b, ''); continue; }
+      { // choque forte: cada nave sente uma mudança de velocidade proporcional à massa da OUTRA. Massas parecidas (ou contra nave pousada): igual a antes, as duas quebram.
+        // Um anel de desacoplador de 60 kg atingido por um foguete de 4 t quebra só o anel; antes o foguete inteiro se desintegrava.
+        const cs = w.S.crashSpeed || 6, mA = a.landed ? Infinity : Math.max(1, a.m), mB = b.landed ? Infinity : Math.max(1, b.m);
+        const kA = Math.min(1, isFinite(mB) ? 2 * mB / ((isFinite(mA) ? mA : 0) + mB) : 1), kB = Math.min(1, isFinite(mA) ? 2 * mA / (mA + (isFinite(mB) ? mB : 0)) : 1);
+        const hitA = appr * kA > cs * 0.9 || rv * kA > cs * 2.5, hitB = appr * kB > cs * 0.9 || rv * kB > cs * 2.5;
+        if (hitA || hitB) {
+          if (hitA !== hitB) { const s = hitA ? b : a, o = hitA ? a : b; if (!s.landed && isFinite(o.m)) { const f = o.m / (s.m + o.m); s.vx += (o.vx - s.vx) * f; s.vy += (o.vy - s.vy) * f; } } // a que aguenta absorve o momento da que quebrou
+          const sa = a.debris && !b.debris, sb = b.debris && !a.debris;
+          if (hitA) { if (!sa) breakup(w, a, 'colidiu com ' + b.name + ' a ' + rv.toFixed(0) + ' m/s', { sp: rv * kA }); else destroy(w, a, ''); }
+          if (hitB) { if (!sb) breakup(w, b, 'colidiu com ' + a.name + ' a ' + rv.toFixed(0) + ' m/s', { sp: rv * kB }); else destroy(w, b, ''); }
+          continue;
+        }
+      }
       // acoplamento e garra precisam encostar devagar: sem repulsão
       if (a.parts.some(p => p.def.port || p.def.type === 'claw') && b.parts.some(p => p.def.port || p.def.type === 'claw')) continue;
       // contato brando: empurra para fora e anula a velocidade de aproximação (nave pousada é imóvel)
