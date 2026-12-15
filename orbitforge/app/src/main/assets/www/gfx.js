@@ -538,17 +538,35 @@
       }
     }
     for (const q of w.vessels) if (q.dead && !q._boom && q.body === v.body) { q._boom = true; boom(F, q); }
+    if (!F.fx) F.fx = []; debrisTrail(F, w, dt);
   }
   function boom(F, q) {
     if (!F.fx) F.fx = [];
-    for (let i = 0; i < 26; i++) { const a = Math.random() * 7, s = 8 + Math.random() * 90; F.fx.push({ k: 'fire', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s * 0.35, vy: q.vy + Math.sin(a) * s * 0.35, life: 0, max: 0.8 + Math.random() * 1.2, s0: 2, s1: 12 + Math.random() * 14, a: 0.8 }); }
-    for (let i = 0; i < 70; i++) { const a = Math.random() * 7, s = 15 + Math.random() * 140; F.fx.push({ k: 'spark', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s, vy: q.vy + Math.sin(a) * s, life: 0, max: 0.6 + Math.random() * 1.6, s0: 0.25, s1: 0.1, a: 1 }); }
-    for (let i = 0; i < 18; i++) { const a = Math.random() * 7, s = 10 + Math.random() * 60; F.fx.push({ k: 'smoke', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s * 0.4, vy: q.vy + Math.sin(a) * s * 0.4, life: 0, max: 5 + Math.random() * 4, s0: 4, s1: 24, a: 0.5 }); }
+    const B = q.blasts || [];
+    // clarão inicial pequeno no ponto de impacto; as explosões de verdade vêm dos tanques/motores, escalonadas no tempo
+    for (let i = 0; i < 10; i++) { const a = Math.random() * 7, s = 8 + Math.random() * 50; F.fx.push({ k: 'fire', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s * 0.3, vy: q.vy + Math.sin(a) * s * 0.3, life: 0, max: 0.5 + Math.random() * 0.5, s0: 1.5, s1: 6 + Math.random() * 4, a: 0.9 }); }
+    for (let i = 0; i < 30; i++) { const a = Math.random() * 7, s = 15 + Math.random() * 90; F.fx.push({ k: 'spark', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s, vy: q.vy + Math.sin(a) * s, life: 0, max: 0.5 + Math.random() * 0.6, s0: 0.3, s1: 0.2, a: 1 }); }
+    for (const b of B) {
+      const big = Math.min(3, Math.sqrt(b.m / 800)), sz = 3 + b.s * 1.2 * (0.6 + 0.4 * big), n = Math.round(8 + 10 * big);
+      for (let i = 0; i < n; i++) { const a = Math.random() * 7, s = 6 + Math.random() * 40 * (0.6 + 0.4 * big); F.fx.push({ k: 'fire', x: b.x, y: b.y, vx: q.vx * 0.6 + Math.cos(a) * s * 0.4, vy: q.vy * 0.6 + Math.sin(a) * s * 0.4, life: -b.d, max: 0.7 + Math.random() * 0.9, s0: sz * 0.3, s1: sz * (1.4 + Math.random()), a: 0.9 }); }
+      for (let i = 0; i < n * 2; i++) { const a = Math.random() * 7, s = 12 + Math.random() * 110; F.fx.push({ k: 'spark', x: b.x, y: b.y, vx: q.vx * 0.6 + Math.cos(a) * s, vy: q.vy * 0.6 + Math.sin(a) * s, life: -b.d, max: 0.6 + Math.random() * 0.9, s0: 0.3, s1: 0.2, a: 1 }); }
+      for (let i = 0; i < 4 + big * 3; i++) { const a = Math.random() * 7, s = 4 + Math.random() * 25; F.fx.push({ k: 'smoke', x: b.x, y: b.y, vx: q.vx * 0.4 + Math.cos(a) * s * 0.5, vy: q.vy * 0.4 + Math.sin(a) * s * 0.5, life: -b.d, max: 5 + Math.random() * 5, s0: sz * 0.4, s1: sz * (2.5 + big), a: 0.55 }); }
+    }
+    if (!B.length) for (let i = 0; i < 12; i++) { const a = Math.random() * 7, s = 10 + Math.random() * 60; F.fx.push({ k: 'smoke', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s * 0.4, vy: q.vy + Math.sin(a) * s * 0.4, life: 0, max: 4 + Math.random() * 4, s0: 3, s1: 12, a: 0.5 }); }
+  }
+  /** destroços em chamas deixam rastro de fogo e fumaça enquanto queimam */
+  function debrisTrail(F, w, dt) {
+    for (const q of w.vessels) {
+      if (!q.debris || q.dead || !(q.burnUntil > w.t) || F.fx.length > 380) continue;
+      const n = Math.floor(dt * 40 + Math.random());
+      for (let i = 0; i < n; i++) { const a = Math.random() * 7;
+        F.fx.push({ k: Math.random() < 0.4 ? 'fire' : 'smoke', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * 3, vy: q.vy + Math.sin(a) * 3, life: 0, max: 1 + Math.random() * 1.5, s0: 1, s1: 5, a: 0.6 }); }
+    }
   }
   function fxUpdate(X, dt) {
     const { F, w, v } = X; if (!F.fx) return; const Bd = w.bodies[v.body], R = Bd.radius;
     for (const p of F.fx) {
-      p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.life < 0) { p.life += dt; if (p.life < 0) continue; } else p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt;
       const rr0 = Math.hypot(p.x, p.y), inAir = Bd.atmo && Bd.atmo.height && rr0 < R + Bd.atmo.height, wx = inAir ? -Bd.omega * p.y : 0, wy = inAir ? Bd.omega * p.x : 0; // o ar gira junto com o planeta
       if (p.k === 'smoke') { const k = Math.exp(-dt * 1.1); p.vx = wx + (p.vx - wx) * k; p.vy = wy + (p.vy - wy) * k; }
       const r = Math.hypot(p.x, p.y);
@@ -559,11 +577,13 @@
   function fxDraw(c, X, toS, z, d, day) {
     const F = X.F; if (!F.fx || !F.fx.length) return;
     for (const p of F.fx) {
+      if (p.life < 0) continue;
       const t = p.life / p.max, s = toS(p.x, p.y), px = (p.s0 + (p.s1 - p.s0) * t) / z; if (px < 0.4) continue;
       if (p.k === 'smoke') { const g = 0.55 + 0.4 * day; c.fillStyle = `rgba(${178 * g | 0},${178 * g | 0},${184 * g | 0},${p.a * Math.pow(1 - t, 1.5)})`; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.2 * d), 0, 7); c.fill(); }
     }
     c.globalCompositeOperation = 'lighter';
     for (const p of F.fx) {
+      if (p.life < 0) continue;
       const t = p.life / p.max, s = toS(p.x, p.y), px = (p.s0 + (p.s1 - p.s0) * t) / z; if (p.k === 'smoke') continue;
       if (p.k === 'glow') { c.fillStyle = `rgba(255,${150 + 80 * (1 - t) | 0},60,${p.a * (1 - t)})`; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.5 * d), 0, 7); c.fill(); }
       else if (p.k === 'fire') { const g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], Math.max(px, 2)); g.addColorStop(0, `rgba(255,240,180,${p.a * (1 - t)})`); g.addColorStop(0.5, `rgba(255,120,30,${p.a * 0.6 * (1 - t)})`); g.addColorStop(1, 'rgba(120,20,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 2), 0, 7); c.fill(); }
@@ -1172,7 +1192,12 @@
       while (nu < nmax && it++ < 12000) {
         const den = 1 + e * Math.cos(nu), r = p0 / den; if (!(r > 0) || !isFinite(r)) { nu += 0.02; continue; }
         const pp = put(nu, r), dr = p0 * e * Math.sin(nu) / (den * den), ds = Math.sqrt(r * r + dr * dr) / z, off = Math.max(0, -m - pp[0], pp[0] - (W + m), -m - pp[1], pp[1] - (H + m));
-        nu += Math.min(0.1, Math.max(1e-10, Math.max(3 * d, Math.min(off * 0.25, 3000 * d)) / ds));
+        let dn = Math.min(0.1, Math.max(1e-10, Math.max(3 * d, Math.min(off * 0.25, 3000 * d)) / ds));
+        if (off < 400 * d) for (let k = 0; k < 14; k++) { // perto da tela: a corda não pode se afastar da curva (órbitas muito excêntricas têm pontas fechadas; passos grandes entortavam a linha quadro a quadro)
+          const n1 = nu + dn, d1 = 1 + e * Math.cos(n1), r1 = p0 / d1, nm = nu + dn / 2, rm = p0 / (1 + e * Math.cos(nm)); if (!(r1 > 0) || !(rm > 0)) break;
+          const q1 = P(r1 * Math.cos(argPe + s * n1), r1 * Math.sin(argPe + s * n1)), qm = P(rm * Math.cos(argPe + s * nm), rm * Math.sin(argPe + s * nm));
+          if (Math.hypot(qm[0] - (pp[0] + q1[0]) / 2, qm[1] - (pp[1] + q1[1]) / 2) < 0.6 * d) break; dn /= 2; }
+        nu += dn;
       }
       const den = 1 + e * Math.cos(nmax), r = p0 / den; if (r > 0 && isFinite(r)) put(nmax, r);
     };

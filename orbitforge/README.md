@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.16
+- **Destruição progressiva**: a nave não some mais inteira num único estouro. Em impactos fortes, carga aerodinâmica excessiva ou colisão entre naves, ela se parte em destroços: tanques com combustível e motores explodem em clarões escalonados (empurrando os pedaços vizinhos), o resto vira pedaços independentes com velocidade espalhada e giro, que caem, quicam e rolam; destroços com combustível queimam deixando rastro de fogo e fumaça. Pedaços pequenos aguentam mais e só se desfazem se baterem muito forte; destroços antigos somem em silêncio. Determinístico (teste `tests/breakup.js`).
+- **Menu dinâmico de peças**: a paleta do editor agora tem abas por categoria (Todas, Cápsulas, Motores, Tanques, Vigas, Casco, Separação, Energia, Controle, Antenas, Pouso e rodas, Ferramentas), com a contagem de peças; só aparecem categorias que têm peças (`tests/ui/palcat.js`).
+- **10 vigas novas** (agora 12 no total), de 1×1 a 8×1: Nó estrutural, Viga/Coluna curta (2), média (3), longa (6), extra longa (8) e Quadro estrutural 2×2. Menores para rovers; as muito longas são mais frágeis.
+- **Bateria em segundo plano**: naves pousadas que não são a ativa agora também carregam com painéis solares/RTG (e gastam o consumo fixo), de forma leve e sem travar (`tests/idlesolar.js`). Antes só carregavam enquanto você as pilotava.
+- **Linha da órbita no mapa**: com zoom muito próximo em órbitas bem excêntricas, a amostragem agora segue a curva de perto (antes as cordas largas podiam entortar a linha de um quadro para outro).
+
 ## Novidades 0.32.15
 
 - Corrigido: as luas (Luna, Mira, Nix, Eos, Foba, Dimo, Cinza, Gelo, Titã, Nevo) não giravam, então um hemisfério ficava em noite permanente e o outro em dia permanente. Agora a rotação é travada por maré (igual ao período da órbita): dia e noite alternam. A Terra já girava a cada 6 h

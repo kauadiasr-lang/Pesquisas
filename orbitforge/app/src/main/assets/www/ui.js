@@ -182,11 +182,19 @@
       <button class="btn pri" style="position:absolute;left:8px;bottom:110px;padding:12px 18px;font-size:15px" data-act="launch" ${valid.length ? 'data-warn="1"' : ''}>Lançar</button>
       <div class="palette" id="pal"></div>`;
     const pal = $('#pal');
+    const cat = partCat, cats = PART_CATS.filter(g => g.id === 'all' || cfg.parts.some(p => cat(p) === g.id));
+    if (!cats.some(g => g.id === ui.palCat)) ui.palCat = 'all';
+    const tabs = document.createElement('div'); tabs.className = 'ptabs'; tabs.setAttribute('role', 'tablist'); const items = document.createElement('div'); items.className = 'pitems'; pal.appendChild(tabs); pal.appendChild(items);
+    cats.forEach(g => {
+      const n = g.id === 'all' ? cfg.parts.length : cfg.parts.filter(p => cat(p) === g.id).length, b = document.createElement('button');
+      b.className = 'ptab' + (ui.palCat === g.id ? ' on' : ''); b.dataset.cat = g.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', ui.palCat === g.id ? 'true' : 'false'); b.innerHTML = g.ic + ' <span>' + g.n + '</span><i>' + n + '</i>'; tabs.appendChild(b);
+    });
     cfg.parts.forEach(p => {
+      if (ui.palCat !== 'all' && cat(p) !== ui.palCat) return;
       const el = document.createElement('div'); el.className = 'pitem' + (ui.tool === p.id ? ' on' : '') + (isLocked(p.id) ? ' locked' : ''); el.dataset.part = p.id;
-      const cv = document.createElement('canvas'); cv.width = 84; cv.height = 46; el.appendChild(cv);
-      const t = document.createElement('div'); t.textContent = (isLocked(p.id) ? '🔒 ' : '') + p.name; el.appendChild(t); pal.appendChild(el);
-      const c = cv.getContext('2d'), s = Math.min(70 / p.w, 40 / p.h); c.translate((84 - p.w * s) / 2, 43); c.scale(s, -s); drawPartShape(c, p, p.w, p.h);
+      const cv = document.createElement('canvas'); cv.width = 84; cv.height = 34; el.appendChild(cv);
+      const t = document.createElement('div'); t.textContent = (isLocked(p.id) ? '🔒 ' : '') + p.name; el.appendChild(t); items.appendChild(el);
+      const c = cv.getContext('2d'), s = Math.min(70 / p.w, 30 / p.h); c.translate((84 - p.w * s) / 2, 32); c.scale(s, -s); drawPartShape(c, p, p.w, p.h);
     });
     const cv = $('#bc');
     if (!B.init) { B.init = true; B.cell = cfg.settings.cellPx || 26; }
@@ -368,6 +376,19 @@
   const money = n => '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const HARD_K = 2, HARD_REW = 1.6; /* modo difícil: mundos ×2, recompensas ×1,6 */
   const career = () => save.mode !== 'free';
+  /** categorias da paleta de peças (menu dinâmico: só aparecem as que têm peças) */
+  const PART_CATS = [
+    { id: 'all', n: 'Todas', ic: '▦' }, { id: 'pod', n: 'Cápsulas', ic: '🧑‍🚀' }, { id: 'eng', n: 'Motores', ic: '🔥' }, { id: 'tank', n: 'Tanques', ic: '⛽' },
+    { id: 'beam', n: 'Vigas', ic: '📐' }, { id: 'hull', n: 'Casco', ic: '🛡' }, { id: 'sep', n: 'Separação', ic: '✂' }, { id: 'pow', n: 'Energia', ic: '⚡' },
+    { id: 'ctl', n: 'Controle', ic: '🎛' }, { id: 'com', n: 'Antenas', ic: '📡' }, { id: 'gear', n: 'Pouso e rodas', ic: '🛞' }, { id: 'tool', n: 'Ferramentas', ic: '⛏' }];
+  function partCat(p) {
+    const t = p.type;
+    if (t === 'pod') return 'pod'; if (t === 'engine' || t === 'srb') return 'eng'; if (t === 'tank') return 'tank';
+    if (t === 'aero') return p.shape === 'truss' ? 'beam' : 'hull'; if (t === 'fairing' || t === 'fin' || t === 'shield') return 'hull';
+    if (t === 'decoupler' || t === 'claw') return 'sep'; if (t === 'battery' || t === 'solar') return 'pow';
+    if (t === 'rcs') return p.id === 'wheel' ? 'gear' : 'ctl'; if (t === 'antenna') return 'com'; if (t === 'leg' || t === 'chute') return 'gear';
+    return 'tool';
+  }
   const UNLOCK = { plug: 'm_alt10', charger: 'm_orbit', depot: 'm_luna_land', wheel_s: 'm_alt10', rover_cab: 'm_alt10', ant_rv: 'm_alt10', wheel_l: 'm_return', track: 'm_luna_land', tank_m: 'm_alt1', probe: 'm_alt1', eng_spark: 'm_alt1', ogive: 'm_alt1', rcs: 'm_alt1', rcs_mini: 'm_alt1', rcs_ring: 'm_alt10', rcs_tank: 'm_alt10', wheel: 'm_alt10', battery_l: 'm_alt10', solar_s: 'm_alt1', port: 'm_orbit', rtg: 'm_orbit', adapter: 'm_alt1', truss_h: 'm_alt1', ant_s: 'm_alt1', ant_l: 'm_orbit', truss_v: 'm_alt1', tank_w: 'm_alt10', solar_l: 'm_alt10', tank_xl: 'm_space', eng_big: 'm_space', eng_ion: 'm_orbit', shield: 'm_alt10', tank_xxl: 'm_alt200', adapter_xl: 'm_alt200', eng_giant: 'm_alt200', pod_flat: 'm_alt1', tank_slim: 'm_alt1', tank_foam: 'm_alt1', adp_21: 'm_alt1', collar_2: 'm_alt1', collar_4: 'm_alt1', eng_side: 'm_alt10', tank_steel: 'm_alt10', adp_up: 'm_alt10', eng_cluster: 'm_space', fair_base_2: 'm_alt10', fair_tip_2: 'm_alt10', fair_base_4: 'm_space', fair_tip_4: 'm_space' };
   const setLocked = id => { const d = partDef(id); if (!d) return false; if (d.set) return !(save.sets && save.sets[d.set]); if (d.contractOnly) return !(save.xparts && save.xparts[id]); return false; };
   const isLocked = id => career() && ((UNLOCK[id] && !save.missions[UNLOCK[id]]) || (isAlien(id) && !save.alien.owned[id]) || setLocked(id));
@@ -1078,7 +1099,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.15 (build 170)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.16 (build 171)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>
@@ -1129,11 +1150,12 @@
   function uniqueId(base, list) { let id = slug(base), n = 2; while (list.some(x => x.id === id)) id = slug(base) + '_' + n++; return id; }
   document.addEventListener('click', e => {
     { const keep = document.querySelector('.popm'); if (!e.target.closest('.popm') && !e.target.closest('[data-popbtn]') && !(keep && keep._stay && e.target.closest('canvas,#bpal,.parts,[data-part]'))) closePop(); }
-    const t = e.target.closest('[data-act],[data-go],[data-shop],[data-part]'); if (!t) return; { const pm = t.closest('.popm'); if (pm && !pm._stay) closePop(); }
+    const t = e.target.closest('[data-act],[data-go],[data-shop],[data-part],[data-cat]'); if (!t) return; { const pm = t.closest('.popm'); if (pm && !pm._stay) closePop(); }
     if (window.OFAudio && !t.classList.contains('overlay') && t.dataset.act !== 'stage' && t.dataset.act !== 'dock') OFAudio.sfx('click');
     if (t.classList.contains('overlay') || (t.dataset.act === 'mclose')) { if (t.classList.contains('overlay') && e.target.closest('[data-stop]')) return; closeModal(); return; }
     if (t.dataset.go) return go(t.dataset.go);
     if (t.dataset.shop) { ui.shop = t.dataset.shop; ui.edit = null; return render(); }
+    if (t.dataset.cat) { ui.palCat = t.dataset.cat; render(); return; }
     if (t.dataset.part) { if (isLocked(t.dataset.part)) return toast(lockMsg(t.dataset.part)); ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
     act(t.dataset.act, t, e);
   });

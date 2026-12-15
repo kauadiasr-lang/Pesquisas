@@ -448,9 +448,70 @@
   }
   function maxStepFor(w, v) { return fine(w, v) ? 0.02 : 2; }
 
+  /** nave pousada e parada (não é a ativa): não passa pelo passo completo, mas a bateria continua carregando com os painéis/RTG e gastando o consumo fixo — em segundo plano e barato */
+  function idleCharge(w, v, dt) {
+    if (!(v.batCap > 0) || v.dead) return;
+    const B = w.bodies[v.body], rho = densityAt(B, Math.hypot(v.x, v.y) - B.radius);
+    let eff = 0, any = false;
+    for (const p of v.parts) { if (p.def.type !== 'solar') continue; if (p.ext == null) p.ext = 1;
+      const want = v.solarWant != null ? v.solarWant : (p.stage != null && p.stage < 99 ? !!p.fired : !(rho > 1e-6)); if (want) any = true;
+      const tg = want ? 1 : 0, st = dt / 3.5; p.ext = p.ext < tg ? Math.min(tg, p.ext + st) : Math.max(tg, p.ext - st); eff += (p.def.watts || 0) * p.ext * p.ext; }
+    v.solarNow = eff; v.solarTarget = any;
+    const prod = eff * sunFactor(w, v, B) * solarDistFactor(w, v) + (v.genW || 0), cons = v.drawW || 0;
+    v.charge = clamp(v.charge + (prod - cons) * dt / 3600, 0, v.batCap); v.powerW = prod - cons;
+  }
   function destroy(w, v, why) {
     if (v.dead) return; v.dead = true; v.reason = why;
+    if (v.debris) return; // pedaço de destroços que se desfaz: sem aviso
     w.events.push({ t: w.t, kind: v === w.active ? 'crash' : 'info', msg: v.name + ': ' + why, vid: v.id });
+  }
+  /** desintegração progressiva: em vez de sumir de uma vez, a nave se parte em destroços que continuam na simulação.
+   *  Tanques com combustível e motores explodem (clarões escalonados, empurram os vizinhos); o resto vira pedaços soltos com velocidade espalhada e giro,
+   *  que caem, quicam e só se desfazem se baterem forte de novo. Determinístico (semente = tempo e id da nave). opt.sp = velocidade do impacto (m/s). */
+  function breakup(w, v, why, opt) {
+    opt = opt || {};
+    const S = w.S; if (v.dead) return;
+    if (S.breakup === false || v.parts.length < 2) { destroy(w, v, why); return; }
+    const B = w.bodies[v.body], sp = Math.max(opt.sp || 0, 4);
+    let seed = (Math.floor(w.t * 1000) * 2654435761 + v.id * 40503) >>> 0;
+    const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const rr = Math.hypot(v.x, v.y) || 1, gx = v.x / rr, gy = v.y / rr; // "para cima" local
+    const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x; // velocidade relativa ao chão
+    const vr = rvx * gx + rvy * gy, vtx = rvx - vr * gx, vty = rvy - vr * gy;
+    const fire = [], keep = [], wk = [];
+    const crash = S.crashSpeed || 6;
+    for (const p of v.parts) {
+      const fuel = p.fuel || 0, fr = p.def.fuel ? fuel / Math.max(1, p.def.fuel * (S.fuelMul || 1)) : 0;
+      const boomy = (p.def.type === 'tank' && fuel > 1 && !p.def.mono) || ((p.def.type === 'engine' || p.def.type === 'srb') && fuel > 1) || (p.def.type === 'tank' && fuel > 1);
+      if (boomy && rnd() < Math.min(1, 0.25 + sp / (crash * 5)) * (0.4 + 0.6 * Math.min(1, fr * 2 + 0.2))) { const [ox, oy] = rot(p.lx, p.ly, v.ang); fire.push({ x: v.x + ox, y: v.y + oy, m: (p.def.dryMass || 0) + fuel, s: Math.max(p.w, p.h), d: 0.05 + rnd() * 0.9 + fire.length * 0.06 }); }
+      else if ((p.def.impactTol != null ? p.def.impactTol : crash) < sp * 0.9 || rnd() < 0.3) wk.push(p); else keep.push(p);
+    }
+    const dead = new Set(fire.length ? [] : []);
+    const groups = []; for (const p of wk) groups.push([p]);
+    if (keep.length) for (const c of components(keep)) groups.push(c);
+    if (!groups.length && !fire.length) { destroy(w, v, why); return; }
+    groups.sort((a, b) => b.reduce((m, p) => m + (p.def.dryMass || 0), 0) - a.reduce((m, p) => m + (p.def.dryMass || 0), 0));
+    const lost = groups.splice(12); for (const g of lost) for (const p of g) { const [ox, oy] = rot(p.lx, p.ly, v.ang); fire.push({ x: v.x + ox, y: v.y + oy, m: (p.def.dryMass || 0), s: Math.max(p.w, p.h), d: 0.1 + rnd() * 0.7 }); }
+    const kick = new Map(), pods = v.parts.some(p => p.def.type === 'pod');
+    for (const g of groups) {
+      let m = 0, cx = 0, cy = 0; for (const p of g) { const pm = (p.def.dryMass || 0) + (p.fuel || 0) + 1; m += pm; cx += pm * p.lx; cy += pm * p.ly; } cx /= m; cy /= m;
+      const [ox, oy] = rot(cx, cy, v.ang), k = newVessel(w, g, g.length === 1 ? g[0].def.name : 'Destroços');
+      k.body = v.body; k.x = v.x + ox; k.y = v.y + oy; k.ang = v.ang; k.debris = true; k.sas = 'off'; k.stageIdx = 99; k.T = v.T; k.charge = 0; k.age = 0; k.landed = false;
+      let dx = ox, dy = oy; const dn = Math.hypot(dx, dy); if (dn < 0.3) { const a = rnd() * 6.283; dx = Math.cos(a); dy = Math.sin(a); } else { dx /= dn; dy /= dn; }
+      let bx = 0, by = 0; for (const f of fire) { const ex = k.x - f.x, ey = k.y - f.y, d = Math.hypot(ex, ey) + 2; const imp = Math.min(30, f.m * 0.02 / d / Math.max(1, m / 400)) ; bx += ex / d * imp; by += ey / d * imp; }
+      const scat = (0.12 + 0.35 * rnd()) * Math.min(sp, 80) / Math.sqrt(Math.max(1, m / 120)) + 2 * rnd();
+      const up = Math.abs(vr) * (0.12 + 0.22 * rnd()) + 1.5 * rnd();
+      const lvx = vtx * (0.55 + 0.3 * rnd()) + (dx * scat + gx * up + bx), lvy = vty * (0.55 + 0.3 * rnd()) + (dy * scat + gy * up + by);
+      k.vx = -B.omega * k.y + lvx; k.vy = B.omega * k.x + lvy;
+      k.angVel = (rnd() - 0.5) * 2 * Math.min(6, 0.5 + sp / 25) / Math.sqrt(Math.max(1, m / 600));
+      for (const p of g) { p.lx -= cx; p.ly -= cy; }
+      computeProps(k); k.burnUntil = w.t + (g.some(p => p.fuel > 1) ? 6 : 0);
+      k.ign = {}; kick.set(k, 1);
+      w.vessels.push(k);
+    }
+    for (const a of w.vessels) if (a.debris) { a.ign = a.ign || {}; for (const b of w.vessels) if (b.debris && b !== a) a.ign[b.id] = Math.max(a.ign[b.id] || 0, w.t + 2.5); }
+    v.blasts = fire; v.shattered = groups.length;
+    destroy(w, v, why + (groups.length ? ' — a nave se partiu em ' + groups.length + ' pedaços' : ''));
   }
 
   /** cargas aerodinâmicas distribuídas pelas peças: torque (centro de pressão × centro de massa), sustentação das aletas, amortecimento e carga lateral */
@@ -501,6 +562,7 @@
   function stepVessel(w, v, dt, ctl) {
     if (v.dead) return;
     const S = w.S; let B = w.bodies[v.body]; v.age += dt;
+    if (v.debris && !v.dead && v.age > (v.landed ? 45 : 400) && v !== w.active) { v.dead = true; return; } // destroços antigos somem em silêncio
     const r = Math.hypot(v.x, v.y), alt = r - B.radius, rho = densityAt(B, alt), pressure = B.atmo && B.atmo.density0 ? rho / B.atmo.density0 : 0;
     const wasActive = v === w.active;
     // comunicação obrigatória (carreira): nave SEM tripulação e sem enlace com o centro de controle não obedece (motor desliga, sem comandos; a atitude só se mantém)
@@ -627,7 +689,7 @@
     // aerodinâmica (torque, aletas, carga lateral)
     const aero = (!v.landed && rho > 0) ? aeroLoads(w, v, B, rho) : { tau: 0, fx: 0, fy: 0, lat: 0, damp: 0 };
     const maxLat = (S.maxLatG == null ? 14 : S.maxLatG) * S.g0;
-    if (aero.lat > 0 && aero.lat / v.m > maxLat && v.age > 1) { destroy(w, v, 'desintegrou: carga aerodinâmica lateral de ' + (aero.lat / v.m / S.g0).toFixed(0) + ' g'); return; }
+    if (aero.lat > 0 && aero.lat / v.m > maxLat && v.age > 1) { breakup(w, v, 'desintegrou: carga aerodinâmica lateral de ' + (aero.lat / v.m / S.g0).toFixed(0) + ' g', { sp: Math.hypot(v.vx, v.vy) * 0.2 }); return; }
     // atitude
     if (dt <= 0.1) {
       let alpha = 0; const rcsOn = !v.rcsOff && v.rcsTorque > 0 && wasActive && ctl && rcsTanks(v).length > 0;
@@ -695,6 +757,7 @@
       const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy);
       const slc = slopeAt(w, B, radAng + Math.PI / 2), tilt = Math.abs(wrap(v.ang - radAng + slc)) * 180 / Math.PI; // inclinação em relação ao chão, não à vertical
       let hard = sp > S.crashSpeed + (v.legBonus || 0) || tilt > S.crashTilt + (v.legBonus > 0 ? 12 : 0), spNow = sp, lost = [];
+      if (v.debris) hard = sp > (S.crashSpeed || 6) * (v.parts.length > 1 ? 3.5 : 5); // destroços aguentam mais: quicam e rolam em vez de sumir
       // impacto parcial: as peças que tocam o solo e não aguentam a velocidade quebram e absorvem energia
       for (let round = 0; hard && round < 4 && S.partBreak !== false && v.parts.length > 1 && spNow < (S.crashSpeed + (v.legBonus || 0)) * 3.2 && tilt <= S.crashTilt + 30; round++) {
         const rad = Math.atan2(v.y, v.x) - Math.PI / 2, lw = lowestPoint(v, v.ang, rad), ux = -Math.sin(rad), uy = Math.cos(rad), br = [];
@@ -709,7 +772,7 @@
         if (!v.hasPod && !v.parts.some(p => p.def.type === 'pod')) { hard = true; break; }
       }
       if (lost.length) w.events.push({ t: w.t, kind: 'warn', msg: 'Impacto: quebraram ' + [...new Set(lost)].join(', '), vid: v.id });
-      if (hard) destroy(w, v, 'colidiu a ' + sp.toFixed(1) + ' m/s (inclinação ' + tilt.toFixed(0) + '°)' + (lost.length ? ' — peças perdidas: ' + [...new Set(lost)].join(', ') : ''));
+      if (hard) breakup(w, v, 'colidiu a ' + sp.toFixed(1) + ' m/s (inclinação ' + tilt.toFixed(0) + '°)' + (lost.length ? ' — peças perdidas: ' + [...new Set(lost)].join(', ') : ''), { sp: sp });
       else {
         v.landed = true; v.tilt = wrap(v.ang - radAng + slc); v.surf = Math.atan2(v.y, v.x) - B.omega * (w.t + dt); v.throttle = 0; // (w.t + dt): a posição já é a do FIM do subpasso; com w.t a nave ganhava um salto lateral de ω·R·dt (~3 m a 60 Hz) ao tocar o solo
         placeLanded(w, v, B);
@@ -775,7 +838,7 @@
     let n = Math.max(1, Math.ceil(dtTotal / maxStep)); if (n > 500) n = 500;
     const dt = dtTotal / n;
     for (let i = 0; i < n; i++) {
-      for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0) && !(v.drillRate > 0) && !(v.isruRate > 0)) { placeLanded(w, v, w.bodies[v.body]); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
+      for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0) && !(v.drillRate > 0) && !(v.isruRate > 0)) { placeLanded(w, v, w.bodies[v.body]); idleCharge(w, v, dt); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
       w.t += dt;
     }
     for (const v of live) if (v.landed && !v.dead) placeLanded(w, v, w.bodies[v.body]); // o chão gira: a nave pousada acompanha o tempo final do passo (senão ficava atrasada ~1 subpasso, ~3,5 m, em relação à plataforma)
@@ -826,8 +889,9 @@
       if (pen <= 0) continue;
       if ((a.ign && a.ign[b.id] > w.t) || (b.ign && b.ign[a.id] > w.t)) continue; // acabaram de se separar
       if (a.landed && b.landed) continue;
+      if (a.debris && b.debris) continue;
       const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny, rv = Math.hypot(a.vx - b.vx, a.vy - b.vy), appr = Math.max(0, -vn);
-      if (appr > (w.S.crashSpeed || 6) * 0.9 || (rv > (w.S.crashSpeed || 6) * 2.5)) { destroy(w, a, 'colidiu com ' + b.name + ' a ' + rv.toFixed(0) + ' m/s'); destroy(w, b, 'colidiu com ' + a.name + ' a ' + rv.toFixed(0) + ' m/s'); continue; }
+      if (appr > (w.S.crashSpeed || 6) * 0.9 || (rv > (w.S.crashSpeed || 6) * 2.5)) { const sa = a.debris && !b.debris, sb = b.debris && !a.debris; if (!sa) breakup(w, a, 'colidiu com ' + b.name + ' a ' + rv.toFixed(0) + ' m/s', { sp: rv }); else destroy(w, a, ''); if (!sb) breakup(w, b, 'colidiu com ' + a.name + ' a ' + rv.toFixed(0) + ' m/s', { sp: rv }); else destroy(w, b, ''); continue; }
       // acoplamento e garra precisam encostar devagar: sem repulsão
       if (a.parts.some(p => p.def.port || p.def.type === 'claw') && b.parts.some(p => p.def.port || p.def.type === 'claw')) continue;
       // contato brando: empurra para fora e anula a velocidade de aproximação (nave pousada é imóvel)
