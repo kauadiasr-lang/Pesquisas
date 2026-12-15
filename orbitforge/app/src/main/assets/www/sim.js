@@ -492,8 +492,50 @@
     const prod = eff * sunFactor(w, v, B) * solarDistFactor(w, v) + (v.genW || 0), cons = v.drawW || 0;
     v.charge = clamp(v.charge + (prod - cons) * dt / 3600, 0, v.batCap); v.powerW = prod - cons;
   }
+  /** "caixa-preta": estado da nave no instante da perda, para o relatório de falha (diagnose) */
+  function blackbox(w, v) {
+    if (v.bb || v.debris) return;
+    try {
+      const B = w.bodies[v.body], r = Math.hypot(v.x, v.y), alt = groundAlt(w, v), rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, vr = (rvx * v.x + rvy * v.y) / (r || 1);
+      const ps = v.parts, has = t => ps.filter(p => p.def.type === t);
+      const fuel = ps.reduce((a, p) => a + (p.def.type === 'tank' && !p.def.mono ? (p.fuel || 0) : 0), 0), ch = has('chute');
+      v.bb = { body: B.id, atmo: !!(B.atmo && B.atmo.height > 0), alt, sp: Math.hypot(rvx, rvy), vr, T: v.T, heatTol: v.heatTol, fuel, m: v.m,
+        chutes: ch.length, chuteOpen: ch.filter(p => p.deployed).length, chuteStaged: ch.filter(p => p.stage < 99 || p.fired).length,
+        shield: ps.some(p => p.def.type === 'shield' || p.def.ablative || p.def.inflate), legs: ps.some(p => p.def.type === 'leg'), engines: ps.filter(p => p.def.type === 'engine' || p.def.type === 'srb').length,
+        crash: (w.S.crashSpeed || 6) + (v.legBonus || 0), sas: v.sas, autoChutes: w.S.autoChutes !== false };
+    } catch (e) { v.bb = null; }
+  }
+  /** relatório de falha: causa em palavras simples + o que mudar (lista curta, mais provável primeiro) */
+  function diagnose(reason, bb) {
+    const R = String(reason || ''), b = bb || {}, tips = [];
+    if (/incinerada/.test(R)) return { cause: 'Chegou perto demais da estrela.', tips: ['Mantenha o periélio bem acima da superfície da estrela.'] };
+    if (/superaqueceu/.test(R)) {
+      if (!b.shield) tips.push('Sem escudo térmico: coloque um escudo embaixo da cápsula antes de voltar da órbita.');
+      tips.push('Entrada íngreme demais: deixe o periastro entre 20 e 35 km (não mais fundo) para frear aos poucos.');
+      if (b.shield) tips.push('Caia com o escudo para a frente: SAS em RETRÓGRADO durante a reentrada.');
+      return { cause: 'A nave aqueceu além do limite na entrada atmosférica.', tips };
+    }
+    if (/carga aerodinâmica/.test(R)) return { cause: 'A nave virou de lado em alta velocidade dentro da atmosfera e se partiu.', tips: ['Incline devagar durante a subida e siga a direção do movimento (SAS PRÓGRADO).', 'Aletas na base deixam o foguete estável; peso no topo e aletas embaixo.'] };
+    if (/tombou/.test(R)) return { cause: 'A nave tombou depois de pousar.', tips: ['Pernas mais afastadas alargam a base.', 'Pouse em terreno plano e em pé (inclinação perto de 0°).'] };
+    if (/colidiu com/.test(R)) return { cause: 'Bateu em outra nave rápido demais.', tips: ['Na aproximação, zere a velocidade relativa antes de encostar (abaixo de 1 m/s).'] };
+    const m = /colidiu a ([\d.]+)/.exec(R);
+    if (m) {
+      const sp = +m[1], tl = /inclinação (\d+)/.exec(R), tilt = tl ? +tl[1] : 0;
+      if (b.atmo && !b.chutes) tips.push('Sem paraquedas: adicione um no topo da cápsula para pousar com ar.');
+      else if (b.atmo && b.chutes && !b.chuteOpen && !b.chuteStaged && !b.autoChutes) tips.push('O paraquedas estava fora dos estágios: ponha-o num estágio ou abra pelo botão.');
+      else if (b.atmo && b.chutes && !b.chuteOpen) tips.push('O paraquedas não chegou a abrir: ele só abre caindo e abaixo da altitude de abertura; acione o estágio dele mais cedo.');
+      else if (b.atmo && b.chuteOpen) tips.push('Paraquedas pequeno para essa massa: use um maior ou mais de um.');
+      if (!b.atmo && b.engines && b.fuel > 1) tips.push('Ainda havia combustível: comece a queima de pouso mais cedo e chegue ao chão abaixo de ' + Math.round(b.crash || 6) + ' m/s.');
+      else if (!b.atmo && b.engines) tips.push('O combustível acabou antes do pouso: leve mais Δv para descer.');
+      else if (!b.atmo && !b.engines) tips.push('Sem motor não há como frear onde não há ar.');
+      if (tilt > 20) tips.push('Tocou o chão inclinado (' + tilt + '°): use SAS RETRÓGRADO e pouse em pé.');
+      if (!b.legs && sp < (b.crash || 6) * 3) tips.push('Pernas de pouso aguentam toques mais fortes.');
+      return { cause: 'Bateu no chão a ' + sp.toFixed(1) + ' m/s (o limite era ' + Math.round(b.crash || 6) + ' m/s).', tips };
+    }
+    return { cause: R, tips };
+  }
   function destroy(w, v, why) {
-    if (v.dead) return; v.dead = true; v.reason = why;
+    if (v.dead) return; blackbox(w, v); v.dead = true; v.reason = why;
     if (v.debris) return; // pedaço de destroços que se desfaz: sem aviso
     w.events.push({ t: w.t, kind: v === w.active ? 'crash' : 'info', msg: v.name + ': ' + why, vid: v.id });
   }
@@ -502,7 +544,7 @@
    *  que caem, quicam e só se desfazem se baterem forte de novo. Determinístico (semente = tempo e id da nave). opt.sp = velocidade do impacto (m/s). */
   function breakup(w, v, why, opt) {
     opt = opt || {};
-    const S = w.S; if (v.dead) return;
+    const S = w.S; if (v.dead) return; blackbox(w, v);
     if (S.breakup === false || v.parts.length < 2) { destroy(w, v, why); return; }
     const B = w.bodies[v.body], sp = Math.max(opt.sp || 0, 4);
     let seed = (Math.floor(w.t * 1000) * 2654435761 + v.id * 40503) >>> 0;
@@ -1382,6 +1424,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { diagnose, designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

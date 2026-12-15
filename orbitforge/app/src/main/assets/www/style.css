@@ -530,3 +530,8 @@ body[data-scr=flight] #nf{top:34%}
   .binfo{max-height:none!important;overflow:visible!important;font-size:10.5px!important;line-height:1.32!important;padding:4px 8px!important}
 }
 @media (orientation:portrait) and (max-width:700px){.toolbar select{max-width:34%!important}}
+
+.failcause{font-weight:600;margin:6px 0 8px}
+.failtips{text-align:left;background:rgba(255,255,255,.05);border-left:3px solid var(--acc);border-radius:6px;padding:8px 10px;margin:0 0 12px;max-width:440px}
+.failtips ul{margin:6px 0 0;padding-left:18px}
+.failtips li{margin:3px 0;line-height:1.35}

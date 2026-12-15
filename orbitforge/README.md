@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.26
+- **Relatório de falha**: ao perder a nave, a tela mostra a causa em palavras simples e "Como evitar" (paraquedas, escudo, queima de pouso, inclinação, pernas…). A simulação grava uma caixa-preta no instante da perda (`Sim.diagnose`). Testes `tests/diag.js` e `tests/ui/fr.js`.
+- **Missões provadas alcançáveis** (`tests/missions.js`): para cada uma das 39 missões calcula o Δv por cônicas remendadas, acha o foguete de referência mais barato só com peças já liberadas e confere que, sem contratos, o dinheiro nunca fica negativo. Prova analítica (Δv, empuxo, custo), não um voo pilotado.
+- **Testes de mecânicas** que não tinham teste próprio (`tests/mech.js`): arpão, lançador, broca + refinaria, garra, placas ablativas, painéis, janela de transferência, paraquedas automático, salvar/restaurar.
+
 ## Novidades 0.32.25
 - Atmosfera some suavemente nos últimos 1,5 km (sem degrau de densidade/aquecimento ao entrar a 45 km). O teste de reentrada passou a usar pe 20 km (a 40 km só "matava" pelo degrau).
 - Esfera de influência limitada ao raio de Hill (Luna e Nix ficavam acima).

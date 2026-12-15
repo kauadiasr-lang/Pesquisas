@@ -532,6 +532,13 @@
   }
   /** foguete ainda na rampa, nunca decolou e é a única nave: pode ser recolhido sem gastar dinheiro */
   const ABI = { a_solar: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M9 7v10M15 7v10M3 12h18M12 17v4"/>', a_legs: '<path d="M12 3v9M12 12L5 20M12 12l7 8M3 20h5M16 20h5"/>', a_rcs: '<circle cx="12" cy="12" r="2.5"/><path d="M12 7V3M12 17v4M7 12H3M17 12h4"/>', a_recall: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>', a_recover: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>', a_fair: '<path d="M12 3c4 4 5 9 5 15H7c0-6 1-11 5-15z"/>', a_pump: '<path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/>', a_beam: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>', a_jet: '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z"/>', a_anchor: '<path d="M12 3v15M7 8h10M5 14a7 7 0 0014 0"/>', a_assist: '<path d="M12 3v11M8 10l4 4 4-4"/><circle cx="12" cy="19" r="2"/>', a_claw: '<path d="M6 4v8a6 6 0 0012 0V4"/>', a_rail: '<path d="M4 20L20 4M4 14l6 6M14 4l6 6"/>', a_harpoon: '<path d="M12 3v13M8 12l4 5 4-5M12 17v4"/>' };
+  /** relatório de falha: causa + como evitar (a partir da caixa-preta gravada pela simulação) */
+  function failReport(v) {
+    if (!v || !v.dead || !Sim.diagnose) return '';
+    let d; try { d = Sim.diagnose(v.reason, v.bb); } catch (e) { return ''; }
+    if (!d || !d.cause) return '';
+    return '<p class="failcause">' + esc(d.cause) + '</p>' + (d.tips.length ? '<div class="failtips"><b>Como evitar</b><ul>' + d.tips.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' : '');
+  }
   function canRecall() { if (!F || !F.w || F.over) return false; const vs = F.w.vessels.filter(q => !q.dead && q.parts.length); return vs.length === 1 && vs[0] === F.w.active && !!vs[0].landed && !vs[0].flew && F.w.vessels.length === 1; }
   /** pousado e parado no planeta de origem, único veículo: pode ser recuperado (50% do valor na carreira) */
   function canRecover() { if (!F || !F.w || F.over) return false; const v = F.w.active; if (!v || v.dead || !v.parts.length || !v.landed || !v.flew || v.body !== F.w.rootId) return false; const B = F.w.bodies[v.body]; return Math.hypot(v.vx + (B.omega || 0) * v.y, v.vy - (B.omega || 0) * v.x) < 1.5; } // a nave ativa pousada e parada no planeta de origem (estágios soltos por perto não impedem mais)
@@ -730,7 +737,7 @@
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
     if (F.over && !F.overT) { F.overT = now; if (F.w.vessels.some(q => !q.dead && q !== F.w.active && q.parts.length)) saveFlight(); else clearFlight(); if (career() && save.funds < 8000) { save.funds = 8000; persist(); F.msgs.push({ t: now, text: 'Subsídio de emergência: fundos repostos para ' + money(8000) }); } }
-    if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2><p>${esc(F.over.text)}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
+    if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2>${failReport(F.w.active) || '<p>' + esc(F.over.text) + '</p>'}<div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     if (window.OFAudio && w.active) {
       const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
       OFAudio.update({ rcs: (F.input.tx || F.input.ty) ? 1 : (a.rcsBurn || 0), active: !F.paused && !F.over && warp <= 1.5 && !a.dead, thr: a.thrustN > 0 ? a.throttle : 0, air: clamp(rho / 1.2, 0, 1), q: 0.5 * rho * sp * sp });
@@ -1111,7 +1118,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.25 (build 180)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.26 (build 181)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>

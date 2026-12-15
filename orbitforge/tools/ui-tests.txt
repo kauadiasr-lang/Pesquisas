@@ -42,3 +42,4 @@ colony
 pausehelp
 bl
 cc
+fr
