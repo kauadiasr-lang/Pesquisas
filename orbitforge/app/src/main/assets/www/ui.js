@@ -291,7 +291,7 @@
     const tx = cx + 0.5, ty = cy + 0.5;
     const tryc = (x0, y0, pen) => { const k = x0 + ',' + y0; if (seen.has(k)) return; seen.add(k); if (!okAt(d, w, h, x0, y0, excl)) return; const dist = pen + Math.hypot(x0 + w / 2 - tx, y0 + h / 2 - ty); if (dist < bd) { bd = dist; best = [x0, y0]; } };
     for (const q of others) {
-      const xs = [[Math.floor(q.x + (q.w - w) / 2), 0], [Math.ceil(q.x + (q.w - w) / 2), 0.2], [-Math.floor(w / 2), 0.1], [-Math.ceil(w / 2), 0.3], [q.x, 0.8], [q.x + q.w - w, 0.8], [cx - Math.floor(w / 2), 1.6]];
+      const xs = [[q.x + (q.w - w) / 2, -0.7] /* centro exato (meia célula): paraquedas/antena de 1 célula sobre peça de 2 */, [Math.floor(q.x + (q.w - w) / 2), 0], [Math.ceil(q.x + (q.w - w) / 2), 0.2], [-Math.floor(w / 2), 0.1], [-Math.ceil(w / 2), 0.3], [q.x, 0.8], [q.x + q.w - w, 0.8], [cx - Math.floor(w / 2), 1.6]];
       const ys = [[q.y, 0.4], [q.y + q.h - h, 0.4], [Math.floor(q.y + (q.h - h) / 2), 0.2], [Math.ceil(q.y + (q.h - h) / 2), 0.3], [cy - Math.floor(h / 2), 0.9]];
       for (const [x0, pen] of xs) { tryc(x0, q.y + q.h, pen); tryc(x0, q.y - h, pen); }
       for (const [y0, pen] of ys) { tryc(q.x + q.w, y0, pen); tryc(q.x - w, y0, pen); }
@@ -1110,7 +1110,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.20 (build 175)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.21 (build 176)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
