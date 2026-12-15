@@ -522,10 +522,38 @@
   }
 
   // ───────────── partículas ─────────────
+  // ───────────── partículas ─────────────
+  // sprites suaves pré-desenhados (um por cor/variante), carimbados com drawImage: borda macia e bem mais barato que um gradiente por partícula
+  const SPR = {}, FXCAP = 620;
+  const reduceMotion = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+  function sprCanvas(n) { const cv = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (cv) { cv.width = cv.height = n; } return cv; }
+  /** nuvem irregular (3 variantes): vários lóbulos macios sobrepostos, para a fumaça não parecer um disco */
+  function puffSpr(col, vi) {
+    const key = 'p' + col + vi; if (SPR[key] !== undefined) return SPR[key];
+    const cv = sprCanvas(64); if (!cv) return (SPR[key] = null); const c = cv.getContext('2d'), rgb = hex(col);
+    const lobes = 6; for (let i = 0; i < lobes; i++) {
+      const a = hash(vi * 17.3 + i * 3.1) * 6.283, r = i ? 6 + hash(vi * 5.7 + i) * 8 : 0, x = 32 + Math.cos(a) * r, y = 32 + Math.sin(a) * r, rr = (i ? 12 + hash(vi * 9.1 + i * 2.3) * 8 : 20);
+      const g = c.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${i ? 0.55 : 0.75})`); g.addColorStop(0.6, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${i ? 0.22 : 0.3})`); g.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, rr, 0, 7); c.fill();
+    }
+    return (SPR[key] = cv);
+  }
+  /** fogo em 3 temperaturas: quente (branco-amarelo), médio (laranja), frio (vermelho escuro) */
+  const FIRE = [['255,250,225', '255,200,90', '255,120,30'], ['255,215,120', '255,130,35', '200,50,10'], ['240,120,40', '170,45,12', '90,15,5']];
+  function fireSpr(k) {
+    const key = 'f' + k; if (SPR[key] !== undefined) return SPR[key];
+    const cv = sprCanvas(64); if (!cv) return (SPR[key] = null); const c = cv.getContext('2d'), C = FIRE[k], g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, `rgba(${C[0]},1)`); g.addColorStop(0.35, `rgba(${C[1]},.65)`); g.addColorStop(0.7, `rgba(${C[2]},.22)`); g.addColorStop(1, `rgba(${C[2]},0)`);
+    c.fillStyle = g; c.fillRect(0, 0, 64, 64); return (SPR[key] = cv);
+  }
+  const GK = [], grayKey = g => { const q = Math.round(clamp(g, 0.3, 1) * 8); if (GK[q]) return GK[q]; const v = q / 8, n = Math.round(178 * v), b = Math.round(184 * v); return (GK[q] = '#' + [n, n, b].map(x => x.toString(16).padStart(2, '0')).join('')); };
+  const DK = {}, dustKey = (col, day) => { const q = Math.round(day * 8), k = col + q; return DK[k] || (DK[k] = shade(col, 0.1 * q / 8 - 0.1)); }; // cores memorizadas: nada de montar strings por partícula a cada quadro
   function ensureFx(X) { const F = X.F, v = X.v; if (F.fxBody !== v.body || !F.fx) { F.fx = []; F.fxBody = v.body; } }
+  /** tremor de câmera por "trauma": o maior evento vence (max), decai sozinho; o tremor sentido é trauma² */
+  function kick(F, k) { if (k > 0) F.trauma = Math.min(1, Math.max(F.trauma || 0, k)); }
   function emit(X, dt, warp) {
     const { F, w, v, Sim } = X; ensureFx(X);
-    if (warp > 1.5) { F.fx.length = 0; return; }
+    if (warp > 1.5) { F.fx.length = 0; F.trauma = 0; return; }
     const Bd = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), air = clamp(rho / 1.2, 0, 1);
     const ring = [v]; for (const o of w.vessels) if (o !== v && !o.dead && o.body === v.body && o.parts.length && Math.abs(o.x - v.x) < 3000 && Math.abs(o.y - v.y) < 3000) ring.push(o); // propulsão de qualquer nave por perto solta fumaça
     for (const u of ring) {
@@ -539,32 +567,64 @@
         for (let i = 0; i < n && F.fx.length < 460; i++) {
           const sp = 40 + Math.random() * 60, sd = (Math.random() - 0.5) * 0.35 * (1 + (1 - air) * 2);
           const cs = Math.cos(sd), sn = Math.sin(sd), dx = dir[0] * cs - dir[1] * sn, dy = dir[0] * sn + dir[1] * cs;
-          F.fx.push({ k: 'smoke', x: u.x + o[0], y: u.y + o[1], vx: u.vx + dx * sp, vy: u.vy + dy * sp, life: 0, max: air > 0.02 ? 2.2 + Math.random() * 3 : 0.9, s0: p.def.w * 0.5, s1: p.def.w * (2.6 + 3 * (1 - air)), a: 0.05 + 0.15 * air });
+          F.fx.push({ k: 'smoke', x: u.x + o[0], y: u.y + o[1], vx: u.vx + dx * sp, vy: u.vy + dy * sp, life: 0, max: air > 0.02 ? 2.2 + Math.random() * 3 : 0.9, s0: p.def.w * 0.5, s1: p.def.w * (2.6 + 3 * (1 - air)), a: 0.05 + 0.15 * air, hot: air > 0.02 ? 1 : 0, vi: (Math.random() * 3) | 0 });
         }
         // poeira levantada pelo jato perto do chão: sai rente à superfície, para os lados, com a cor do solo
         if (ualt < 28 && ualt > -2 && dir[0] * upx + dir[1] * upy < -0.5) {
           const k = 1 - Math.max(0, ualt) / 28, nd = Math.floor(dt * 140 * thr * k + Math.random()), gx = u.x + o[0], gy = u.y + o[1], gr = Math.hypot(gx, gy) || 1, gh = Sim.groundR ? Sim.groundR(w, Bd, Math.atan2(gy, gx)) : Bd.radius, tx = -gy / gr, ty = gx / gr;
           for (let i = 0; i < nd && F.fx.length < 460; i++) { const sg = Math.random() < 0.5 ? -1 : 1, sp = (8 + Math.random() * 38) * (0.4 + k), up = 1 + Math.random() * 7;
-            F.fx.push({ k: 'dust', x: gx / gr * (gh + 0.2), y: gy / gr * (gh + 0.2), vx: -Bd.omega * gy + tx * sg * sp + gx / gr * up, vy: Bd.omega * gx + ty * sg * sp + gy / gr * up, life: 0, max: 1.6 + Math.random() * 2.2, s0: 0.6, s1: 3 + 5 * k + Math.random() * 3, a: (0.18 + 0.3 * k) * (air > 0.02 ? 1 : 0.55), col: Bd.colors.ground || '#8a8478' }); }
+            F.fx.push({ k: 'dust', x: gx / gr * (gh + 0.2), y: gy / gr * (gh + 0.2), vx: -Bd.omega * gy + tx * sg * sp + gx / gr * up, vy: Bd.omega * gx + ty * sg * sp + gy / gr * up, life: 0, max: 1.6 + Math.random() * 2.2, s0: 0.6, s1: 3 + 5 * k + Math.random() * 3, a: (0.18 + 0.3 * k) * (air > 0.02 ? 1 : 0.55), col: Bd.colors.ground || '#8a8478', vi: (Math.random() * 3) | 0 }); }
+          if (u === v) kick(F, 0.12 * thr * k); // ronco do motor perto do chão
         }
       }
     }
-    for (const q of w.vessels) if (q.dead && !q._boom && q.body === v.body) { q._boom = true; boom(F, q); }
+    events(X, Bd, air);
+    for (const q of w.vessels) if (q.dead && !q._boom && q.body === v.body) { q._boom = true; boom(F, q, v, Bd); }
     if (!F.fx) F.fx = []; debrisTrail(F, w, dt);
   }
-  function boom(F, q) {
+  /** separação de estágio (sopro dos pirotécnicos) e toque no chão (anel de poeira): detectados por transição, sem mexer na física */
+  function events(X, Bd, air) {
+    const { F, w, v, Sim } = X, seen = F.sepSeen || (F.sepSeen = new WeakSet()), land = F.landSeen || (F.landSeen = new WeakMap()), prime = !F.fxPrimed; F.fxPrimed = true;
+    for (const u of w.vessels) {
+      if (u.dead || u.body !== v.body || Math.abs(u.x - v.x) > 3000 || Math.abs(u.y - v.y) > 3000) continue;
+      for (const p of u.parts) if (p.fired && (p.def.type === 'decoupler' || p.def.type === 'claw') && !seen.has(p)) {
+        seen.add(p); if (prime) continue;
+        const o = Sim.rot(p.lx, p.ly, u.ang), x = u.x + o[0], y = u.y + o[1], n = 14;
+        for (let i = 0; i < n && F.fx.length < FXCAP; i++) { const a = i / n * 6.283 + Math.random() * 0.4, s = 6 + Math.random() * 14; F.fx.push({ k: 'smoke', x, y, vx: u.vx + Math.cos(a) * s, vy: u.vy + Math.sin(a) * s, life: 0, max: 0.9 + Math.random() * (air > 0.02 ? 1.6 : 0.4), s0: p.w * 0.3, s1: p.w * (1.2 + Math.random()), a: 0.35 + 0.25 * air, vi: i % 3, cool: 1 }); }
+        for (let i = 0; i < 8; i++) { const a = Math.random() * 6.283, s = 20 + Math.random() * 40; F.fx.push({ k: 'spark', x, y, vx: u.vx + Math.cos(a) * s, vy: u.vy + Math.sin(a) * s, life: 0, max: 0.25 + Math.random() * 0.25, s0: 0.3, s1: 0.2, a: 1 }); }
+        if (Math.hypot(x - v.x, y - v.y) < 60) kick(F, 0.28);
+      }
+      const was = land.get(u);
+      if (was && !was.landed && u.landed && !prime) {
+        const sp = was.sp, k = clamp(sp / 8, 0.15, 1), r = Math.hypot(u.x, u.y) || 1, ux = u.x / r, uy = u.y / r, tx = -uy, ty = ux, bh = u.b ? (u.b.x1 - u.b.x0) * 0.5 : 2, gh = Sim.groundR ? Sim.groundR(w, Bd, Math.atan2(u.y, u.x)) : Bd.radius, n = Math.round(10 + 26 * k);
+        for (let i = 0; i < n && F.fx.length < FXCAP; i++) { const sg = i % 2 ? 1 : -1, s = (6 + Math.random() * 22) * (0.5 + k), off = bh * (0.3 + Math.random() * 0.7) * sg, bx = ux * (gh + 0.2) + tx * off, by = uy * (gh + 0.2) + ty * off;
+          F.fx.push({ k: 'dust', x: bx, y: by, vx: -(Bd.omega || 0) * by + tx * sg * s + ux * (1 + Math.random() * 3), vy: (Bd.omega || 0) * bx + ty * sg * s + uy * (1 + Math.random() * 3), life: 0, max: 1.2 + Math.random() * 1.8, s0: 0.5, s1: 2 + 4 * k + Math.random() * 2, a: (0.2 + 0.3 * k) * (air > 0.02 ? 1 : 0.6), col: Bd.colors.ground || '#8a8478', vi: i % 3 }); }
+        if (u === v) kick(F, clamp(sp / 14, 0.1, 0.55));
+      }
+      const rv = Sim.relVel ? Sim.relVel(w, Bd, u.x, u.y, u.vx, u.vy) : [u.vx, u.vy];
+      land.set(u, { landed: !!u.landed, sp: Math.hypot(rv[0], rv[1]) });
+    }
+  }
+  function boom(F, q, v, Bd) {
     if (!F.fx) F.fx = [];
     const B = q.blasts || [];
+    // velocidade herdada relativa ao ar local (o ar gira com o planeta): parado no chão, o fogo não sai voando a 70 m/s para o lado
+    const om = Bd && Bd.atmo && Bd.atmo.height && Math.hypot(q.x, q.y) < Bd.radius + Bd.atmo.height ? (Bd.omega || 0) : 0, ax = -om * q.y, ay = om * q.x, ivx = k => ax + (q.vx - ax) * k, ivy = k => ay + (q.vy - ay) * k;
     // clarão inicial pequeno no ponto de impacto; as explosões de verdade vêm dos tanques/motores, escalonadas no tempo
     for (let i = 0; i < 10; i++) { const a = Math.random() * 7, s = 8 + Math.random() * 50; F.fx.push({ k: 'fire', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s * 0.3, vy: q.vy + Math.sin(a) * s * 0.3, life: 0, max: 0.5 + Math.random() * 0.5, s0: 1.5, s1: 6 + Math.random() * 4, a: 0.9 }); }
     for (let i = 0; i < 30; i++) { const a = Math.random() * 7, s = 15 + Math.random() * 90; F.fx.push({ k: 'spark', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s, vy: q.vy + Math.sin(a) * s, life: 0, max: 0.5 + Math.random() * 0.6, s0: 0.3, s1: 0.2, a: 1 }); }
+    let big0 = B.length ? 0 : 0.4;
     for (const b of B) {
-      const big = Math.min(3, Math.sqrt(b.m / 800)), sz = 3 + b.s * 1.2 * (0.6 + 0.4 * big), n = Math.round(8 + 10 * big);
-      for (let i = 0; i < n; i++) { const a = Math.random() * 7, s = 6 + Math.random() * 40 * (0.6 + 0.4 * big); F.fx.push({ k: 'fire', x: b.x, y: b.y, vx: q.vx * 0.6 + Math.cos(a) * s * 0.4, vy: q.vy * 0.6 + Math.sin(a) * s * 0.4, life: -b.d, max: 0.7 + Math.random() * 0.9, s0: sz * 0.3, s1: sz * (1.4 + Math.random()), a: 0.9 }); }
-      for (let i = 0; i < n * 2; i++) { const a = Math.random() * 7, s = 12 + Math.random() * 110; F.fx.push({ k: 'spark', x: b.x, y: b.y, vx: q.vx * 0.6 + Math.cos(a) * s, vy: q.vy * 0.6 + Math.sin(a) * s, life: -b.d, max: 0.6 + Math.random() * 0.9, s0: 0.3, s1: 0.2, a: 1 }); }
-      for (let i = 0; i < 4 + big * 3; i++) { const a = Math.random() * 7, s = 4 + Math.random() * 25; F.fx.push({ k: 'smoke', x: b.x, y: b.y, vx: q.vx * 0.4 + Math.cos(a) * s * 0.5, vy: q.vy * 0.4 + Math.sin(a) * s * 0.5, life: -b.d, max: 5 + Math.random() * 5, s0: sz * 0.4, s1: sz * (2.5 + big), a: 0.55 }); }
+      const big = Math.min(3, Math.sqrt(b.m / 800)), sz = 3 + b.s * 1.2 * (0.6 + 0.4 * big), n = Math.round(8 + 10 * big); big0 = Math.max(big0, big);
+      F.fx.push({ k: 'flash', x: b.x, y: b.y, vx: ivx(0.6), vy: ivy(0.6), life: -b.d, max: 0.16 + 0.04 * big, s0: sz * 1.2, s1: sz * (2 + 0.6 * big), a: 0.4 });
+      F.fx.push({ k: 'ring', x: b.x, y: b.y, vx: ivx(0.6), vy: ivy(0.6), life: -b.d, max: 0.4 + 0.08 * big, s0: sz * 0.4, s1: sz * (3.2 + 1.4 * big), a: 0.75 });
+      for (let i = 0; i < n; i++) { const a = Math.random() * 7, s = 6 + Math.random() * 40 * (0.6 + 0.4 * big); F.fx.push({ k: 'fire', x: b.x, y: b.y, vx: ivx(0.6) + Math.cos(a) * s * 0.4, vy: ivy(0.6) + Math.sin(a) * s * 0.4, life: -b.d, max: 0.7 + Math.random() * 0.9, s0: sz * 0.3, s1: sz * (1.4 + Math.random()), a: 0.9 }); }
+      for (let i = 0; i < n * 2; i++) { const a = Math.random() * 7, s = 12 + Math.random() * 110; F.fx.push({ k: 'spark', x: b.x, y: b.y, vx: ivx(0.6) + Math.cos(a) * s, vy: ivy(0.6) + Math.sin(a) * s, life: -b.d, max: 0.6 + Math.random() * 0.9, s0: 0.3, s1: 0.2, a: 1 }); }
+      for (let i = 0; i < Math.round(3 + 3 * big); i++) { const a = Math.random() * 7, s = 10 + Math.random() * 45; F.fx.push({ k: 'chip', x: b.x, y: b.y, vx: ivx(0.6) + Math.cos(a) * s, vy: ivy(0.6) + Math.sin(a) * s + 8, life: -b.d, max: 2.2 + Math.random() * 1.8, s0: 0.25 + Math.random() * 0.35, s1: 0.25, a: 1, spin: 6 + Math.random() * 14 }); }
+      for (let i = 0; i < 4 + big * 3; i++) { const a = Math.random() * 7, s = 4 + Math.random() * 25; F.fx.push({ k: 'smoke', x: b.x, y: b.y, vx: ivx(0.4) + Math.cos(a) * s * 0.5, vy: ivy(0.4) + Math.sin(a) * s * 0.5, life: -b.d - 0.15, max: 5 + Math.random() * 5, s0: sz * 0.4, s1: sz * (2.5 + big), a: 0.34, vi: i % 3, cool: 1 }); }
     }
-    if (!B.length) for (let i = 0; i < 12; i++) { const a = Math.random() * 7, s = 10 + Math.random() * 60; F.fx.push({ k: 'smoke', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s * 0.4, vy: q.vy + Math.sin(a) * s * 0.4, life: 0, max: 4 + Math.random() * 4, s0: 3, s1: 12, a: 0.5 }); }
+    if (!B.length) for (let i = 0; i < 12; i++) { const a = Math.random() * 7, s = 10 + Math.random() * 60; F.fx.push({ k: 'smoke', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * s * 0.4, vy: q.vy + Math.sin(a) * s * 0.4, life: 0, max: 4 + Math.random() * 4, s0: 3, s1: 12, a: 0.5, vi: i % 3, cool: 1 }); }
+    if (v) { const dist = Math.hypot(q.x - v.x, q.y - v.y), reach = 250 + 120 * big0; kick(F, clamp(1 - dist / reach, 0, 1) * (0.45 + 0.18 * big0)); }
   }
   /** destroços em chamas deixam rastro de fogo e fumaça enquanto queimam */
   function debrisTrail(F, w, dt) {
@@ -572,39 +632,72 @@
       if (!q.debris || q.dead || !(q.burnUntil > w.t) || F.fx.length > 380) continue;
       const n = Math.floor(dt * 40 + Math.random());
       for (let i = 0; i < n; i++) { const a = Math.random() * 7;
-        F.fx.push({ k: Math.random() < 0.4 ? 'fire' : 'smoke', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * 3, vy: q.vy + Math.sin(a) * 3, life: 0, max: 1 + Math.random() * 1.5, s0: 1, s1: 5, a: 0.6 }); }
+        F.fx.push({ k: Math.random() < 0.4 ? 'fire' : 'smoke', x: q.x, y: q.y, vx: q.vx + Math.cos(a) * 3, vy: q.vy + Math.sin(a) * 3, life: 0, max: 1 + Math.random() * 1.5, s0: 1, s1: 5, a: 0.6, vi: i % 3, cool: 1 }); }
     }
   }
-  function fxUpdate(X, dt) {
-    const { F, w, v, Sim } = X; if (!F.fx) return; const Bd = w.bodies[v.body], R = Bd.radius, terr = Sim.hasTerrain && Sim.hasTerrain(Bd);
-    for (const p of F.fx) {
-      if (p.life < 0) { p.life += dt; if (p.life < 0) continue; } else p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+  function fxUpdate(X, dt, frozen) {
+    const { F, w, v, Sim } = X; if (!F.fx) return; const Bd = w.bodies[v.body], R = Bd.radius, terr = Sim.hasTerrain && Sim.hasTerrain(Bd), fvx = frozen ? v.vx : 0, fvy = frozen ? v.vy : 0; // mundo parado (fim de voo): partículas andam relativas à nave congelada
+    if (F.trauma) F.trauma = Math.max(0, F.trauma - dt * 1.6);
+    const A = F.fx; let j = 0;
+    for (let i = 0; i < A.length; i++) {
+      const p = A[i];
+      if (p.life < 0) { p.life += dt; if (p.life < 0) { A[j++] = p; continue; } } else p.life += dt; p.x += (p.vx - fvx) * dt; p.y += (p.vy - fvy) * dt;
       const rr0 = Math.hypot(p.x, p.y), inAir = Bd.atmo && Bd.atmo.height && rr0 < R + Bd.atmo.height, wx = inAir ? -Bd.omega * p.y : 0, wy = inAir ? Bd.omega * p.x : 0; // o ar gira junto com o planeta
-      if (p.k === 'smoke' || p.k === 'dust') { const k = Math.exp(-dt * (p.k === 'dust' ? 0.9 : 1.1)); p.vx = wx + (p.vx - wx) * k; p.vy = wy + (p.vy - wy) * k; }
-      if (p.k === 'spark' || p.k === 'dust' || p.k === 'chip') { const g = Bd.mu / (rr0 * rr0 || 1) * (p.k === 'dust' ? 0.35 : 1); p.vx -= p.x / rr0 * g * dt; p.vy -= p.y / rr0 * g * dt; } // faíscas, poeira e estilhaços caem
+      if (p.k === 'smoke' || p.k === 'dust') { const k = Math.exp(-dt * (p.k === 'dust' ? 0.9 : 1.1)); p.vx = wx + (p.vx - wx) * k; p.vy = wy + (p.vy - wy) * k; if (inAir && p.k === 'smoke' && p.life > 0.4) { const ux = p.x / rr0, uy = p.y / rr0; p.vx += ux * 1.2 * dt; p.vy += uy * 1.2 * dt; } } // fumaça quente sobe devagar
+      if (p.k === 'spark' || p.k === 'dust' || p.k === 'chip') { const g = Bd.mu / (rr0 * rr0 || 1) * (p.k === 'dust' ? 0.35 : 1); p.vx -= p.x / rr0 * g * dt; p.vy -= p.y / rr0 * g * dt; if (p.k === 'chip' && inAir) { const k = Math.exp(-dt * 0.25); p.vx = wx + (p.vx - wx) * k; p.vy = wy + (p.vy - wy) * k; } } // faíscas, poeira e estilhaços caem
       const r = Math.hypot(p.x, p.y), gr = terr && r - R < 1500 ? Sim.groundR(w, Bd, Math.atan2(p.y, p.x)) : R; // chão com relevo, não a esfera lisa
-      if (r < gr) { const ux = p.x / r, uy = p.y / r, vr = p.vx * ux + p.vy * uy; p.x = ux * gr; p.y = uy * gr; if (vr < 0) { p.vx -= vr * ux * (p.k === 'chip' ? 1.5 : 1); p.vy -= vr * uy * (p.k === 'chip' ? 1.5 : 1); } if (Bd.omega) { p.vx = p.vx * 0.5 - Bd.omega * p.y * 0.5; p.vy = p.vy * 0.5 + Bd.omega * p.x * 0.5; } if (p.k === 'spark') { p.vx *= 0.6; p.vy *= 0.6; } if (p.k === 'fire') p.life += p.max * 0.25 * dt * 10; }
+      if (r < gr) { const ux = p.x / r, uy = p.y / r, vr = p.vx * ux + p.vy * uy; p.x = ux * gr; p.y = uy * gr; if (vr < 0) { p.vx -= vr * ux * (p.k === 'chip' ? 1.5 : 1); p.vy -= vr * uy * (p.k === 'chip' ? 1.5 : 1); } if (Bd.omega) { p.vx = p.vx * 0.5 - Bd.omega * p.y * 0.5; p.vy = p.vy * 0.5 + Bd.omega * p.x * 0.5; } if (p.k === 'spark') { p.vx *= 0.6; p.vy *= 0.6; } if (p.k === 'chip') { p.vx *= 0.7; p.vy *= 0.7; p.spin *= 0.6; } if (p.k === 'fire') p.life += p.max * 0.25 * dt * 10; }
+      if (p.life < p.max) A[j++] = p;
     }
-    F.fx = F.fx.filter(p => p.life < p.max);
+    A.length = j; if (A.length > FXCAP) A.splice(0, A.length - FXCAP); // remove no lugar (sem lixo por quadro); acima do teto, saem as mais velhas
+  }
+  /** tremor de câmera atual em pixels (0 com "reduzir movimento") */
+  function shakePx(F, d) { const t = F.trauma || 0; return t > 0.01 && !reduceMotion() ? t * t * 16 * d : 0; }
+  /** camadas de baixa resolução (~40%) para fumaça e fogo: são macios, então a perda de nitidez não aparece, e o preenchimento cai ~6× (o gargalo em celular com DPR 3) */
+  const FXB = [null, null];
+  function fxBuf(i, cw, ch) {
+    const k = 0.4, w = Math.max(1, Math.ceil(cw * k)), h = Math.max(1, Math.ceil(ch * k));
+    let b = FXB[i]; if (!b) { try { const cv = document.createElement('canvas'); b = FXB[i] = { cv, c: cv.getContext('2d') }; } catch (e) { return null; } if (!b.c) return (FXB[i] = null); }
+    if (b.cv.width !== w || b.cv.height !== h) { b.cv.width = w; b.cv.height = h; } b.c.setTransform(1, 0, 0, 1, 0, 0); b.c.clearRect(0, 0, w, h); b.c.setTransform(w / cw, 0, 0, h / ch, 0, 0); b.used = false; return b;
   }
   function fxDraw(c, X, toS, z, d, day) {
-    const F = X.F; if (!F.fx || !F.fx.length) return; const cw = c.canvas.width, ch = c.canvas.height;
+    const F = X.F, v = X.v; if (!F.fx || !F.fx.length) return; let chips = false; const cw = c.canvas.width, ch = c.canvas.height, gK = grayKey(0.55 + 0.4 * day), ease = t => 1 - (1 - t) * (1 - t);
+    const RMX = 0.34 * Math.min(cw, ch), cap = r => r > RMX ? RMX : r; /* limita o raio na tela: com zoom muito próximo um puff do tamanho da tela inteira custava ~100 telas de preenchimento por quadro */
+    const SA = cw * ch, cv0 = F.fxCov || [0, 0], cov = [0, 0]; // cobertura (em telas) do quadro anterior: só vale a camada reduzida quando há muita sobreposição
+    const B1 = cv0[0] > 2.5 ? fxBuf(0, cw, ch) : null, b1 = B1 ? B1.c : c, B2 = cv0[1] > 2.5 ? fxBuf(1, cw, ch) : null, b2 = B2 ? B2.c : c; if (B2) b2.globalCompositeOperation = 'lighter';
+    const off = (s, px) => s[0] < -px - 20 || s[0] > cw + px + 20 || s[1] < -px - 20 || s[1] > ch + px + 20;
+    // fumaça, poeira e estilhaços (mistura normal)
     for (const p of F.fx) {
       if (p.life < 0) continue;
-      const t = p.life / p.max, s = toS(p.x, p.y), px = (p.s0 + (p.s1 - p.s0) * t) / z; if (px < 0.4) continue;
-      if (s[0] < -px - 20 || s[0] > cw + px + 20 || s[1] < -px - 20 || s[1] > ch + px + 20) continue; // fora da tela: não desenha
-      if (p.k === 'dust') { c.fillStyle = rgba(shade(p.col || '#8a8478', 0.1 * day - 0.1), p.a * Math.pow(1 - t, 1.3) * (0.5 + 0.5 * day)); c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.2 * d), 0, 7); c.fill(); }
-      else if (p.k === 'smoke') { const g = 0.55 + 0.4 * day; c.fillStyle = `rgba(${178 * g | 0},${178 * g | 0},${184 * g | 0},${p.a * Math.pow(1 - t, 1.5)})`; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.2 * d), 0, 7); c.fill(); }
+      if (p.k === 'fire' || p.k === 'glow') { const t = p.life / p.max; if (t < 0.28) continue; const s = toS(p.x, p.y), r = cap(Math.max((p.s0 + (p.s1 - p.s0) * Math.sqrt(t)) / z, 2) * 1.25); if (off(s, r)) continue; const spr = fireSpr(t < 0.62 ? 1 : 2); if (spr) { b1.globalAlpha = Math.min(1, p.a * 0.5 * (1 - t)); b1.drawImage(spr, s[0] - r, s[1] - r, r * 2, r * 2); cov[0] += 4 * r * r / SA; } continue; } // corpo da bola de fogo: laranja → vermelho
+      if (!(p.k === 'smoke' || p.k === 'dust' || p.k === 'chip')) continue;
+      const t = p.life / p.max, s = toS(p.x, p.y);
+      if (p.k === 'chip') { chips = true; continue; } // desenhados depois da composição
+      const px = (p.s0 + (p.s1 - p.s0) * ease(t)) / z; if (px < 0.4 || off(s, px)) continue;
+      const al = p.a * Math.pow(1 - t, p.k === 'dust' ? 1.3 : 1.5) * (p.k === 'dust' ? 0.5 + 0.5 * day : 1), R2 = cap(Math.max(px, 1.2 * d) * 1.5); if (al < 0.005) continue;
+      const spr = p.k === 'dust' ? puffSpr(dustKey(p.col || '#8a8478', day), p.vi | 0) : puffSpr(p.cool ? grayKey((0.42 + 0.4 * day) * (0.8 + 0.2 * t)) : gK, p.vi | 0);
+      if (spr) { b1.globalAlpha = Math.min(1, al * 2.1); b1.drawImage(spr, s[0] - R2, s[1] - R2, R2 * 2, R2 * 2); cov[0] += 4 * R2 * R2 / SA; }
+      else { b1.globalAlpha = 1; b1.fillStyle = `rgba(178,178,184,${al})`; b1.beginPath(); b1.arc(s[0], s[1], R2 / 1.5, 0, 7); b1.fill(); }
     }
-    c.globalCompositeOperation = 'lighter';
+    if (B1) { b1.globalAlpha = 1; c.globalAlpha = 1; c.drawImage(B1.cv, 0, 0, cw, ch); }
+    if (chips) for (const p of F.fx) { // estilhaços nítidos, em resolução cheia, por cima da fumaça
+      if (p.k !== 'chip' || p.life < 0) continue; const t = p.life / p.max, s = toS(p.x, p.y), px = Math.max(1.2 * d, p.s0 / z * 2.2); if (off(s, px)) continue;
+      const sp = Math.abs(Math.cos(p.life * p.spin)), wv = px * (0.35 + 0.65 * sp), hv = px * (1 - 0.6 * sp); c.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1; c.fillStyle = '#2d3038'; c.fillRect(s[0] - wv / 2, s[1] - hv / 2, wv, hv); c.fillStyle = '#6b6f78'; c.fillRect(s[0] - wv / 2, s[1] - hv / 2, wv, Math.max(0.6 * d, hv * 0.35)); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'lighter';
+    // luz: fumaça recém-saída do bocal iluminada pela chama, fogo, clarão, onda de choque e faíscas com rastro
     for (const p of F.fx) {
       if (p.life < 0) continue;
-      const t = p.life / p.max, s = toS(p.x, p.y), px = (p.s0 + (p.s1 - p.s0) * t) / z; if (p.k === 'smoke' || p.k === 'dust' || s[0] < -px - 20 || s[0] > cw + px + 20 || s[1] < -px - 20 || s[1] > ch + px + 20) continue;
-      if (p.k === 'glow') { c.fillStyle = `rgba(255,${150 + 80 * (1 - t) | 0},60,${p.a * (1 - t)})`; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.5 * d), 0, 7); c.fill(); }
-      else if (p.k === 'fire') { const g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], Math.max(px, 2)); g.addColorStop(0, `rgba(255,240,180,${p.a * (1 - t)})`); g.addColorStop(0.5, `rgba(255,120,30,${p.a * 0.6 * (1 - t)})`); g.addColorStop(1, 'rgba(120,20,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 2), 0, 7); c.fill(); }
-      else { c.fillStyle = `rgba(255,${190 - 120 * t | 0},70,${1 - t})`; c.fillRect(s[0], s[1], Math.max(px * 3, 2 * d), Math.max(px * 3, 2 * d)); }
+      const t = p.life / p.max, s = toS(p.x, p.y);
+      if (p.k === 'smoke') { if (!p.hot || p.life > 0.15) continue; const px = (p.s0 + (p.s1 - p.s0) * ease(t)) / z; if (px < 0.6 || off(s, px)) continue; const spr = fireSpr(1); if (spr) { b2.globalAlpha = 0.09 * (1 - p.life / 0.15); b2.drawImage(spr, s[0] - px, s[1] - px, px * 2, px * 2); cov[1] += 4 * px * px / SA; } continue; }
+      if (p.k === 'dust' || p.k === 'chip') continue;
+      if (p.k === 'spark') { const rel = 0.045, e = toS(p.x - (p.vx - v.vx) * rel, p.y - (p.vy - v.vy) * rel); let dx = e[0] - s[0], dy = e[1] - s[1]; const L = Math.hypot(dx, dy), mx = 26 * d; if (L > mx) { dx *= mx / L; dy *= mx / L; } if (off(s, 30 * d)) continue;
+        c.globalAlpha = 1 - t; c.strokeStyle = `rgb(255,${225 - 150 * t | 0},${120 - 90 * t | 0})`; c.lineWidth = Math.max(1, 1.6 * d * (1 - 0.5 * t)); c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(s[0] + (L < 1 ? 1 : dx), s[1] + dy); c.stroke(); continue; }
+      const px = (p.s0 + (p.s1 - p.s0) * (p.k === 'ring' ? ease(t) : Math.sqrt(t))) / z; if (off(s, px)) continue;
+      if (p.k === 'ring') { c.globalAlpha = p.a * (1 - t) * (1 - t); c.strokeStyle = 'rgb(255,226,180)'; c.lineWidth = Math.max(1, (2.6 - 2 * t) * d); c.beginPath(); c.arc(s[0], s[1], Math.max(2, px), 0, 7); c.stroke(); continue; }
+      if (p.k === 'flash') { const spr = fireSpr(0), q = cap(px); if (spr) { b2.globalAlpha = p.a * Math.pow(1 - t, 2); b2.drawImage(spr, s[0] - q, s[1] - q, q * 2, q * 2); cov[1] += 4 * q * q / SA; } continue; }
+      if (p.k === 'fire' || p.k === 'glow') { const r = cap(Math.max(px, 2) * 1.25), spr = fireSpr(0); if (!spr || t >= 0.4) continue; b2.globalAlpha = Math.min(1, p.a * 0.28 * (1 - t / 0.4)); b2.drawImage(spr, s[0] - r, s[1] - r, r * 2, r * 2); cov[1] += 4 * r * r / SA; } // núcleo quente aditivo só no começo
     }
-    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1; if (B2) { b2.globalAlpha = 1; c.drawImage(B2.cv, 0, 0, cw, ch); } c.globalCompositeOperation = 'source-over'; F.fxCov = cov;
   }
 
   // ───────────── nave ─────────────
@@ -763,7 +856,7 @@
     const alt = Math.hypot(v.x, v.y) - R, phi = Math.atan2(v.y, v.x), rotA = (Bd.omega || 0) * w.t, camAng = phi - Math.PI / 2, sa = Sim.sunAngleAt(w, v.body, w.t);
     const day = sstep(-0.2, 0.3, Math.cos(phi - sa)), cy0 = H * 0.5, cx0 = W / 2, diag = Math.hypot(W, H) * z;
     const toS = (x, y) => { const r = Sim.rot(x - v.x, y - v.y, -camAng); return [cx0 + r[0] / z, cy0 - r[1] / z]; };
-    const shk = Math.min(1, Math.max(0, ((v.aeroG || 0) - 0.5) / 5)) * 5 * d; // tremor leve proporcional à desaceleração do ar
+    const shk = Math.max(reduceMotion() ? 0 : Math.min(1, Math.max(0, ((v.aeroG || 0) - 0.5) / 5)) * 5 * d, shakePx(F, d)); // tremor: desaceleração do ar ou trauma de eventos (explosão, separação, pouso), o maior vence
     c.save(); if (shk > 0.05) { c.translate(W / 2 + (Math.random() - 0.5) * 2 * shk, H / 2 + (Math.random() - 0.5) * 2 * shk); c.scale(1.02, 1.02); c.translate(-W / 2, -H / 2); }
     const skyC = Bd.colors.sky || '#4aa3ff', gcol = Bd.colors.ground || th.ground, g2 = Bd.colors.ground2 || shade(gcol, -0.3);
     // céu: a cor depende da ALTITUDE de cada ponto da tela (afastar o zoom no chão mostra o céu escurecendo até o espaço)
@@ -935,15 +1028,29 @@
         const pts = []; for (let b = 0; b < NB; b++) if (env[b] > -1e8) pts.push([env[b], lmin + (b + 0.5) * bw]); // borda de ataque
         const S2 = (a, l) => toS(v.x + uwx * a + nwx * l, v.y + uwy * a + nwy * l), lc = (lmin + lmax) / 2, wpx = Math.max(1.2 * d, bw / z);
         c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
-        const tick = Math.floor(now / 55);
-        for (let i = 0; i < pts.length; i++) for (let j = 0; j < 2; j++) { // ramos de fogo saindo da borda, para trás
-          const [a, l] = pts[i], rnd = hash(i * 7.3 + j * 13.1 + tick * 0.37), len = sz * (0.3 + 1.5 * glow) * (0.3 + 0.9 * rnd) * (j ? 1.4 : 0.8), spread = (l - lc) / Math.max(1, (lmax - lmin) / 2) * 0.28 + (rnd - 0.5) * 0.12, M = 9, L = [], R2 = [];
-          for (let k = 0; k <= M; k++) { const f = k / M, back = len * f, lat = spread * back + Math.sin(now / 85 + i * 1.9 + j * 2.3 + f * 6) * len * 0.05 * f, ww = Math.pow(1 - f, 1.3) * (j ? 0.28 : 0.42) * wpx * (1 + 0.5 * glow), cpos = S2(a - back, l + lat), dxs = ww; L.push([cpos[0] - nwx * dxs * 0 + 0, cpos[1]]); R2.push([ww]); }
-          const p0 = L[0], p1 = L[M], gr = c.createLinearGradient(p0[0], p0[1], p1[0], p1[1]), al = clamp(glow * 1.1, 0, 1) * 0.75;
-          gr.addColorStop(0, `rgba(255,252,235,${0.95 * al})`); gr.addColorStop(0.18, `rgba(255,214,110,${0.8 * al})`); gr.addColorStop(0.55, `rgba(255,110,25,${0.5 * al})`); gr.addColorStop(1, 'rgba(150,15,0,0)');
-          const sn = Sim.rot(nwx, nwy, -camAng), nsx = sn[0], nsy = -sn[1]; // normal lateral em pixels de tela
-          c.fillStyle = gr; c.beginPath(); for (let k = 0; k <= M; k++) c.lineTo(L[k][0] + nsx * R2[k][0], L[k][1] + nsy * R2[k][0]); for (let k = M; k >= 0; k--) c.lineTo(L[k][0] - nsx * R2[k][0], L[k][1] - nsy * R2[k][0]); c.closePath(); c.fill();
-        }
+        // capa de plasma contínua (não mais fios soltos): a borda de ataque vira uma lâmina de fogo que escorre para trás,
+        // com comprimento variando suavemente ao longo da borda (ondas lentas) e duas camadas: externa laranja-avermelhada e núcleo claro
+        const half = Math.max(0.5, (lmax - lmin) / 2), Lb = sz * (0.25 + 1.25 * glow), sn = Sim.rot(nwx, nwy, -camAng), nsx = sn[0], nsy = -sn[1];
+        const layer = (kL, al, cols) => {
+          const F2 = [], B2 = [];
+          for (let i = 0; i < pts.length; i++) {
+            const [a, l] = pts[i], u = (l - lc) / half, wav = 0.78 + 0.16 * Math.sin(now / 140 + i * 0.55) + 0.1 * Math.sin(now / 67 + i * 1.3), side = 1 - 0.45 * u * u, L = Lb * kL * wav * side;
+            F2.push(S2(a + 0.04, l)); B2.push(S2(a - L, l + u * L * 0.22));
+          }
+          const f0 = F2[F2.length >> 1], b0 = B2[B2.length >> 1], gr = c.createLinearGradient(f0[0], f0[1], b0[0], b0[1]);
+          gr.addColorStop(0, `rgba(${cols[0]},${al})`); gr.addColorStop(0.25, `rgba(${cols[1]},${0.8 * al})`); gr.addColorStop(0.6, `rgba(${cols[2]},${0.4 * al})`); gr.addColorStop(1, `rgba(${cols[2]},0)`);
+          c.fillStyle = gr; c.beginPath(); F2.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
+          // pontas laterais arredondadas: a lâmina se abre um pouco para fora nas bordas
+          const e1 = F2[F2.length - 1], e2 = B2[B2.length - 1]; c.quadraticCurveTo(e1[0] + nsx * 3 * d * kL, e1[1] + nsy * 3 * d * kL, e2[0], e2[1]);
+          for (let i = B2.length - 2; i >= 0; i--) { const q0 = B2[i + 1], q1 = B2[i]; c.quadraticCurveTo(q0[0], q0[1], (q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2); }
+          const s1 = B2[0], s0 = F2[0]; c.quadraticCurveTo(s1[0] - nsx * 3 * d * kL, s1[1] - nsy * 3 * d * kL, s0[0], s0[1]); c.closePath(); c.fill();
+        };
+        const al = clamp(Math.sqrt(glow) * 1.05, 0, 1); // aparece cedo e cresce suave (raiz), sem estourar no auge
+        layer(1.55, 0.42 * al, ['255,190,110', '255,110,30', '170,25,5']);
+        layer(0.85, 0.6 * al, ['255,250,232', '255,205,100', '255,110,25']);
+        layer(0.38, 0.75 * al, ['255,255,248', '255,240,200', '255,170,70']);
+        // poucas brasas soltando da lâmina (faíscas com rastro, partículas de verdade)
+        if (F.fx && glow > 0.25 && F.fx.length < 420) { const nE = Math.floor(0.016 * 40 * glow + Math.random()); for (let k = 0; k < nE; k++) { const q = pts[(Math.random() * pts.length) | 0], o = { x: v.x + uwx * q[0] + nwx * q[1], y: v.y + uwy * q[0] + nwy * q[1] }, back = 60 + Math.random() * 120; F.fx.push({ k: 'spark', x: o.x, y: o.y, vx: v.vx - uwx * back + nwx * (Math.random() - 0.5) * 30, vy: v.vy - uwy * back + nwy * (Math.random() - 0.5) * 30, life: 0, max: 0.25 + Math.random() * 0.3, s0: 0.3, s1: 0.2, a: 1 }); } }
         // linha de choque: contorno intenso exatamente na borda de ataque
         const edge = () => { c.beginPath(); pts.forEach((q, i) => { const e = S2(q[0] + 0.05, q[1]); i ? c.lineTo(e[0], e[1]) : c.moveTo(e[0], e[1]); }); };
         edge(); c.strokeStyle = `rgba(255,120,30,${0.45 * glow})`; c.lineWidth = clamp(sz * 0.05 / z, 3 * d, 12 * d); c.stroke();
@@ -1318,5 +1425,5 @@
     c.restore();
   }
 
-  root.OFGfx = { planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, fairings, buildBG, world, map, dial, emit, fxUpdate, mix, shade, rgba, hash };
+  root.OFGfx = { planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);

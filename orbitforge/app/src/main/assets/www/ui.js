@@ -162,7 +162,7 @@
   function hideCoach() { const c = document.getElementById('coach'); if (c) c.classList.remove('show'); }
   let raf = 0;
   function stopLoops() { cancelAnimationFrame(raf); raf = 0; }
-  function modal(html) { ui.modal = `<div class="overlay" data-act="mclose"><div class="box" data-stop="1">${html}</div></div>`; $('#main').insertAdjacentHTML('beforeend', ui.modal); }
+  function modal(html) { ui.modal = `<div class="overlay" data-act="mclose"><div class="box" data-stop="1">${html}</div></div>`; $('#main').insertAdjacentHTML('beforeend', ui.modal); const ov = document.querySelectorAll('#main .overlay'), o = ov[ov.length - 1]; if (o) { o.classList.add('enter'); setTimeout(() => o.classList.remove('enter'), 400); } } // anima só ao abrir (redesenhos não repetem)
   /** caixa de texto própria (o WebView do Android não mostra prompt(), então renomear nunca funcionava) */
   function askText(title, val, cb) {
     ui.askCb = cb; modal(`<h2>${esc(title)}</h2><input id="asktxt" class="askin" type="text" maxlength="40" value="${esc(val || '')}" aria-label="${esc(title)}" autocomplete="off"><div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="askok">Salvar</button></div>`);
@@ -737,6 +737,7 @@
       if (now - (F.sv || 0) > 5000) { F.sv = now; saveFlight(); }
       if (w.active && w.active.dead && !F.over) F.over = { title: 'Nave destruída', text: w.active.reason };
     }
+    if (F.over && !F.paused && w.active && window.OFGfx) { const X = gx(now); window.OFGfx.emit(X, dt, 1); window.OFGfx.fxUpdate(X, dt, true); } // só efeitos: a explosão continua animando depois da destruição (a física fica parada)
     if (F.over && !F.overT) { F.overT = now; if (F.w.vessels.some(q => !q.dead && q !== F.w.active && q.parts.length)) saveFlight(); else clearFlight(); if (career() && save.funds < 8000) { save.funds = 8000; persist(); F.msgs.push({ t: now, text: 'Subsídio de emergência: fundos repostos para ' + money(8000) }); } }
     if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2>${failReport(F.w.active) || '<p>' + esc(F.over.text) + '</p>'}<div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     if (window.OFAudio && w.active) {
@@ -1119,7 +1120,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.29 (build 184)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.30 (build 185)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>

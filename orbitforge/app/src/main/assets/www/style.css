@@ -570,3 +570,13 @@ body[data-scr=flight] #nf{top:34%}
 }
 /* aviso de contrato cumprido abaixo do painel de dados em telas baixas (antes cobria a altitude) */
 body[data-scr=flight] #nf{top:34%;top:max(34%,224px)}
+/* 0.32.30 — movimento da interface: caixa abre com leve subida/escala, aviso desliza; tudo desligado com "reduzir movimento" */
+@media (prefers-reduced-motion:no-preference){
+  .overlay.enter{animation:ovfade .18s ease-out}
+  .overlay.enter>.box{animation:boxin .24s cubic-bezier(.2,.9,.3,1.12)}
+  @keyframes ovfade{from{opacity:0}}
+  @keyframes boxin{from{opacity:0;transform:translateY(12px) scale(.96)}}
+  #toast{transition:opacity .25s,transform .28s cubic-bezier(.2,.9,.3,1.1);transform:translateX(-50%) translateY(10px)}
+  #toast.show{transform:translateX(-50%)}
+  #nav button{transition:color .2s}
+}

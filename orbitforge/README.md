@@ -3,6 +3,15 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.30 — animações e partículas
+- Reentrada e subida rápida no ar: as chamas viraram uma bainha contínua de plasma, com ondulação suave e brasas soltas (antes eram ~60 riscos finos que pareciam cabelo).
+- Explosão nova: clarão, onda de choque, faíscas com rastro, estilhaços girando que quicam no chão e nuvem de fumaça que sobe devagar. Ela continua animando depois da queda (antes congelava no primeiro quadro) e fica no lugar da queda (antes escorregava ~70 m/s com a rotação do planeta).
+- Fumaça em "puffs" macios e irregulares (3 formatos), iluminada pela chama logo ao sair do bocal; poeira do chão com a mesma textura.
+- Separação de estágio solta uma nuvem de fumaça e faíscas no desacoplador; pouso levanta um anel de poeira proporcional à velocidade.
+- Câmera dá um tranco curto na separação, no pouso, na decolagem perto do chão e em explosões próximas (o painel não treme). Com "reduzir movimento" do sistema ligado, nada sacode.
+- Janelas abrem com um leve deslize e o aviso (toast) entra deslizando, também desligados com "reduzir movimento".
+- Desempenho: teto de 620 partículas (antes 40 explosões juntas chegavam a 5 mil), fumaça e fogo desenhados numa camada reduzida quando há muita sobreposição e raio limitado na tela com zoom muito próximo. Teste novo `tests/ui/fx.js`.
+
 ## Novidades 0.32.29 — passe de interface (mesmo estilo)
 - Barra superior do voo cabe numa linha de 320 a 412 px (antes o ⋯ saía da tela em 371–420 px e quebrava em 2 linhas abaixo de 370, cobrindo o painel do mapa).
 - Montagem em paisagem: ferramentas em 7 colunas, sem a fileira de setas escondida atrás da paleta.

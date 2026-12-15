@@ -48,3 +48,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `bl.js` — montagem: foguete alto cabe na tela ao abrir, Excluir/Lançar alcançáveis, painel de dados sem corte/sobreposição, aba Todas com liberadas primeiro (4 tamanhos).
 - `cc.js` — paraquedas pequeno sobre a cápsula encaixa centralizado (meia célula).
 - `uifit.js` — passe de interface 0.32.29: barra do voo numa linha e dentro da tela, ferramentas da montagem visíveis em paisagem, sem "-0", periastro "—" pousado, tabela de análise sem corte, dica/aviso fora do painel de dados, rótulo do mapa fora da barra de GÁS (6 tamanhos).
+- `fx.js` — animações e partículas 0.32.30: explosão segue animando e parada no lugar da queda depois do fim do voo, teto de 620 partículas, reentrada em bainha contínua (sem "fios de cabelo"), fumaça e tranco na separação de estágio, poeira e tranco no pouso, sem tremor com "reduzir movimento", janela de fim de voo anima só ao abrir.
