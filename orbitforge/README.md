@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.23
+- **Revisão de física** (órbita, empuxo, arrasto, separação, SOI, energia): conservação de energia e momento angular verificada (dE ≈ 1e-11 em órbita, até ~1e-5 com salto de tempo máximo), equação do foguete confere com a análise de estágios (5374,6 × 5374 m/s) e o arrasto com paraquedas estabiliza em ≈1 g. Dois defeitos corrigidos: (1) ao cruzar a esfera de influência de um corpo a nave dava um salto de posição ≈ velocidade do corpo × passo (≈ 1 km a 2 s de passo na Luna; ≈ 34 km no passo máximo do salto de tempo); (2) ao separar um estágio com a bateria parcialmente carregada, a carga era duplicada. Teste novo `tests/soicont.js`.
+
 ## Novidades 0.32.22
 - **Rover tripulado dirige sem sinal**: antes, um rover com cápsula a bordo ficava parado fora do alcance dos relés (as naves tripuladas já eram isentas da regra de comunicação, o rover não). Sem isso as missões de rover em mundos distantes (Rusta, Titã) eram impossíveis: a Terra fica a milhões de km, e o alcance máximo de antena é 30 000 km. Rover sem tripulação continua exigindo enlace.
 

@@ -804,7 +804,7 @@
       }
     }
     // esfera de influência
-    soi(w, v);
+    soi(w, v, dt);
   }
   /** exposição ao escoamento: área frontal projetada da nave COMO ESTÁ AGORA (peças articuladas, como painéis, só contam o que está aberto) dividida pela de projeto.
    *  Vem da mesma geometria do arrasto: o que fica mais exposto ao ar esquenta mais, sem número especial por peça. */
@@ -833,18 +833,18 @@
     if (B.star && Math.hypot(v.x, v.y) - B.radius < B.radius * 0.35) { destroy(w, v, 'incinerada pela estrela ' + B.name); return; }
     if (v.T > v.heatTol) destroy(w, v, 'superaqueceu (' + Math.round(v.T) + ' K)');
   }
-  function soi(w, v) {
-    let B = w.bodies[v.body];
+  function soi(w, v, dt) { // o estado da nave já é o do FIM do subpasso (w.t + dt): o referencial dos corpos tem de ser o do mesmo instante, senão a posição salta ~ v_corpo·dt na troca
+    let B = w.bodies[v.body]; const tt = w.t + (dt || 0);
     for (;;) {
       let moved = false;
       for (const C of w.list) {
         if (C.parent !== B.id) continue;
-        const s = bodyRel(w, C, w.t), dx = v.x - s.x, dy = v.y - s.y;
+        const s = bodyRel(w, C, tt), dx = v.x - s.x, dy = v.y - s.y;
         if (dx * dx + dy * dy < C.soi * C.soi) { v.x = dx; v.y = dy; v.vx -= s.vx; v.vy -= s.vy; v.body = C.id; B = C; moved = true; w.events.push({ t: w.t, kind: 'soi', msg: v.name + ' entrou na influência de ' + C.name, vid: v.id }); break; }
       }
       if (moved) continue;
       if (B.parent && v.x * v.x + v.y * v.y > B.soi * B.soi) {
-        const s = bodyRel(w, B, w.t); v.x += s.x; v.y += s.y; v.vx += s.vx; v.vy += s.vy; v.body = B.parent; B = w.bodies[B.parent];
+        const s = bodyRel(w, B, tt); v.x += s.x; v.y += s.y; v.vx += s.vx; v.vy += s.vy; v.body = B.parent; B = w.bodies[B.parent];
         w.events.push({ t: w.t, kind: 'soi', msg: v.name + ' saiu para a influência de ' + B.name, vid: v.id }); continue;
       }
       break;
@@ -1168,7 +1168,7 @@
       if (c.length === 1 && c[0].def.type === 'decoupler') { const side = (c[0].gx + c[0].w / 2 < 0 ? -1 : 1) * 0.9 + 0.5, [lx, ly] = rot(side, 0, v.ang); k.vx += lx; k.vy += ly; k.angVel += 0.6; k.name = 'Anel do conector'; } // cai de lado, girando devagar
       // reposiciona relativo ao próprio CoM
       for (const p of c) { p.lx -= cx; p.ly -= cy; }
-      computeProps(k); k.charge = Math.min(k.batCap, v.charge * (k.batCap / Math.max(1, v.batCap)));
+      computeProps(k); k.charge = Math.min(k.batCap, v.charge * (k.batCap / Math.max(1, v.batCap))); v.charge = Math.max(0, v.charge - k.charge); /* a energia do pedaço sai da nave principal (antes ficava duplicada se a bateria não estava cheia) */
       kids.push(k);
     });
     v.parts = comps[mainI];
