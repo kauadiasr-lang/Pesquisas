@@ -85,7 +85,7 @@
     'Warp alto só no espaço, sem empuxo (ou com paraquedas aberto)': 'High warp only in space with no thrust (or with the parachute open)', 'Nave destruída': 'Craft destroyed',
     'Repetir voo': 'Retry flight', 'Voltar à montagem': 'Back to build', 'Minha nave': 'My craft', 'Enquadrar': 'Frame',
     'POUSADO': 'LANDED', 'ÓRBITA': 'ORBIT', 'SUBORBITAL': 'SUBORBITAL', 'ÓRBITA BAIXA': 'LOW ORBIT', 'REENTRADA': 'REENTRY', 'ÓRBITA INSTÁVEL': 'UNSTABLE ORBIT', 'FUGA': 'ESCAPE', 'ABERTO': 'OPEN', 'ARMADO': 'ARMED', 'OFF': 'OFF',
-    'ALTITUDE': 'ALTITUDE', 'VEL. SUP.': 'SURF. SPD', 'VEL. VERT.': 'VERT. SPD', 'APOASTRO': 'APOAPSIS', 'PERIASTRO': 'PERIAPSIS', 'ESTADO': 'STATUS',
+    'ALTITUDE': 'ALTITUDE', 'VEL. SUP.': 'SURF. SPD', 'VEL. VERT.': 'VERT. SPD', 'VEL. ORB.': 'ORBIT. SPD', 'ROVER': 'ROVER', 'APOASTRO': 'APOAPSIS', 'PERIASTRO': 'PERIAPSIS', 'ESTADO': 'STATUS',
     'COMB.': 'FUEL', 'BAT.': 'BAT.', 'ACEL.': 'THR.', 'ENERG.': 'POWER', 'EST.': 'STG.', 'TEMP.': 'TEMP.', 'DESACEL.': 'DECEL.', 'PQD': 'CHUTE', 'TEMPO': 'TIME',
     'Nada neste estágio': 'Nothing in this stage',
     'Decolagem': 'Liftoff', 'Alcance 1 km de altitude.': 'Reach 1 km altitude.', 'Quase lá': 'Almost there', 'Alcance 50 km de altitude.': 'Reach 50 km altitude.',
