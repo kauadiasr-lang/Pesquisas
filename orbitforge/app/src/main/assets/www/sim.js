@@ -174,6 +174,16 @@
     if (!ps.some(p => (p.def.torque || 0) > 0 || p.def.type === 'pod')) errs.push('Falta uma cápsula (ou peça com controle).');
     return errs;
   }
+  /** avisos de projeto que NÃO impedem o lançamento (o jogador decide): motor que nunca acende ou que não tem tanque ligado */
+  function designWarnings(w, design) {
+    const out = []; let ps; try { ps = instParts(w, design); } catch (e) { return out; }
+    const eng = ps.filter(p => p.def.type === 'engine' && !p.def.rockCap);
+    if (eng.length && !ps.some(p => (p.def.type === 'engine' || p.def.type === 'srb') && p.stage < 99)) out.push('Nenhum motor está em um estágio: o botão ESTÁGIO não vai acendê-los.');
+    const v = { parts: ps };
+    const dry = eng.filter(e => !feedTanks(v, e).length);
+    if (dry.length) out.push('Motor sem tanque ligado (' + dry.map(e => e.def.name).filter((n, i, a) => a.indexOf(n) === i).join(', ') + '): sem combustível não há empuxo.');
+    return out;
+  }
   function components(ps) {
     const n = ps.length, seen = new Array(n).fill(false), out = [];
     const cut = (a, b) => { // decoplador disparado corta ligação com o que está acima dele
@@ -1371,6 +1381,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);
