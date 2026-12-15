@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.20
+- **Montagem** (V1–V8 do relatório): o foguete inteiro cabe na tela ao abrir o projeto (antes, ao trocar de projeto o zoom ficava o do anterior e o topo saía da tela); em retrato o painel de edição quebra em linhas em vez de estourar a tela (Excluir e setas alcançáveis); em paisagem baixa o painel ganhou 6 colunas e o painel de dados não é mais cortado nem some sob o Lançar; alvos de toque ≥44 px (abas da paleta, ☰, ⓘ, ⋯); a aba Todas lista as peças liberadas antes das bloqueadas; tanques mostram a etiqueta do estágio (S1, S2…) do motor que os queima.
+- Teste novo `tests/ui/bl.js`. Não testado em aparelho real.
+
 ## Novidades 0.32.19
 - Corrigido: ao desligar/ligar o **Espelho** a paleta de peças voltava ao início; agora a rolagem é mantida.
 - **Ajuda** saiu da barra superior e virou uma aba dentro do **Pause** (Pausa | Ajuda); continua no menu inicial.

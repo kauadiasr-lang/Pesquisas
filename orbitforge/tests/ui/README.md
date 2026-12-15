@@ -45,3 +45,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `ex.js` exportar/importar progresso · `ac.js` controles e acessibilidade · `gd.js` tutorial guiado · `tl.js` telemetria · `ct.js` contratos · `tr2.js` árvore de progresso.
 - `wn.js` — aviso antes de lançar (usa ?warn=1).
 - `i18n-full.js` — auditoria de tradução em inglês (carreira, missões concluídas, pintura).
+- `bl.js` — montagem: foguete alto cabe na tela ao abrir, Excluir/Lançar alcançáveis, painel de dados sem corte/sobreposição, aba Todas com liberadas primeiro (4 tamanhos).

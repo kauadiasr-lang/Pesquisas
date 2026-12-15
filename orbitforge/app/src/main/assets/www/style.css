@@ -135,13 +135,13 @@ pre.log{background:#070a0e;border:1px solid var(--line);border-radius:3px;paddin
   .toolbar .btn,.toolbar select{flex:0 0 auto}
   .toolbar select{max-width:46%!important}
   #binfo{top:52px!important;max-width:calc(100% - 12px)!important;font-size:11px!important}
-  .tpanel{top:auto!important;left:6px!important;right:6px!important;bottom:108px!important;width:auto;display:flex!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;gap:4px!important;padding:4px!important}
+  .tpanel{top:auto!important;left:6px!important;right:6px!important;bottom:108px!important;width:auto;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-content:flex-start;overflow-x:hidden!important;overflow-y:auto!important;max-height:150px;gap:4px!important;padding:4px!important}
   .tpanel .btn{flex:0 0 auto;padding:9px 10px;font-size:10.5px}
-  [data-act=launch]{bottom:164px!important}
+  [data-act=launch]{bottom:264px!important}
   /* faixas roláveis: borda direita esmaecida indica que há mais itens; sem barra de rolagem visível */
-  .toolbar,.tpanel,.pitems,.ptabs{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+  .toolbar,.pitems,.ptabs{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
   .toolbar::-webkit-scrollbar,.tpanel::-webkit-scrollbar,.pitems::-webkit-scrollbar,.ptabs::-webkit-scrollbar{display:none}
-  .toolbar::after,.tpanel::after,.pitems::after,.ptabs::after{content:"";flex:0 0 22px}
+  .toolbar::after,.pitems::after,.ptabs::after{content:"";flex:0 0 22px}
 }
 
 @media (orientation:portrait) and (max-width:700px){#coach{top:auto;bottom:176px;max-width:86%}}
@@ -512,3 +512,21 @@ body[data-scr=flight] #nf{top:34%}
 .overlay .box.helpbox{max-width:560px;text-align:left}
 .helpbox .card{margin:0 0 8px}
 .helpbox h2{text-align:left}
+
+/* 0.32.20 — alvos de toque ≥44 px na montagem sem mudar o visual (V5) e abas rolando com indicação (V6) */
+@media (pointer:coarse){
+  .ptab{position:relative}
+  .ptab::before{content:"";position:absolute;left:-3px;right:-3px;top:-12px;bottom:-12px}
+  .ptabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+  .toolbar .btn.ib,.toolbar .btn.sm{min-width:44px;min-height:44px}
+}
+#nav button[data-go=menu]{flex:0 0 44px;min-width:44px}
+/* 0.32.20 — paisagem baixa: painel de edição em 6 colunas (Excluir visível) e painel de dados sem cortar o "Pronto para lançar" (V3/V4) */
+@media (orientation:landscape) and (max-height:430px){
+  .tpanel{width:304px!important;overflow-y:auto;top:58px!important}
+  #binfo{top:58px!important}
+  .tpanel .ibar{grid-template-columns:repeat(6,44px)}
+  .tpanel .nudge{grid-template-columns:repeat(4,44px)}
+  .binfo{max-height:none!important;overflow:visible!important;font-size:10.5px!important;line-height:1.32!important;padding:4px 8px!important}
+}
+@media (orientation:portrait) and (max-width:700px){.toolbar select{max-width:34%!important}}

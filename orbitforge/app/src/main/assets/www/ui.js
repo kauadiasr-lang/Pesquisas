@@ -194,7 +194,7 @@
       const n = g.id === 'all' ? cfg.parts.length : cfg.parts.filter(p => cat(p) === g.id).length, b = document.createElement('button');
       b.className = 'ptab' + (ui.palCat === g.id ? ' on' : ''); b.dataset.cat = g.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', ui.palCat === g.id ? 'true' : 'false'); b.innerHTML = g.ic + ' <span>' + g.n + '</span><i>' + n + '</i>'; tabs.appendChild(b);
     });
-    cfg.parts.forEach(p => {
+    (ui.palCat === 'all' ? cfg.parts.filter(p => !isLocked(p.id)).concat(cfg.parts.filter(p => isLocked(p.id))) : cfg.parts).forEach(p => {
       if (ui.palCat !== 'all' && cat(p) !== ui.palCat) return;
       const el = document.createElement('div'); el.className = 'pitem' + (ui.tool === p.id ? ' on' : '') + (isLocked(p.id) ? ' locked' : ''); el.dataset.part = p.id;
       const cv = document.createElement('canvas'); cv.width = 168; cv.height = 68; el.appendChild(cv);
@@ -209,15 +209,15 @@
       zoom: (k, x, y) => { const d0 = dpr(), nc = clamp(B.cell / k, 4, 70); const f = nc / B.cell; B.ox = x * d0 - (x * d0 - B.ox) * f; B.oy = y * d0 - (y * d0 - B.oy) * f; B.cell = nc; drawBuild(); }
     });
     $('#dsel').onchange = e => { save.cur = +e.target.value; persist(); ui.sel = -1; B.placed = false; render(); };
-    requestAnimationFrame(() => { fitCanvas(cv); const first = !B.placed; if (first) { B.placed = true; fitDesign(cv); } drawBuild(); if (first) { fitDesign(cv); drawBuild(); } /* 2º ajuste: o painel de dados só tem altura depois do 1º desenho */ });
+    requestAnimationFrame(() => { fitCanvas(cv); const first = !B.placed || B.fitted !== design(); if (first) { B.placed = true; B.fitted = design(); fitDesign(cv); } drawBuild(); if (first) { fitDesign(cv); drawBuild(); } /* 2º ajuste: o painel de dados só tem altura depois do 1º desenho */ });
   }
   function fitDesign(cv) {
     const d = dpr(), H = cv.height / d, W = cv.width / d; let top = 4, lo = 0;
     for (const p of design().parts) { const q = pbox(p); if (q) { top = Math.max(top, p.y + q.h); } }
-    const narrow = W < 600, strip = (narrow && H > W) ? 52 : 0; let topRes = 52;
+    const narrow = W < 600, strip = (narrow && H > W) ? 146 : 0; let topRes = 52;
     if (strip) { const bi = document.getElementById('binfo'); if (bi && bi.offsetHeight) topRes = Math.max(52, Math.min(H * 0.34, bi.offsetTop + bi.offsetHeight + 6)); }
     const availH = Math.max(80, H - topRes - 104 - strip);
-    B.cell = clamp(availH / (top + 2), 5, cfg.settings.cellPx || 26);
+    B.cell = clamp(availH / (top + 2), 2.5, cfg.settings.cellPx || 26);
     B.ox = (narrow ? W / 2 : (196 + (W - 112)) / 2) * d; B.oy = (H - 104 - strip - 6) * d;
   }
   const dpr = () => Math.min(window.devicePixelRatio || 1, ui.q || QDEF);
@@ -453,6 +453,10 @@
       c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { fx: p.fx, fy: p.fy, ext: ui.dep == null ? undefined : (def.type === 'solar' || (def.id === 'leg' || def.tele)) ? (ui.dep ? 1 : 0) : undefined, img: spriteImg(def), paint: p.col ? Object.assign({}, pnt, p.col) : pnt, mark: i === mki, anch: anchOf(def, p.x, p.rot || 0) }); c.restore();
       if (ui.multi && ui.ms.includes(i)) { c.strokeStyle = '#5ec8ff'; c.fillStyle = 'rgba(94,200,255,.18)'; c.lineWidth = 2.5; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); }
       if (!ui.multi && i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
+      if (def.type === 'tank' && !moving && cell >= 4.5) { // V8: etiqueta do estágio que queima este tanque (motor mais próximo abaixo na pilha)
+        let best = null; for (const q of dd.parts) { const qb = pbox(q); if (!qb || qb.def.type !== 'engine' || q.stage >= 99 || q.y >= p.y) continue; if (q.x < p.x + fw && q.x + qb.w > p.x && (!best || q.y > best.y)) best = q; }
+        if (best) { const tx = B.ox + p.x * cell + 3, ty = B.oy - (p.y + fh) * cell + 3, tw = cell * 1.5; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(tx, ty, tw, cell * 0.5); c.fillStyle = '#ffd27a'; c.font = `bold ${cell * 0.36}px system-ui`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('S' + best.stage, tx + 3, ty + cell * 0.26); c.strokeStyle = 'rgba(255,210,122,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(B.ox + p.x * cell, B.oy - (p.y + fh) * cell + .5); c.lineTo(B.ox + (p.x + fw) * cell, B.oy - (p.y + fh) * cell + .5); c.stroke(); }
+      }
       if (p.stage < 99 && !moving) { c.fillStyle = 'rgba(0,0,0,.65)'; const bx = B.ox + (p.x + fw / 2) * cell, by = B.oy - (p.y + fh / 2) * cell; c.beginPath(); c.arc(bx, by, cell * 0.32, 0, 7); c.fill(); c.fillStyle = cfg.settings.theme.accent; c.font = `bold ${cell * 0.4}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.stage, bx, by + 1); }
     });
     try { if (dd.parts.length) { c.save(); c.translate(B.ox, B.oy); c.scale(cell, -cell); window.OFGfx.skirts(c, Sim.joints(Sim.instParts(bw, dd)), { xray: save.xray !== false }); c.restore(); } } catch (e) { } // carenagem de junção (larguras diferentes)
@@ -1106,7 +1110,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.19 (build 174)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.20 (build 175)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
