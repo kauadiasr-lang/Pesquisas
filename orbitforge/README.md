@@ -3,6 +3,16 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.29 — passe de interface (mesmo estilo)
+- Barra superior do voo cabe numa linha de 320 a 412 px (antes o ⋯ saía da tela em 371–420 px e quebrava em 2 linhas abaixo de 370, cobrindo o painel do mapa).
+- Montagem em paisagem: ferramentas em 7 colunas, sem a fileira de setas escondida atrás da paleta.
+- Painel de dados: sem "-0 m/s"; periastro "—" com a nave pousada (antes -598 km).
+- Dica do voo em paisagem desce para baixo e o aviso de contrato cumprido fica abaixo do painel de dados em telas baixas.
+- Tabela "Análise por estágio" sem corte do Δv em telas estreitas; números não quebram.
+- Painel do mapa com o mesmo cartão arredondado dos outros painéis; rótulos do mapa não cobrem a barra de GÁS; barra de corpos indica que rola.
+- Ícone novo: planeta com anel de órbita e foguete subindo, inteiro dentro da área segura do ícone adaptativo (o antigo tinha nariz e chama cortados pela máscara do launcher); versão monocromática para ícones temáticos e `store/icon-512.png` atualizado.
+- Barra de combustível com rótulo COMB.; nome do projeto com reticências. Teste novo `tests/ui/uifit.js` (6 tamanhos de tela).
+
 ## Novidades 0.32.28
 - Corrigido: projeto ou salvamento malformado (sem lista de peças, peça vazia, sem posição) agora dá uma mensagem clara ("Projeto inválido: peça 3 sem posição", "Save inválido") em vez de erro interno; coordenada inválida não deixa mais o foguete com posição NaN.
 - "Colar projeto" passa pelo mesmo filtro do importador de blueprint. Teste novo `tests/edge.js` (54 checagens).

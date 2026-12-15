@@ -47,3 +47,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `i18n-full.js` — auditoria de tradução em inglês (carreira, missões concluídas, pintura).
 - `bl.js` — montagem: foguete alto cabe na tela ao abrir, Excluir/Lançar alcançáveis, painel de dados sem corte/sobreposição, aba Todas com liberadas primeiro (4 tamanhos).
 - `cc.js` — paraquedas pequeno sobre a cápsula encaixa centralizado (meia célula).
+- `uifit.js` — passe de interface 0.32.29: barra do voo numa linha e dentro da tela, ferramentas da montagem visíveis em paisagem, sem "-0", periastro "—" pousado, tabela de análise sem corte, dica/aviso fora do painel de dados, rótulo do mapa fora da barra de GÁS (6 tamanhos).

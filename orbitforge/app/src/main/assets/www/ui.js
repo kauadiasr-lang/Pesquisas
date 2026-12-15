@@ -12,7 +12,8 @@
   const N = window.Android || null;
   const WR = window.OFWorlds, W0 = WR ? WR.active() : { id: 'w1' };
   const KEY = WR ? WR.keyFor(W0.id) : 'orbitforge.v1';
-  const fmtD = m => { const a = Math.abs(m); return a >= 1e7 ? (m / 1e6).toFixed(1) + ' Mm' : a >= 1e4 ? (m / 1e3).toFixed(1) + ' km' : a >= 1000 ? (m / 1e3).toFixed(2) + ' km' : m.toFixed(0) + ' m'; };
+  const fix = (x, d) => { const t = (+x).toFixed(d || 0); return /^-0(\.0*)?$/.test(t) ? t.slice(1) : t; }; // sem "-0" na tela
+  const fmtD = m => { const a = Math.abs(m); return a >= 1e7 ? fix(m / 1e6, 1) + ' Mm' : a >= 1e4 ? fix(m / 1e3, 1) + ' km' : a >= 1000 ? fix(m / 1e3, 2) + ' km' : fix(m, 0) + ' m'; };
   const fmtT = s => { s = Math.floor(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (d ? d + 'd ' : '') + (h || d ? h + 'h ' : '') + (m || h || d ? m + 'm ' : '') + x + 's'; };
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); }
 
@@ -576,7 +577,7 @@
         <button class="btn ib" data-act="pop_man" data-popbtn="1" id="bnode" aria-label="Manobra" title="Manobra">${IC.maneuver}</button><button class="btn" data-act="pop_sas" data-popbtn="1" id="bsas" aria-label="Piloto automático">SAS</button>
         <button class="btn ib" data-act="wdn" aria-label="Tempo mais lento" title="Tempo mais lento">${IC.slow}</button><button class="btn" id="bwarp" data-act="w1" aria-label="Velocidade normal">x1</button><button class="btn ib" data-act="wup" aria-label="Tempo mais rápido" title="Tempo mais rápido">${IC.fast}</button>
         <button class="btn ib ${save.hide && save.hide.f ? '' : 'on'}" data-act="infof" id="binf" aria-label="Mostrar ou ocultar informações" title="Informações">${IC.info}</button><button class="btn ib" data-act="pop_fmore" data-popbtn="1" id="bmore" aria-label="Mais" title="Mais">${IC.more}</button></div>
-      <div class="fuelbar" id="fuelbar"><div class="ff" id="fuelf"></div></div>
+      <div class="fuelbar" id="fuelbar"><span>COMB.</span><div class="ff" id="fuelf"></div></div>
       <div class="mapbar" id="mapbar"></div>
       <div class="panel nodepan" id="nodepan" style="display:none"></div>
       <button class="btn pri fbtn" style="right:12px;bottom:12px;width:84px;height:84px;font-size:15px" data-act="stage" id="bstage">ESTÁGIO</button>
@@ -828,10 +829,10 @@
       tgt += `<div class="msgs ctgt" style="color:${ok ? 'var(--good,#4cd08a)' : 'var(--acc,#f0a830)'}">◎ OS ${String(c.n || 0).padStart(4, '0')} · ${same ? (ok ? 'NO PONTO ✓' : (d > 0 ? '◀ ' : '') + (ad >= 1000 ? (ad / 1000).toFixed(1) + ' km' : Math.round(ad) + ' m') + (d > 0 ? '' : ' ▶')) : esc(bodyName(c.body))}</div>`; }
     const r = (k, val, c) => `<span>${k}</span><b class="${c || ''}">${val}</b>`;
     h.innerHTML = `<div class="tl"><div class="ttl">${esc(B0.name)} · ${esc(v.name)}</div>` +
-      r('ALTITUDE', fmtD(Sim.groundAlt(w, v))) + r('VEL. SUP.', Sim.surfaceSpeed(w, v).toFixed(0) + ' m/s') + r('VEL. VERT.', vs.toFixed(0) + ' m/s') + r('VEL. ORB.', Math.hypot(v.vx, v.vy).toFixed(0) + ' m/s') + (v.driveF > 0 && v.landed ? r('ROVER', Math.abs(v.drvV || 0).toFixed(1) + ' m/s (' + (Math.abs(v.drvV || 0) * 3.6).toFixed(0) + ' km/h)', 'g') : '') +
-      r('APOASTRO', blind ? '—' : el.bound ? fmtD(el.apAlt) : '—') + r('PERIASTRO', blind ? '—' : fmtD(el.peAlt)) + r('ESTADO', blind ? (v.noLink ? 'SEM ENLACE' : 'SEM SINAL') : orb[0], blind ? 'r' : orb[1]) + '</div>' +
+      r('ALTITUDE', fmtD(Sim.groundAlt(w, v))) + r('VEL. SUP.', Sim.surfaceSpeed(w, v).toFixed(0) + ' m/s') + r('VEL. VERT.', fix(vs, 0) + ' m/s') + r('VEL. ORB.', Math.hypot(v.vx, v.vy).toFixed(0) + ' m/s') + (v.driveF > 0 && v.landed ? r('ROVER', Math.abs(v.drvV || 0).toFixed(1) + ' m/s (' + (Math.abs(v.drvV || 0) * 3.6).toFixed(0) + ' km/h)', 'g') : '') +
+      r('APOASTRO', blind ? '—' : el.bound ? fmtD(el.apAlt) : '—') + r('PERIASTRO', blind || (v.landed && el.peAlt < 0) ? '—' : fmtD(el.peAlt)) + r('ESTADO', blind ? (v.noLink ? 'SEM ENLACE' : 'SEM SINAL') : orb[0], blind ? 'r' : orb[1]) + '</div>' +
       `<div class="tl tl4">` + r('COMB.', blind ? '—' : fp.toFixed(0) + '%', !blind && fp < 10 ? 'r' : '') + r('BAT.', blind ? '—' : bp.toFixed(0) + '%', !blind && bp < 10 && v.batCap ? 'r' : '') +
-      r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', blind ? '—' : (v.powerW >= 0 ? '+' : '') + (v.powerW || 0).toFixed(0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + (v.heatTol && v.T > 0.5 * v.heatTol ? '/' + v.heatTol.toFixed(0) : '') + 'K', hot ? 'r' : '') + (v.aeroG > 0.05 ? r('DESACEL.', v.aeroG.toFixed(v.aeroG < 10 ? 1 : 0) + ' g', v.aeroG > 4 ? 'r' : '') : '') +
+      r('ACEL.', (v.throttle * 100).toFixed(0) + '%') + r('ENERG.', blind ? '—' : (fix(v.powerW || 0, 0)[0] === '-' ? '' : '+') + fix(v.powerW || 0, 0) + 'W') + r('EST.', stg) + r('SAS', SASN[v.sas]) + r('TEMP.', v.T.toFixed(0) + (v.heatTol && v.T > 0.5 * v.heatTol ? '/' + v.heatTol.toFixed(0) : '') + 'K', hot ? 'r' : '') + (v.aeroG > 0.05 ? r('DESACEL.', v.aeroG.toFixed(v.aeroG < 10 ? 1 : 0) + ' g', v.aeroG > 4 ? 'r' : '') : '') +
       r('SINAL', blind ? 'NENHUM' : (chain && chain.length > 2 ? chain.length - 2 + ' relé' + (chain.length > 3 ? 's' : '') : 'direto'), blind ? 'r' : 'g') + r('PQD', chs, chs === 'ABERTO' ? 'g' : '') + r('AOA', aoa) + r('Δv', blind ? '—' : (() => { const dv = Sim.currentDv(w, v); return dv == null ? '—' : dv.toFixed(0) + ' m/s'; })()) + r('MACH', mach) + r('Q', qdyn) + r('TEMPO', fmtT(v.age) + (warp > 1 ? ' x' + warp : '') + (F.paused ? ' ||' : ''), warp > 1 ? 'a' : '') +
       tgt + (F.msgs.length ? '<div class="msgs">' + F.msgs.slice(-2).map(m => esc(m.text)).join('<br>') + '</div>' : '') + '</div>';
     { let dg = null; 
@@ -1118,7 +1119,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.28 (build 183)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.29 (build 184)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>

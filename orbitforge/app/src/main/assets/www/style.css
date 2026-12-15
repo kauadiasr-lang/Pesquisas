@@ -529,9 +529,44 @@ body[data-scr=flight] #nf{top:34%}
   .tpanel .nudge{grid-template-columns:repeat(4,44px)}
   .binfo{max-height:none!important;overflow:visible!important;font-size:10.5px!important;line-height:1.32!important;padding:4px 8px!important}
 }
-@media (orientation:portrait) and (max-width:700px){.toolbar select{max-width:34%!important}}
+@media (orientation:portrait) and (max-width:700px){.toolbar select{max-width:34%!important;text-overflow:ellipsis}}
 
 .failcause{font-weight:600;margin:6px 0 8px}
 .failtips{text-align:left;background:rgba(255,255,255,.05);border-left:3px solid var(--acc);border-radius:6px;padding:8px 10px;margin:0 0 12px;max-width:440px}
 .failtips ul{margin:6px 0 0;padding-left:18px}
 .failtips li{margin:3px 0;line-height:1.35}
+
+/* 0.32.29 — passe de interface: nada corta, nada se sobrepõe (mesmo estilo) */
+/* barra superior do voo cabe inteira em telas de 371–420 px (antes o botão ⋯ ficava para fora) */
+@media (orientation:portrait) and (max-width:700px){
+  #ctl{max-width:calc(100% - 16px)!important;box-sizing:border-box}
+  #ctl .btn:not(.ib){flex:0 0 auto}
+  #ctl #bwarp{min-width:30px}
+  #ctl .ib{flex:1 1 36px;min-width:30px;max-width:40px;width:auto}
+}
+/* rótulo da barra de combustível, como a do GÁS */
+.fuelbar span{position:absolute;left:-8px;right:-8px;top:-15px;text-align:center;font:500 8px system-ui;letter-spacing:.08em;color:rgba(235,243,255,.62)}
+/* paisagem baixa: ferramentas da montagem em 7 colunas, sem a fileira de setas escondida atrás da paleta */
+@media (orientation:landscape) and (max-height:430px){
+  .tpanel{width:auto!important;overflow:visible!important}
+  .tpanel .ibar{grid-template-columns:repeat(7,44px)}
+}
+/* dica do voo em paisagem: embaixo, sem cobrir o painel de dados nem o aviso de contrato */
+@media (orientation:landscape) and (max-height:520px){#coach{top:auto;bottom:92px}body.inmap #coach{bottom:142px}}
+/* tabela de análise: números e unidades não quebram; em tela estreita a tabela rola em vez de cortar o Δv */
+.tbl td{white-space:nowrap}
+.overlay .box .tbl{display:block;overflow-x:auto;max-width:100%}
+@media (max-width:480px){.tbl{font-size:11.5px}.tbl th,.tbl td{padding:5px 3px}.tbl td{white-space:normal}.tbl td b{white-space:nowrap}}
+/* barra de corpos do mapa: indica que rola */
+.mapbar{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent)}
+.mapbar::after{content:"";flex:0 0 18px}
+@media (max-width:340px){.tbl{font-size:10.5px}.tbl th,.tbl td{padding:4px 2px}.overlay .box{padding-left:12px;padding-right:12px}}
+/* telas de até 370 px: a barra do voo agora encolhe em vez de quebrar em 2 linhas (a 2ª linha cobria o topo do painel do mapa) */
+@media (orientation:portrait) and (max-width:370px){
+  #ctl{flex-wrap:nowrap!important;border-radius:28px}
+  .hud{top:62px!important}
+  #ctl .ib{min-width:26px}
+  #ctl .btn:not(.ib){padding:6px 4px}
+}
+/* aviso de contrato cumprido abaixo do painel de dados em telas baixas (antes cobria a altitude) */
+body[data-scr=flight] #nf{top:34%;top:max(34%,224px)}
