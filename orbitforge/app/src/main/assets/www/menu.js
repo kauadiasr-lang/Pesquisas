@@ -11,7 +11,8 @@
   };
   const money = v => v == null ? '' : '$ ' + Math.round(v).toLocaleString('pt-BR');
   const MODE = { career: ['CARREIRA', 'c'], sandbox: ['SANDBOX', 's'] };
-  let host = null, cb = null, view = 'main', nw = null, sheet = null, confirmDel = null, renaming = null;
+  let host = null, cb = null, view = 'main', nw = null, sheet = null, confirmDel = null, renaming = null, pend = null, impTxt = '';
+  const scriptMods = ms => (Array.isArray(ms) ? ms : []).filter(m => m && typeof m === 'object' && m.enabled !== false && !m.scriptOff && m.script && String(m.script).trim());
   function bg() {
     const c = host.querySelector('canvas'); if (!c) return; const d = Math.min(window.devicePixelRatio || 1, 1.5), w = host.clientWidth || 360, h = host.clientHeight || 640;
     c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d'); x.scale(d, d);
@@ -45,7 +46,7 @@
       const bits = [hard ? 'Difícil ×2' : m[0].charAt(0) + m[0].slice(1).toLowerCase()]; if (sm.mode === 'career') { if (sm.funds != null) bits.push(money(sm.funds)); bits.push(sm.done + ' ' + (sm.done === 1 ? 'missão' : 'missões')); } else bits.push((sm.designs || 0) + ' projetos'); if (sm.flying) bits.push('voo em andamento'); if (w.id === act) bits.push('aberto agora'); const meta = bits.join(' · ');
       return `<div class="mn-fold ${hard ? 'h' : m[1]}"><span class="mn-tb">${hard ? 'DIFÍCIL ×2' : m[0]}</span><button class="mn-open" data-m="open" data-id="${w.id}"><b>${esc(w.name)}</b><small>${esc(meta)}</small></button><span class="mn-no">Nº ${String(i + 1).padStart(3, '0')}</span><button class="mn-dots" data-m="sheet" data-id="${w.id}" aria-label="Opções do mundo ${esc(w.name)}">${ICON.more}</button></div>`;
     }).join('');
-    return `<div class="mn-hd"><button class="mn-back" data-m="main" aria-label="Voltar">‹</button><span>Arquivo de mundos</span><em>${W.list().length} / 12</em></div><div class="mn-scroll">${items}<button class="mn-b dash" data-m="new">${ICON.add}<span>Abrir novo arquivo</span></button><p class="mn-hint">Toque no arquivo para entrar. Os três pontos abrem renomear, duplicar e excluir.</p></div>`;
+    return `<div class="mn-hd"><button class="mn-back" data-m="main" aria-label="Voltar">‹</button><span>Arquivo de mundos</span><em>${W.list().length} / 12</em></div><div class="mn-scroll">${items}<button class="mn-b dash" data-m="new">${ICON.add}<span>Abrir novo arquivo</span></button><button class="mn-b dash" data-m="imp">${ICON.doc}<span>Importar mundo<small>Cole um mundo exportado</small></span></button><p class="mn-hint">Toque no arquivo para entrar. Os três pontos abrem renomear, duplicar, exportar e excluir.</p></div>`;
   }
   function newHtml() {
     const hu = W.profile().hardUnlocked, seg = (k, t, s, lock) => `<button class="mn-o ${nw.mode === k ? 'on' : ''} ${lock ? 'lk' : ''}" data-m="mode" data-k="${k}" aria-pressed="${nw.mode === k}">${lock ? ICON.lock : ''}<b>${t}</b><small>${s}</small></button>`;
@@ -65,11 +66,25 @@
     if (confirmDel) return `<div class="mn-ov" data-m="sheetx"><div class="mn-box" data-stop="1"><h2>Excluir “${esc(w.name)}”?</h2><p>Todo o progresso, projetos e naves em voo deste mundo serão apagados. Não dá para desfazer.</p><div class="mn-row"><button class="mn-b" data-m="sheetx"><span>Cancelar</span></button><button class="mn-b dng" data-m="delok" data-id="${w.id}"><span>Excluir</span></button></div></div></div>`;
     if (renaming) return `<div class="mn-ov" data-m="sheetx"><div class="mn-box" data-stop="1"><h2>Renomear</h2><input id="mn-rn" class="mn-inp" maxlength="28" value="${esc(w.name)}" autocomplete="off"><div class="mn-row"><button class="mn-b" data-m="sheetx"><span>Cancelar</span></button><button class="mn-b pri" data-m="rnok" data-id="${w.id}"><span>Salvar</span></button></div></div></div>`;
     const only = W.list().length <= 1;
-    return `<div class="mn-ov" data-m="sheetx"><div class="mn-box" data-stop="1"><h2>${esc(w.name)}</h2><div class="mn-list"><button class="mn-b" data-m="rn" data-id="${w.id}"><span>Renomear</span></button><button class="mn-b" data-m="dup" data-id="${w.id}"><span>Duplicar</span></button><button class="mn-b dng" data-m="del" data-id="${w.id}" ${only ? 'disabled' : ''}><span>Excluir${only ? '<small>é o único mundo</small>' : ''}</span></button><button class="mn-b" data-m="sheetx"><span>Fechar</span></button></div></div></div>`;
+    return `<div class="mn-ov" data-m="sheetx"><div class="mn-box" data-stop="1"><h2>${esc(w.name)}</h2><div class="mn-list"><button class="mn-b" data-m="rn" data-id="${w.id}"><span>Renomear</span></button><button class="mn-b" data-m="dup" data-id="${w.id}"><span>Duplicar</span></button><button class="mn-b" data-m="exp" data-id="${w.id}"><span>Exportar<small>Copia o mundo com as naves em voo</small></span></button><button class="mn-b dng" data-m="del" data-id="${w.id}" ${only ? 'disabled' : ''}><span>Excluir${only ? '<small>é o único mundo</small>' : ''}</span></button><button class="mn-b" data-m="sheetx"><span>Fechar</span></button></div></div></div>`;
+  }
+  function impHtml() {
+    return `<div class="mn-hd"><button class="mn-back" data-m="worlds" aria-label="Voltar">‹</button><span>Importar mundo</span></div><div class="mn-scroll">
+      <label class="mn-lb" for="mn-imp">Mundo exportado</label><textarea id="mn-imp" class="mn-inp mn-ta" placeholder="Cole aqui o texto copiado em Exportar" autocomplete="off" spellcheck="false">${esc(impTxt)}</textarea>
+      <p class="mn-hint">Vira um mundo novo na lista, com progresso, projetos e naves nas mesmas posições. Nenhum mundo existente é alterado.</p>
+      <div class="mn-bot"><button class="mn-b pri" data-m="impok"><span>Importar</span></button>${cb && cb.crowd ? '<button class="mn-b" data-m="crowd"><span>Criar mundo de teste<small>Superlotado: o limite de 40 naves, para testar desempenho</small></span></button>' : ''}</div></div>`;
+  }
+  function pendHtml() {
+    if (!pend) return ''; const list = scriptMods(pend.save.mods);
+    return `<div class="mn-ov" data-m="pendx"><div class="mn-box" data-stop="1"><h2>Este arquivo traz scripts</h2><p>Scripts de mod rodam código dentro do jogo e podem alterar ou apagar seu progresso. Só ative se você confia em quem enviou.</p><p>${list.map(m => '<b>' + esc(m.name || m.id || 'mod') + '</b>').join(' · ')}</p><div class="mn-list"><button class="mn-b pri" data-m="pendoff"><span>Importar com scripts desligados</span></button><button class="mn-b" data-m="pendon"><span>Importar e ativar scripts</span></button><button class="mn-b" data-m="pendx"><span>Cancelar</span></button></div></div></div>`;
+  }
+  function doImport(o) {
+    let w; try { w = W.importWorld(o); } catch (e) { toast(e.message); return render(); }
+    impTxt = ''; pend = null; view = 'worlds'; toast('Mundo importado: ' + w.name + (o.droppedFlight ? ' (voo salvo inválido descartado)' : '')); return render();
   }
   function render() {
-    if (!host) return; const v = view === 'worlds' ? worldsHtml() : view === 'new' ? newHtml() : mainHtml();
-    const bd = host.querySelector('.mn-body'); bd.classList.toggle('dim', view !== 'main'); bd.innerHTML = v + sheetHtml();
+    if (!host) return; const v = view === 'worlds' ? worldsHtml() : view === 'new' ? newHtml() : view === 'imp' ? impHtml() : mainHtml();
+    const bd = host.querySelector('.mn-body'); bd.classList.toggle('dim', view !== 'main'); bd.innerHTML = v + sheetHtml() + pendHtml();
     const f = host.querySelector('#mn-rn'); if (f) { f.focus(); f.select(); }
   }
   function toast(m) { if (cb && cb.toast) cb.toast(m); }
@@ -97,6 +112,12 @@
     if (m === 'rnok') { const f = host.querySelector('#mn-rn'); if (f && W.rename(id, f.value)) { sheet = null; renaming = null; render(); } else toast('Digite um nome'); return; }
     if (m === 'dup') { const w = W.duplicate(id); sheet = null; if (!w) toast('Não foi possível duplicar (limite de 12 ou sem espaço)'); else toast('Duplicado: ' + w.name); return render(); }
     if (m === 'del') { confirmDel = true; return render(); }
+    if (m === 'exp') { const txt = W.exportWorld(id); sheet = null; if (!txt) { toast('Não foi possível exportar este mundo'); return render(); } if (cb && cb.copy) cb.copy(txt); else toast('Sem área de transferência'); render(); return; }
+    if (m === 'imp') { impTxt = ''; if (cb && cb.paste) { try { const t = cb.paste(); if (t && /orbitforgeWorld/.test(t)) impTxt = t; } catch (e) { } } view = 'imp'; return render(); }
+    if (m === 'impok') { const f = host.querySelector('#mn-imp'); impTxt = f ? f.value : impTxt; let o; try { o = W.parseWorld(impTxt); } catch (e) { toast(e.message); return; } if (scriptMods(o.save.mods).length) { pend = o; return render(); } return doImport(o); }
+    if (m === 'crowd') { let o; try { o = cb.crowd(); } catch (e) { toast('Falhou: ' + e.message); return; } return doImport(o); }
+    if (m === 'pendx') { if (t.classList.contains('mn-ov') && e.target !== t) return; pend = null; return render(); }
+    if (m === 'pendoff' || m === 'pendon') { const o = pend; pend = null; if (!o) return render(); if (m === 'pendoff') for (const md of scriptMods(o.save.mods)) md.scriptOff = true; return doImport(o); }
     if (m === 'delok') { const was = W.active().id === id; const ok = W.remove(id); sheet = null; confirmDel = null; if (!ok) { toast('Não foi possível excluir'); return render(); } if (was) { try { sessionStorage.removeItem('of.enter'); } catch (e) { } location.reload(); return; } toast('Mundo excluído'); return render(); }
   }
   function show(v) { if (!host) return; view = v || 'main'; sheet = null; confirmDel = null; renaming = null; host.hidden = false; document.body.classList.add('inmenu'); render(); bg(); }
@@ -105,11 +126,11 @@
     cb = o || {}; host = document.createElement('div'); host.id = 'menu'; host.hidden = true; host.setAttribute('role', 'dialog'); host.setAttribute('aria-label', 'Menu inicial');
     host.innerHTML = '<canvas></canvas><div class="mn-body"></div>'; document.body.appendChild(host);
     host.addEventListener('click', click);
-    host.addEventListener('input', e => { if (e.target.id === 'mn-name' && nw) nw.name = e.target.value; });
+    host.addEventListener('input', e => { if (e.target.id === 'mn-name' && nw) nw.name = e.target.value; if (e.target.id === 'mn-imp') impTxt = e.target.value; });
     host.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'mn-name') { e.preventDefault(); host.querySelector('[data-m="create"]').click(); } if (e.key === 'Enter' && e.target.id === 'mn-rn') { e.preventDefault(); host.querySelector('[data-m="rnok"]').click(); } });
     window.addEventListener('resize', () => { if (!host.hidden) bg(); });
   }
   /** voltar (Android): sub-telas voltam ao menu principal; no principal devolve false (o app decide) */
-  function back() { if (!host || host.hidden) return false; if (sheet) { sheet = null; confirmDel = null; renaming = null; render(); return true; } if (view !== 'main') { view = 'main'; render(); return true; } return false; }
+  function back() { if (!host || host.hidden) return false; if (pend) { pend = null; render(); return true; } if (view === 'imp') { view = 'worlds'; render(); return true; } if (sheet) { sheet = null; confirmDel = null; renaming = null; render(); return true; } if (view !== 'main') { view = 'main'; render(); return true; } return false; }
   window.OFMenu = { init, show, hide, back, isOpen: () => !!host && !host.hidden };
 })();

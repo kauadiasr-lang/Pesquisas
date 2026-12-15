@@ -3,6 +3,12 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.32
+- **Exportar e importar mundos** (Meus mundos › ⋮ › Exportar; Meus mundos › Importar mundo): copia o mundo inteiro — progresso, projetos e as naves em voo com posição e velocidade — e cola como um mundo novo, sem mexer nos outros. Mundo com scripts de mod pergunta antes (padrão: scripts desligados).
+- **Mundo de teste superlotado** (Importar mundo › Criar mundo de teste): o limite de 40 naves — 8 na plataforma, 14 em fila na mesma órbita da nave ativa, 10 espalhadas em órbitas da Terra e 8 em volta da Luna — para medir desempenho.
+- Corrigido: com o mundo no limite de 40 naves, soltar um estágio apagava em silêncio a nave mais antiga do jogador (podia ser uma estação). Agora só some o destroço mais antigo.
+- Desempenho com muitas naves: naves pousadas paradas e longe de qualquer nave ativa deixam de recalcular o contato com o chão a cada subpasso; pintura das peças memorizada. Teste novo `tests/ui/worldio.js`.
+
 ## Novidades 0.32.31
 - Importar progresso ou mod que traz script agora mostra um aviso antes de rodar código de terceiros. O padrão importa com os scripts desligados: peças, planetas e regras do mod continuam valendo. Dá para ligar depois em Oficina › Mods ("Ligar script"). Teste novo `tests/ui/modscript.js`.
 - Ficha da loja (`STORE.md`) atualizada: 39 missões (antes dizia 19), 4 planetas e 10 luas além da Terra (antes "quatro luas"), sem prometer pouso nos gigantes gasosos.

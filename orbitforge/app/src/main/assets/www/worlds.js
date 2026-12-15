@@ -59,6 +59,32 @@
       if (!o) return { mode: w ? w.mode : 'career', hard: w ? w.hard : false, funds: null, done: 0, designs: 0, flying };
       return { mode: o.mode === 'free' ? 'sandbox' : 'career', hard: !!o.hard || (w ? w.hard && w.fresh : false), funds: isFinite(o.funds) ? o.funds : null, done: o.missions && typeof o.missions === 'object' ? Object.keys(o.missions).length : 0, designs: o.designs.length, flying };
     },
+    /** texto para exportar o mundo inteiro: progresso + voo salvo (naves com posições e velocidades) */
+    exportWorld(id) {
+      const w = get().list.find(q => q.id === id), s = store(); if (!w || !s) return null; let save = null, flight = null;
+      for (const k of [keyFor(id), keyFor(id) + '.bak']) { try { save = JSON.parse(s.getItem(k) || 'null'); } catch (e) { save = null; } if (save && Array.isArray(save.designs)) break; save = null; }
+      if (!save) return null; for (const k of [flightKeyFor(id), flightKeyFor(id) + '.bak']) { try { flight = JSON.parse(s.getItem(k) || 'null'); } catch (e) { flight = null; } if (flight && flight.v === 1 && flight.w) break; flight = null; }
+      return JSON.stringify({ orbitforgeWorld: 1, name: w.name, mode: w.mode, hard: w.hard, save, flight });
+    },
+    /** lê o texto de um mundo exportado; lança Error com mensagem para o jogador */
+    parseWorld(txt) {
+      let o; try { o = JSON.parse(String(txt || '').trim()); } catch (e) { throw new Error('Texto inválido: cole o mundo exportado inteiro'); }
+      if (!o || typeof o !== 'object' || o.orbitforgeWorld !== 1) throw new Error('Não é um mundo do Orbitforge');
+      const sv = o.save; if (!sv || typeof sv !== 'object' || !Array.isArray(sv.designs) || !sv.designs.length || !sv.designs.every(d => d && Array.isArray(d.parts))) throw new Error('Mundo sem projetos válidos');
+      if (sv.mods != null && !Array.isArray(sv.mods)) throw new Error('Mundo com lista de mods inválida');
+      let fl = o.flight; if (fl != null) { const okW = fl && fl.v === 1 && typeof fl.w === 'string' && (() => { try { const ww = JSON.parse(fl.w); return ww && Array.isArray(ww.vessels); } catch (e) { return false; } })(); if (!okW) fl = null; }
+      return { name: String(o.name || 'Mundo importado').slice(0, 28), mode: MODES.includes(o.mode) ? o.mode : (sv.mode === 'free' ? 'sandbox' : 'career'), hard: !!o.hard, save: sv, flight: fl, droppedFlight: o.flight != null && !fl };
+    },
+    /** cria um mundo novo com o conteúdo lido por parseWorld; devolve o registro ou lança Error */
+    importWorld(o) {
+      const R = get(); if (R.list.length >= 12) throw new Error('Limite de 12 mundos: exclua algum');
+      let name = o.name; if (R.list.some(w => w.name === name)) name = (name + ' (importado)').slice(0, 28);
+      const w = clean({ id: uid(), name, mode: o.mode, hard: !!o.hard && o.mode === 'career', fresh: false, created: Date.now(), played: Date.now() }), s = store();
+      if (!w || !s) throw new Error('Armazenamento indisponível');
+      try { s.setItem(keyFor(w.id), JSON.stringify(o.save)); if (o.flight) s.setItem(flightKeyFor(w.id), JSON.stringify(o.flight)); }
+      catch (e) { try { s.removeItem(keyFor(w.id)); s.removeItem(flightKeyFor(w.id)); } catch (e2) { } throw new Error('Sem espaço para salvar este mundo'); }
+      R.list.push(w); save(); return w;
+    },
     profile() { const p = rd(PK); return { hardUnlocked: !!(p && p.hardUnlocked), done: (p && +p.done) || 0 }; },
     setProfile(patch) { const p = Object.assign(api.profile(), patch); wr(PK, p); return p; },
     _reset() { reg = null; }

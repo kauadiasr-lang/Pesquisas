@@ -39,7 +39,12 @@
   const PATS = ['band', 'chev', 'check', 'dots', 'none'], EMBS = ['none', 'star', 'bolt', 'ring', 'flag'];
   const strHash = s => [...String(s || '')].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 17);
   /** pintura efetiva: o que o jogador escolheu; o resto vem de uma semente (nome do projeto), então cada foguete nasce diferente */
+  const RPC = new WeakMap(); // pintura resolvida por objeto (chamada por peça a cada quadro; com dezenas de naves o hash do nome pesava)
   function resolvePaint(p) {
+    if (p && typeof p === 'object') { const c = RPC.get(p); if (c && c.s === p.seed && c.h === p.hull && c.a === p.acc && c.p === p.pat && c.t === p.text && c.e === p.emb) return c.r; const r = resolvePaint0(p); RPC.set(p, { s: p.seed, h: p.hull, a: p.acc, p: p.pat, t: p.text, e: p.emb, r }); return r; }
+    return resolvePaint0(p);
+  }
+  function resolvePaint0(p) {
     p = p || {}; const sd = Math.abs(strHash(p.seed)), pick = (arr, k) => arr[(sd >> k) % arr.length];
     const acc = p.acc || pick(ACCS, 3);
     return { hull: p.hull || pick(HULLS, 0), acc, acc2: shade(acc, -0.38), pat: p.pat && p.pat !== 'auto' ? p.pat : pick(['band', 'none', 'band', 'chev'], 6), text: String(p.text || '').slice(0, 14), emb: p.emb || 'none' };

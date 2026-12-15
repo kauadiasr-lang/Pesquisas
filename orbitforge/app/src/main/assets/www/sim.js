@@ -926,8 +926,13 @@
     let maxStep = 2; for (const v of live) maxStep = Math.min(maxStep, v === w.active || (!warped && fine(w, v)) ? maxStepFor(w, v) : 2);
     let n = Math.max(1, Math.ceil(dtTotal / maxStep)); if (n > 500) n = 500;
     const dt = dtTotal / n, fineSub = dt <= 0.05;
+    // nave pousada parada (sem motor, sem carga/coleta) não precisa de física: só acompanha o chão. Ela é reposicionada a cada subpasso apenas se alguma
+    // nave ativa estiver a menos de 3 km (para colisões no meio do passo); longe disso basta o reposicionamento do fim do passo (mesmo resultado, bem mais barato com muitas naves)
+    const idle = new Set(), near = new Set(), awake = [];
+    for (const v of live) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0) && !(v.drillRate > 0) && !(v.isruRate > 0)) idle.add(v); else awake.push(v); }
+    for (const v of idle) for (const o of awake) if (o.body === v.body && Math.abs(o.x - v.x) < 3000 && Math.abs(o.y - v.y) < 3000) { near.add(v); break; }
     for (let i = 0; i < n; i++) {
-      for (const v of live) if (!v.dead) { if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0) && !(v.drillRate > 0) && !(v.isruRate > 0)) { placeLanded(w, v, w.bodies[v.body]); idleCharge(w, v, dt); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
+      for (const v of live) if (!v.dead) { if (idle.has(v)) { if (near.has(v)) placeLanded(w, v, w.bodies[v.body]); idleCharge(w, v, dt); continue; } stepVessel(w, v, dt, v === w.active ? ctl : null); }
       w.t += dt;
       // contato entre naves, jato sobre estágios soltos e paraquedas automático: a cada SUBPASSO fino (antes era uma vez por quadro — o resultado de um esbarrão
       // mudava com a taxa de quadros, 30 × 60 fps, e com o tempo acelerado naves rápidas podiam atravessar umas às outras entre dois quadros). Em passo grosso (espaço), uma vez no fim.
@@ -941,7 +946,7 @@
     // limpeza
     const dead = w.vessels.filter(v => v.dead && v !== w.active);
     if (dead.length) w.vessels = w.vessels.filter(v => !dead.includes(v));
-    while (w.vessels.length > w.S.maxVessels) { const k = w.vessels.findIndex(v => v !== w.active); if (k < 0) break; w.vessels.splice(k, 1); }
+    while (w.vessels.length > w.S.maxVessels) { const k = w.vessels.findIndex(v => v !== w.active && v.debris); if (k < 0) break; w.vessels.splice(k, 1); } // acima do limite só some destroço (o mais antigo); satélites, estações e rovers do jogador nunca são apagados
   }
   /** pontos (centros de peça + raio) no referencial do corpo */
   function hitCircles(v) { const ca = Math.cos(v.ang), sa = Math.sin(v.ang); return v.parts.map(p => { const [ox, oy] = rot(p.lx, p.ly, v.ang); return [v.x + ox, v.y + oy, 0.42 * Math.min(p.def.w, p.def.h) + 0.15]; }); }

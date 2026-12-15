@@ -584,3 +584,4 @@ body[data-scr=flight] #nf{top:34%;top:max(34%,224px)}
 /* 0.32.31 — aviso de scripts */
 .scrlist{list-style:none;padding:0;margin:6px 0;text-align:center}
 .scrlist li{margin:2px 0}
+#menu .mn-ta{min-height:140px;resize:vertical;font:12px/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all}

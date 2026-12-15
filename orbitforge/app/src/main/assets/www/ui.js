@@ -1120,7 +1120,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.31 (build 186)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.32 (build 187)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
@@ -1142,6 +1142,21 @@
   }
 
   // ═════════════════════════ EVENTOS GLOBAIS ═════════════════════════
+  /** mundo de teste superlotado (desempenho): o limite de naves do mundo (40) — 8 na plataforma, 14 em fila na mesma órbita em volta da nave ativa, 10 espalhadas em órbitas da Terra e 8 em volta da Luna */
+  function crowdWorld() {
+    const w = Sim.makeWorld(clone(Sim.buildConfig(D, [], { scale: 1 }))), H = w.bodies[w.rootId], ds = D.designs.filter(d => !Sim.validateDesign(w, d).length);
+    if (!ds.length) throw new Error('sem projetos válidos'); let k = 0; const pick = () => clone(ds[k++ % ds.length]);
+    const put = (v, B, r, th) => { const sp = Math.sqrt(B.mu / r); v.landed = false; v.body = B.id; v.x = r * Math.cos(th); v.y = r * Math.sin(th); v.vx = -sp * Math.sin(th); v.vy = sp * Math.cos(th); v.ang = th - Math.PI / 2; v.holdAng = v.ang; v.throttle = 0; };
+    const NV = w.S.maxVessels || 40, nPad = Math.round(NV * 0.2), nQ = Math.round(NV * 0.35), nO = Math.round(NV * 0.25), nL = NV - nPad - nQ - nO;
+    for (let i = 0; i < nPad; i++) Sim.launch(w, pick(), { angle: Math.PI / 2 + (i - nPad / 2) * 45 / H.radius });
+    const r0 = H.radius + 120000; let act = null;
+    for (let i = 0; i < nQ; i++) { const v = Sim.launch(w, pick()); put(v, H, r0 + (i % 2) * 60, Math.PI / 2 + (i - (nQ >> 1)) * 70 / r0); if (i === nQ >> 1) act = v; }
+    for (let i = 0; i < nO; i++) put(Sim.launch(w, pick()), H, H.radius + 140000 + i * 9000, i * 0.7);
+    const L = w.bodies.luna; if (L) for (let i = 0; i < nL; i++) put(Sim.launch(w, pick()), L, L.radius + 20000 + i * 1500, i * 0.4);
+    w.active = act || w.vessels[0];
+    const S = { maxAlt: 0, stages: 0, orbitedHome: false, landedHome: false, orbited: {}, landedOn: {}, visited: {} };
+    return { name: 'Teste superlotado', mode: 'sandbox', hard: false, save: { designs: clone(D.designs), mods: [], cur: 0, ver: SAVE_VER, mode: 'free', tour: 1, guide: 1 }, flight: { v: 1, ver: 1, w: Sim.serialize(w), S, zoom: 0.4, saved: Date.now() } };
+  }
   function copyText(t) { if (N && N.copy) N.copy(t); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Copiado'), () => modal(`<p>Copie manualmente:</p><textarea readonly style="min-height:160px">${esc(t)}</textarea>`)); else modal(`<textarea readonly style="min-height:160px">${esc(t)}</textarea>`); }
   const PAT_L = { band: 'Faixa', chev: 'Setas', check: 'Xadrez', dots: 'Pontos', none: 'Nenhum' }, EMB_L = { none: 'Nenhum', star: 'Estrela', bolt: 'Raio', ring: 'Anel', flag: 'Bandeira' };
   function paintPrev() {
@@ -1405,7 +1420,7 @@
   if (window.OFMenu) {
     if (window.OFNotify) { const openMis = () => { if (F && ui.screen === 'flight' && !F.over) { F.paused = true; saveFlight(); } go('missions'); }; OFNotify.init({ hold: () => !!(document.querySelector('#main .overlay') || ui.screen === 'missions' || (F && ui.screen === 'flight' && F.over)), open: openMis, openSet: () => { go('build'); }, sound: () => { try { window.OFAudio && OFAudio.sfx('chime'); } catch (e) { } } }); }
     try { checkSets(true); } catch (e) { }
-    OFMenu.init({ toast, enter: afterEnter, exit: () => { if (N && N.exit) N.exit(); else { try { window.close(); } catch (e) { } } } });
+    OFMenu.init({ toast, enter: afterEnter, crowd: crowdWorld, paste: () => (N && N.paste ? N.paste() : ''), copy: t => { if (N && N.copy) N.copy(t); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Mundo copiado'), () => toast('Não foi possível copiar')); else toast('Sem área de transferência'); }, exit: () => { if (N && N.exit) N.exit(); else { try { window.close(); } catch (e) { } } } });
     let skip = null; try { skip = sessionStorage.getItem('of.enter'); sessionStorage.removeItem('of.enter'); } catch (e) { }
     if (skip || (navigator.webdriver && !/[?&]menu=1/.test(location.search))) afterEnter(skip && skip !== '1' ? skip : null); else OFMenu.show('main');
   } else afterEnter(null);
