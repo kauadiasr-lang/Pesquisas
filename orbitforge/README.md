@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.28
+- Corrigido: projeto ou salvamento malformado (sem lista de peças, peça vazia, sem posição) agora dá uma mensagem clara ("Projeto inválido: peça 3 sem posição", "Save inválido") em vez de erro interno; coordenada inválida não deixa mais o foguete com posição NaN.
+- "Colar projeto" passa pelo mesmo filtro do importador de blueprint. Teste novo `tests/edge.js` (54 checagens).
+
 ## Novidades 0.32.27
 - **Todas as 98 peças testadas em 7 cenários** (`tests/parts.js`): montagem, plataforma, subida, órbita com salto de tempo, toque no chão, salvar/restaurar e a função de cada tipo. 686 cenários.
 - Corrigido: a força do "corpo" do foguete usava a largura da peça mais larga em vez da do nariz. Motores largos ou laterais na base deixavam o foguete instável no voo enquanto o editor o mostrava estável; com aletas ele capotava e se partia já com empuxo 6× o peso. Agora editor e voo concordam.

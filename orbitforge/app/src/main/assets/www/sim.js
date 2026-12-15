@@ -160,9 +160,20 @@
         fuel: (def.fuel || 0) * w.S.fuelMul, active: false, fired: false, deployed: false, ext: def.type === 'solar' ? 0 : undefined, sep: d.sep != null ? d.sep : undefined };
     });
   }
+  /** checagem estrutural (dados colados/importados): devolve mensagem clara em vez de TypeError lá dentro */
+  function designError(design) {
+    if (!design || typeof design !== 'object' || !Array.isArray(design.parts)) return 'Projeto inválido: sem lista de peças';
+    for (let i = 0; i < design.parts.length; i++) {
+      const p = design.parts[i];
+      if (!p || typeof p !== 'object' || typeof p.pid !== 'string') return 'Projeto inválido: peça ' + (i + 1) + ' sem identificador';
+      if (!isFinite(p.x) || !isFinite(p.y) || p.x === null || p.y === null || p.x === '' || p.y === '') return 'Projeto inválido: peça ' + (i + 1) + ' (' + p.pid + ') sem posição';
+    }
+    return null;
+  }
   /** valida o projeto: sobreposição, conectividade, existência de cápsula */
   function validateDesign(w, design) {
     const errs = [];
+    { const de = designError(design); if (de) return [de]; }
     if (!design.parts.length) return ['Projeto vazio'];
     let ps; try { ps = instParts(w, design); } catch (e) { return [e.message]; }
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
@@ -176,7 +187,7 @@
   }
   /** avisos de projeto que NÃO impedem o lançamento (o jogador decide): motor que nunca acende ou que não tem tanque ligado */
   function designWarnings(w, design) {
-    const out = []; let ps; try { ps = instParts(w, design); } catch (e) { return out; }
+    const out = []; if (designError(design)) return out; let ps; try { ps = instParts(w, design); } catch (e) { return out; }
     const eng = ps.filter(p => p.def.type === 'engine' && !p.def.rockCap);
     if (eng.length && !ps.some(p => (p.def.type === 'engine' || p.def.type === 'srb') && p.stage < 99)) out.push('Nenhum motor está em um estágio: o botão ESTÁGIO não vai acendê-los.');
     const v = { parts: ps };
@@ -620,6 +631,7 @@
   }
   /** análise estática para o editor: centro de massa, de pressão e de empuxo */
   function analyze(w, design) {
+    if (designError(design)) return null;
     if (design.parts.some(p => !w.parts[p.pid])) design = Object.assign({}, design, { parts: design.parts.filter(p => w.parts[p.pid]) });
     const ps = instParts(w, design); if (!ps.length) return null;
     let m = 0, cx = 0, cy = 0; for (const p of ps) { p.mass = (p.def.dryMass || 0) + p.fuel; p.cx = p.gx + p.w / 2; p.cy = p.gy + p.h / 2; m += p.mass; cx += p.mass * p.cx; cy += p.mass * p.cy; }
@@ -1058,7 +1070,9 @@
     return JSON.stringify({ t: w.t, nextId: w.nextId, activeId: w.active ? w.active.id : null, vessels: w.vessels }, rep);
   }
   function restore(cfg, json) {
-    const d = JSON.parse(json), w = makeWorld(cfg); w.t = d.t; w.nextId = d.nextId; w.vessels = [];
+    const d = JSON.parse(json);
+    if (!d || typeof d !== 'object' || !Array.isArray(d.vessels) || !d.vessels.every(o => o && typeof o === 'object' && Array.isArray(o.parts) && o.parts.every(p => p && typeof p === 'object'))) throw new Error('Save inválido');
+    const w = makeWorld(cfg); w.t = d.t; w.nextId = d.nextId; w.vessels = [];
     for (const o of d.vessels) {
       const v = Object.assign({}, o); v.w = w;
       v.parts = o.parts.map(p => { const q = Object.assign({}, p); q.def = w.parts[p.def && p.def.__def]; if (!q.def) throw new Error('peça desconhecida'); return q; });
@@ -1080,6 +1094,7 @@
   /** atribui estágios automaticamente: motores/boosters do solo = 1, depois cada desacoplador abre um novo estágio
    *  (desacoplador n, e em seguida os motores acima dele), radiais logo após o 1, paraquedas por último */
   function autoStage(w, design) {
+    if (designError(design)) return design;
     const ps = design.parts.filter(p => w.parts[p.pid]), def = p => w.parts[p.pid];
     const axial = ps.filter(p => def(p).type === 'decoupler' && !def(p).radial).sort((a, b) => a.y - b.y);
     const engines = ps.filter(p => def(p).type === 'engine' || def(p).type === 'srb');
