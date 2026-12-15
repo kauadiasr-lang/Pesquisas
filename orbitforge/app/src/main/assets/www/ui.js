@@ -841,7 +841,7 @@
         if (has(p => p.def.type === 'rail')) bt.push(['a_rail', 'Lançar (trilho)', false]);
         if (has(p => p.def.type === 'harpoon') && !v.landed) bt.push(['a_harpoon', 'Arpoar o solo', false]);
         if (has(p => p.def.type === 'claw')) bt.push(['a_claw', has(p => p.held) ? 'Soltar nave' : 'Capturar nave', has(p => p.held)]);
-        let cd = null; if (Bv && Bv.colony) { let ds = Bv.colony.surf - Math.atan2(v.y, v.x); ds = Math.atan2(Math.sin(ds), Math.cos(ds)); cd = { km: Math.abs(ds) * Bv.radius / 1000, dir: ds > 0 ? '◀' : '▶' }; F.colD = cd.km * 1000; if (v.landed && cd.km * 1000 < Bv.colony.radius) bt.push(['colshop', 'Loja do Joaquim']); }
+        let cd = null; if (Bv && Bv.colony) { let ds = Bv.colony.surf + (Bv.omega || 0) * F.w.t - Math.atan2(v.y, v.x); ds = Math.atan2(Math.sin(ds), Math.cos(ds)); cd = { km: Math.abs(ds) * Bv.radius / 1000, dir: ds > 0 ? '◀' : '▶' }; F.colD = cd.km * 1000; if (v.landed && cd.km * 1000 < Bv.colony.radius) bt.push(['colshop', 'Loja do Joaquim']); }
         const key = bt.map(b => b[0] + b[1]).join('|') + (cd ? (cd.dir + (cd.km < 10 ? cd.km.toFixed(1) : Math.round(cd.km))) : '');
         if (key !== ab._k) { ab._k = key; ab.innerHTML = (cd ? `<span class="pill">Colônia ${cd.dir} ${cd.km < 10 ? cd.km.toFixed(1) : Math.round(cd.km)} km</span>` : '') + bt.map(b => ABI[b[0]] ? `<button class="btn abi ${b[2] ? 'pri' : ''} ${b[3] === false ? 'off' : ''}" data-act="${b[0]}" title="${b[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ABI[b[0]]}</svg><span class="sr">${b[1]}</span></button>` : `<button class="btn ${b[2] ? 'pri' : ''}" data-act="${b[0]}">${b[1]}</button>`).join(''); }
       } }
@@ -855,7 +855,7 @@
   }
   function gx(now) { return { F, w: F.w, v: F.w.active, cfg, Sim, now, fmtD, fmtT, imgFor: spriteImg }; }
   function drawWorld(c, cv, d, now) { if (F.w.active) window.OFGfx.world(c, cv.width, cv.height, d, gx(now)); }
-  function drawMap(c, cv, d) { F.marks = (save.contracts || []).filter(c => c.kind === 'land').map(c => ({ body: c.body, th: c.th, label: 'OS ' + String(c.n || 0).padStart(4, '0') })); if (F.w.active) window.OFGfx.map(c, cv.width, cv.height, d, gx(performance.now())); }
+  function drawMap(c, cv, d) { F.marks = (save.contracts || []).filter(c => c.kind === 'land').map(c => ({ body: c.body, th: c.th + ((F.w.bodies[c.body] || {}).omega || 0) * F.w.t, label: 'OS ' + String(c.n || 0).padStart(4, '0') })); if (F.w.active) window.OFGfx.map(c, cv.width, cv.height, d, gx(performance.now())); }
   function nextSas(v) { let n = v.sas; for (let i = 0; i < SAS.length; i++) { n = SAS[(SAS.indexOf(n) + 1) % SAS.length]; if ((n !== 'target' || Sim.nearestVessel(F.w, v, 5000)) && (n !== 'node' || F.node)) break; } v.sas = n; }
   function fireStage() { const v = F.w.active; if (v && !v.dead) { if (v.noLink) { window.OFAudio && OFAudio.sfx('deny'); return toast('Sem enlace: a nave sem tripulação não obedece. Ponha um relé no caminho.'); } if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); else window.OFAudio && OFAudio.sfx('stage'); } }
   window.addEventListener('keydown', e => {
@@ -929,7 +929,7 @@
     }
     return { kind: 'alt', v: 20 };
   }
-  /* ordem de serviço de pouso: ponto fixo na superfície de uma lua (os corpos não giram, então o ângulo vale para sempre) */
+  /* ordem de serviço de pouso: ponto fixo na superfície de uma lua (o ângulo é fixo no corpo; a posição inercial gira com ele) */
   const LAND_BODIES = { luna: { gate: 'm_luna_orbit', base: 26000 }, mira: { gate: 'm_mira_orbit', base: 42000 } };
   function newLandContract(taken) {
     const opts = Object.keys(LAND_BODIES).filter(b => save.missions[LAND_BODIES[b].gate]); if (!opts.length) return null;
@@ -943,7 +943,7 @@
   const bodyName = id => { const b = F && F.w ? F.w.bodies[id] : (window.OF_DEFAULTS.bodies.find(x => x.id === id)); return b ? b.name : id; };
   const wrapPi = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
   /** distância (m, com sinal: + = anti-horário) do ponto marcado ao veículo, ao longo da superfície */
-  function landDelta(c, v, w) { const B = w.bodies[c.body]; return wrapPi(c.th - Math.atan2(v.y, v.x)) * B.radius; }
+  function landDelta(c, v, w) { const B = w.bodies[c.body]; return wrapPi(c.th + (B.omega || 0) * w.t - Math.atan2(v.y, v.x)) * B.radius; }
   function landOk(c, v, w) { if (!v || v.dead || !v.landed || v.body !== c.body) return false; if (Math.abs(landDelta(c, v, w)) > c.r) return false; return !c.fuel || v.parts.reduce((a, p) => a + (p.def.type === 'tank' && !p.def.mono ? p.fuel : 0), 0) >= c.fuel; }
   const ctrText = c => c.kind === 'land' ? 'Pouse em ' + bodyName(c.body) + ' a até ' + c.r + ' m do ponto marcado' + (c.fuel ? ', com ' + c.fuel + ' kg de combustível sobrando' : '') + '.' : CTYPES[c.kind].text(c);
   const ctrRew = c => c.kind === 'land' ? landRew(c) : CTYPES[c.kind].rew(c);
@@ -1099,7 +1099,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.17 (build 172)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.18 (build 173)'; // manter igual ao app/build.gradle
   function viewHelp(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
     <div class="card"><p class="verline" style="opacity:.7;font-size:12px">Orbitforge · v${APP_VERSION}</p></div>

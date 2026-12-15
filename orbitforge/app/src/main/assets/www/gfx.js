@@ -1117,7 +1117,7 @@
     c.restore();
   }
   function colonyScene(c, w, Bd, R, phi, toS, camAng, z, now, day) {
-    const col = Bd.colony; if (!col) return; const ac = col.surf;
+    const col = Bd.colony; if (!col) return; const ac = col.surf + (Bd.omega || 0) * w.t;
     if (Math.abs(Math.atan2(Math.sin(phi - ac), Math.cos(phi - ac))) * R > 4000) return;
     const p = toS(R * Math.cos(ac), R * Math.sin(ac)); c.save(); c.translate(p[0], p[1]); c.rotate(camAng - (ac - Math.PI / 2)); c.scale(1 / z, -1 / z);
     const dm = 0.5 + 0.5 * Math.max(day, 0.35), dim = k => mix('#05070a', k, dm), ink = '#14161f';

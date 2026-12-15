@@ -38,3 +38,4 @@ menu
 chutewarp
 palcat
 recover
+colony

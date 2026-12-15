@@ -3,6 +3,9 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.18
+- **Distância da colônia e ordens de serviço estáveis**: desde que as luas passaram a girar (0.32.15), a colônia, o marcador de pouso das ordens de serviço e a distância no HUD ficavam presos ao espaço inercial e mudavam sozinhos. Agora giram junto com o corpo: a distância com a nave pousada fica fixa, e a seta aponta pelo caminho mais curto (`tests/ui/colony.js`).
+
 ## Novidades 0.32.17
 - **Partículas melhoradas**: bicos de RCS agora acompanham o giro da peça (antes a nuvem de gás saía fora do foguete quando a peça estava girada); a fumaça de escape sai de qualquer nave por perto, não só da ativa; poeira levantada pelo jato perto do chão (cor do solo), faíscas/poeira com gravidade; partículas respeitam o relevo (antes colidiam com uma esfera lisa e ficavam enterradas ou flutuando); nada é desenhado fora da tela.
 - **Pouso no relevo**: a nave apoia o contorno inferior inteiro no chão (as duas pontas da base e todos os pontos baixos), em vez de só o ponto central — acabou a parte flutuando de um lado e enterrada do outro (`tests/footing.js`).
