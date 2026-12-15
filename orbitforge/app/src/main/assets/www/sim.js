@@ -57,7 +57,7 @@
       const P = w.bodies[B.parent];
       if (!P) throw new Error('Corpo "' + B.id + '" tem pai inexistente: ' + B.parent);
       B.n = Math.sqrt(P.mu / Math.pow(B.orbit.a, 3));
-      B.soi = B.soi || B.orbit.a * Math.pow(B.mu / P.mu, 0.4);
+      B.soi = B.soi || Math.min(B.orbit.a * Math.pow(B.mu / P.mu, 0.4), B.orbit.a * Math.pow(B.mu / (3 * P.mu), 1 / 3)); // Laplace, limitada pelo raio de Hill (acima dele a órbita da lua não é estável)
     }
     w.rootId = (w.S.home && w.bodies[w.S.home]) ? w.S.home : w.starId; // "raiz" para o jogo = corpo natal (onde se lança)
     { const hb = w.bodies[w.rootId]; if (hb) hb.flat = (hb.flat || []).concat([[Math.PI / 2, 1200, 4000]]); for (const B of w.list) if (B.colony && B.colony.surf != null) B.flat = (B.flat || []).concat([[B.colony.surf, 900, 3000]]); }
@@ -358,7 +358,8 @@
   // ───────────── física ─────────────
   function densityAt(B, alt) {
     const A = B.atmo; if (!A || !A.height || alt >= A.height || alt < -100) return 0;
-    return A.density0 * Math.exp(-Math.max(alt, 0) / A.scaleHeight);
+    let f = 1; const t0 = A.height - Math.min(1500, A.height * 0.05); if (alt > t0) { const u = (alt - t0) / (A.height - t0); f = 1 - u * u * (3 - 2 * u); } // transição suave nos últimos 5% (sem degrau de densidade no topo)
+    return A.density0 * Math.exp(-Math.max(alt, 0) / A.scaleHeight) * f;
   }
   /** tanques que alimentam cada motor: conectados por contato, sem atravessar desacopladores (alimentação por estágio) */
   function feedTanks(v, eng) {

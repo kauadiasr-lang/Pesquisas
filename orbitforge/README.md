@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.25
+- Atmosfera some suavemente nos últimos 1,5 km (sem degrau de densidade/aquecimento ao entrar a 45 km). O teste de reentrada passou a usar pe 20 km (a 40 km só "matava" pelo degrau).
+- Esfera de influência limitada ao raio de Hill (Luna e Nix ficavam acima).
+- Contratos: queda de 2,5% por contrato concluído, piso de 60% (antes 4% / 30%): a carreira deixa de travar sem renda.
+
 ## Novidades 0.32.24
 - Aviso ao lançar (não bloqueia): motor sem estágio (o botão ESTÁGIO não o acende) e motor sem tanque ligado. Teste `tests/dwarn.js`.
 
