@@ -36,3 +36,5 @@ endflight
 bp
 menu
 chutewarp
+palcat
+recover

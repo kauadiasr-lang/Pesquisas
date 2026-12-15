@@ -450,3 +450,52 @@ body.inmenu #nf{display:none}
   .mn-body>.mn-hd,.mn-body>.mn-scroll{flex:1 1 100%;width:100%;max-width:640px;margin-left:auto;margin-right:auto}
   .mn-body>.mn-scroll{max-height:calc(100vh - 80px)}
 }
+
+/* ── 0.32.17: montagem, voo e telas no mesmo estilo do menu inicial (vidro fosco, cantos redondos, azul-gelo no lugar do dourado) ── */
+:root{--bg:#04070d;--panel:rgba(14,22,38,.72);--panel2:rgba(20,30,50,.7);--line:rgba(255,255,255,.12);--tx:#f2f6fb;--mut:rgba(235,243,255,.62);--ui:#cfe4ff;--acc:#8cc4ff;--good:#6fd69a;--bad:#ff8a80}
+html,body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+#nav{background:rgba(6,11,22,.84);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.1)}
+#nav button{font-weight:500}
+#nav button.on{color:#fff;border-color:#8cc4ff}
+.btn{border-radius:20px;background:rgba(14,22,38,.58);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);color:#f2f6fb;font:500 12.5px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.02em;text-transform:none;padding:9px 15px}
+.btn:active{background:rgba(40,58,92,.75);transform:scale(.97)}
+.btn.on{background:rgba(111,183,255,.22);border-color:#8cc4ff;color:#fff}
+.btn.pri{background:#f4f8ff;border-color:#f4f8ff;color:#0b1830;-webkit-backdrop-filter:none;backdrop-filter:none}
+.btn.dng{background:rgba(120,30,34,.6);border-color:rgba(255,140,140,.35);color:#ffd6d4}
+.panel .btn{padding:7px 11px;font-size:12px}
+.panel,.tl{background:rgba(10,18,32,.62);border:1px solid rgba(255,255,255,.14);border-radius:16px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tl{border-left:1px solid rgba(255,255,255,.14)}
+.tl .ttl{color:#cfe4ff;font-weight:500;letter-spacing:.04em;border-bottom:1px solid rgba(255,255,255,.1)}
+.tl b.a,.msgs{color:#8cc4ff}
+.card{background:rgba(14,22,38,.62);border:1px solid rgba(255,255,255,.12);border-radius:20px}
+.card h2{font-weight:500;letter-spacing:.06em;color:#cfe4ff}.card h3{color:#8cc4ff;font-weight:500}
+input[type=text],input[type=number],textarea,select{background:rgba(8,14,26,.7);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:9px 12px}
+input[type=color]{border-radius:12px;border-color:rgba(255,255,255,.2);background:rgba(8,14,26,.7)}
+.overlay{background:rgba(2,4,9,.66);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.overlay .box{background:rgba(18,28,46,.96);border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:20px 18px}
+.overlay h2{font-weight:500;letter-spacing:.04em;color:#cfe4ff;font-size:16px;text-transform:none}
+#toast{background:rgba(14,22,38,.9);border:1px solid rgba(255,255,255,.16);border-radius:22px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.popm{background:rgba(14,22,38,.94);border:1px solid rgba(255,255,255,.16);border-radius:20px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.popm .btn{border-radius:14px}
+.ib{background:rgba(14,22,38,.62);border:1px solid rgba(255,255,255,.16);box-shadow:none;color:#e6eefb;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.ib.on,.ib.pri{background:#f4f8ff;color:#0b1830;border-color:#f4f8ff}
+.ib.dng{background:rgba(120,30,34,.55);border-color:rgba(255,140,140,.35);color:#ffd6d4}
+.tpanel{background:rgba(8,14,26,.5);border:1px solid rgba(255,255,255,.1);border-radius:22px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.palette{background:rgba(6,11,22,.84);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.1)}
+.pitem{background:rgba(14,22,38,.6);border:1px solid rgba(255,255,255,.12);border-radius:14px;color:rgba(235,243,255,.7);font-weight:500;letter-spacing:.02em;text-transform:none}
+.pitem.on{background:rgba(111,183,255,.2);border-color:#8cc4ff;color:#fff}
+.ptab{background:rgba(14,22,38,.6);border:1px solid rgba(255,255,255,.14);color:rgba(235,243,255,.72);font-weight:500}
+.ptab.on{background:#f4f8ff;border-color:#f4f8ff;color:#0b1830}
+.slider{border-radius:14px;border-color:rgba(255,255,255,.16);background:rgba(8,14,26,.55)}
+.slider .fill{background:linear-gradient(0deg,#3d78b8,#8cc4ff);border-radius:10px}
+.slider span{color:rgba(235,243,255,.62);font-weight:500}
+.binfo{border-radius:16px}
+.nodepan{background:rgba(14,22,38,.9);border:1px solid rgba(255,255,255,.16);border-radius:18px}
+.bpcard{border-radius:16px;border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
+.bset{background:rgba(14,22,38,.6);border:1px solid rgba(255,255,255,.12);border-left:1px solid rgba(255,255,255,.12);border-radius:20px;padding:12px 13px}
+.item{border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.04)}
+.item .sw,.sw{border-radius:50%}
+.nf-card,.nf-bc{border:1px solid rgba(255,255,255,.14)!important;border-radius:18px!important;background:rgba(14,22,38,.94)!important}
+#abar .btn.pri{background:#f4f8ff;color:#0b1830}
+body,.item,.bset,.card,.overlay .box,.panel,.tl{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.item small,.item .d,.bset small,.card p,.card small{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}

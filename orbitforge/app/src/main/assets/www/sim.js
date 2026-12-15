@@ -106,7 +106,18 @@
     trap: [[0, 1], [1, 1], [0.8, 0], [0.2, 0]],
     taper: [[0, 0], [1, 0], [0.75, 1], [0.25, 1]]
   };
+  const WHEEL_HULLS = {};
+  /** roda: contorno redondo do tamanho do pneu desenhado (r = 0,46 do menor lado) + eixo; assim a base de apoio e o tombamento usam o contato real, não a caixa da célula */
+  function wheelHull(def) {
+    const k = def.w + 'x' + def.h; if (WHEEL_HULLS[k]) return WHEEL_HULLS[k];
+    const w = def.w, h = def.h, r = Math.min(w, h) * 0.46, cx = w / 2, cy = h - r - 0.01, pts = [[(cx - w * 0.14) / w, 1], [(cx + w * 0.14) / w, 1]];
+    for (let i = 0; i < 12; i++) { const a = -Math.PI / 6 + i * Math.PI * 2 / 12 * -1; pts.push([(cx + Math.cos(a) * r) / w, (cy + Math.sin(a) * r) / h]); }
+    // ordena em torno do centro para manter o contorno convexo e fechado
+    const mx = 0.5, my = (cy / h + 1) / 2; pts.sort((p, q) => Math.atan2(p[1] - my, p[0] - mx) - Math.atan2(q[1] - my, q[0] - mx));
+    return WHEEL_HULLS[k] = pts.map(p => [Math.min(1, Math.max(0, p[0])), Math.min(1, Math.max(0, p[1]))]);
+  }
   function hullOf(def) {
+    if (def.wheel && def.look !== 'track') return wheelHull(def);
     if (def.shape === 'poly' && Array.isArray(def.poly) && def.poly.length > 2) return def.poly;
     if (HULLS[def.type] && def.type !== 'decoupler') return HULLS[def.type];
     return HULLS[def.shape] || RECT;
@@ -210,10 +221,10 @@
     v.passR = passR; v.beamMax = beamW; v.chargeRate = 0; v.depotRate = 0; v.hasPlug = false; for (const p of v.parts) { if (p.def.depotRate) v.depotRate += p.def.depotRate; if (p.def.chargeRate) v.chargeRate += p.def.chargeRate; if (p.def.plug) v.hasPlug = true; } v.drillRate = 0; v.isruRate = 0; v.rotorN = 0; v.rotorW = 0; v.scoopRate = 0; v.railDv = 0; v.railMax = 0; for (const p of v.parts) { const d = p.def; if (d.rotorN) { v.rotorN += d.rotorN; v.rotorW += d.rotorW || 0; } if (d.scoopRate) v.scoopRate += d.scoopRate; if (d.railDv) { v.railDv = Math.max(v.railDv, d.railDv); v.railMax = Math.max(v.railMax, d.railMax || 0); } if (p.def.drillRate) v.drillRate += p.def.drillRate; if (p.def.isruRate) v.isruRate += p.def.isruRate; } v.hasAssist = !!assist;
     v.mirrorA = 1; for (const p of v.parts) if (p.def.landedBoost) v.mirrorA = Math.max(v.mirrorA, p.def.landedBoost); v.antR = antR; v.I = Math.max(I, 1); v.b = { x0, x1, y0, y1 }; v.tankCap = tankCap; v.batCap = bat; v.solarW = solar; v.genW = gen;
     v.rcsLin = rcsL; v.rcsTorque = rcsT; v.rcsFlow = rcsF; v.torqueMax = torque * v.w.S.torqueMul; v.drawW = draw; v.torqueW = torqueW; v.shield = Math.min(0.95, shield); v.heatTol = isFinite(htol) ? htol : 1500; v.legBonus = Math.min(legs, 30);
-    { let dF = 0, dV = 0, dW = 0, n = 0; for (const p of v.parts) if (p.def.driveF) { dF += p.def.driveF; dV += p.def.speed || 8; dW += p.def.driveW || 50; n++; } v.hasCab = v.parts.some(p => p.def.id === 'rover_cab'); if (!v.hasCab) { dF = 0; dV = 0; dW = 0; } /* só a cabine de rover comanda rodas */ v.driveF = dF; v.driveV = n ? dV / n : 0; v.driveW = dW; v.wheels = n; } // rodas: tração, velocidade média e consumo
+    { let dF = 0, dV = 0, dW = 0, n = 0; for (const p of v.parts) if (p.def.driveF) { dF += p.def.driveF; dV += p.def.speed || 8; dW += p.def.driveW || 50; n++; } v.hasCab = v.parts.some(p => p.def.roverCab); if (!v.hasCab) { dF = 0; dV = 0; dW = 0; } /* só a cabine de rover comanda rodas */ v.driveF = dF; v.driveV = n ? dV / n : 0; v.driveW = dW; v.wheels = n; } // rodas: tração, velocidade média e consumo
     { let lo = Infinity; for (const p of v.parts) for (const q of p.pts) lo = Math.min(lo, q[1]); let b0 = Infinity, b1 = -Infinity; // base de apoio = pontos reais do contorno rente ao solo
       for (const p of v.parts) for (const q of p.pts) if (q[1] <= lo + 0.2) { b0 = Math.min(b0, q[0]); b1 = Math.max(b1, q[0]); }
-      v.baseX0 = b0; v.baseX1 = b1; }
+      v.baseX0 = b0; v.baseX1 = b1; const lp = []; for (const p of v.parts) for (const q of p.pts) if (q[1] <= lo + 0.8 && !lp.some(r => Math.abs(r[0] - q[0]) < 0.12 && Math.abs(r[1] - q[1]) < 0.12)) lp.push(q); lp.sort((a, b) => a[1] - b[1]); v.lowPts = lp.slice(0, 28); }
     v.hasPod = v.parts.some(p => (p.def.torque || 0) > 0);
     { const js = joints(v.parts); Object.defineProperty(v, 'jts', { value: js, writable: true, enumerable: false, configurable: true }); const cn = p => p.def.type === 'decoupler' && !p.def.radial && !p.def.port; v.stepW = js.reduce((a, j) => a + (cn(j.up) || cn(j.down) ? 0 : Math.max(0, j.wB - j.wA)), 0); } // degraus de largura (ombro exposto ao escoamento); jts = junções p/ a carenagem visual
     const top = v.parts.reduce((a, p) => (!a || p.gy + p.h > a.gy + a.h) ? p : a, null);
@@ -300,6 +311,16 @@
   /** altitude acima do chão (m) */
   const groundAlt = (w, v) => { const B = w.bodies[v.body], r = Math.hypot(v.x, v.y); return TERRAIN[B.id] && r - B.radius < maxTerrain(B) ? r - groundR(w, B, Math.atan2(v.y, v.x)) : r - B.radius; };
   const slopeAt = (w, B, ph) => { if (!TERRAIN[B.id]) return 0; const e = 20 / B.radius, s0 = ph - B.omega * w.t; return clamp(Math.atan2(terrainH(B, s0 + e) - terrainH(B, s0 - e), 40), -0.2, 0.2); };
+  /** apoio no relevo: o contorno inferior da nave (não só o ponto central) tem que encostar no chão local. rrNeed = raio do CoM para que nenhum ponto fique dentro do chão; sl = inclinação que apoia as duas pontas da base */
+  function footRR(w, B, v, ph, ang) {
+    const lp = v.lowPts; if (!lp || !lp.length) return null; const R = B.radius, c = Math.cos(ph), sn = Math.sin(ph); let need = -Infinity;
+    for (const q of lp) { const [ox, oy] = rot(q[0], q[1], ang), tp = -ox * sn + oy * c, rad = ox * c + oy * sn, g = groundR(w, B, ph + tp / R) - rad; if (g > need) need = g; }
+    return need;
+  }
+  function footSlope(w, B, v, ph) {
+    if (!TERRAIN[B.id] || v.baseX0 == null || !(v.baseX1 - v.baseX0 > 0.3) || !isFinite(v.baseX0)) return null; const R = B.radius;
+    const g0 = groundR(w, B, ph - v.baseX0 / R), g1 = groundR(w, B, ph - v.baseX1 / R); return -clamp(Math.atan2(g1 - g0, v.baseX1 - v.baseX0), -0.35, 0.35);
+  }
   function placeLanded(w, v, B) {
     if (v.rideOn != null) { // apoiada em cima de outra nave pousada (rover sobre o estágio): acompanha a base; ao passar da borda, cai
       const a = w.vessels.find(q => q.id === v.rideOn), ph0 = v.surf + B.omega * w.t;
@@ -309,9 +330,9 @@
       }
       v.rideOn = null; v.landed = false; return; // saiu da borda: cai livre, sem teleporte
     }
-    const ph = v.surf + B.omega * w.t, sl = slopeAt(w, B, ph); // sl: inclinação do chão (a nave se apoia nele)
-    const lowest = lowestPoint(v, ph - Math.PI / 2 + v.tilt - sl);
-    const rr = groundR(w, B, ph) - lowest;
+    const ph = v.surf + B.omega * w.t, upright = Math.abs(v.tilt) < 0.06, fs = upright ? footSlope(w, B, v, ph) : null, sl = fs != null ? fs : slopeAt(w, B, ph); // sl: inclinação do chão sob a base (a nave se apoia nas duas pontas)
+    let rr = groundR(w, B, ph) - lowestPoint(v, ph - Math.PI / 2 + v.tilt - sl);
+    if (fs != null) { const fr = footRR(w, B, v, ph, ph - Math.PI / 2 + v.tilt - sl); if (fr != null) rr = fr; }
     v.x = rr * Math.cos(ph); v.y = rr * Math.sin(ph);
     v.vx = -B.omega * v.y; v.vy = B.omega * v.x;
     v.ang = ph - Math.PI / 2 + v.tilt - sl; v.angVel = 0;
@@ -753,9 +774,11 @@
     const lowest = lowestPoint(v, v.ang, radAng);
     // recém-decolada (empuxo > peso) e subindo: não reaterrissa no mesmo instante — com a nave inclinada no relevo o ponto mais baixo recalculado ainda tocava o solo e a nave ficava presa, queimando todo o combustível
     const liftingOff = v.liftT != null && w.t - v.liftT < 2 && F > 0 && (v.x * v.vx + v.y * v.vy) > 0;
-    if (!liftingOff && rn + lowest <= (rn - B.radius < maxTerrain(B) ? groundR(w, B, radAng + Math.PI / 2) : B.radius)) {
+    let touch = false;
+    if (!liftingOff) { const near = rn - B.radius < maxTerrain(B); if (near && TERRAIN[B.id] && v.lowPts) { const fr = footRR(w, B, v, radAng + Math.PI / 2, v.ang); touch = fr != null ? rn <= fr : rn + lowest <= groundR(w, B, radAng + Math.PI / 2); } else touch = rn + lowest <= (near ? groundR(w, B, radAng + Math.PI / 2) : B.radius); }
+    if (touch) {
       const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, sp = Math.hypot(rvx, rvy);
-      const slc = slopeAt(w, B, radAng + Math.PI / 2), tilt = Math.abs(wrap(v.ang - radAng + slc)) * 180 / Math.PI; // inclinação em relação ao chão, não à vertical
+      const fsl = footSlope(w, B, v, radAng + Math.PI / 2), slc = fsl != null ? fsl : slopeAt(w, B, radAng + Math.PI / 2), tilt = Math.abs(wrap(v.ang - radAng + slc)) * 180 / Math.PI; // inclinação em relação ao chão, não à vertical
       let hard = sp > S.crashSpeed + (v.legBonus || 0) || tilt > S.crashTilt + (v.legBonus > 0 ? 12 : 0), spNow = sp, lost = [];
       if (v.debris) hard = sp > (S.crashSpeed || 6) * (v.parts.length > 1 ? 3.5 : 5); // destroços aguentam mais: quicam e rolam em vez de sumir
       // impacto parcial: as peças que tocam o solo e não aguentam a velocidade quebram e absorvem energia

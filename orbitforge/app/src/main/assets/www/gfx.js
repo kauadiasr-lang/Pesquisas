@@ -527,14 +527,26 @@
     const { F, w, v, Sim } = X; ensureFx(X);
     if (warp > 1.5) { F.fx.length = 0; return; }
     const Bd = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), air = clamp(rho / 1.2, 0, 1);
-    if (!v.dead && v.thrustN > 0) for (const p of v.parts) {
-      if (!(p.active && (p.def.type === 'engine' || p.def.type === 'srb') && (p.fuel > 0 || p.def.type === 'engine'))) continue;
-      const thr = p.def.type === 'srb' ? 1 : v.throttle, rk = p.rotK || 0, ex = rk === 1 ? 1 : rk === 3 ? -1 : 0, ey = rk === 0 ? -1 : rk === 2 ? 1 : 0, hh = (rk % 2 ? p.w : p.h) / 2 + 0.1, o = Sim.rot(p.lx + ex * hh, p.ly + ey * hh, v.ang), dir = Sim.rot(ex, ey, v.ang);
-      const n = Math.floor(dt * 90 * thr + Math.random());
-      for (let i = 0; i < n && F.fx.length < 420; i++) {
-        const sp = 40 + Math.random() * 60, sd = (Math.random() - 0.5) * 0.35 * (1 + (1 - air) * 2);
-        const cs = Math.cos(sd), sn = Math.sin(sd), dx = dir[0] * cs - dir[1] * sn, dy = dir[0] * sn + dir[1] * cs;
-        F.fx.push({ k: 'smoke', x: v.x + o[0], y: v.y + o[1], vx: v.vx + dx * sp, vy: v.vy + dy * sp, life: 0, max: air > 0.02 ? 2.2 + Math.random() * 3 : 0.9, s0: p.def.w * 0.5, s1: p.def.w * (2.6 + 3 * (1 - air)), a: 0.05 + 0.15 * air });
+    const ring = [v]; for (const o of w.vessels) if (o !== v && !o.dead && o.body === v.body && o.parts.length && Math.abs(o.x - v.x) < 3000 && Math.abs(o.y - v.y) < 3000) ring.push(o); // propulsão de qualquer nave por perto solta fumaça
+    for (const u of ring) {
+      if (u.dead || !(u.thrustN > 0)) continue;
+      const ualt = Sim.groundAlt ? Sim.groundAlt(w, u) : Math.hypot(u.x, u.y) - Bd.radius, rU = Math.hypot(u.x, u.y) || 1, upx = u.x / rU, upy = u.y / rU;
+      for (const p of u.parts) {
+        if (!(p.active && (p.def.type === 'engine' || p.def.type === 'srb') && (p.fuel > 0 || p.def.type === 'engine'))) continue;
+        const thr = p.def.type === 'srb' ? 1 : u.throttle; if (!(thr > 0.02)) continue;
+        const rk = p.rotK || 0, ex = rk === 1 ? 1 : rk === 3 ? -1 : 0, ey = rk === 0 ? -1 : rk === 2 ? 1 : 0, hh = (rk % 2 ? p.w : p.h) / 2 + 0.1, o = Sim.rot(p.lx + ex * hh, p.ly + ey * hh, u.ang), dir = Sim.rot(ex, ey, u.ang);
+        const n = Math.floor(dt * 90 * thr + Math.random());
+        for (let i = 0; i < n && F.fx.length < 460; i++) {
+          const sp = 40 + Math.random() * 60, sd = (Math.random() - 0.5) * 0.35 * (1 + (1 - air) * 2);
+          const cs = Math.cos(sd), sn = Math.sin(sd), dx = dir[0] * cs - dir[1] * sn, dy = dir[0] * sn + dir[1] * cs;
+          F.fx.push({ k: 'smoke', x: u.x + o[0], y: u.y + o[1], vx: u.vx + dx * sp, vy: u.vy + dy * sp, life: 0, max: air > 0.02 ? 2.2 + Math.random() * 3 : 0.9, s0: p.def.w * 0.5, s1: p.def.w * (2.6 + 3 * (1 - air)), a: 0.05 + 0.15 * air });
+        }
+        // poeira levantada pelo jato perto do chão: sai rente à superfície, para os lados, com a cor do solo
+        if (ualt < 28 && ualt > -2 && dir[0] * upx + dir[1] * upy < -0.5) {
+          const k = 1 - Math.max(0, ualt) / 28, nd = Math.floor(dt * 140 * thr * k + Math.random()), gx = u.x + o[0], gy = u.y + o[1], gr = Math.hypot(gx, gy) || 1, gh = Sim.groundR ? Sim.groundR(w, Bd, Math.atan2(gy, gx)) : Bd.radius, tx = -gy / gr, ty = gx / gr;
+          for (let i = 0; i < nd && F.fx.length < 460; i++) { const sg = Math.random() < 0.5 ? -1 : 1, sp = (8 + Math.random() * 38) * (0.4 + k), up = 1 + Math.random() * 7;
+            F.fx.push({ k: 'dust', x: gx / gr * (gh + 0.2), y: gy / gr * (gh + 0.2), vx: -Bd.omega * gy + tx * sg * sp + gx / gr * up, vy: Bd.omega * gx + ty * sg * sp + gy / gr * up, life: 0, max: 1.6 + Math.random() * 2.2, s0: 0.6, s1: 3 + 5 * k + Math.random() * 3, a: (0.18 + 0.3 * k) * (air > 0.02 ? 1 : 0.55), col: Bd.colors.ground || '#8a8478' }); }
+        }
       }
     }
     for (const q of w.vessels) if (q.dead && !q._boom && q.body === v.body) { q._boom = true; boom(F, q); }
@@ -564,27 +576,30 @@
     }
   }
   function fxUpdate(X, dt) {
-    const { F, w, v } = X; if (!F.fx) return; const Bd = w.bodies[v.body], R = Bd.radius;
+    const { F, w, v, Sim } = X; if (!F.fx) return; const Bd = w.bodies[v.body], R = Bd.radius, terr = Sim.hasTerrain && Sim.hasTerrain(Bd);
     for (const p of F.fx) {
       if (p.life < 0) { p.life += dt; if (p.life < 0) continue; } else p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt;
       const rr0 = Math.hypot(p.x, p.y), inAir = Bd.atmo && Bd.atmo.height && rr0 < R + Bd.atmo.height, wx = inAir ? -Bd.omega * p.y : 0, wy = inAir ? Bd.omega * p.x : 0; // o ar gira junto com o planeta
-      if (p.k === 'smoke') { const k = Math.exp(-dt * 1.1); p.vx = wx + (p.vx - wx) * k; p.vy = wy + (p.vy - wy) * k; }
-      const r = Math.hypot(p.x, p.y);
-      if (r < R) { const ux = p.x / r, uy = p.y / r, vr = p.vx * ux + p.vy * uy; p.x = ux * R; p.y = uy * R; if (vr < 0) { p.vx -= vr * ux; p.vy -= vr * uy; } if (Bd.omega) { p.vx = p.vx * 0.5 - Bd.omega * p.y * 0.5; p.vy = p.vy * 0.5 + Bd.omega * p.x * 0.5; } if (p.k === 'spark') { p.vx *= 0.6; p.vy *= 0.6; } }
+      if (p.k === 'smoke' || p.k === 'dust') { const k = Math.exp(-dt * (p.k === 'dust' ? 0.9 : 1.1)); p.vx = wx + (p.vx - wx) * k; p.vy = wy + (p.vy - wy) * k; }
+      if (p.k === 'spark' || p.k === 'dust' || p.k === 'chip') { const g = Bd.mu / (rr0 * rr0 || 1) * (p.k === 'dust' ? 0.35 : 1); p.vx -= p.x / rr0 * g * dt; p.vy -= p.y / rr0 * g * dt; } // faíscas, poeira e estilhaços caem
+      const r = Math.hypot(p.x, p.y), gr = terr && r - R < 1500 ? Sim.groundR(w, Bd, Math.atan2(p.y, p.x)) : R; // chão com relevo, não a esfera lisa
+      if (r < gr) { const ux = p.x / r, uy = p.y / r, vr = p.vx * ux + p.vy * uy; p.x = ux * gr; p.y = uy * gr; if (vr < 0) { p.vx -= vr * ux * (p.k === 'chip' ? 1.5 : 1); p.vy -= vr * uy * (p.k === 'chip' ? 1.5 : 1); } if (Bd.omega) { p.vx = p.vx * 0.5 - Bd.omega * p.y * 0.5; p.vy = p.vy * 0.5 + Bd.omega * p.x * 0.5; } if (p.k === 'spark') { p.vx *= 0.6; p.vy *= 0.6; } if (p.k === 'fire') p.life += p.max * 0.25 * dt * 10; }
     }
     F.fx = F.fx.filter(p => p.life < p.max);
   }
   function fxDraw(c, X, toS, z, d, day) {
-    const F = X.F; if (!F.fx || !F.fx.length) return;
+    const F = X.F; if (!F.fx || !F.fx.length) return; const cw = c.canvas.width, ch = c.canvas.height;
     for (const p of F.fx) {
       if (p.life < 0) continue;
       const t = p.life / p.max, s = toS(p.x, p.y), px = (p.s0 + (p.s1 - p.s0) * t) / z; if (px < 0.4) continue;
-      if (p.k === 'smoke') { const g = 0.55 + 0.4 * day; c.fillStyle = `rgba(${178 * g | 0},${178 * g | 0},${184 * g | 0},${p.a * Math.pow(1 - t, 1.5)})`; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.2 * d), 0, 7); c.fill(); }
+      if (s[0] < -px - 20 || s[0] > cw + px + 20 || s[1] < -px - 20 || s[1] > ch + px + 20) continue; // fora da tela: não desenha
+      if (p.k === 'dust') { c.fillStyle = rgba(shade(p.col || '#8a8478', 0.1 * day - 0.1), p.a * Math.pow(1 - t, 1.3) * (0.5 + 0.5 * day)); c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.2 * d), 0, 7); c.fill(); }
+      else if (p.k === 'smoke') { const g = 0.55 + 0.4 * day; c.fillStyle = `rgba(${178 * g | 0},${178 * g | 0},${184 * g | 0},${p.a * Math.pow(1 - t, 1.5)})`; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.2 * d), 0, 7); c.fill(); }
     }
     c.globalCompositeOperation = 'lighter';
     for (const p of F.fx) {
       if (p.life < 0) continue;
-      const t = p.life / p.max, s = toS(p.x, p.y), px = (p.s0 + (p.s1 - p.s0) * t) / z; if (p.k === 'smoke') continue;
+      const t = p.life / p.max, s = toS(p.x, p.y), px = (p.s0 + (p.s1 - p.s0) * t) / z; if (p.k === 'smoke' || p.k === 'dust' || s[0] < -px - 20 || s[0] > cw + px + 20 || s[1] < -px - 20 || s[1] > ch + px + 20) continue;
       if (p.k === 'glow') { c.fillStyle = `rgba(255,${150 + 80 * (1 - t) | 0},60,${p.a * (1 - t)})`; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 1.5 * d), 0, 7); c.fill(); }
       else if (p.k === 'fire') { const g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], Math.max(px, 2)); g.addColorStop(0, `rgba(255,240,180,${p.a * (1 - t)})`); g.addColorStop(0.5, `rgba(255,120,30,${p.a * 0.6 * (1 - t)})`); g.addColorStop(1, 'rgba(120,20,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(s[0], s[1], Math.max(px, 2), 0, 7); c.fill(); }
       else { c.fillStyle = `rgba(255,${190 - 120 * t | 0},70,${1 - t})`; c.fillRect(s[0], s[1], Math.max(px * 3, 2 * d), Math.max(px * 3, 2 * d)); }
@@ -681,10 +696,11 @@
       for (const p of v.parts) {
         if (p.def.type !== 'rcs' || !(p.def.rcsTorque || p.def.rcsThrust)) continue; const hw = p.def.w / 2, hh = p.def.h / 2, ring = p.def.look === 'ring';
         const puff = (x, y, dx, dy, k) => { const L = (0.7 + 1.1 * k) * (0.7 + 0.5 * Math.random()), ww = 0.16 + 0.1 * Math.random(); const g2 = c.createLinearGradient(x, y, x + dx * L, y + dy * L); g2.addColorStop(0, 'rgba(235,245,255,.95)'); g2.addColorStop(1, 'rgba(160,200,255,0)'); c.fillStyle = g2; c.beginPath(); c.moveTo(x - dy * ww, y + dx * ww); c.lineTo(x + dx * L, y + dy * L); c.lineTo(x + dy * ww, y - dx * ww); c.closePath(); c.fill(); };
+        const rk0 = (p.rotK || 0) * Math.PI / 2, cr = Math.cos(rk0), sr = Math.sin(rk0), pf = (x, y, dx, dy, k) => { const ox = x - p.lx, oy = y - p.ly; puff(p.lx + ox * cr - oy * sr, p.ly + ox * sr + oy * cr, dx * cr - dy * sr, dx * sr + dy * cr, k); }; // bicos acompanham o giro da peça
         const r = v.rcsRot || 0; if (r) { const k = Math.abs(r), sg = r > 0 ? 1 : -1; // giro anti-horário: bico direito expele para baixo, o esquerdo para cima
-          puff(p.lx + hw, p.ly, 0, -sg, k); puff(p.lx - hw, p.ly, 0, sg, k); if (ring) { puff(p.lx + hw * 0.4, p.ly, 0, -sg, k); puff(p.lx - hw * 0.4, p.ly, 0, sg, k); } }
-        if (v.rcsTx) puff(p.lx - Math.sign(v.rcsTx) * hw, p.ly, -Math.sign(v.rcsTx), 0, Math.abs(v.rcsTx));
-        if (v.rcsTy) puff(p.lx, p.ly - Math.sign(v.rcsTy) * hh, 0, -Math.sign(v.rcsTy), Math.abs(v.rcsTy));
+          pf(p.lx + hw, p.ly, 0, -sg, k); pf(p.lx - hw, p.ly, 0, sg, k); if (ring) { pf(p.lx + hw * 0.4, p.ly, 0, -sg, k); pf(p.lx - hw * 0.4, p.ly, 0, sg, k); } }
+        if (v.rcsTx) pf(p.lx - Math.sign(v.rcsTx) * hw, p.ly, -Math.sign(v.rcsTx), 0, Math.abs(v.rcsTx));
+        if (v.rcsTy) pf(p.lx, p.ly - Math.sign(v.rcsTy) * hh, 0, -Math.sign(v.rcsTy), Math.abs(v.rcsTy));
       }
     }
     c.globalCompositeOperation = 'source-over';

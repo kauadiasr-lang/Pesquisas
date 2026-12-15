@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.17
+- **Partículas melhoradas**: bicos de RCS agora acompanham o giro da peça (antes a nuvem de gás saía fora do foguete quando a peça estava girada); a fumaça de escape sai de qualquer nave por perto, não só da ativa; poeira levantada pelo jato perto do chão (cor do solo), faíscas/poeira com gravidade; partículas respeitam o relevo (antes colidiam com uma esfera lisa e ficavam enterradas ou flutuando); nada é desenhado fora da tela.
+- **Pouso no relevo**: a nave apoia o contorno inferior inteiro no chão (as duas pontas da base e todos os pontos baixos), em vez de só o ponto central — acabou a parte flutuando de um lado e enterrada do outro (`tests/footing.js`).
+- **Rodas com contorno redondo**: a base de apoio e o tombamento usam o contato real do pneu, não a caixa da célula (`tests/roverhull.js`). Nova **Cabine compacta de rover** (1×1): metade do tamanho e da massa, bem mais cara, bateria menor.
+- **Recuperar foguete**: o botão agora aparece com a nave ativa pousada e parada no planeta de origem, mesmo com estágios soltos por perto (antes exigia ser o único veículo) (`tests/ui/recover.js`).
+- **Interface no estilo do menu inicial**: vidro fosco, cantos arredondados, azul-gelo no lugar do dourado, botão principal branco, em montagem, voo, missões e janelas.
+
 ## Novidades 0.32.16
 - **Destruição progressiva**: a nave não some mais inteira num único estouro. Em impactos fortes, carga aerodinâmica excessiva ou colisão entre naves, ela se parte em destroços: tanques com combustível e motores explodem em clarões escalonados (empurrando os pedaços vizinhos), o resto vira pedaços independentes com velocidade espalhada e giro, que caem, quicam e rolam; destroços com combustível queimam deixando rastro de fogo e fumaça. Pedaços pequenos aguentam mais e só se desfazem se baterem muito forte; destroços antigos somem em silêncio. Determinístico (teste `tests/breakup.js`).
 - **Menu dinâmico de peças**: a paleta do editor agora tem abas por categoria (Todas, Cápsulas, Motores, Tanques, Vigas, Casco, Separação, Energia, Controle, Antenas, Pouso e rodas, Ferramentas), com a contagem de peças; só aparecem categorias que têm peças (`tests/ui/palcat.js`).

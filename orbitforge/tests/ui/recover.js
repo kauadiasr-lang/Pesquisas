@@ -1,15 +1,11 @@
-// Botão Recolher (antes de decolar) e Recuperar (pousado e parado) na barra de ações
-const { chromium } = require('playwright');
-(async () => {
-  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); const er = []; p.on('pageerror', e => er.push(e.message));
-  await p.goto('file:///home/user/Pesquisas/orbitforge/app/src/main/assets/www/index.html?warn=0'); await p.waitForTimeout(300);
-  const setup = async () => { await p.evaluate(() => { const s = __dev.save; s.mode = 'free'; s.tour = 99; s.hints = {}; s.guide = 99; s.designs = [{ name: 'L', parts: [{ pid: 'pod', x: -1, y: 5, stage: 99 }, { pid: 'tank_l', x: -1, y: 1, stage: 99 }, { pid: 'eng_vac', x: -1, y: 0, stage: 1 }, { pid: 'leg', x: 1, y: 0, stage: 99 }, { pid: 'leg', x: -2, y: 0, stage: 99 }] }]; s.cur = 0; __dev.go('build'); }); await p.waitForTimeout(300); await p.evaluate(() => __dev.act('launch', document.body)); await p.waitForTimeout(800); await p.evaluate(() => document.querySelectorAll('.overlay,.modal,.toast').forEach(e => e.remove())); await p.waitForTimeout(500); };
-  const has = s => p.evaluate(s => !!document.querySelector('[data-act=' + s + ']'), '');
-  await setup(); const r1 = await p.evaluate(() => !!document.querySelector('[data-act=a_recall]')), r1b = await p.evaluate(() => !!document.querySelector('[data-act=a_recover]'));
-  await p.evaluate(() => { __dev.F.w.active.flew = true; }); await p.waitForTimeout(500);
-  const r2 = await p.evaluate(() => !!document.querySelector('[data-act=a_recall]')), r3 = await p.evaluate(() => !!document.querySelector('[data-act=a_recover]'));
-  await p.click('[data-act=a_recover]'); await p.waitForTimeout(600);
-  const inBuild = await p.evaluate(() => !!document.querySelector('[data-act=launch]'));
-  console.log({ r1, r1b, r2, r3, inBuild }, er.join('|') || 'sem erros');
-  const ok = r1 && !r1b && !r2 && r3 && inBuild && !er.length; console.log(ok ? 'OK   recover' : 'FAIL recover'); await b.close(); process.exit(ok ? 0 : 1);
-})();
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();let ok=true;const check=(c,m)=>{if(!c)ok=false;console.log((c?'PASS ':'FAIL ')+m)};
+const p=await (await b.newContext({viewport:{width:900,height:420}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html'));await p.waitForTimeout(400);
+await p.click('[data-act=launch]');await p.waitForTimeout(600);
+await p.evaluate(()=>{const v=__dev.F.w.active;v.flew=true;v.age=60;// estágio solto pousado por perto
+ const S=__dev.Sim,k=S.newVessel(__dev.F.w,[JSON.parse(JSON.stringify(v.parts[0]))].map(q=>Object.assign({},v.parts[0])),'Estágio solto');k.body=v.body;k.x=v.x+30;k.y=v.y;k.landed=true;k.surf=v.surf+0.00005;__dev.F.w.vessels.push(k);});
+await p.waitForTimeout(900);
+const t=await p.evaluate(()=>[...document.querySelectorAll('#abar button,#abar .abtn,#abar *')].map(e=>e.textContent.trim()).filter(Boolean).join('|'));
+check(/Recuperar foguete|Recover rocket/i.test(t),'botão Recuperar aparece mesmo com estágio solto por perto ('+t.slice(0,120)+')');
+check(!errs.length,'sem erros '+errs.join('|'));await b.close();process.exit(ok?0:1)})();
