@@ -4,7 +4,7 @@
   const KEY = 'orbitforge.lang';
   let lang = null; try { lang = localStorage.getItem(KEY); } catch (e) { }
   if (!lang) lang = /^pt/i.test(navigator.language || 'pt') ? 'pt' : 'en';
-  const api = { lang, set(l) { try { localStorage.setItem(KEY, l); } catch (e) { } location.reload(); } };
+  const api = { lang, tr: x => x, set(l) { try { localStorage.setItem(KEY, l); } catch (e) { } location.reload(); } };
   window.OFI18n = api;
   if (lang === 'pt') return;
   document.documentElement.lang = 'en';
@@ -232,6 +232,24 @@
     'Abrir novo arquivo': 'Open new file',
     'Toque no arquivo para entrar. Os três pontos abrem renomear, duplicar, exportar e excluir.': 'Tap a file to enter. The three dots open rename, duplicate, export and delete.',
     'Importar mundo': 'Import world',
+    'Sem texto': 'No text',
+    'O salvamento estava danificado e não pôde ser recuperado: começando do zero': 'The save was damaged and could not be recovered: starting over',
+    'Isso remove': 'This removes',
+    'todas': 'all',
+    'as naves salvas do voo (satélites, estações, foguetes pousados…). Não dá para desfazer. Seus fundos, missões e projetos continuam.': 'the craft saved in flight (satellites, stations, landed rockets…). This cannot be undone. Your funds, missions and designs stay.',
+    'Para apagar só algumas, use': 'To delete only some, use',
+    'no menu de voo.': 'in the flight menu.',
+    '🎯 Marcar alvo': '🎯 Set target',
+    '🎯 Alvo marcado': '🎯 Target set',
+    'Corpos celestes': 'Celestial bodies',
+    '. Partes e corpos com o mesmo': '. Parts and bodies with the same',
+    'substituem/mesclam os do jogo;': 'replace or merge with the game’s own;',
+    'apaga um item.': 'deletes an item.',
+    '. Exemplos:': '. Examples:',
+    '. Erros desligam o script.': '. Errors turn the script off.',
+    'tem posição (x,y), velocidade (vx,vy), massa (m), throttle, partes (parts), etc.': 'has position (x,y), velocity (vx,vy), mass (m), throttle, parts, etc.',
+    'Girar anti-horário': 'Rotate counterclockwise',
+    'Girar horário': 'Rotate clockwise',
     'Cole um mundo exportado': 'Paste an exported world',
     'Exportar': 'Export',
     'Copia o mundo com as naves em voo': 'Copies the world with its craft in flight',
@@ -405,6 +423,15 @@
     'Opções do mundo ': 'World options ',
     'Excluir “': 'Delete “',
     'Duplicado: ': 'Duplicated: ',
+    '(em ': '(on ',
+    ' · raio ': ' · radius ',
+    'Carreira · ': 'Career · ',
+    ' · Carreira': ' · Career',
+    'Sandbox · ': 'Sandbox · ',
+    ' missões': ' missions',
+    ' missão': ' mission',
+    'Difícil ×2': 'Hard ×2',
+    ' · Difícil': ' · Hard',
     'Mundo importado: ': 'World imported: ',
     ' (voo salvo inválido descartado)': ' (invalid saved flight discarded)',
     'Teste superlotado': 'Overcrowded test',
@@ -445,6 +472,7 @@
   const iah = Element.prototype.insertAdjacentHTML; Element.prototype.insertAdjacentHTML = function (p, h) { return iah.call(this, p, trHTML(h)); };
   const cp = CanvasRenderingContext2D.prototype;
   for (const f of ['fillText', 'strokeText', 'measureText']) { const o = cp[f]; cp[f] = function (t, ...r) { return o.call(this, tr(String(t)), ...r); }; }
+  api.tr = tr; // para atributos postos com setAttribute (aria-label), que não passam pelos interceptadores
   for (const f of ['alert', 'confirm', 'prompt']) { const o = window[f]; window[f] = function (m, ...r) { return o.call(window, tr(String(m)), ...r); }; }
   api.tr = tr; api.trHTML = trHTML;
   Object.assign(EXACT, { 'Naves salvas': 'Saved craft', 'Apagar todas as naves': 'Erase all craft', 'Apagar todas as naves?': 'Erase all craft?', 'Apagar tudo': 'Erase everything', 'Todas as naves foram apagadas': 'All craft were erased', 'Ao tocar em Lançar, a nova nave é adicionada ao voo e as suas naves continuam lá. Para começar do zero:': 'When you tap Launch, the new craft is added to the flight and your craft stay. To start from scratch:' });

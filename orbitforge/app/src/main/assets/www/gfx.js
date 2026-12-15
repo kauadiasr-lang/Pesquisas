@@ -1371,7 +1371,7 @@
       for (const e of net.edges) { const A = Q(e.a), B = Q(e.b); c.strokeStyle = e.live ? 'rgba(111,224,255,.75)' : 'rgba(255,255,255,.10)'; c.setLineDash(e.live ? [2 * d, 5 * d] : [1 * d, 7 * d]); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); }
       c.restore();
       if (focus.id === w.rootId) { const gp = Q(net.gs); c.fillStyle = '#6fe0ff'; c.strokeStyle = '#06101f'; c.lineWidth = d; c.beginPath(); c.moveTo(gp[0], gp[1] - 7 * d); c.lineTo(gp[0] + 5 * d, gp[1] + 3 * d); c.lineTo(gp[0] - 5 * d, gp[1] + 3 * d); c.closePath(); c.fill(); c.stroke(); pill(gp[0] + 10 * d, gp[1] - 12 * d, 'Controle', '#6fe0ff'); }
-      for (const n of net.nodes) if (n.v && n.v.body === focus.id && n.v !== v) { const p = P(n.v.x, n.v.y); pill(p[0] + 8 * d, p[1] - 12 * d, n.v.name, n.hops >= 0 ? '#6fe0ff' : '#8a8f9c'); }
+      for (const n of net.nodes) if (n.v && n.v.body === focus.id && n.v !== v) { const p = P(n.v.x, n.v.y); pill(p[0] + 8 * d, p[1] - 12 * d, (n.hops >= 0 ? '' : '⊘ ') + n.v.name, n.hops >= 0 ? '#6fe0ff' : '#8a8f9c'); } // sem sinal: símbolo além da cor cinza (daltonismo)
     }
     for (const q of w.vessels) if (!q.dead && q.body === focus.id) {
       const p = P(q.x, q.y), a = (q.ang || 0) + Math.PI / 2 /* a ponta da seta é a ponta do foguete (orientação da nave), não a velocidade */, me = q === v;

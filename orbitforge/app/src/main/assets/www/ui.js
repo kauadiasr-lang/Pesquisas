@@ -40,7 +40,10 @@
     if (raw) { try { const s = validate(JSON.parse(raw)); if (s) return s; } catch (e) { } }
     let bak = null; try { bak = localStorage.getItem(KEY + '.bak'); } catch (e) { }
     if (bak) { try { const s = validate(JSON.parse(bak)); if (s) { loadNote = 'O salvamento estava danificado: voltamos ao salvamento anterior'; return s; } } catch (e) { } }
-    if (raw) loadNote = 'O salvamento estava danificado e não pôde ser recuperado: começando do zero (cópia guardada)';
+    if (raw) { // guarda o texto danificado antes de recomeçar (o próximo salvamento sobrescreveria a chave principal); só a primeira cópia, para não trocar o original por outra versão já ruim
+      let kept = false; try { const ck = KEY + '.corrompido'; if (localStorage.getItem(ck) == null) localStorage.setItem(ck, raw); kept = localStorage.getItem(ck) != null; } catch (e) { }
+      loadNote = kept ? 'O salvamento estava danificado e não pôde ser recuperado: começando do zero (cópia guardada)' : 'O salvamento estava danificado e não pôde ser recuperado: começando do zero';
+    }
     return { designs: clone(D.designs), mods: [], cur: 0, ver: SAVE_VER };
   }
   let save = load(); userMod(); save.missions = save.missions || {}; if (save.funds == null) save.funds = 40000; if (!save.alien || typeof save.alien !== 'object') save.alien = {}; { const A = save.alien; if (!A.owned || typeof A.owned !== 'object') A.owned = {}; A.joaquim = !!A.joaquim; A.rocks = +A.rocks || 0; A.pending = +A.pending || 0; A.met = !!A.met; } if (!save.mode) save.mode = 'career';
@@ -1120,7 +1123,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.32 (build 187)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.33 (build 188)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>

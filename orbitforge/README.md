@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.33
+- **Tradução (inglês)**: varredura de todas as telas, janelas, menus do voo, mapa e Oficina. Corrigidos textos que ficavam em português ou meio traduzidos: modo e missões no menu de mundos ("Carreira · 0 missões"), aviso de apagar naves, "Sem texto" da pintura, "Marcar alvo/Alvo marcado" e "(em Terra)" no mapa, "Corpos celestes" e "raio" na Oficina, dicas de mods e scripts, botões de girar (leitor de tela) e o rótulo do menu inicial. Teste novo `tests/ui/i18n-more.js` (a versão anterior falha 31 checagens).
+- **Daltonismo**: telas principais conferidas com simulação de protanopia, deuteranopia e tritanopia. Quase tudo já tinha forma ou texto além da cor (✓ nas missões, X no ponto de impacto, órbita planejada tracejada, estado escrito no painel). Corrigido o único caso só de cor: no mapa, nave sem sinal agora mostra "⊘" antes do nome (antes só ficava cinza).
+- **Salvamentos**: quando o save e a cópia de segurança estão danificados, o texto danificado agora fica guardado de verdade em `orbitforge.v1.corrompido` (o aviso já dizia "cópia guardada", mas o próximo salvamento apagava). Teste ampliado em `tests/ui/safe.js`.
+
 ## Novidades 0.32.32
 - **Exportar e importar mundos** (Meus mundos › ⋮ › Exportar; Meus mundos › Importar mundo): copia o mundo inteiro — progresso, projetos e as naves em voo com posição e velocidade — e cola como um mundo novo, sem mexer nos outros. Mundo com scripts de mod pergunta antes (padrão: scripts desligados).
 - **Mundo de teste superlotado** (Importar mundo › Criar mundo de teste): o limite de 40 naves — 8 na plataforma, 14 em fila na mesma órbita da nave ativa, 10 espalhadas em órbitas da Terra e 8 em volta da Luna — para medir desempenho.

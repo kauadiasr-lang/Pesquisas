@@ -17,6 +17,8 @@ ck(await p.evaluate(()=>/danificado/.test(document.getElementById('toast').textC
 // corrompe os dois
 await p.evaluate(()=>{localStorage.setItem('orbitforge.v1','xx');localStorage.setItem('orbitforge.v1.bak','yy')});await p.reload();await p.waitForTimeout(600);
 ck(await p.evaluate(()=>__dev.save.designs.length>0)&&p.errs.length===0,'os dois corrompidos: começa do zero sem travar');
+ck(await p.evaluate(()=>localStorage.getItem('orbitforge.v1.corrompido')==='xx'),'os dois corrompidos: o texto danificado fica guardado (o aviso diz "cópia guardada")');
+await p.evaluate(()=>__dev.act('lefty'));await p.waitForTimeout(100);ck(await p.evaluate(()=>localStorage.getItem('orbitforge.v1.corrompido')==='xx'),'a cópia do save danificado sobrevive aos próximos salvamentos');
 // armazenamento falhando
 p=await mk();await p.goto(URL);await p.waitForTimeout(400);
 await p.evaluate(()=>{Storage.prototype.setItem=function(){throw new Error('QuotaExceededError')};__dev.save.mode='career';__dev.save.funds=900000;__dev.act('abuy',(()=>{const e=document.createElement('b');e.setAttribute('data-id','claw');return e})())});

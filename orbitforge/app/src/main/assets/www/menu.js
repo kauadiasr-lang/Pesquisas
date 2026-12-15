@@ -123,7 +123,7 @@
   function show(v) { if (!host) return; view = v || 'main'; sheet = null; confirmDel = null; renaming = null; host.hidden = false; document.body.classList.add('inmenu'); render(); bg(); }
   function hide() { if (!host) return; host.hidden = true; document.body.classList.remove('inmenu'); }
   function init(o) {
-    cb = o || {}; host = document.createElement('div'); host.id = 'menu'; host.hidden = true; host.setAttribute('role', 'dialog'); host.setAttribute('aria-label', 'Menu inicial');
+    cb = o || {}; host = document.createElement('div'); host.id = 'menu'; host.hidden = true; host.setAttribute('role', 'dialog'); host.setAttribute('aria-label', window.OFI18n ? OFI18n.tr('Menu inicial') : 'Menu inicial');
     host.innerHTML = '<canvas></canvas><div class="mn-body"></div>'; document.body.appendChild(host);
     host.addEventListener('click', click);
     host.addEventListener('input', e => { if (e.target.id === 'mn-name' && nw) nw.name = e.target.value; if (e.target.id === 'mn-imp') impTxt = e.target.value; });

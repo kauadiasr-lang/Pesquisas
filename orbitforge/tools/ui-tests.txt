@@ -47,3 +47,4 @@ uifit
 fx
 modscript
 worldio
+i18n-more
