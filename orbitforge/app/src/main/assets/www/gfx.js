@@ -25,6 +25,38 @@
   const rivets = (c, xs, y, r) => { c.fillStyle = 'rgba(0,0,0,.4)'; for (const x of xs) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } c.fillStyle = 'rgba(255,255,255,.25)'; for (const x of xs) { c.beginPath(); c.arc(x - r * 0.3, y + r * 0.3, r * 0.45, 0, 7); c.fill(); } };
 
   /** peça girada k quartos de volta (anti-horário); caixa resultante w'×h' com origem no canto inferior esquerdo */
+  /** Peças que se ligam (tanques de combustível e vigas) encostadas e alinhadas viram um desenho só, esticado no comprimento todo, em vez de repetir a arte de cada peça.
+   *  items: [{x, y, w, h (caixa no referencial da nave/grade, já girada), rotK, fx, fy, def, pk (chave da pintura), mark (emblema), no (não junta: sprite de mod, em arrasto)}]
+   *  Devolve { lead: Map(índice → {x, y, w, h, def, rotK, fx, fy}), hide: Set(índices desenhados pelo líder) }. Só muda o desenho: física e colisão continuam por peça. */
+  function mergeRuns(items) {
+    const E = 1e-6, lead = new Map(), hide = new Set();
+    const kind = d => d.shape === 'truss' ? 'truss' : (d.type === 'tank' && !d.depotRate && !d.radial) ? 'tank' : null;
+    const sig = d => kind(d) === 'truss' ? 'T' : 'K:' + (d.look ? d.look : (d.alien || d.pump) ? d.id : 'std');
+    const ok = items.map(it => !it.no && !!kind(it.def));
+    const runs = (axisV, can) => { // fileiras ao longo de y (axisV) ou de x
+      const used = new Set(), L = items.map((it, i) => i).filter(i => ok[i] && !hide.has(i) && !lead.has(i) && can(items[i]));
+      L.sort((a, b) => axisV ? items[a].y - items[b].y : items[a].x - items[b].x);
+      for (const i of L) { if (used.has(i)) continue; const run = [i]; used.add(i); let cur = items[i];
+        for (;;) { const nx = L.find(j => !used.has(j) && compat(items[i], items[j]) && (axisV ? Math.abs(items[j].x - cur.x) < E && Math.abs(items[j].w - cur.w) < E && Math.abs(items[j].y - (cur.y + cur.h)) < E
+          : Math.abs(items[j].y - cur.y) < E && Math.abs(items[j].h - cur.h) < E && Math.abs(items[j].x - (cur.x + cur.w)) < E)); if (nx == null) break; run.push(nx); used.add(nx); cur = items[nx]; }
+        if (run.length < 2) continue; const a = items[run[0]], z = items[run[run.length - 1]], W = axisV ? a.w : z.x + z.w - a.x, H = axisV ? z.y + z.h - a.y : a.h;
+        const tr = kind(a.def) === 'truss', rk = tr ? 0 : (a.rotK || 0), odd = rk % 2 === 1, def = Object.assign({}, a.def, tr ? { w: W, h: H } : { h: odd ? W : H }); // viga: arte independe do giro; tanque: estica no comprimento local
+        const li = Math.min(...run); lead.set(li, { x: a.x, y: a.y, w: W, h: H, def, rotK: rk, fx: tr ? 0 : a.fx, fy: tr ? 0 : a.fy, mark: run.some(j => items[j].mark) }); /* o emblema da pintura vai para a fileira inteira */ for (const j of run) if (j !== li) hide.add(j); } // desenhada na vez da primeira peça da lista: o que vem depois (etiquetas, seleção) fica por cima
+    };
+    const compat = (a, b) => sig(a.def) === sig(b.def) && kind(a.def) === kind(b.def) && a.pk === b.pk && (kind(a.def) === 'truss' || ((a.rotK || 0) === (b.rotK || 0) && !a.fx === !b.fx && !a.fy === !b.fy && Math.abs(a.def.w - b.def.w) < E));
+    // tanques: só no comprimento local (empilhados se em pé, lado a lado se deitados); vigas: colunas na vertical, depois vigas na horizontal
+    runs(true, it => kind(it.def) === 'tank' ? (it.rotK || 0) % 2 === 0 : it.h >= it.w - E);
+    runs(false, it => kind(it.def) === 'tank' ? (it.rotK || 0) % 2 === 1 : it.w >= it.h - E);
+    return { lead, hide };
+  }
+  /** fileiras de tanques/vigas de uma nave (guardado enquanto a lista de peças não muda) */
+  function mergedOf(v, X) {
+    const ps = v.parts, k = ps.length + ':' + (ps[0] && ps[0].lx) + ':' + (ps[ps.length - 1] && ps[ps.length - 1].ly);
+    if (v._mr && v._mr.ps === ps && v._mr.k === k) return v._mr.r;
+    const pk = q => JSON.stringify(q.paint || null);
+    const r = mergeRuns(ps.map(q => ({ x: q.lx - q.w / 2, y: q.ly - q.h / 2, w: q.w, h: q.h, rotK: q.rotK || 0, fx: q.fx, fy: q.fy, def: q.def, pk: pk(q), mark: !!q.mark, no: !!(X.imgFor && X.imgFor(q.def)) })));
+    Object.defineProperty(v, '_mr', { value: { ps, k, r }, writable: true, enumerable: false, configurable: true }); return r;
+  }
   function drawPartR(c, def, k, o) {
     k = ((k || 0) % 4 + 4) % 4; if (!k) return drawPart(c, def, def.w, def.h, o);
     const W = k % 2 ? def.h : def.w, H = k % 2 ? def.w : def.h;
@@ -746,6 +778,7 @@
     }
   }
   function skirts(c, js, opt) {
+    js = js.filter(j => j.up.def.shape !== 'truss' && j.down.def.shape !== 'truss'); // treliça não leva carenagem de transição de largura (é estrutura vazada, não casco)
     // conector de estágios (desacoplador axial): anel que acompanha a largura dos tanques. Se há um motor logo acima dele, vira uma carenagem oca
     // que envolve o motor e liga o combustível de cima ao estágio de baixo (visão interior = translúcida, só no editor).
     const isConn = p => p.def.type === 'decoupler' && !p.def.radial && !p.def.port, cn = new Map(), hide = new Set(), xr = opt && opt.xray;
@@ -818,8 +851,10 @@
       }
     }
     c.globalCompositeOperation = 'source-over';
-    for (const p of v.parts) {
+    const MR = mergedOf(v, X);
+    for (const [pi, p] of v.parts.entries()) {
       if (p.deployed && p.def.type === 'chute') drawCanopy(c, p, v, now, z);
+      if (MR.hide.has(pi)) continue; { const m = MR.lead.get(pi); if (m) { c.save(); c.translate(m.x, m.y); drawPartR(c, m.def, m.rotK, { fx: m.fx, fy: m.fy, paint: p.paint, mark: m.mark }); c.restore(); continue; } } // fileira de tanques/vigas: um desenho só
       c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { fired: p.fired, fx: p.fx, fy: p.fy, img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : (p.def.id === 'leg' || p.def.tele) ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'leg' || p.def.tele) ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
     }
     if (v.jts) skirts(c, v.jts);
@@ -1446,5 +1481,5 @@
     c.restore();
   }
 
-  root.OFGfx = { planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
+  root.OFGfx = { mergeRuns, planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);

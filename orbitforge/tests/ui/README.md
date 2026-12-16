@@ -54,3 +54,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `i18n-more.js` — tradução nas telas que o `i18n-full` não cobre: menu inicial e mundos, janelas da montagem, Oficina (corpos, mods, scripts), menus do voo, pausa, telemetria, frota, mapa (foco/alvo) e queda; DOM, atributos (aria-label/placeholder), canvas e avisos.
 - `partfit.js` — arte × colisão de todas as peças (giradas e invertidas; arte fora da colisão e colisão sem arte), junção de peça invertida, pernas não recolhem pousada.
 - `buildtools.js` — duplicar grupo, estágio em Vários, 400 ações aleatórias das ferramentas sem sobreposição.
+- `merge.js` — tanques e vigas alinhados viram um desenho contínuo (regras de família, largura, giro, inversão e pintura; montagem e voo).

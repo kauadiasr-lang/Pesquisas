@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.38
+
+- **Tanques e vigas alinhados viram uma peça só no desenho**: tanques de combustível empilhados (ou deitados lado a lado) e vigas/colunas encostadas em linha agora esticam a textura no comprimento todo, em vez de repetir a arte de cada peça — um tanque contínuo com uma escotilha e um acabamento, uma viga com placas de fixação só nas pontas. Junta só o que é da mesma família (tanque comum, de espuma, de aço, mono; vigas), com a mesma largura, alinhado, com o mesmo giro/inversão e a mesma pintura. Vale na montagem e no voo; ao soltar um estágio, cada parte volta a ter seu desenho. Física, colisão, seleção e etiquetas de estágio continuam por peça. Também: treliça não ganha mais a carenagem bege de transição de largura (aparecia em cunha embaixo de viga apoiada em coluna). Teste novo `tests/ui/merge.js`.
+
 ## Novidades 0.32.37
 
 - **Vigas estruturais com textura nova** (as 12: vigas, colunas, nó e quadro): banzos de tubo de aço com luz e sombra, montantes em cada nó, diagonais na frente e uma treliça mais escura no plano de trás (dá profundidade), chapas de nó rebitadas na cor da pintura e placas de fixação aparafusadas nas duas pontas (antes a treliça terminava aberta). O quadro 2×2 virou chassi de dois painéis com montante central e tubos mais grossos. Colisão inalterada (retângulo da moldura). Checagem nova em `tests/ui/partfit.js`: pontas fechadas em todas as vigas.
