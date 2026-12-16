@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.37
+
+- **Vigas estruturais com textura nova** (as 12: vigas, colunas, nó e quadro): banzos de tubo de aço com luz e sombra, montantes em cada nó, diagonais na frente e uma treliça mais escura no plano de trás (dá profundidade), chapas de nó rebitadas na cor da pintura e placas de fixação aparafusadas nas duas pontas (antes a treliça terminava aberta). O quadro 2×2 virou chassi de dois painéis com montante central e tubos mais grossos. Colisão inalterada (retângulo da moldura). Checagem nova em `tests/ui/partfit.js`: pontas fechadas em todas as vigas.
+
 ## Novidades 0.32.36
 
 - **Conferência das peças restantes** (as 98, com as variantes de animação): tanques, desacopladores, baterias, colares, portas e cabines já batiam com a arte (0% nos dois sentidos). Ajustados: **rodas** (o pneu desenhado passava 13% do círculo de colisão; agora o círculo vai até a ponta dos cravos), **motores** (todos, inclusive Falcão e vácuo: placas de fixação e sino traçados da arte, antes 3,5% da arte fora e 3% de colisão vazia), **sondas**, adaptador invertido e painel solar pequeno. Antenas finas retraçadas com mais detalhe (antes 6–7% da arte fora).

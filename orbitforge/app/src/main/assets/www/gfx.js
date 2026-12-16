@@ -349,15 +349,29 @@
       const g = c.createLinearGradient(cx - r, cy + r, cx + r, cy - r); g.addColorStop(0, '#07101c'); g.addColorStop(0.55, '#1b3a5c'); g.addColorStop(1, '#6aa0cf'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
       c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 0.03; c.beginPath(); c.arc(cx, cy, r * 0.66, 3.5, 4.6); c.stroke();
       line(c, w / 2, h * 0.97, w / 2, h * 1.07, 'rgba(20,24,40,.9)', 0.04);
-    } else if (t === 'aero' && sh === 'truss') { // treliça: dois trilhos e diagonais em zigue-zague, vazada (o fundo aparece entre as barras)
-      const vert = h > w, L = vert ? h : w, T = vert ? w : h, rail = Math.min(0.1, T * 0.14), n = Math.max(2, Math.round(L / T)), seg = L / n;
-      const bar = (x0, y0, x1, y1, th) => { c.lineWidth = th; c.strokeStyle = P.acc; c.lineCap = 'butt'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
-      c.save(); c.strokeStyle = 'rgba(14,18,34,.85)'; const A = (u, v) => vert ? [v, u] : [u, v];
-      for (const edge of [rail / 2, T - rail / 2]) { const [x0, y0] = A(0, edge), [x1, y1] = A(L, edge); c.lineWidth = rail + 0.05; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
-      for (let i = 0; i < n; i++) { const u0 = i * seg, u1 = (i + 1) * seg, up = i % 2 === 0, [a0, b0] = A(u0, up ? rail / 2 : T - rail / 2), [a1, b1] = A(u1, up ? T - rail / 2 : rail / 2); c.lineWidth = rail * 0.8 + 0.05; c.beginPath(); c.moveTo(a0, b0); c.lineTo(a1, b1); c.stroke(); }
-      c.strokeStyle = '#9aa4b8'; for (const edge of [rail / 2, T - rail / 2]) { const [x0, y0] = A(0, edge), [x1, y1] = A(L, edge); c.lineWidth = rail; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
-      for (let i = 0; i < n; i++) { const u0 = i * seg, u1 = (i + 1) * seg, up = i % 2 === 0, [a0, b0] = A(u0, up ? rail / 2 : T - rail / 2), [a1, b1] = A(u1, up ? T - rail / 2 : rail / 2); c.lineWidth = rail * 0.8; c.beginPath(); c.moveTo(a0, b0); c.lineTo(a1, b1); c.stroke(); }
-      c.fillStyle = P.acc; for (let i = 0; i <= n; i++) for (const edge of [rail / 2, T - rail / 2]) { const [x, y] = A(i * seg, edge); c.beginPath(); c.arc(x, y, rail * 0.7, 0, 7); c.fill(); }
+    } else if (t === 'aero' && sh === 'truss') { // treliça de aço vazada: banzos de tubo quadrado, montantes, diagonais na frente e no plano de trás, chapas de nó rebitadas e placas de fixação aparafusadas nas pontas
+      const vert = h > w, L = vert ? h : w, T = vert ? w : h, n = Math.max(L >= 2 ? 2 : 1, Math.round(L / Math.min(T, 1.6))), seg = L / n, ch = Math.max(0.07, Math.min(T >= 2 ? 0.17 : 0.13, T * 0.13)), fl = Math.min(0.11, L * 0.07);
+      const A = (u, v) => vert ? [v, u] : [u, v], steel = '#a3adc0', back = '#58627a', v0 = ch / 2, v1 = T - ch / 2;
+      const tube = (u0, a0, u1, a1, th, base, cap) => { // tubo com contorno, corpo, brilho do lado da luz (em cima/à esquerda) e sombra do outro lado
+        const du = u1 - u0, dv = a1 - a0, l = Math.hypot(du, dv) || 1; let nu = -dv / l, nv = du / l; if (nv > 1e-3 || (Math.abs(nv) <= 1e-3 && nu > 0)) { nu = -nu; nv = -nv; }
+        const seg2 = (o, lw, col) => { const [x0, y0] = A(u0 + nu * o, a0 + nv * o), [x1, y1] = A(u1 + nu * o, a1 + nv * o); c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+        c.lineCap = cap || 'butt'; seg2(0, th + 0.045, '#0e1322'); seg2(0, th, base); seg2(th * 0.24, th * 0.3, shade(base, -0.38)); seg2(-th * 0.22, th * 0.26, shade(base, 0.5)); };
+      const box = (u, a, du, dv) => { const [x, y] = A(u, a), [ww, hh] = vert ? [dv, du] : [du, dv]; return [x, y, ww, hh]; };
+      c.save();
+      // plano de trás: diagonais no sentido oposto, finas e escuras (dá profundidade à treliça)
+      for (let i = 0; i < n; i++) { const up = i % 2 === 1; tube(i * seg + fl * (i === 0), up ? v0 : v1, (i + 1) * seg - fl * (i === n - 1), up ? v1 : v0, ch * 0.5, back); }
+      // montantes nos nós internos
+      for (let i = 1; i < n; i++) tube(i * seg, v0, i * seg, v1, ch * 0.6, shade(steel, -0.08));
+      // diagonais da frente (Warren)
+      for (let i = 0; i < n; i++) { const up = i % 2 === 0; tube(i * seg + fl * (i === 0), up ? v0 : v1, (i + 1) * seg - fl * (i === n - 1), up ? v1 : v0, ch * 0.72, steel); }
+      // banzos
+      for (const e of [v0, v1]) tube(0, e, L, e, ch, steel);
+      // chapas de nó (cor da pintura) com rebite
+      const gs = ch * 1.55; for (let i = 1; i < n; i++) for (const e of [v0, v1]) { const [x, y, ww, hh] = box(i * seg - gs / 2, e - gs / 2, gs, gs); c.fillStyle = shade(P.acc, -0.12); rr(c, x, y, ww, hh, gs * 0.22); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.02; c.stroke(); const [bx, by] = A(i * seg, e); bolt(c, bx, by, ch * 0.2); }
+      // placas de fixação nas duas pontas, com faixa da pintura e dois parafusos
+      for (const u of [0, L - fl]) { const [x, y, ww, hh] = box(u, 0, fl, T); c.strokeStyle = '#0e1322'; c.lineWidth = 0.025; metal(c, x, y, ww, hh, '#4f586e', 0.02);
+        const [sx, sy, sw, sh2] = box(u + fl * 0.3, T * 0.3, fl * 0.4, T * 0.4); c.fillStyle = P.acc; c.fillRect(sx, sy, sw, sh2);
+        for (const e of [v0, v1]) { const [bx, by] = A(u + fl / 2, e); bolt(c, bx, by, Math.min(fl, ch) * 0.26); } }
       c.restore();
     } else if (t === 'antenna') { // antena: base com travas + mastro; 'dish' = prato parabólico com alimentador; 'whip' = haste com ponta luminosa
       const hc = P.hull, cx = w / 2;

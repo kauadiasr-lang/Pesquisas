@@ -32,6 +32,11 @@ const r=await p.evaluate(()=>{
   if(!/^truss/.test(def.id)){const e=empty(def);if(e>(/^(ant_|plug|rail)/.test(def.id)?25:12))res.push(def.id+': '+e.toFixed(1)+'% da colisão sem arte')}}
  return res});
 chk(!r.length,r.slice(0,12).join(' | ')+(r.length>12?' …(+'+(r.length-12)+')':''));
+// 1b) vigas (0.32.37): as duas pontas fechadas por placa de fixação (antes a treliça terminava aberta, sem onde aparafusar)
+const tr=await p.evaluate(()=>{const S=48,bad=[];for(const def of __dev.cfg.parts){if(def.shape!=='truss')continue;const W=def.w,H=def.h,vert=H>W,cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;const c=cv.getContext('2d');c.setTransform(S,0,0,-S,0,H*S);OFGfx.drawPart(c,def,W,H,{});
+ const a=c.getImageData(0,0,cv.width,cv.height).data,cov=k=>{let n=0,m=0;const len=vert?cv.width:cv.height;for(let j=0;j<len;j++){const x=vert?j:k,y=vert?k:j;m++;if(a[(y*cv.width+x)*4+3]>200)n++}return n/m};
+ const e0=vert?3:3,e1=(vert?cv.height:cv.width)-4;for(const k of [e0,e1]){const f=cov(k);if(f<0.85)bad.push(def.id+' ponta '+(k===e0?'A':'B')+' '+Math.round(f*100)+'% fechada')}}return bad});
+chk(!tr.length,'vigas com ponta aberta: '+tr.join(' | '));
 // 2) junções (carenagem/arrasto) seguem a inversão: ogiva invertida embaixo do tanque é larga em cima
 const j=await p.evaluate(()=>{const js=__dev.Sim.joints(__dev.Sim.instParts(__dev.Sim.makeWorld(__dev.cfg),{name:'j',parts:[{pid:'tank_s',x:-1,y:2,stage:99},{pid:'cone',x:-1,y:0,stage:99,fy:1}]}));return js.map(q=>+q.wB.toFixed(2))});
 chk(j.length===1&&j[0]>1.9,'cone invertido sob o tanque deveria fazer junção larga (~2 m), deu '+JSON.stringify(j));
