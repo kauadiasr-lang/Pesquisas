@@ -924,7 +924,7 @@
   function world(c, W, H, d, X) {
     const { F, w, v, cfg, Sim, now } = X, Bd = w.bodies[v.body], z = F.zoom / d, R = Bd.radius, ah = Bd.atmo.height || 0, th = cfg.settings.theme;
     const alt = Math.hypot(v.x, v.y) - R, phi = Math.atan2(v.y, v.x), rotA = (Bd.omega || 0) * w.t, camAng = phi - Math.PI / 2, sa = Sim.sunAngleAt(w, v.body, w.t);
-    const day = sstep(-0.2, 0.3, Math.cos(phi - sa)), cy0 = H * 0.5, cx0 = W / 2, diag = Math.hypot(W, H) * z;
+    const day = sstep(-0.2, 0.3, Math.cos(phi - sa)), cy0 = H * (0.5 + ((window.OFAstro && OFAstro.on && OFAstro.camDy) || 0)), cx0 = W / 2 - ((window.OFAstro && OFAstro.on && OFAstro.camSx) || 0) / z, diag = Math.hypot(W, H) * z;
     const toS = (x, y) => { const r = Sim.rot(x - v.x, y - v.y, -camAng); return [cx0 + r[0] / z, cy0 - r[1] / z]; };
     const shk = Math.max(reduceMotion() ? 0 : Math.min(1, Math.max(0, ((v.aeroG || 0) - 0.5) / 5)) * 5 * d, shakePx(F, d)); // tremor: desaceleração do ar ou trauma de eventos (explosão, separação, pouso), o maior vence
     c.save(); if (shk > 0.05) { c.translate(W / 2 + (Math.random() - 0.5) * 2 * shk, H / 2 + (Math.random() - 0.5) * 2 * shk); c.scale(1.02, 1.02); c.translate(-W / 2, -H / 2); }
@@ -1067,6 +1067,7 @@
     fxDraw(c, X, toS, z, d, day);
     // naves
     for (const q of w.vessels) if (q.body === v.body && !q.dead) vessel(c, q, toS, z, camAng, q === v, d, X);
+    if (window.OFAstro && window.OFAstro.on) window.OFAstro.world(c, X, toS, z); // protótipo: astronauta (só com OFAstro.on)
     for (const q of w.vessels) if (q.chargeTo != null && q.body === v.body && !q.dead) { const o = w.vessels.find(x => x.id === q.chargeTo); if (!o) continue; const a = toS(q.x, q.y), e = toS(o.x, o.y); c.save(); c.strokeStyle = 'rgba(120,255,170,.85)'; c.lineWidth = Math.max(1.5, 0.09 / z); c.setLineDash([8 * d, 6 * d]); c.lineDashOffset = -(now / 40) % 28; c.beginPath(); c.moveTo(a[0], a[1] - 0.6 / z); c.quadraticCurveTo((a[0] + e[0]) / 2, Math.max(a[1], e[1]) + 1.2 / z, e[0], e[1] - 0.6 / z); c.stroke(); c.restore(); }
     // indicador do alvo (nave mais próxima): marcador na tela ou seta na borda com distância
     { const o = Sim.nearestVessel ? Sim.nearestVessel(w, v, 5000) : null;
