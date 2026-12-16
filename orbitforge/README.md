@@ -3,6 +3,12 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.36
+
+- **Conferência das peças restantes** (as 98, com as variantes de animação): tanques, desacopladores, baterias, colares, portas e cabines já batiam com a arte (0% nos dois sentidos). Ajustados: **rodas** (o pneu desenhado passava 13% do círculo de colisão; agora o círculo vai até a ponta dos cravos), **motores** (todos, inclusive Falcão e vácuo: placas de fixação e sino traçados da arte, antes 3,5% da arte fora e 3% de colisão vazia), **sondas**, adaptador invertido e painel solar pequeno. Antenas finas retraçadas com mais detalhe (antes 6–7% da arte fora).
+- Vigas treliçadas continuam retangulares de propósito (a moldura externa da treliça é o retângulo). `tests/ui/partfit.js` ficou mais rígido: no máximo 5% da arte fora da colisão em qualquer peça, girada ou invertida (a versão anterior falha nas rodas e antenas).
+- Pendente (precisa de autorização para regravar a referência de física): paraquedas e escudo térmico comum.
+
 ## Novidades 0.32.35
 
 - **Colisão traçada da arte** nas peças que ainda tinham "paredes invisíveis", principalmente as de recompensa (conjuntos Pioneiro, Fundação, Gigantes, Saltador, Aéreo e as peças alienígenas): o contorno agora é a silhueta desenhada (não mais a caixa da célula). Colisão sem arte caiu de 52% → 2% no perfurador, 58% → 11% na antena-espelho, 51% → 6% no arpão, 51% → 5% no rotor, 47% → 6% na pá coletora, 39% → 5% na refinaria ISRU, 33% → 2% na garra, 33% → 5% no guincho e no escudo inflável, 62% → 14% na antena alienígena, além de RCS, tomada, RTG, antenas, pernas (todas, inclusive a Pata-Âncora), cones, ogivas e adaptadores. Ferramenta `tools/hulls.js` refaz os contornos a partir da arte.

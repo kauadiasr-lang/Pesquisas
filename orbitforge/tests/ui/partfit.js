@@ -22,14 +22,14 @@ const r=await p.evaluate(()=>{
   const pts=Sim.partPts({def,rotK:k,fx,fy,lx:W/2,ly:H/2});mc.beginPath();pts.forEach(([x,y],j)=>j?mc.lineTo(x,y):mc.moveTo(x,y));mc.closePath();mc.fillStyle='#fff';mc.fill();
   const h=mc.getImageData(0,0,m.width,m.height).data;let n=0,o=0;for(let i=3;i<a.length;i+=4)if(a[i]>40){n++;if(h[i]<128)o++}return 100*o/Math.max(1,n)};
  // colisão sem arte: área do contorno fora da silhueta preenchida (extremos esq./dir. de cada linha da arte, em pé; pernas abertas)
- const empty=def=>{const W=def.w,H=def.h,cw=(W+2*pad)*S,ch=(H+2*pad)*S,cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const c=cv.getContext('2d');c.setTransform(S,0,0,-S,pad*S,(H+pad)*S);
+ const empty=def=>{const S=48,W=def.w,H=def.h,cw=(W+2*pad)*S,ch=(H+2*pad)*S,cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const c=cv.getContext('2d');c.setTransform(S,0,0,-S,pad*S,(H+pad)*S);
   OFGfx.drawPart(c,def,W,H,def.type==='leg'?{ext:1,anch:'L'}:{});if(def.id==='leg')OFGfx.drawPart(c,def,W,H,{ext:1,anch:'R'}); /* perna articulada: o lado do pé depende do lado do casco */const a=c.getImageData(0,0,cw,ch).data;const m=document.createElement('canvas');m.width=cw;m.height=ch;const mc=m.getContext('2d');mc.setTransform(S,0,0,-S,pad*S,(H+pad)*S);
   const pts=Sim.partPts({def,rotK:0,lx:W/2,ly:H/2});mc.beginPath();pts.forEach(([x,y],j)=>j?mc.lineTo(x,y):mc.moveTo(x,y));mc.closePath();mc.fillStyle='#fff';mc.fill();const h=mc.getImageData(0,0,cw,ch).data;let n=0,e=0;
   for(let y=0;y<ch;y++){let x0=-1,x1=-1;for(let x=0;x<cw;x++)if(a[(y*cw+x)*4+3]>40){if(x0<0)x0=x;x1=x}for(let x=0;x<cw;x++)if(h[(y*cw+x)*4+3]>128){n++;if(x0<0||x<x0||x>x1)e++}}return 100*e/Math.max(1,n)};
- for(const def of __dev.cfg.parts){if(skip.has(def.id))continue;const lim=def.wheel&&def.look!=='track'?15:8; // pneus: cravos da banda ficam fora do círculo de contato
+ for(const def of __dev.cfg.parts){if(skip.has(def.id))continue;const lim=5; // 0.32.36: pneus com o círculo até a ponta dos cravos (antes 13% fora); motores e sondas traçados da arte (antes 3,5%)
   const cases=turn.has(def.id)?[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[0,0,1],[1,0,1],[0,1,0],[2,1,1]]:[[0,0,0]];
   for(const [k,fx,fy] of cases){const o=meas(def,k,fx,fy);if(o>lim)res.push(def.id+' giro'+k+(fx?' fx':'')+(fy?' fy':'')+': '+o.toFixed(1)+'% da arte fora da colisão')}
-  if(!/^truss/.test(def.id)){const e=empty(def);if(e>25)res.push(def.id+': '+e.toFixed(1)+'% da colisão sem arte')}}
+  if(!/^truss/.test(def.id)){const e=empty(def);if(e>(/^(ant_|plug|rail)/.test(def.id)?25:12))res.push(def.id+': '+e.toFixed(1)+'% da colisão sem arte')}}
  return res});
 chk(!r.length,r.slice(0,12).join(' | ')+(r.length>12?' …(+'+(r.length-12)+')':''));
 // 2) junções (carenagem/arrasto) seguem a inversão: ogiva invertida embaixo do tanque é larga em cima

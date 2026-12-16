@@ -12,7 +12,7 @@ await p.goto('file://'+path.resolve(__dirname,'../app/src/main/assets/www/index.
 const r=await p.evaluate((IDS)=>{const S=48,pad=0.5,res={};
  const variants=def=>{if(def.type==='leg')return def.id==='leg'?[{ext:1,anch:'L'},{ext:1,anch:'R'}]:[{ext:1,anch:'L'}];const v=[];for(const fired of [false,true])for(const ext of [undefined,0,1])for(const t of [0,0.37,0.71])v.push({fired,ext,t});return v};
  for(const def of __dev.cfg.parts){if(!IDS.includes(def.id))continue;const W=def.w,H=def.h,cw=Math.round((W+2*pad)*S),ch=Math.round((H+2*pad)*S);const mask=new Uint8Array(cw*ch);
-  for(const o of variants(def)){const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const c=cv.getContext('2d');c.setTransform(S,0,0,-S,pad*S,(H+pad)*S);OFGfx.drawPart(c,def,W,H,o);const a=c.getImageData(0,0,cw,ch).data;for(let i=0;i<mask.length;i++)if(a[i*4+3]>60)mask[i]=1}
+  for(const o of variants(def)){const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const c=cv.getContext('2d');c.setTransform(S,0,0,-S,pad*S,(H+pad)*S);OFGfx.drawPart(c,def,W,H,o);const a=c.getImageData(0,0,cw,ch).data;for(let i=0;i<mask.length;i++)if(a[i*4+3]>40)mask[i]=1}
   // silhueta por faixas: extremos esquerdo/direito de cada faixa de altura (sobe pela esquerda, desce pela direita)
   const band=Math.max(2,Math.round(S*0.08)),L=[],R=[];
   for(let y0=0;y0<ch;y0+=band){let x0=1e9,x1=-1;const y1=Math.min(ch,y0+band);for(let y=y0;y<y1;y++)for(let x=0;x<cw;x++)if(mask[y*cw+x]){if(x<x0)x0=x;if(x>x1)x1=x}if(x1<0)continue;
@@ -22,7 +22,7 @@ const r=await p.evaluate((IDS)=>{const S=48,pad=0.5,res={};
   let hu=L.concat(R.reverse()).map(([u,v])=>[Math.min(1,Math.max(0,u)),Math.min(1,Math.max(0,v))]);
   // remove pontos colineares/escada: Douglas-Peucker fechado com tolerância 0,035 m, mantendo pontos que deixariam arte para fora
   const dp=(pts,tol)=>{if(pts.length<3)return pts;const [a,b]=[pts[0],pts[pts.length-1]];let bi=-1,bd=0;for(let i=1;i<pts.length-1;i++){const p=pts[i],dx=(b[0]-a[0])*W,dy=(b[1]-a[1])*H,l=Math.hypot(dx,dy)||1e-9,d=Math.abs(dx*((a[1]-p[1])*H)-dy*((a[0]-p[0])*W))/l;if(d>bd){bd=d;bi=i}}if(bd<=tol)return [a,b];return dp(pts.slice(0,bi+1),tol).slice(0,-1).concat(dp(pts.slice(bi),tol))};
-  const n2=hu.length>>1,raw=hu;for(const tol of [0.05,0.08,0.12,0.18,0.25]){hu=dp(raw.slice(0,n2+1),tol).slice(0,-1).concat(dp(raw.slice(n2).concat([raw[0]]),tol).slice(0,-1));if(hu.length<=24)break}
+  const n2=hu.length>>1,raw=hu;for(const tol of [0.03,0.05,0.08,0.12,0.18,0.25]){hu=dp(raw.slice(0,n2+1),tol).slice(0,-1).concat(dp(raw.slice(n2).concat([raw[0]]),tol).slice(0,-1));if(hu.length<=28)break}
   const sn=x=>x<0.04?0:x>0.96?1:Math.round(x*100)/100;hu=hu.map(([u,v])=>[sn(u),sn(v)]);
   hu=hu.filter((q,i)=>{const n=hu[(i+1)%hu.length];return q[0]!==n[0]||q[1]!==n[1]});
   // preenchido (sem buracos internos) para medir o vazio da colisão
