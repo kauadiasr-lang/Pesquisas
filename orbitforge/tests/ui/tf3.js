@@ -5,7 +5,7 @@ await p.goto('file://'+require('path').resolve(__dirname,'../../app/src/main/ass
 await p.evaluate(()=>{const s=__dev.save;s.mode='free';s.tour=99;__dev.go('build')});await p.tap('[data-act=launch]');await p.waitForTimeout(700);
 await p.tap('#bstage');await p.waitForTimeout(2500);
 await p.evaluate(()=>{const V=__dev.F.w.active;V.sas='off';V.landed=false});
-const btns=await p.$$('[data-hold]');const info=[];for(const bt of btns){info.push([+await bt.getAttribute('data-hold'),await bt.boundingBox()]);}
+const btns=await p.$$('[data-hold]');const info=[];for(const bt of btns){const bb=await bt.boundingBox();if(bb)info.push([+await bt.getAttribute('data-hold'),bb]);} // só os botões visíveis (o painel RCS escondido também tem data-hold)
 const ang=()=>p.evaluate(()=>__dev.F.w.active.angVel);
 const res={};
 for(const [dir,bb] of info){const a0=await ang();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();await p.waitForTimeout(700);await p.mouse.up();await p.waitForTimeout(100);const a1=await ang();res[dir]=a1-a0;

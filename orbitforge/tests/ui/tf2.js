@@ -6,7 +6,7 @@ await p.evaluate(()=>{const s=__dev.save;s.mode='free';s.tour=99;__dev.go('build
 const g=()=>p.evaluate(()=>{const V=__dev.F.w.active;return {thr:V.throttle,sas:V.sas,map:__dev.F.map,paused:__dev.F.paused,ang:V.ang}});
 const r={};
 await p.tap('#bstage');await p.waitForTimeout(3500);r.fly=await g();
-const sas0=r.fly.sas;await p.tap('[data-act=sas]');await p.waitForTimeout(150);r.sas=(await g()).sas;r.sasChanged=r.sas!==sas0;
+const sas0=r.fly.sas;await p.tap('[data-act=pop_sas]');await p.waitForTimeout(150);await p.tap('.popm [data-act=sasset]:not(.on)');await p.waitForTimeout(150);r.sas=(await g()).sas;r.sasChanged=r.sas!==sas0; // 0.33: o SAS é escolhido num menu (antes: botão que alternava)
 await p.tap('[data-act=map]');await p.waitForTimeout(300);r.map=(await g()).map;
 await p.tap('[data-act=map]');await p.waitForTimeout(300);r.mapOff=!(await g()).map;
 await p.tap('[data-act=pause]');await p.waitForTimeout(400);r.paused=(await g()).paused;r.modal=await p.evaluate(()=>!!document.querySelector('.overlay,.modal'));

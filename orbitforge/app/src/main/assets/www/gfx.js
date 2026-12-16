@@ -237,10 +237,10 @@
       const G = window.OFSim.legGeom(def), e = o && o.ext != null ? clamp(o.ext, 0, 1) : 0; if (o && o.anch === 'R') { c.translate(w, 0); c.scale(-1, 1); }
       const phi = e * (Math.PI - G.th), L = G.Lc + (G.Lo - G.Lc) * e, dx = Math.sin(phi), dy = -Math.cos(phi), fx = G.hx + L * dx, fy = G.hy + L * dy, tele = !!def.tele;
       metal(c, 0, G.my0, G.mx1, G.my1 - G.my0, dark, 0.04); bolt(c, 0.07, G.my0 + 0.1, 0.022); bolt(c, 0.07, G.hy - 0.1, 0.022); // placa de fixação no casco
-      const segs = tele ? [[0, 0.36, 0.22], [0.34, 0.68, 0.17], [0.66, 1, 0.12]] : [[0, 0.55, 0.2], [0.52, 1, 0.13]];
+      const K = G.k, segs = (tele ? [[0, 0.36, 0.22], [0.34, 0.68, 0.17], [0.66, 1, 0.12]] : [[0, 0.55, 0.2], [0.52, 1, 0.13]]).map(([a, b, t]) => [a, b, t * K]);
       for (const [a, b, th] of segs) { const bb = b < 1 ? b : 1 - 0.09 / L; rod(c, G.hx + L * dx * a, G.hy + L * dy * a, G.hx + L * dx * bb, G.hy + L * dy * bb, th, a === 0 ? '#aab2c4' : steel); /* a ponta do último tubo fica sob a sapata */ if (b < 1) { const cx = G.hx + L * dx * b, cy = G.hy + L * dy * b; c.save(); c.translate(cx, cy); c.rotate(Math.atan2(dy, dx)); c.fillStyle = tele ? '#c9a24a' : '#9a8a5a'; c.fillRect(-0.04, -th * 0.62, 0.08, th * 1.24); c.strokeRect(-0.04, -th * 0.62, 0.08, th * 1.24); c.restore(); } }
-      c.fillStyle = '#2b3347'; c.beginPath(); c.arc(G.hx, G.hy, 0.13, 0, 7); c.fill(); c.stroke(); bolt(c, G.hx, G.hy, 0.035); // articulação
-      c.save(); c.translate(fx, fy); c.rotate((Math.atan2(dy, dx) + Math.PI / 2) * (1 - e)); metal(c, -G.fw, -0.03, G.fw * 2, 0.07, '#5b6479', 0.03); if (tele) hazard(c, -G.fw * 0.8, -0.01, G.fw * 1.6, 0.04, 0.08, '#d9b23c', '#1a1f2e'); c.restore();
+      c.fillStyle = '#2b3347'; c.beginPath(); c.arc(G.hx, G.hy, 0.13 * G.k, 0, 7); c.fill(); c.stroke(); bolt(c, G.hx, G.hy, 0.035); // articulação
+      c.save(); c.translate(fx, fy); c.rotate((Math.atan2(dy, dx) + Math.PI / 2) * (1 - e)); metal(c, -G.fw, -0.03 * G.k, G.fw * 2, 0.07 * G.k, '#5b6479', 0.03); if (tele) hazard(c, -G.fw * 0.8, -0.01, G.fw * 1.6, 0.04, 0.08, '#d9b23c', '#1a1f2e'); c.restore();
     } else if (id === 'eng_side') { // nacele com placa de fixação e bocal em sino
       metal(c, 0, h * 0.04, w * 0.14, h * 0.52, dark, 0.03); metal(c, w * 0.86, h * 0.04, w * 0.14, h * 0.52, dark, 0.03);
       for (const yy of [0.1, 0.5]) { bolt(c, w * 0.07, h * yy, 0.022); bolt(c, w * 0.93, h * yy, 0.022); }

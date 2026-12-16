@@ -6,7 +6,7 @@ await p.evaluate(()=>{const s=__dev.save;s.mode='free';s.tour=99;s.hints={h_stag
 await p.evaluate(()=>{const w=__dev.F.w,V=w.active,B=w.bodies[w.rootId],mu=B.surfaceG*B.radius*B.radius,r=B.radius+150000;V.landed=false;V.x=0;V.y=r;V.vx=-Math.sqrt(mu/r)*1.15;V.vy=0;V.throttle=0;V.age=100});
 const res={};for(const kind of ['ap','pe']){
   const t0=await p.evaluate(()=>{const w=__dev.F.w;return __dev.Sim.eventTimes(w,w.active)});
-  await p.evaluate(()=>document.querySelector('#bmore').click());await p.waitForTimeout(150);
+  await p.tap('[data-act=pop_man]');await p.waitForTimeout(150);
   await p.evaluate(k=>document.querySelector('[data-act='+(k==='ap'?'wap':'wpe')+']').click(),kind);
   let t=null;for(let i=0;i<300;i++){await p.waitForTimeout(150);const o=await p.evaluate(()=>({aw:!!__dev.F.autoWarp,et:__dev.Sim.eventTimes(__dev.F.w,__dev.F.w.active)}));t=o.et;if(!o.aw)break}
   const aw=await p.evaluate(()=>!!__dev.F.autoWarp);res[kind]={before:t0&&Math.round(t0[kind]),after:t&&Math.round(t[kind]),done:!aw};

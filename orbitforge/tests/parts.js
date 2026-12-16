@@ -11,7 +11,7 @@ const SIDE = new Set(['fin', 'leg', 'solar', 'antenna', 'battery', 'rcs', 'srb',
 // posição: em cima do foguete, ou em par nas laterais do tanque/motor
 function place(id) {
   const d = PD[id], top = { pid: id, x: -d.w / 2, y: 7, stage: d.stage != null ? d.stage : 99 };
-  const pair = y => [{ pid: id, x: 1, y, stage: top.stage }, { pid: id, x: -1 - d.w, y, stage: top.stage, fx: true }];
+  const pair = y => [{ pid: id, x: 1, y, stage: top.stage }, Object.assign({ pid: id, x: -1 - d.w, y, stage: top.stage }, d.legDrop ? {} : { fx: true })]; // perna: o lado vem da posição (o editor não põe fx), senão o pé viraria para dentro
   const cands = [];
   if (d.type === 'leg') cands.push(pair(d.h > 2 ? 0 : 0), pair(1));
   if (d.type === 'decoupler' && d.radial) cands.push(pair(1));

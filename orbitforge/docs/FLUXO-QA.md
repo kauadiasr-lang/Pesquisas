@@ -5,7 +5,7 @@ Tudo roda no ambiente remoto (Claude Code pelo navegador do celular). Não há c
 ## O que existe
 | Ferramenta | Para quê | Tempo |
 |---|---|---|
-| `bash tools/verify.sh` | Sintaxe, versões coerentes, 64 testes de física, 37 de interface, trajetórias de referência (golden), build do APK, assinatura, permissões e relatório | ~2 min |
+| `bash tools/verify.sh` | Sintaxe, versões coerentes, 83 testes de física, 91 de interface, trajetórias de referência (golden), build do APK, assinatura, permissões e relatório | ~2 min |
 | `bash tools/verify.sh --all` | Tudo acima + regressão visual, resoluções/controles, benchmark e 10 min de estabilidade | ~30 min |
 | `node tools/golden.js [--update]` | 8 cenários de física comparados com a referência (erro máx. 2 mm; hoje é bit a bit idêntico) | 3 s |
 | `bash tools/visual-versoes.sh [REV]` | Compara a versão atual com uma revisão git (padrão `24528d0`, 0.32.9) **no mesmo instante simulado** (modo sync; não usa nem altera as referências oficiais) | 40 s |

@@ -174,8 +174,8 @@
   const LGEO = new WeakMap();
   function legGeom(def) {
     let g = LGEO.get(def); if (g) return g; const w0 = def.w, h0 = def.h, th = (def.legAng || 30) * Math.PI / 180, hx = w0 * 0.2, hy = h0 * 0.9, dr = def.legDrop, H2 = h0 + dr;
-    const Lo = (H2 - 0.04 - hy) / Math.cos(th), fw = w0 * 0.3, ox = Math.max(0, hx + Lo * Math.sin(th) + fw - w0 + 0.05), Lc = Math.min(Lo * 0.6, hy - 0.2);
-    g = { w0, h0, th, hx, hy, dr, H2, Lo, Lc, fw, ox, W2: w0 + ox, t: 0.145, my0: hy - 0.42, mx1: hx + 0.18, my1: hy + 0.16 }; LGEO.set(def, g); return g;
+    const Lo = (H2 - 0.04 - hy) / Math.cos(th), k = Math.min(1.7, 0.75 + Lo * 0.25), fw = w0 * 0.3 * k, ox = Math.max(0, hx + Lo * Math.sin(th) + fw - w0 + 0.05), Lc = Math.min(Lo * 0.6, hy - 0.2);
+    g = { w0, h0, th, hx, hy, dr, H2, Lo, Lc, fw, ox, k, W2: w0 + ox, t: 0.145 * k, my0: hy - 0.42 * k, mx1: hx + 0.18 * k, my1: hy + 0.16 * k }; LGEO.set(def, g); return g;
   }
   function legHull(def) {
     let h = LGEO.get(def); if (h && h.hull) return h.hull; const g = legGeom(def), { w0, h0, th, hx, hy, Lo, fw, t, H2 } = g, fxp = hx + Lo * Math.sin(th), fyp = hy + Lo * Math.cos(th), c = Math.cos(th), sn = Math.sin(th);
