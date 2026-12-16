@@ -194,6 +194,7 @@
   };
 
   Object.assign(EXACT, {
+    'Tripulação · contratar e personalizar astronautas': 'Crew · hire and customize astronauts',
     'Sair da nave': 'Leave the ship',
     'VOLTAR AO VOO': 'BACK TO FLIGHT',
     'Guincho com cabo': 'Cable winch',
