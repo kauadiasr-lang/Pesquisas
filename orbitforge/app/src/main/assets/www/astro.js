@@ -85,27 +85,81 @@ function unit(c,st,t,o){o=o||{};const P=pose(st,t),spec=o.spec||SPEC.pil,mood=o.
  mitten(c,P.nh,false);
  c.restore();c.restore()}
 const HM = 0.9; // metros por unidade do desenho (corpo ~0,9 m de largura)
-const A = window.OFAstro = { on: false, T: null, demoT0: null, sx: 3.5, face: 1, st: 'idle', mood: null, took: false, planted: 0, hud: 0 };
-// roteiro de demonstração: [inicio, fim, estado, sx0, sx1, humor, face]
-const SEG = [[0, 1, 'idle', 3.5, 3.5, null, 1], [1, 3.65, 'walk', 3.5, 7.6, null, 1], [3.65, 4.35, 'idle', 7.6, 7.6, 'scared', 1], [4.35, 7.35, 'sample', 7.6, 7.6, null, 1], [7.35, 9.05, 'jump', 7.6, 7.6, 'happy', 1], [9.05, 11.5, 'walk', 7.6, 11.4, null, 1], [11.5, 14.5, 'sample', 11.4, 11.4, null, 1], [14.5, 15.6, 'idle', 11.4, 11.4, 'happy', 1], [15.6, 20.2, 'walk', 11.4, 4.2, null, -1], [20.2, 22.5, 'idle', 4.2, 4.2, null, 1]];
-A.demo = function (on) { A.on = !!on; A.demoT0 = on ? (A.T != null ? A.T : performance.now() / 1000) : null; };
+// PROTÓTIPO (valores de teste): ver README/TESTE; no jogo final o oxigênio dura minutos e o alcance é de centenas de metros
+const CFG = { near: 4.5, safe: 9, speed: 1.6, drain: 11, refill: 30 };
+const A = window.OFAstro = { on: false, T: null, live: false, cfg: CFG, phase: 'out', sx: 3.2, face: 1, dir: 0, o2: 100, k: 1, ph0: 0, camSx: 0, camDy: 0, follow: false, lt: null, wt: 0 };
 function place(c, X, toS, z, sx, fn) {
-  const { w, v, Sim } = X, B = w.bodies[v.body], R = B.radius, phi = Math.atan2(v.y, v.x), a = phi - sx / R, gr = a2 => Sim.groundR(w, B, a2);
-  const r = gr(a), p = toS(r * Math.cos(a), r * Math.sin(a)), e = 0.6 / R, tilt = Math.atan2(-(gr(a + e) - gr(a - e)), 1.2) * 0; // chão liso na escala do personagem
-  c.save(); c.translate(p[0], p[1]); c.rotate((phi - a) - 0); c.scale(1 / z, -1 / z); fn(c); c.restore();
+  const { w, v, Sim } = X, B = w.bodies[v.body], R = B.radius, phi = Math.atan2(v.y, v.x), a = phi - sx / R, r = Sim.groundR(w, B, a), p = toS(r * Math.cos(a), r * Math.sin(a));
+  c.save(); c.translate(p[0], p[1]); c.rotate(phi - a); c.scale(1 / z, -1 / z); fn(c); c.restore();
 }
-function propRock(c) { c.save(); c.lineJoin = 'round'; c.strokeStyle = OL; c.lineWidth = 0.05; c.fillStyle = '#6b6f80'; c.beginPath(); c.moveTo(-0.5, 0); c.bezierCurveTo(-0.58, 0.38, -0.2, 0.62, 0.1, 0.58); c.bezierCurveTo(0.46, 0.54, 0.62, 0.22, 0.54, 0); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#565a6b'; c.beginPath(); c.moveTo(0.54, 0); c.bezierCurveTo(0.62, 0.22, 0.46, 0.54, 0.1, 0.58); c.bezierCurveTo(0.34, 0.34, 0.3, 0.14, 0.26, 0); c.closePath(); c.fill(); c.restore(); }
-function propCrystal(c, t, sc, ox, oy) { c.save(); c.translate(ox, oy); c.scale(sc, sc); c.lineJoin = 'round'; c.strokeStyle = OL; c.lineWidth = 0.045 / sc; c.fillStyle = '#7fd0f0'; c.beginPath(); c.moveTo(-0.13, 0); c.lineTo(-0.09, 0.3); c.lineTo(0, 0.44); c.lineTo(0.11, 0.28); c.lineTo(0.15, 0); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#5aa9cc'; c.beginPath(); c.moveTo(0, 0.44); c.lineTo(0.11, 0.28); c.lineTo(0.15, 0); c.lineTo(0.02, 0); c.closePath(); c.fill(); const pl = 0.5 + 0.5 * Math.sin(t * 5); c.fillStyle = 'rgba(255,255,255,' + (0.6 * pl) + ')'; c.fillRect(-0.02, 0.58, 0.04, 0.14); c.fillRect(-0.09, 0.64, 0.18, 0.04); c.restore(); }
-function propFlag(c, u, t) { c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; const h = 1.7 * Math.min(1, u); c.strokeStyle = OL; c.lineWidth = 0.1; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, h); c.stroke(); c.strokeStyle = '#cfd3e0'; c.lineWidth = 0.04; c.stroke();
-  if (u > 0.55) { const f = Math.min(1, (u - 0.55) / 0.45), fw = 0.8 * f, fh = 0.5 * f, top = h - 0.06, s = Math.sin(t * 4) * 0.06; c.strokeStyle = OL; c.lineWidth = 0.05; c.fillStyle = '#ec8a3a'; c.beginPath(); c.moveTo(0, top); c.bezierCurveTo(fw * 0.3, top + s, fw * 0.7, top - s, fw, top - 0.02); c.lineTo(fw * 0.92, top - fh * 0.55); c.bezierCurveTo(fw * 0.7, top - fh * 0.55 - s, fw * 0.3, top - fh * 0.55 + s, 0, top - fh); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#f7eedd'; c.beginPath(); c.arc(fw * 0.36, top - fh * 0.5, 0.08 * f, 0, TAU); c.fill(); }
-  c.restore(); }
+// só uma nave com cápsula (ou núcleo tripulado) pode receber o astronauta
+A.hasPod = v => !!v && v.parts.some(p => p.def && p.def.crew && !p.fired && !p.dead);
+// ---------- interface (HTML) ----------
+let ui = null;
+function css() { const st = document.createElement('style'); st.textContent = `
+#astro-ui{position:fixed;inset:0;pointer-events:none;z-index:30;font-family:inherit;color:#e6ecf7}
+body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #dial,body.astro-out #abar,body.astro-out #fuelbar,body.astro-out #coach,body.astro-out #nf,body.astro-out #toast,body.astro-out #danger,body.astro-out .rotpan,body.astro-out #main .btn.ib:not(#ctl *){visibility:hidden!important}
+.as-card{position:absolute;left:8px;top:107px;width:262px;padding:12px 14px;border-radius:14px;background:rgba(29,36,56,.9);border:1px solid #2a3550;display:none}
+.as-card h4{margin:0 0 8px;font:700 12px/1 system-ui;letter-spacing:.14em;color:#8593ad}
+.as-bar{height:14px;border-radius:8px;background:#0e1322;border:2px solid #12151f;overflow:hidden}
+.as-bar i{display:block;height:100%;width:100%;background:#7fd0f0;border-radius:6px}
+.as-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font:600 13px system-ui}
+.as-row b{font:800 22px system-ui}
+.as-msg{margin-top:6px;font:600 12px system-ui;color:#8593ad;min-height:15px}
+.as-pill{position:absolute;left:8px;top:225px;padding:9px 14px;border-radius:999px;background:rgba(29,36,56,.9);border:1px solid #2a3550;font:700 14px system-ui;display:none}
+.as-btn{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;font:800 15px system-ui;letter-spacing:.08em;color:#e6ecf7;background:#1d2438;border:1px solid #2a3550;border-radius:50%}
+.as-btn:active{background:#2a3550}
+#as-l,#as-r{bottom:20px;width:76px;height:76px;font-size:30px}
+#as-l{left:14px}#as-r{left:102px}
+#as-act{right:14px;bottom:20px;width:136px;height:76px;border-radius:38px;background:#f7eedd;color:#12151f;border-color:#f7eedd;display:none;box-shadow:0 0 0 0 rgba(240,153,63,.7);animation:aspulse 1.4s infinite}
+#as-act.in{bottom:112px;width:120px;height:56px;border-radius:28px;animation:none}
+@keyframes aspulse{0%{box-shadow:0 0 0 0 rgba(240,153,63,.6)}100%{box-shadow:0 0 0 18px rgba(240,153,63,0)}}
+.as-hint{position:absolute;left:0;right:0;bottom:108px;text-align:center;font:600 13px system-ui;color:#8593ad;display:none}`; document.head.appendChild(st); }
+function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; ui.innerHTML = `
+<div class="as-card" id="as-card"><h4>TRAJE · OXIGÊNIO</h4><div class="as-bar"><i id="as-bar"></i></div><div class="as-row"><span id="as-st">Tudo certo</span><b id="as-o2">100%</b></div><div class="as-msg" id="as-msg"></div></div>
+<div class="as-pill" id="as-pill"></div>
+<div class="as-hint" id="as-hint"></div>
+<button class="as-btn" id="as-l" aria-label="Andar para a esquerda">◀</button><button class="as-btn" id="as-r" aria-label="Andar para a direita">▶</button>
+<button class="as-btn" id="as-act">ENTRAR</button>`; document.body.appendChild(ui);
+  const hold = (id, d) => { const e = ui.querySelector(id); const dn = ev => { ev.preventDefault(); A.hold = d; A.dir = d; }, up = () => { if (A.hold === d) { A.hold = 0; A.dir = 0; } }; e.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up); e.addEventListener('pointercancel', up); };
+  hold('#as-l', -1); hold('#as-r', 1);
+  ui.querySelector('#as-act').addEventListener('click', () => { if (A.phase === 'out' && A.canEnter) A.enter(); else if (A.phase === 'in') A.exit(); });
+  window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') A.dir = -1; if (e.key === 'ArrowRight') A.dir = 1; }); window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A.dir = A.hold || 0; });
+}
+const $ = id => ui.querySelector('#' + id);
+A.start = function () { if (!ui) mk(); A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.k = 1; A.lt = null; document.body.classList.add('astro-out'); ui.style.display = ''; };
+A.stop = function () { A.on = false; A.live = false; document.body.classList.remove('astro-out'); if (ui) ui.style.display = 'none'; };
+A.enter = function () { if (A.phase !== 'out') return; A.phase = 'entering'; A.ph0 = A.lt; A.dir = 0; };
+A.exit = function () { if (A.phase !== 'in') return; A.phase = 'exiting'; A.ph0 = A.lt; A.sx = 2.8; A.face = 1; };
+function setTxt(el, t) { if (el.textContent !== t) el.textContent = t; }
+function setShow(el, on, disp) { const d = on ? (disp || 'block') : 'none'; if (el.style.display !== d) el.style.display = d; }
 A.world = function (c, X, toS, z) {
-  if (!A.on) return; const t = A.T != null ? A.T : X.now / 1000; let st = A.st, sx = A.sx, face = A.face, mood = A.mood, lt = t, u = 0, seg = null;
-  if (A.demoT0 != null) { const d = t - A.demoT0; seg = SEG.find(s => d >= s[0] && d < s[1]) || SEG[SEG.length - 1]; st = seg[2]; u = Math.min(1, (d - seg[0]) / (seg[1] - seg[0])); sx = seg[3] + (seg[4] - seg[3]) * (st === 'walk' ? u : 0); face = seg[6]; mood = seg[5]; lt = d - seg[0]; if (st === 'sample' && u > 0.75) mood = 'happy'; A.took = d > 6.55; A.planted = d < 11.7 ? 0 : Math.min(1, (d - 11.7) / 2.3); }
-  A.curSx = sx;
-  if (A.follow) A.camSx = sx; // câmera acompanha o personagem (só no protótipo)
-  place(c, X, toS, z, 8.6, c2 => { propRock(c2); if (!(seg && (t - A.demoT0) > 6.55)) propCrystal(c2, t, 1, 0.02, 0.5); });
-  if (A.planted > 0 || (seg && seg[0] >= 11.5)) place(c, X, toS, z, 12.6, c2 => propFlag(c2, A.planted, t));
-  place(c, X, toS, z, sx, c2 => { c2.scale(HM * face, HM); unit(c2, st, st === 'walk' ? lt * 1.8 : (st === 'idle' ? lt + 1.1 : lt), { spec: SPEC.pil, mood: mood || undefined }); });
+  if (!A.on) return; const t = A.T != null ? A.T : X.now / 1000, dt = A.lt == null ? 0 : Math.min(0.1, Math.max(0, t - A.lt)); A.lt = t; if (A.ph0 == null) A.ph0 = t;
+  const pod = A.hasPod(X.v);
+  // física do protótipo (andar, oxigênio)
+  if (A.phase === 'out') {
+    let sp = CFG.speed * (A.o2 <= 0 ? 0.45 : 1); if (A.dir) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
+    const d = Math.abs(A.sx), near = pod && d < CFG.near; A.canEnter = near;
+    if (d > CFG.safe) A.o2 = Math.max(0, A.o2 - CFG.drain * dt); else if (d < CFG.near) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
+  } else if (A.phase === 'entering') { const u = Math.min(1, (t - A.ph0) / 0.7); A.k = 1 - u; A.sx *= 1 - Math.min(1, dt * 4); if (u >= 1) { A.phase = 'in'; A.sx = 0; } A.o2 = Math.min(100, A.o2 + CFG.refill * dt); }
+  else if (A.phase === 'in') { A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.k = 0; A.canEnter = false; }
+  else if (A.phase === 'exiting') { const u = Math.min(1, (t - A.ph0) / 0.6); A.k = u; A.sx = 0 + (2.8 - 0) * u; if (u >= 1) A.phase = 'out'; A.o2 = Math.min(100, A.o2 + CFG.refill * dt); }
+  const inside = A.phase === 'in';
+  if (A.follow) A.camSx = inside ? A.camSx + (0 - A.camSx) * Math.min(1, dt * 5) : A.sx;
+  if (document.body.classList.contains('astro-out') === inside) document.body.classList.toggle('astro-out', !inside);
+  // interface
+  if (ui) { const o = Math.round(A.o2), d = Math.abs(A.sx), far = d > CFG.safe, low = A.o2 < 40, crit = A.o2 < 20;
+    setShow($('as-card'), !inside, 'block'); setTxt($('as-o2'), o + '%'); const bar = $('as-bar'); bar.style.width = A.o2 + '%'; bar.style.background = crit ? '#ee5a4f' : low ? '#f0993f' : '#7fd0f0';
+    setTxt($('as-st'), A.o2 <= 0 ? 'SEM OXIGÊNIO' : crit ? 'CRÍTICO' : far ? 'Oxigênio caindo' : (low && d >= CFG.near) ? 'Oxigênio baixo' : d < CFG.near ? 'Recarregando' : 'Tudo certo');
+    setTxt($('as-msg'), far ? 'Longe da nave: volte para recarregar' : (d < CFG.near && A.phase === 'out' ? 'Perto da nave' : ''));
+    $('as-card').style.borderColor = crit ? '#ee5a4f' : low ? '#f0993f' : '#2a3550';
+    setShow($('as-pill'), !inside && d > 6, 'block'); setTxt($('as-pill'), (A.sx > 0 ? '◀ ' : '▶ ') + 'Nave ' + Math.round(d) + ' m');
+    const act = $('as-act'); const showAct = (A.phase === 'out' && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); act.classList.toggle('in', A.phase === 'in');
+    setShow($('as-l'), !inside, 'flex'); setShow($('as-r'), !inside, 'flex');
+    setShow($('as-hint'), A.phase === 'out' && !A.canEnter && !far && d >= CFG.near, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
+  }
+  if (A.k <= 0.001) return;
+  const walking = A.phase === 'out' && A.dir && A.o2 > 0, st = A.o2 <= 0 ? 'sit' : walking ? 'walk' : 'idle', mood = A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : (A.phase === 'exiting' || A.phase === 'entering') ? 'happy' : undefined;
+  place(c, X, toS, z, A.sx, c2 => { c2.globalAlpha = Math.min(1, A.k * 1.5); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : t + 1.1, { spec: SPEC.pil, mood }); });
 };
 })();

@@ -11,6 +11,7 @@
 
   // frases completas (comparação exata, espaços normalizados)
   const EXACT = {
+    'TRAJE · OXIGÊNIO': 'SUIT · OXYGEN', 'Tudo certo': 'All good', 'Recarregando': 'Recharging', 'Oxigênio caindo': 'Oxygen dropping', 'Oxigênio baixo': 'Low oxygen', 'CRÍTICO': 'CRITICAL', 'SEM OXIGÊNIO': 'OUT OF OXYGEN', 'Longe da nave: volte para recarregar': 'Far from the craft: go back to recharge', 'Perto da nave': 'Near the craft', 'ENTRAR': 'ENTER', 'SAIR': 'EXIT', 'Aproxime-se da cápsula para entrar': 'Get close to the capsule to enter', 'Esta nave não tem cápsula': 'This craft has no capsule',
     'Como evitar': 'How to avoid it',
     'Chegou perto demais da estrela.': 'Got too close to the star.',
     'Mantenha o periélio bem acima da superfície da estrela.': "Keep the perihelion well above the star's surface.",
