@@ -169,6 +169,20 @@
     const mx = 0.5, my = (cy / h + 1) / 2; pts.sort((p, q) => Math.atan2(p[1] - my, p[0] - mx) - Math.atan2(q[1] - my, q[0] - mx));
     return WHEEL_HULLS[k] = pts.map(p => [Math.min(1, Math.max(0, p[0])), Math.min(1, Math.max(0, p[1]))]);
   }
+  /** perna de pistão (referência: articulação presa embaixo do casco; dobrada para cima, ao abrir gira para baixo/fora e o pistão estica na diagonal).
+   *  Quadro "L": casco à esquerda, perna para a direita; y para baixo a partir do topo da peça. Usado pela arte (gfx.js) e pela colisão. */
+  const LGEO = new WeakMap();
+  function legGeom(def) {
+    let g = LGEO.get(def); if (g) return g; const w0 = def.w, h0 = def.h, th = (def.legAng || 30) * Math.PI / 180, hx = w0 * 0.2, hy = h0 * 0.9, dr = def.legDrop, H2 = h0 + dr;
+    const Lo = (H2 - 0.04 - hy) / Math.cos(th), fw = w0 * 0.3, ox = Math.max(0, hx + Lo * Math.sin(th) + fw - w0 + 0.05), Lc = Math.min(Lo * 0.6, hy - 0.2);
+    g = { w0, h0, th, hx, hy, dr, H2, Lo, Lc, fw, ox, W2: w0 + ox, t: 0.145, my0: hy - 0.42, mx1: hx + 0.18, my1: hy + 0.16 }; LGEO.set(def, g); return g;
+  }
+  function legHull(def) {
+    let h = LGEO.get(def); if (h && h.hull) return h.hull; const g = legGeom(def), { w0, h0, th, hx, hy, Lo, fw, t, H2 } = g, fxp = hx + Lo * Math.sin(th), fyp = hy + Lo * Math.cos(th), c = Math.cos(th), sn = Math.sin(th);
+    const m = 0.03, xi = hx - c * t + (g.my1 - (hy + sn * t)) * Math.tan(th), // onde a borda de baixo da haste cruza a base da placa de fixação
+      P = [[0, g.my0 - m], [g.mx1 + m, g.my0 - m], [g.mx1 + m, hy - 0.1], [hx + c * t, hy - sn * t], [fxp + c * t, fyp - sn * t], [fxp + fw + m, fyp - 0.03], [fxp + fw + m, H2 + m], [fxp - fw - m, H2 + m], [fxp - fw - m, fyp - 0.03], [fxp - c * t, fyp + sn * t], [xi, g.my1], [0, g.my1]];
+    g.hull = P.map(([x, y]) => [x / w0, (h0 - Math.min(y, H2 + 0.03)) / h0]); return g.hull;
+  }
   function hullOf(def) {
     if (def.wheel) return def.look === 'track' ? HULLS.track : wheelHull(def);
     if (ART_HULLS[def.id] && !def.mod) return ART_HULLS[def.id];
@@ -181,7 +195,9 @@
   /** pontos do contorno no referencial da nave (relativo ao CoM), já girados pelo giro da peça */
   function partPts(p) {
     let hu = hullOf(p.def); const k = p.rotK || 0, dw = p.def.w, dh = p.def.h, fx = !!p.fx, fy = !!p.fy;
-    if (p.def.legDrop) { const d = p.def.legDrop / dh; hu = p.def.tele ? hu.map(([u, v]) => [u, 1 - (1 - v) * (1 + d)]) : hu.map(([u, v]) => v <= 0.22 ? [u, v - d] : [u, v]); } // telescópica: os tubos esticam por inteiro // perna: o pé (aberto) fica legDrop m abaixo da peça — perto do chão a perna está sempre aberta
+    if (p.def.legDrop) { // perna de pistão: contorno = fixação + haste diagonal + sapata, no lado de fora do casco (como a arte)
+      const c = p.gx != null ? p.gx + (p.w || dw) / 2 : 1, left = (k === 0 ? c >= 0 : k === 2 ? c < 0 : true);
+      hu = legHull(p.def); if (!left) hu = hu.map(([u, v]) => [1 - u, v]).reverse(); }
     // a inversão (fx/fy) espelha a arte no sistema da peça antes do giro: o contorno espelha junto (antes um cone invertido seguia com a ponta para cima na colisão)
     const out = hu.map(([u, v]) => { const [x, y] = rot(((fx ? 1 - u : u) - 0.5) * dw, ((fy ? 1 - v : v) - 0.5) * dh, k * Math.PI / 2); return [p.lx + x, p.ly + y]; });
     return fx !== fy ? out.reverse() : out; // mantém o sentido de giro do polígono
@@ -1533,6 +1549,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { contactCircles, diagnose, designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { legGeom, contactCircles, diagnose, designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);
