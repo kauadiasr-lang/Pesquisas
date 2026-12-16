@@ -23,6 +23,7 @@ function pose(st,t){
   P.y=y;P.sy=sy;P.sx=1/Math.sqrt(sy);
   P.nf=[0.16+0.1*lg,0.045+0.22*lg];P.ff=[-0.1-0.12*lg,0.045+0.3*lg];P.nh=[lerp(0.4,0.52,arms),lerp(0.44,1.0,arms)];P.fh=[lerp(-0.36,-0.5,arms),lerp(0.46,0.92,arms)];
   const vy=u>0.42&&u<1.05?(1-2*(u-0.42)/0.63):0;P.antY=-0.14*vy;P.ant=0.02;P.look=0;P.mood='happy'}
+ if(st==='air'){P.sy=1.1;P.sx=1/Math.sqrt(1.1);P.nf=[0.14,0.26];P.ff=[-0.18,0.32];P.nh=[0.5,0.95];P.fh=[-0.48,0.9];P.antY=-0.1;P.ant=0.04;P.look=0;P.mood='happy'}
  if(st==='sample'){const s=Math.sin(t*2.6),d=Math.max(0,s);P.lean=0.28+0.12*d;P.nf=[0.26,0.045];P.ff=[-0.2,0.045];P.sy=1-0.03*d;P.sx=1/P.sy;
   P.nh=[0.52+0.1*d,0.5-0.4*d];P.fh=[-0.3,0.46];P.tool=true;P.ant=-0.08+0.03*s;P.look=1;P.mood='focus'}
  if(st==='sit'){const b=Math.sin(t*2.2);P.y=-0.02;P.sy=1+0.015*b;P.nf=[0.52,0.1];P.ff=[0.4,0.08];P.nh=[0.36,0.46];P.fh=[-0.3,0.5];P.ant=Math.sin(t*2.2-1)*0.04;P.look=0.5;P.sit=true}
@@ -86,6 +87,8 @@ function unit(c,st,t,o){o=o||{};const P=pose(st,t),spec=o.spec||SPEC.pil,mood=o.
  c.restore();c.restore()}
 const HM = 0.9; // metros por unidade do desenho (corpo ~0,9 m de largura)
 // PROTÓTIPO (valores de teste): ver README/TESTE; no jogo final o oxigênio dura minutos e o alcance é de centenas de metros
+const HATCH = 2.0; // altura da escotilha (m)
+const ez = u => u * u * (3 - 2 * u);
 const CFG = { near: 4.5, safe: 9, speed: 1.6, drain: 11, refill: 30 };
 const A = window.OFAstro = { on: false, T: null, live: false, cfg: CFG, phase: 'out', sx: 3.2, face: 1, dir: 0, o2: 100, k: 1, ph0: 0, camSx: 0, camDy: 0, follow: false, lt: null, wt: 0 };
 function place(c, X, toS, z, sx, fn) {
@@ -129,8 +132,8 @@ function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; u
 const $ = id => ui.querySelector('#' + id);
 A.start = function () { if (!ui) mk(); A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.k = 1; A.lt = null; document.body.classList.add('astro-out'); ui.style.display = ''; };
 A.stop = function () { A.on = false; A.live = false; document.body.classList.remove('astro-out'); if (ui) ui.style.display = 'none'; };
-A.enter = function () { if (A.phase !== 'out') return; A.phase = 'entering'; A.ph0 = A.lt; A.dir = 0; };
-A.exit = function () { if (A.phase !== 'in') return; A.phase = 'exiting'; A.ph0 = A.lt; A.sx = 2.8; A.face = 1; };
+A.enter = function () { if (A.phase !== 'out') return; A.phase = 'entering'; A.ph0 = A.lt; A.sx0 = A.sx; A.dir = 0; A.door = 0; A.dy = 0; A.fl = 1; };
+A.exit = function () { if (A.phase !== 'in') return; A.phase = 'exiting'; A.ph0 = A.lt; A.sx = 0; A.face = 1; A.k = 1; A.door = 0; A.dy = HATCH; A.fl = 0; };
 function setTxt(el, t) { if (el.textContent !== t) el.textContent = t; }
 function setShow(el, on, disp) { const d = on ? (disp || 'block') : 'none'; if (el.style.display !== d) el.style.display = d; }
 A.world = function (c, X, toS, z) {
@@ -141,9 +144,22 @@ A.world = function (c, X, toS, z) {
     let sp = CFG.speed * (A.o2 <= 0 ? 0.45 : 1); if (A.dir) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
     const d = Math.abs(A.sx), near = pod && d < CFG.near; A.canEnter = near;
     if (d > CFG.safe) A.o2 = Math.max(0, A.o2 - CFG.drain * dt); else if (d < CFG.near) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
-  } else if (A.phase === 'entering') { const u = Math.min(1, (t - A.ph0) / 0.7); A.k = 1 - u; A.sx *= 1 - Math.min(1, dt * 4); if (u >= 1) { A.phase = 'in'; A.sx = 0; } A.o2 = Math.min(100, A.o2 + CFG.refill * dt); }
-  else if (A.phase === 'in') { A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.k = 0; A.canEnter = false; }
-  else if (A.phase === 'exiting') { const u = Math.min(1, (t - A.ph0) / 0.6); A.k = u; A.sx = 0 + (2.8 - 0) * u; if (u >= 1) A.phase = 'out'; A.o2 = Math.min(100, A.o2 + CFG.refill * dt); }
+  } else if (A.phase === 'entering') {
+    const d = t - A.ph0; A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.fl = 1; A.pose = 'walk';
+    if (d < 0.7) { const u = ez(d / 0.7); A.sx = A.sx0 * (1 - u); A.face = A.sx0 > 0 ? -1 : 1; A.wt += dt; A.dy = 0; A.k = 1; A.door = 0; A.alpha = 1; A.pose = 'walk'; }
+    else if (d < 1.05) { A.sx = 0; A.dy = 0; A.door = ez((d - 0.7) / 0.35); A.pose = 'idle'; A.mood = 'happy'; }
+    else if (d < 1.75) { const q = (d - 1.05) / 0.7; A.sx = 0; A.dy = HATCH * ez(q) + 0.45 * Math.sin(Math.PI * q); A.k = 1 - 0.5 * ez(q); A.alpha = 1 - Math.max(0, (q - 0.75) / 0.25); A.door = 1; A.pose = 'air'; }
+    else if (d < 2.1) { A.k = 0; A.door = 1 - (d - 1.75) / 0.35; A.alpha = 0; }
+    else { A.phase = 'in'; A.sx = 0; A.k = 0; A.door = 0; }
+  } else if (A.phase === 'in') { A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.k = 0; A.canEnter = false; A.door = 0; }
+  else if (A.phase === 'exiting') {
+    const d = t - A.ph0; A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.fl = 1;
+    if (d < 0.3) { A.door = ez(d / 0.3); A.k = 0; A.alpha = 0; A.pose = 'idle'; }
+    else if (d < 1.0) { const q = (d - 0.3) / 0.7; A.door = 1; A.sx = 0; A.dy = HATCH * (1 - ez(q)) + 0.45 * Math.sin(Math.PI * q); A.k = 0.5 + 0.5 * ez(q); A.alpha = Math.min(1, q / 0.25); A.pose = 'air'; A.face = 1; }
+    else if (d < 1.3) { A.door = 1 - (d - 1.0) / 0.3; A.dy = 0; A.k = 1; A.alpha = 1; A.sx = 0; A.pose = 'idle'; A.mood = 'happy'; }
+    else if (d < 1.9) { const u = ez((d - 1.3) / 0.6); A.sx = 2.8 * u; A.wt += dt; A.pose = 'walk'; A.face = 1; A.door = 0; A.dy = 0; }
+    else { A.phase = 'out'; A.sx = 2.8; A.dy = 0; A.k = 1; A.alpha = 1; A.door = 0; }
+  }
   const inside = A.phase === 'in';
   if (A.follow) A.camSx = inside ? A.camSx + (0 - A.camSx) * Math.min(1, dt * 5) : A.sx;
   if (document.body.classList.contains('astro-out') === inside) document.body.classList.toggle('astro-out', !inside);
@@ -158,8 +174,11 @@ A.world = function (c, X, toS, z) {
     setShow($('as-l'), !inside, 'flex'); setShow($('as-r'), !inside, 'flex');
     setShow($('as-hint'), A.phase === 'out' && !A.canEnter && !far && d >= CFG.near, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
   }
+  if (A.door > 0.001) place(c, X, toS, z, 0, c2 => { c2.translate(0, HATCH); const w = 0.72, h = 0.95; c2.lineJoin = 'round'; c2.strokeStyle = OL; c2.lineWidth = 0.06;
+    c2.fillStyle = '#f7d9a0'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, w, h, 0.2); c2.fill(); c2.stroke(); // interior aceso
+    const pw = w * (1 - A.door); if (pw > 0.02) { c2.fillStyle = '#b9ad8f'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, pw, h, 0.2); c2.fill(); c2.stroke(); } });
   if (A.k <= 0.001) return;
-  const walking = A.phase === 'out' && A.dir && A.o2 > 0, st = A.o2 <= 0 ? 'sit' : walking ? 'walk' : 'idle', mood = A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : (A.phase === 'exiting' || A.phase === 'entering') ? 'happy' : undefined;
-  place(c, X, toS, z, A.sx, c2 => { c2.globalAlpha = Math.min(1, A.k * 1.5); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : t + 1.1, { spec: SPEC.pil, mood }); });
+  const pose = A.phase === 'out' ? ((A.dir && A.o2 > 0) ? 'walk' : 'idle') : (A.pose || 'idle'), st = A.phase === 'out' && A.o2 <= 0 ? 'sit' : pose, mood = A.phase === 'out' ? (A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : undefined) : (A.mood || 'happy');
+  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, A.dy || 0); c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : t + 1.1, { spec: SPEC.pil, mood }); });
 };
 })();
