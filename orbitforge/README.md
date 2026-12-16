@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.33.0
+
+- Protótipo jogável: botão Sair da nave (astronauta com oxigênio) e menu de Tripulação (contratar, níveis, Neutro, visuais) na aba Missões
+
 ## Novidades 0.32.40
 
 - **Colisões, aletas e sons**: paraquedas e escudo térmico com contorno de colisão traçado da arte (antes o escudo deixava 20% da arte fora e os paraquedas tinham ~13% de colisão sem arte); referências de física e visuais regeneradas com autorização. Aleta comum redesenhada: enflechada, com placa de raiz aparafusada no casco, bordo de ataque reforçado, longarinas e faixa na cor de destaque, e vira sozinha para o lado certo (à esquerda ou à direita do foguete). Sons gravados novos: paraquedas abrindo, pernas (atuador, também quando abrem sozinhas perto do chão), painéis (servo), carenagem soltando, rugido do plasma na reentrada (cresce com o brilho da capa de fogo) e encaixe de peça no construtor. Testes `tests/ui/fin.js` e `tests/ui/sfx2.js`.

@@ -146,6 +146,7 @@ body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #d
 #as-l,#as-r{bottom:20px;width:76px;height:76px;font-size:30px}
 #as-l{left:14px}#as-r{left:102px}
 #as-act{right:14px;bottom:20px;width:136px;height:76px;border-radius:38px;background:#f7eedd;color:#12151f;border-color:#f7eedd;display:none;box-shadow:0 0 0 0 rgba(240,153,63,.7);animation:aspulse 1.4s infinite}
+#as-end{right:14px;bottom:180px;width:120px;height:44px;border-radius:22px;font-size:11px;display:none;background:#1d2438}
 #as-act.in{bottom:112px;width:120px;height:56px;border-radius:28px;animation:none}
 @keyframes aspulse{0%{box-shadow:0 0 0 0 rgba(240,153,63,.6)}100%{box-shadow:0 0 0 18px rgba(240,153,63,0)}}
 .as-hint{position:absolute;left:0;right:0;bottom:108px;text-align:center;font:600 13px system-ui;color:#8593ad;display:none}`; document.head.appendChild(st); }
@@ -154,10 +155,11 @@ function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; u
 <div class="as-pill" id="as-pill"></div>
 <div class="as-hint" id="as-hint"></div>
 <button class="as-btn" id="as-l" aria-label="Andar para a esquerda">◀</button><button class="as-btn" id="as-r" aria-label="Andar para a direita">▶</button>
-<button class="as-btn" id="as-act">ENTRAR</button>`; document.body.appendChild(ui);
+<button class="as-btn" id="as-act">ENTRAR</button><button class="as-btn" id="as-end">VOLTAR AO VOO</button>`; document.body.appendChild(ui);
   const hold = (id, d) => { const e = ui.querySelector(id); const dn = ev => { ev.preventDefault(); A.hold = d; A.dir = d; }, up = () => { if (A.hold === d) { A.hold = 0; A.dir = 0; } }; e.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up); e.addEventListener('pointercancel', up); };
   hold('#as-l', -1); hold('#as-r', 1);
   ui.querySelector('#as-act').addEventListener('click', () => { if (A.phase === 'out' && A.canEnter) A.enter(); else if (A.phase === 'in') A.exit(); });
+  ui.querySelector('#as-end').addEventListener('click', () => { if (A.phase === 'in') { A.stop(); if (A.onEnd) A.onEnd(); } });
   window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') A.dir = -1; if (e.key === 'ArrowRight') A.dir = 1; }); window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A.dir = A.hold || 0; });
 }
 const $ = id => ui.querySelector('#' + id);
@@ -201,7 +203,7 @@ A.world = function (c, X, toS, z) {
     setTxt($('as-msg'), far ? 'Longe da nave: volte para recarregar' : (d < CFG.near && A.phase === 'out' ? 'Perto da nave' : ''));
     $('as-card').style.borderColor = crit ? '#ee5a4f' : low ? '#f0993f' : '#2a3550';
     setShow($('as-pill'), !inside && d > 6, 'block'); setTxt($('as-pill'), (A.sx > 0 ? '◀ ' : '▶ ') + 'Nave ' + Math.round(d) + ' m');
-    const act = $('as-act'); const showAct = (A.phase === 'out' && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); act.classList.toggle('in', A.phase === 'in');
+    const act = $('as-act'); const showAct = (A.phase === 'out' && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); setShow($('as-end'), A.phase === 'in', 'flex'); act.classList.toggle('in', A.phase === 'in');
     setShow($('as-l'), !inside, 'flex'); setShow($('as-r'), !inside, 'flex');
     setShow($('as-hint'), A.phase === 'out' && !A.canEnter && !far && d >= CFG.near, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
   }

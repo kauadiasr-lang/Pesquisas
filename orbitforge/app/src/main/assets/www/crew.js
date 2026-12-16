@@ -5,7 +5,7 @@
 const FAM = { P: { n: 'Piloto', c: '#ec8a3a' }, E: { n: 'Engenheiro', c: '#7fd0f0' }, X: { n: 'Explorador', c: '#7bd88f' }, C: { n: 'Comandante', c: '#b78cf0' }, G: { n: 'Geral', c: '#f2d36b' }, N: { n: 'Neutro', c: '#8e98a8' } };
 const CAP = 4; // vagas da primeira cápsula
 const XPN = [0, 100, 300]; // XP acumulado para os níveis 1, 2 e 3
-const PRICE = { P: 25000, E: 25000, X: 25000, C: 32000, G: 97500 }, VETXP = 50;
+const PRICE = { P: 25000, E: 25000, X: 25000, C: 32000, G: 25000 }, VETXP = 50;
 // as 15 habilidades: família principal (conta 1) e afinidade secundária (conta 0,5)
 const SK = [
   { id: 1, n: 'Mão firme', f: 'P', s: 'E', d: 'Giro da nave 30% mais suave' },
@@ -191,6 +191,6 @@ function open() {
   document.body.appendChild(ov); ov.addEventListener('click', onClick); ov.addEventListener('input', e => { if (e.target.id === 'cw-nm') { const a = S.roster.find(x => x.id === editId); if (a && !a.neutral) { a.name = e.target.value; persist(); } } }); render(); loop();
 }
 function close() { if (anim) cancelAnimationFrame(anim); if (ov) ov.remove(); ov = null; }
-window.OFCrew = { open, close, SK, FAM, profOf, candidate, addXp, CAP, mount(m, save, h) { ctx = { save, money: h.money, persist: h.persist }; const c = m.querySelector('.card'); if (!c || c.querySelector('#crew-entry')) return; const d = document.createElement('div'); d.id = 'crew-entry'; d.style.cssText = 'margin:0 0 14px'; d.innerHTML = '<button class="btn pri" style="width:100%;padding:14px" data-crew="1">Tripulação · contratar e personalizar astronautas</button>'; c.insertBefore(d, c.firstChild); d.querySelector('button').addEventListener('click', () => { open(); }); },
+window.OFCrew = { count() { load(); return S.board.length; }, open, close, SK, FAM, profOf, candidate, addXp, CAP, mount(m, save, h) { ctx = { save, money: h.money, persist: h.persist }; const c = m.querySelector('.card'); if (!c || c.querySelector('#crew-entry')) return; const d = document.createElement('div'); d.id = 'crew-entry'; d.style.cssText = 'margin:0 0 14px'; d.innerHTML = '<button class="btn pri" style="width:100%;padding:14px" data-crew="1">Tripulação · contratar e personalizar astronautas</button>'; c.insertBefore(d, c.firstChild); d.querySelector('button').addEventListener('click', () => { open(); }); },
   setCtx(save, h) { ctx = { save, money: h.money, persist: h.persist }; }, state: () => S };
 })();

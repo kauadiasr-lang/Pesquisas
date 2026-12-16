@@ -194,6 +194,8 @@
   };
 
   Object.assign(EXACT, {
+    'Sair da nave': 'Leave the ship',
+    'VOLTAR AO VOO': 'BACK TO FLIGHT',
     'Guincho com cabo': 'Cable winch',
     'Lançador eletromagnético': 'Electromagnetic launcher',
     'Arpão de ancoragem': 'Anchoring harpoon',
