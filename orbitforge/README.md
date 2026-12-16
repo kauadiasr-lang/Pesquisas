@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.40
+
+- **Colisões, aletas e sons**: paraquedas e escudo térmico com contorno de colisão traçado da arte (antes o escudo deixava 20% da arte fora e os paraquedas tinham ~13% de colisão sem arte); referências de física e visuais regeneradas com autorização. Aleta comum redesenhada: enflechada, com placa de raiz aparafusada no casco, bordo de ataque reforçado, longarinas e faixa na cor de destaque, e vira sozinha para o lado certo (à esquerda ou à direita do foguete). Sons gravados novos: paraquedas abrindo, pernas (atuador, também quando abrem sozinhas perto do chão), painéis (servo), carenagem soltando, rugido do plasma na reentrada (cresce com o brilho da capa de fogo) e encaixe de peça no construtor. Testes `tests/ui/fin.js` e `tests/ui/sfx2.js`.
+
 ## Novidades 0.32.39
 
 - **Carenagem em cunha só onde faz sentido**: a peça bege de transição de largura agora só aparece entre dois trechos de casco em pé e centrados (tanques, boosters, baterias de pilha, desacopladores, colarinhos). Some de baixo de cápsulas, cones e paraquedas, de cima de motores, de adaptadores (que já são cônicos), de pernas, vigas, peças deitadas e peças fora do eixo. Teste `tests/ui/skirt.js`.

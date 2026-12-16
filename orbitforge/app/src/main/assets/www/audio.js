@@ -17,13 +17,13 @@
     }
   }
   function mkLoop(name) { if (!S.buf[name]) return null; const s = ctx.createBufferSource(); s.buffer = S.buf[name]; s.loop = true; const g = ctx.createGain(); g.gain.value = 0; s.connect(g); g.connect(master); s.start(); return { s, g }; }
-  function startLoops() { S.loops.engine = mkLoop('engine'); S.loops.wind = mkLoop('wind'); S.loops.hiss = mkLoop('hiss'); S.ready = !!S.buf.engine; }
+  function startLoops() { S.loops.engine = mkLoop('engine'); S.loops.wind = mkLoop('wind'); S.loops.hiss = mkLoop('hiss'); S.loops.plasma = mkLoop('plasma'); S.ready = !!S.buf.engine; }
   /** toca uma gravação: sorteia entre variantes, pitch com jitter, limite de vozes e intervalo mínimo por som */
   function play(names, vol, jit) {
     if (!ctx || !S.ready) return false; const name = Array.isArray(names) ? names[Math.floor(Math.random() * names.length)] : names, b = S.buf[name]; if (!b) return false;
     const t = ctx.currentTime; if (S.rec[name] && t - S.rec[name] < 0.05) return true; if (S.voices >= 14) return true; S.rec[name] = t;
     const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = 1 + (Math.random() - 0.5) * 2 * (jit == null ? 0.06 : jit); const g = ctx.createGain(); g.gain.value = vol == null ? 1 : vol; s.connect(g); g.connect(master);
-    S.voices++; s.onended = () => { S.voices--; }; s.start(t); return true;
+    last.played = name; S.voices++; s.onended = () => { S.voices--; }; s.start(t); return true;
   }
   function mkNoise(c) {
     const len = c.sampleRate * 2, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); let l = 0;
@@ -31,7 +31,7 @@
     return b;
   }
   function loopNoise(c, out) { const s = c.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.connect(out); s.start(); return s; }
-  let hiss = null, hissHp = null;
+  let hiss = null, hissHp = null, plasmaG = null, plasmaLp = null;
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { ctx = new (root.AudioContext || root.webkitAudioContext)(); } catch (e) { ctx = null; return; }
@@ -40,23 +40,26 @@
     engLp = ctx.createBiquadFilter(); engLp.type = 'lowpass'; engLp.frequency.value = 200; eng = ctx.createGain(); eng.gain.value = 0; engLp.connect(eng); eng.connect(master); loopNoise(ctx, engLp);
     const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 41; rumble = ctx.createGain(); rumble.gain.value = 0; const rl = ctx.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 120; o.connect(rl); rl.connect(rumble); rumble.connect(master); o.start();
     hissHp = ctx.createBiquadFilter(); hissHp.type = 'highpass'; hissHp.frequency.value = 3200; hiss = ctx.createGain(); hiss.gain.value = 0; hissHp.connect(hiss); hiss.connect(master); loopNoise(ctx, hissHp);
+    plasmaLp = ctx.createBiquadFilter(); plasmaLp.type = 'lowpass'; plasmaLp.frequency.value = 400; plasmaG = ctx.createGain(); plasmaG.gain.value = 0; plasmaLp.connect(plasmaG); plasmaG.connect(master); loopNoise(ctx, plasmaLp);
     setTimeout(loadSamples, 0);
     windBp = ctx.createBiquadFilter(); windBp.type = 'bandpass'; windBp.frequency.value = 900; windBp.Q.value = 0.6; wind = ctx.createGain(); wind.gain.value = 0; windBp.connect(wind); wind.connect(master); loopNoise(ctx, windBp);
   }
   const tgt = (p, v) => { if (ctx && Number.isFinite(v)) p.setTargetAtTime(v, ctx.currentTime, 0.08); };
-  /** s: {thr (0..1), air (0..1), q (Pa), active (bool)} */
+  /** s: {thr (0..1), air (0..1), q (Pa), active (bool), heat (0..1: capa de plasma da reentrada)} */
   function update(s) {
     if (!ctx) return; const on = s && s.active;
     const t = on ? (+s.thr || 0) : 0, air = (s && +s.air) || 0;
     last.eng = t * (0.12 + 0.3 * (0.35 + 0.65 * air)); last.rumble = t * 0.16; last.lp = 140 + t * 520 + air * 160;
-    last.wind = on ? Math.min(0.22, (s.q || 0) / 120000) : 0;
+    last.wind = on ? Math.min(0.22, (s.q || 0) / 120000) : 0; last.heat = on ? Math.max(0, Math.min(1, +s.heat || 0)) : 0;
+    tgt(plasmaG.gain, last.heat * 0.16); tgt(plasmaLp.frequency, 300 + last.heat * 900);
     tgt(hiss.gain, on ? Math.min(1, +s.rcs || 0) * 0.09 : 0);
     sampleUpdate(s, on, t, air);
     tgt(eng.gain, last.eng); tgt(rumble.gain, last.rumble); tgt(engLp.frequency, last.lp); tgt(wind.gain, last.wind); tgt(windBp.frequency, 500 + Math.min(2500, (s && s.q || 0) / 40));
   }
   function sampleUpdate(s, on, t, air) {
     const L = S.loops; if (!S.ready) return;
-    for (const g of [eng, rumble, wind, hiss]) if (g) tgt(g.gain, 0);
+    for (const g of [eng, rumble, wind, hiss, plasmaG]) if (g) tgt(g.gain, 0);
+    if (L.plasma) { tgt(L.plasma.g.gain, last.heat * 0.75); tgt(L.plasma.s.playbackRate, 0.8 + 0.35 * last.heat); } // rugido do plasma cresce com o brilho da reentrada
     if (L.engine) { tgt(L.engine.g.gain, t * (0.35 + 0.35 * (0.3 + 0.7 * air))); tgt(L.engine.s.playbackRate, 0.75 + 0.45 * t); }
     if (L.wind) tgt(L.wind.g.gain, on ? Math.min(0.6, (s.q || 0) / 60000) : 0);
     if (L.hiss) tgt(L.hiss.g.gain, on ? Math.min(1, +s.rcs || 0) * 0.35 : 0);
@@ -86,7 +89,13 @@
       if (n === 'coin') { play('coin', 0.7); return; }
       if (n === 'alarm') { play('alarm', 0.6, 0.02); return; }
       if (n === 'dock') { play(['dock', 'lock'], 0.8); return; }
+      if (n === 'chute') { play(['chute', 'chute2'], 0.85, 0.08); return; } // paraquedas abrindo (tecido estalando)
+      if (n === 'legs') { play(['legs', 'legs2'], 0.6, 0.05); return; } // pernas: atuador hidráulico
+      if (n === 'solar') { play(['solar', 'solar2'], 0.5, 0.06); return; } // painéis: servo
+      if (n === 'fairing') { play('lock', 0.35); play('fairing', 0.9, 0.05); return; } // carenagem: estouro dos parafusos e as conchas se soltando
+      if (n === 'snap') { play(['snap', 'snap2'], 0.55, 0.08); return; } // peça encaixando no construtor
     }
+    if (n === 'chute') { burst(1800, 300, 'bandpass', 0.35, 0.4, 0.7); return; } if (n === 'legs' || n === 'solar') { burst(900, 500, 'bandpass', 0.6, 0.12, 4); return; } if (n === 'fairing') { burst(3000, 300, 'bandpass', 0.2, 0.6, 1.5); thump(140, 60, 0.15, 0.4); return; } if (n === 'snap') { burst(4000, 2500, 'bandpass', 0.04, 0.18, 4); return; }
     if (n === 'deny') { burst(500, 200, 'bandpass', 0.15, 0.2, 2); return; } if (n === 'coin') { chime(); return; } if (n === 'dock') { thump(120, 60, 0.15, 0.5); return; } if (n === 'alarm') { chime(); return; }
     if (n === 'stage') { burst(2200, 400, 'bandpass', 0.18, 0.5, 2); thump(90, 40, 0.25, 0.7); }
     else if (n === 'boom') { burst(2400, 60, 'lowpass', 1.8, 1.0, 0.5); thump(70, 25, 1.1, 0.9); }
@@ -96,7 +105,7 @@
   }
   function setMuted(m) { muted = !!m; try { localStorage.setItem('orbitforge.snd', muted ? '0' : '1'); } catch (e) { } if (ctx) master.gain.setTargetAtTime(muted ? 0 : vol, ctx.currentTime, 0.05); }
   function setVolume(x) { vol = Math.max(0, Math.min(1, x)); try { localStorage.setItem('orbitforge.vol', String(vol)); } catch (e) { } if (ctx && !muted) master.gain.setTargetAtTime(vol, ctx.currentTime, 0.05); }
-  root.OFAudio = { setVolume, getVolume: () => vol, init, update, sfx, setMuted, isMuted: () => muted, debug: () => Object.assign({ samples: S.ready, voices: S.voices, ctx: !!ctx, state: ctx && ctx.state, muted: muted }, last) };
+  root.OFAudio = { setVolume, getVolume: () => vol, init, update, sfx, setMuted, isMuted: () => muted, debug: () => Object.assign({ bufs: Object.keys(S.buf).sort(), plasmaLoop: !!S.loops.plasma, samples: S.ready, voices: S.voices, ctx: !!ctx, state: ctx && ctx.state, muted: muted }, last) };
   // Segundo plano (Home/trocar de app): silencia de vez; ao voltar, retoma o contexto.
   function suspend() { try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) { } }
   function resume() { try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) { } }

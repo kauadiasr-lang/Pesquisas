@@ -318,14 +318,23 @@
       // ponta escura
       c.fillStyle = 'rgba(14,16,28,.72)'; c.beginPath(); c.moveTo(0, h * 0.9); c.quadraticCurveTo(w / 2, h * 0.84, w, h * 0.9); c.lineTo(w, h); c.lineTo(0, h); c.fill();
       c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.restore(); c.stroke();
-    } else if (t === 'fin') {
-      const fc = (def.color === '#8b93a3' || !def.color) ? acc : def.color;
-      c.beginPath(); c.moveTo(0.02 * w, 0); c.lineTo(0.98 * w, 0); c.lineTo(0.98 * w, h * 0.6); c.lineTo(0.5 * w, h); c.lineTo(0.02 * w, h * 0.6); c.closePath();
-      c.fillStyle = fc; c.fill(); c.save(); c.clip();
-      c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(0, 0, w * 0.5, h); c.fillStyle = 'rgba(10,12,24,.28)'; c.fillRect(w * 0.5, 0, w * 0.5, h);
-      c.fillStyle = 'rgba(255,246,226,.9)'; c.beginPath(); c.moveTo(0, h * 0.6); c.lineTo(w * 0.5, h); c.lineTo(w * 0.5, h * 0.9); c.lineTo(0, h * 0.5); c.fill(); c.beginPath(); c.moveTo(w, h * 0.6); c.lineTo(w * 0.5, h); c.lineTo(w * 0.5, h * 0.9); c.lineTo(w, h * 0.5); c.fill();
-      c.fillStyle = PAL.ink; c.fillRect(0, 0, w, h * 0.1); bolts(c, [w * 0.25, w * 0.5, w * 0.75], h * 0.22, 0.03); c.restore();
-      c.stroke(); line(c, w * 0.5, h * 0.12, w * 0.5, h * 0.88, 'rgba(10,12,24,.4)', 0.035);
+    } else if (t === 'fin') { // aleta enflechada: raiz aparafusada no casco, bordo de ataque curvo com reforço, painéis e faixa da pintura
+      if (o && o.anch === 'R') { c.translate(w, 0); c.scale(-1, 1); } // à esquerda do eixo a raiz fica à direita
+      const fc = (def.color === '#8b93a3' || !def.color) ? mix(P.hull, '#8a93a6', 0.25) : def.color, rp = w * 0.16, tipY = h * 0.72;
+      const blade = () => { c.beginPath(); c.moveTo(rp * 0.6, 0); c.lineTo(w * 0.97, 0); c.quadraticCurveTo(w, 0, w, h * 0.03); c.lineTo(w, tipY - h * 0.03); c.quadraticCurveTo(w, tipY + h * 0.02, w * 0.9, tipY + h * 0.05); c.quadraticCurveTo(w * 0.42, h * 0.95, rp * 0.6, h); c.closePath(); };
+      blade(); let g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, shade(fc, -0.32)); g.addColorStop(0.45, fc); g.addColorStop(1, shade(fc, 0.12)); c.fillStyle = g; c.fill();
+      c.save(); blade(); c.clip();
+      g = c.createLinearGradient(w * 0.2, h, w, tipY * 0.6); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(255,255,255,.26)'); c.fillStyle = g; c.fillRect(0, 0, w, h); // luz no bordo de ataque
+      c.fillStyle = acc; c.beginPath(); c.moveTo(w, h * 0.18); c.lineTo(w, h * 0.3); c.lineTo(0, h * 0.62); c.lineTo(0, h * 0.5); c.closePath(); c.fill(); // faixa diagonal na cor do casco
+      c.fillStyle = 'rgba(10,12,24,.18)'; c.beginPath(); c.moveTo(w, h * 0.3); c.lineTo(w, h * 0.32); c.lineTo(0, h * 0.64); c.lineTo(0, h * 0.62); c.closePath(); c.fill();
+      for (const fx of [0.46, 0.74]) line(c, w * fx, 0.02, w * fx, h, 'rgba(10,12,24,.3)', 0.025); // longarinas
+      line(c, rp, h * 0.36, w, h * 0.36 - (w - rp) * 0.35, 'rgba(10,12,24,.22)', 0.02); // nervura
+      c.fillStyle = 'rgba(10,12,24,.55)'; c.fillRect(0, 0, w, h * 0.045); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, h * 0.045, w, 0.025); // bordo de fuga (atuador)
+      c.restore();
+      c.strokeStyle = OL; c.lineWidth = 0.05; blade(); c.stroke();
+      c.strokeStyle = 'rgba(236,240,248,.85)'; c.lineWidth = 0.055; c.lineCap = 'round'; c.beginPath(); c.moveTo(w * 0.985, tipY - h * 0.02); c.quadraticCurveTo(w * 0.985, tipY + h * 0.02, w * 0.9, tipY + h * 0.05); c.quadraticCurveTo(w * 0.42, h * 0.94, rp * 0.75, h * 0.985); c.stroke(); c.lineCap = 'butt'; // reforço do bordo de ataque
+      metal(c, 0, h * 0.02, rp, h * 0.96, '#5a6378', 0.03); // placa de raiz
+      for (let k = 0; k < 4; k++) bolt(c, rp * 0.5, h * (0.12 + k * 0.25), 0.028);
     } else if (t === 'rcs' && def.look === 'wheel') { // roda de reação: caixa com volante visível
       c.fillStyle = cyl(c, 0, w, mix(PAL.navy, '#8a93ad', 0.3)); rr(c, w * 0.1, h * 0.1, w * 0.8, h * 0.8, 0.08); c.fill(); c.stroke();
       c.fillStyle = '#0d1226'; c.beginPath(); c.arc(w / 2, h / 2, Math.min(w, h) * 0.32, 0, 7); c.fill(); c.strokeStyle = PAL.gold; c.lineWidth = 0.04; c.stroke(); c.strokeStyle = OL; c.lineWidth = 0.06;
@@ -539,7 +548,7 @@
   }
   /** desenha a peça em metros, origem no canto inferior esquerdo, y para cima */
   function drawPart(c, def, w, h, o) {
-    o = o || {};
+    o = o || {}; if (def.id === 'fin' && o.anch && o.fx) o = Object.assign({}, o, { fx: 0 }); // aleta: o lado vem do casco (anch); a inversão antiga não vira de novo
     if (o.fx || o.fy) { // inversão da arte (no sistema da peça, antes de girar)
       c.save(); if (o.fx) { c.translate(w, 0); c.scale(-1, 1); } if (o.fy) { c.translate(0, h); c.scale(1, -1); }
       drawPart(c, def, w, h, Object.assign({}, o, { fx: 0, fy: 0 })); c.restore(); return;
@@ -860,7 +869,7 @@
     for (const [pi, p] of v.parts.entries()) {
       if (p.deployed && p.def.type === 'chute') drawCanopy(c, p, v, now, z);
       if (MR.hide.has(pi)) continue; { const m = MR.lead.get(pi); if (m) { c.save(); c.translate(m.x, m.y); drawPartR(c, m.def, m.rotK, { fx: m.fx, fy: m.fy, paint: p.paint, mark: m.mark }); c.restore(); continue; } } // fileira de tanques/vigas: um desenho só
-      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { fired: p.fired, fx: p.fx, fy: p.fy, img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : (p.def.id === 'leg' || p.def.tele) ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'leg' || p.def.tele) ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
+      c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { fired: p.fired, fx: p.fx, fy: p.fy, img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : (p.def.id === 'leg' || p.def.tele) ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'fin' || p.def.id === 'leg' || p.def.tele) ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) ? 'L' : 'R') : undefined }); c.restore();
     }
     if (v.jts) skirts(c, v.jts);
     if (v.fairFx && v.fairFx.length) { // carenagem aberta: as duas metades giram para fora e caem, depois somem

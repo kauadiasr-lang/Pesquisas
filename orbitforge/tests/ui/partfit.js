@@ -13,8 +13,8 @@ await p.goto(URL);await p.waitForTimeout(300);
 // 1) arte dentro do contorno, todas as peças, em pé; peças assimétricas na vertical também giradas e invertidas
 const r=await p.evaluate(()=>{
  const Sim=__dev.Sim,S=24,pad=1,res=[];
- // ficam fora: paraquedas e escudo térmico (o contorno entra na referência de física: pendente de autorização)
- const skip=new Set(['chute','chute_s','chute_l','shield']);
+ // 0.32.40: paraquedas e escudo térmico também traçados da arte (referência de física regenerada com autorização)
+ const skip=new Set([]);
  const turn=new Set(['cone','nose','ogive','eng_side','eng_hawk','adapter','adp_up','grid_fin','track','pod','rover_cab','probe']);
  const meas=(def,k,fx,fy)=>{const W=k%2?def.h:def.w,H=k%2?def.w:def.h,cv=document.createElement('canvas');cv.width=(W+2*pad)*S;cv.height=(H+2*pad)*S;const c=cv.getContext('2d');
   c.setTransform(S,0,0,-S,pad*S,(H+pad)*S);OFGfx.drawPartR(c,def,k,def.type==='leg'?{fx,fy,ext:1,anch:'L'}:{fx,fy});const a=c.getImageData(0,0,cv.width,cv.height).data;

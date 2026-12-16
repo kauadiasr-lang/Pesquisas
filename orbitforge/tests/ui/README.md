@@ -56,3 +56,5 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `buildtools.js` — duplicar grupo, estágio em Vários, 400 ações aleatórias das ferramentas sem sobreposição.
 - `merge.js` — tanques e vigas alinhados viram um desenho contínuo (regras de família, largura, giro, inversão e pintura; montagem e voo).
 - `skirt.js` — carenagem em cunha só entre dois trechos de casco em pé e centrados (tanque, booster, bateria, desacoplador, colarinho); nunca com motor, cápsula, cone, paraquedas, adaptador, perna, viga, peça deitada ou fora do eixo.
+- `fin.js` — aleta enflechada com a raiz no casco; o lado vem da posição (anch) no construtor e no voo, e a inversão antiga não vira a aleta de novo.
+- `sfx2.js` — sons próprios: paraquedas, pernas (botão e automático), painéis, carenagem, encaixe no construtor e rugido do plasma na reentrada.

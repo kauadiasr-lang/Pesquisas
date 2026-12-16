@@ -52,3 +52,5 @@ partfit
 buildtools
 merge
 skirt
+fin
+sfx2

@@ -75,7 +75,7 @@
   /** desenha a peça em unidades de metro/célula, origem no canto inferior esquerdo, y para cima */
   function curPaint() { const d = save.designs.length ? design() : null; return d ? (d.paint || { seed: d.name }) : null; }
   /** lado de fixação das peças assimétricas (painel, perna): 'R' quando fica à esquerda do eixo e deve ser espelhada */
-  function anchOf(def, x, rk) { if (!(def.type === 'solar' || (def.id === 'leg' || def.tele))) return undefined; rk = ((rk || 0) % 4 + 4) % 4; const [fw] = fp(def, rk), c = x + fw / 2; return (rk === 0 ? c >= 0 : rk === 2 ? c < 0 : true) ? 'L' : 'R'; }
+  function anchOf(def, x, rk) { if (!(def.type === 'solar' || def.id === 'fin' || (def.id === 'leg' || def.tele))) return undefined; rk = ((rk || 0) % 4 + 4) % 4; const [fw] = fp(def, rk), c = x + fw / 2; return (rk === 0 ? c >= 0 : rk === 2 ? c < 0 : true) ? 'L' : 'R'; }
   function drawPartShape(c, def, w, h) { window.OFGfx.drawPart(c, def, w, h, { img: spriteImg(def), paint: curPaint(), mark: def.type === 'tank' }); }
 
   // ───────────── gestos (toque, arrastar, pinça) ─────────────
@@ -308,7 +308,7 @@
     const d = design(), [w, h] = fp(def, rk); pushUndo(d); const n0 = d.parts.length;
     d.parts.push({ pid: def.id, x: gx, y: gy, rot: rk, stage: def.stage != null ? def.stage : 99 });
     const mx = -(gx + w); if (ui.mirror && mx !== gx && okAt(d, w, h, mx, gy, -1)) d.parts.push({ pid: def.id, x: mx, y: gy, rot: (4 - rk) % 4, fx: anchOf(def, mx, (4 - rk) % 4) === undefined ? 1 : 0, stage: def.stage != null ? def.stage : 99 });
-    ui.sel = n0; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); persist();
+    ui.sel = n0; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); persist(); window.OFAudio && OFAudio.sfx('snap');
     { const bad = seams(d).filter(s => s.bad); if (bad.length) toast('Largura muda de ' + bad[0].ra + ' para ' + bad[0].rb + ': ponha um adaptador entre as peças'); }
   }
   // toque simples: selecionar / (com ferramenta, o arrasto já cuida)
@@ -338,7 +338,7 @@
     if (B.mdrag) { const g = B.mdrag; B.mdrag = null; if (!moved) { const k = ui.ms.indexOf(g.hit); if (k >= 0) ui.ms.splice(k, 1); else ui.ms.push(g.hit); return drawBuild(); } if (!ui.ms.includes(g.hit)) { ui.ms = [g.hit]; } groupDragEnd(g, x, y); return drawBuild(); }
     if (B.box) { const bx = B.box; B.box = null; if (moved) { const [ax, ay] = cellAt(bx.a[0], bx.a[1]), [bx2, by2] = cellAt(x, y), x0 = Math.min(ax, bx2), x1 = Math.max(ax, bx2) + 1, y0 = Math.min(ay, by2), y1 = Math.max(ay, by2) + 1; const add = []; d.parts.forEach((p, i) => { const q = pbox(p); if (q && q.x < x1 && q.x + q.w > x0 && q.y < y1 && q.y + q.h > y0 && !ui.ms.includes(i)) add.push(i); }); ui.ms = ui.ms.concat(add); } return drawBuild(); }
     if (B.ghost) { const g = B.ghost; B.ghost = null; if (g.pos) { placeAt(g.def, g.rk, g.pos[0], g.pos[1]); } else toast('Sem encaixe aqui — aproxime de uma peça'); return drawBuild(); }
-    if (B.drag) { const g = B.drag; B.drag = null; if (g.on && g.pos) { const p = d.parts[g.idx]; if (p.x !== g.pos[0] || p.y !== g.pos[1]) { pushUndo(d); p.x = g.pos[0]; p.y = g.pos[1]; persist(); } } else if (g.on) toast('Sem encaixe aqui'); return drawBuild(); }
+    if (B.drag) { const g = B.drag; B.drag = null; if (g.on && g.pos) { const p = d.parts[g.idx]; if (p.x !== g.pos[0] || p.y !== g.pos[1]) { pushUndo(d); p.x = g.pos[0]; p.y = g.pos[1]; window.OFAudio && OFAudio.sfx('snap'); persist(); } } else if (g.on) toast('Sem encaixe aqui'); return drawBuild(); }
   }
   /** força de separação das portas de acoplamento selecionadas (m/s; padrão 1 = a parte de cima sobe devagar) */
   function openSep() {
@@ -730,7 +730,7 @@
         const X = gx(now), rv = OFStep.view(stp, w, viewA, viewDt);
         try { window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); } finally { rv(); }
       }
-      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.5); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; }
+      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.5); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; if (e.snd && w.active && e.vid === w.active.id && window.OFAudio) OFAudio.sfx(e.snd); }
       { const ca = w.active, A = save.alien;
         if (ca && !ca.dead) {
           const Bc = w.bodies[ca.body];
@@ -749,7 +749,11 @@
     if (F.over && now - F.overT > 1600 && !$('.overlay')) modal(`<h2>${esc(F.over.title)}</h2>${failReport(F.w.active) || '<p>' + esc(F.over.text) + '</p>'}<div class="row" style="justify-content:center"><button class="btn pri" data-act="retry">Repetir voo</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="tobuild">Voltar à montagem</button></div>`);
     if (window.OFAudio && w.active) {
       const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
-      OFAudio.update({ rcs: (F.input.tx || F.input.ty) ? 1 : (a.rcsBurn || 0), active: !F.paused && !F.over && warp <= 1.5 && !a.dead, thr: a.thrustN > 0 ? a.throttle : 0, air: clamp(rho / 1.2, 0, 1), q: 0.5 * rho * sp * sp });
+      const qd = 0.5 * rho * sp * sp, heat = sp > 50 ? Math.max(clamp((a.T - 520) / 1500, 0, 1), clamp((qd - 25000) / 90000, 0, 1)) : 0; // mesmo brilho da capa de plasma desenhada
+      OFAudio.update({ rcs: (F.input.tx || F.input.ty) ? 1 : (a.rcsBurn || 0), active: !F.paused && !F.over && warp <= 1.5 && !a.dead, thr: a.thrustN > 0 ? a.throttle : 0, air: clamp(rho / 1.2, 0, 1), q: qd, heat });
+      if (a.parts.some(p => p.def.id === 'leg' || p.def.tele)) { // pernas: som do atuador quando começam a abrir ou recolher (botão ou automático perto do chão)
+        const ga = Sim.groundAlt(w, a), lt = (a.landed || ga < 20) ? 1 : a.legsWant != null ? (a.legsWant ? 1 : 0) : ga < 600 ? 1 : 0;
+        if (F.legV === a && F.legT != null && F.legT !== lt && warp <= 1.5) OFAudio.sfx('legs'); F.legV = a; F.legT = lt; }
     }
     if (viewA > 0) restoreView = OFStep.view(F.stp, w, viewA, viewDt);
     try { drawFlight(now); } finally { if (restoreView) restoreView(); }
@@ -885,7 +889,7 @@
   function drawWorld(c, cv, d, now) { if (F.w.active) window.OFGfx.world(c, cv.width, cv.height, d, gx(now)); }
   function drawMap(c, cv, d) { F.marks = (save.contracts || []).filter(c => c.kind === 'land').map(c => ({ body: c.body, th: c.th + ((F.w.bodies[c.body] || {}).omega || 0) * F.w.t, label: 'OS ' + String(c.n || 0).padStart(4, '0') })); if (F.w.active) window.OFGfx.map(c, cv.width, cv.height, d, gx(performance.now())); }
   function nextSas(v) { let n = v.sas; for (let i = 0; i < SAS.length; i++) { n = SAS[(SAS.indexOf(n) + 1) % SAS.length]; if ((n !== 'target' || Sim.nearestVessel(F.w, v, 5000)) && (n !== 'node' || F.node)) break; } v.sas = n; }
-  function fireStage() { const v = F.w.active; if (v && !v.dead) { if (v.noLink) { window.OFAudio && OFAudio.sfx('deny'); return toast('Sem enlace: a nave sem tripulação não obedece. Ponha um relé no caminho.'); } if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); else window.OFAudio && OFAudio.sfx('stage'); } }
+  function fireStage() { const v = F.w.active; if (v && !v.dead) { if (v.noLink) { window.OFAudio && OFAudio.sfx('deny'); return toast('Sem enlace: a nave sem tripulação não obedece. Ponha um relé no caminho.'); } const nf = Sim.fairingShells(v.parts).length; if (!Sim.stage(F.w, v)) toast('Nada neste estágio'); else if (window.OFAudio) { OFAudio.sfx('stage'); if (Sim.fairingShells(v.parts).length < nf) OFAudio.sfx('fairing'); } } } // carenagem solta no estágio: estouro próprio
   window.addEventListener('keydown', e => {
     if (ui.screen !== 'flight' || !F || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; const v = F.w.active; if (!v) return; const k = e.key;
     if ((k === 'a' || k === 'd' || k === 'ArrowLeft' || k === 'ArrowRight') && v.landed && v.driveF > 0) F.input.drive = (k === 'a' || k === 'ArrowLeft') ? -1 : 1;
@@ -1127,7 +1131,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.32.39 (build 194)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.32.40 (build 195)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
@@ -1324,12 +1328,12 @@
       case 'colshop': if (F) { F.paused = true; F.pauseModal = true; colonyModal(); } return;
       case 'a_pump': { const v = F.w.active; if (v) { v.pump = !v.pump; toast(v.pump ? 'Bomba ligada: aproxime outra nave (< 50 m)' : 'Bomba desligada'); } return; }
       case 'a_beam': { const v = F.w.active; if (v) { v.beam = !v.beam; toast(v.beam ? 'Raio ligado: precisa de outra nave a menos de 20 km' : 'Raio desligado'); } return; }
-      case 'a_fair': { const v = F.w.active; if (v && Sim.jettisonFairing(F.w, v, true)) { toast('Carenagem aberta'); window.OFAudio && OFAudio.sfx('stage'); } return; }
+      case 'a_fair': { const v = F.w.active; if (v && Sim.jettisonFairing(F.w, v, true)) { toast('Carenagem aberta'); window.OFAudio && OFAudio.sfx('fairing'); } return; }
       case 'a_rcs': { const v = F.w.active; if (v) { v.rcsOff = !v.rcsOff; v.rcsBurn = 0; v.rcsRot = 0; toast(v.rcsOff ? 'RCS desligado' : 'RCS ligado'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_recall': return act('recall', t);
       case 'a_recover': { if (!canRecover()) return toast('Só dá para recuperar pousado e parado no planeta de origem'); if (career() && PAID > 0) { const g = Math.round(PAID * 0.5); save.funds += g; persist(); toast('Foguete recuperado: ' + money(g) + ' devolvidos (50%)'); } else toast('Foguete recuperado'); PAID = 0; F = null; clearFlight(); closeModal(); return go('build'); }
-      case 'a_legs': { const v = F.w.active; if (v) { const lo = v.landed || (v.legsWant != null ? v.legsWant : Sim.groundAlt(F.w, v) < 600); if (v.landed) { toast('Pousada, a nave se apoia nas pernas: decole para recolher'); window.OFAudio && OFAudio.sfx('deny'); return; } v.legsWant = !lo; toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
-      case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('click'); } return; }
+      case 'a_legs': { const v = F.w.active; if (v) { const lo = v.landed || (v.legsWant != null ? v.legsWant : Sim.groundAlt(F.w, v) < 600); if (v.landed) { toast('Pousada, a nave se apoia nas pernas: decole para recolher'); window.OFAudio && OFAudio.sfx('deny'); return; } v.legsWant = !lo; toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); } return; }
+      case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('solar'); } return; }
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'a_anchor': { const v = F.w.active; if (!v) return; if (v.anchored) { v.anchored = false; toast('Âncoras soltas'); } else if (v.landed) { v.anchored = true; toast('Ancorado: sem tombar; minerando pedras'); } else toast('Só dá para ancorar pousado'); return; }
       case 'a_assist': { const v = F.w.active; if (v) { v.assist = !v.assist; v.assistBrake = false; toast(v.assist ? 'Pouso assistido ligado (abaixo de 30 km)' : 'Pouso assistido desligado'); } return; }
