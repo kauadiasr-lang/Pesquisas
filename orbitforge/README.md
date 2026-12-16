@@ -3,6 +3,11 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.33.4
+
+- Tripulação: o astronauta não encolhe mais ao usar chapéu; nova pose Pulando na prévia
+- Fumaça do motor no espaço: acompanha a nave (antes freava no vácuo e ficava km para trás a 7,8 km/s); teste `smokeorbit`
+
 ## Novidades 0.33.3
 
 - Pernas de pouso bem maiores e mais robustas: a menor passa de 2x a altura do motor Hawk, hastes e sapatas mais grossas conforme o tamanho

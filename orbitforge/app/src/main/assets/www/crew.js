@@ -153,11 +153,11 @@ function drawScene(t) {
   c.fillStyle = '#10182a'; c.fillRect(0, FLOOR - 7, W, 7); // rodapé
   c.fillStyle = '#18213a'; c.fillRect(0, FLOOR, W, SH - FLOOR); c.fillStyle = '#222d49'; c.fillRect(0, FLOOR, W, 2);
   c.strokeStyle = '#1f2a45'; for (let x = 0; x < W + FW; x += FW) { c.beginPath(); c.moveTo(x, FLOOR + 2); c.lineTo(x - 26, SH); c.stroke(); }
-  if (!tmp) { tmp = document.createElement('canvas'); tmp.width = 300; tmp.height = 360; }
+  if (!tmp) { tmp = document.createElement('canvas'); tmp.width = 300; tmp.height = 400; }
   list.forEach((a, i) => {
-    const cx = one ? vw / 2 : 15 + FW / 2 + i * FW, on = one || sel[tab] === a.id, hh = one ? 214 : 184, ww = hh * 300 / 360, fy = one ? FLOOR + 30 : FLOOR + 22;
+    const cx = one ? vw / 2 : 15 + FW / 2 + i * FW, on = one || sel[tab] === a.id, hh = (one ? 214 : 184) * 400 / 360, ww = hh * 300 / 400 /* tela 300x400: sobra em cima para chapéus altos sem encolher o boneco */, fy = one ? FLOOR + 30 : FLOOR + 22;
     c.fillStyle = on ? '#33456b' : '#121a2e'; c.beginPath(); c.ellipse(cx, fy - 2, one ? 70 : 48, one ? 11 : 9, 0, 0, 7); c.fill();
-    if (window.OFAstro) { const wk = one && pv === 'walk'; OFAstro.draw(tmp, opts(a), wk ? 'walk' : 'idle', wk ? t * 1.8 : t + i * 0.7); c.globalAlpha = on ? 1 : 0.8; c.drawImage(tmp, cx - ww / 2, fy - hh * 0.93 - 2, ww, hh); c.globalAlpha = 1; }
+    if (window.OFAstro) { const wk = one && pv === 'walk', jp = one && pv === 'jump'; OFAstro.draw(tmp, opts(a), wk ? 'walk' : jp ? 'jump' : 'idle', wk ? t * 1.8 : t + i * 0.7); c.globalAlpha = on ? 1 : 0.8; c.drawImage(tmp, cx - ww / 2, fy - hh * 0.93 - 2, ww, hh); c.globalAlpha = 1; }
     if (!one) { c.textAlign = 'center'; c.font = (on ? '600 ' : '500 ') + '10.5px system-ui'; c.fillStyle = on ? '#fff' : 'rgba(235,243,255,.5)'; c.fillText(a.name.split(' ')[0].toUpperCase().split('').join(' '), cx, SH - 12); if (tab === 'crew' && boarded(a)) { c.fillStyle = '#8cc4ff'; c.beginPath(); c.moveTo(cx - 4, SH - 36); c.lineTo(cx + 4, SH - 36); c.lineTo(cx, SH - 29); c.fill(); } }
   });
 }
@@ -181,7 +181,7 @@ function render() {
     const slot = k => `<div class="cw-lbl">${SLOTN[k]}</div>` + ACS[k].map(([id, n, d, c]) => `<button class="cw-row ${a.acs.includes(id) ? 'on' : ''}" data-ac="${id}" data-slot="${k}"><i class="m"></i><span class="t">${n}<em>${d}</em></span>${c ? `<span class="p">${money(c)}</span>` : ''}</button>`).join('');
     const vis = Object.entries(VIS).map(([k, [t, l]]) => `<div class="cw-lbl">${t}</div>` + l.map(([id, n, c]) => `<button class="cw-row ${(a.vis || {})[k] === id ? 'on' : ''}" data-vis="${id}" data-vk="${k}"><i class="m"></i><span class="t">${n}</span><span class="p">${money(c)}</span></button>`).join('')).join('');
     info.innerHTML = `<input class="cw-in" id="cw-nm" maxlength="18" value="${esc(a.name)}" ${a.neutral ? 'disabled' : ''} aria-label="Nome">${head(a).replace(/<div class="cw-hd"><span class="cw-name">.*?<\/span><\/div>/, '')}
-<div class="cw-seg"><button data-pose="idle" class="${pv !== 'walk' ? 'on' : ''}">Parado</button><button data-pose="walk" class="${pv === 'walk' ? 'on' : ''}">Andando</button></div>
+<div class="cw-seg"><button data-pose="idle" class="${pv !== 'walk' && pv !== 'jump' ? 'on' : ''}">Parado</button><button data-pose="walk" class="${pv === 'walk' ? 'on' : ''}">Andando</button><button data-pose="jump" class="${pv === 'jump' ? 'on' : ''}">Pulando</button></div>
 <div class="cw-lbl">Tipo de traje</div>${Object.entries(SUITS).map(([k, s]) => `<button class="cw-row ${a.suit === k ? 'on' : ''}" data-suit="${k}"><i class="m"></i><span class="t">${s.n}<em>${s.d} · ${s.b}</em></span></button>`).join('')}
 <div class="cw-lbl">Cor do traje</div><div class="cw-sw">${BODYC.map(c => `<button data-body="${c}" style="background:${c}" class="${a.body === c ? 'on' : ''}" aria-label="cor ${c}"></button>`).join('')}</div>
 <div class="cw-lbl">Cor dos detalhes</div><div class="cw-sw">${ACCC.map(c => `<button data-acc="${c}" style="background:${c}" class="${a.acc === c ? 'on' : ''}" aria-label="detalhe ${c}"></button>`).join('')}</div>

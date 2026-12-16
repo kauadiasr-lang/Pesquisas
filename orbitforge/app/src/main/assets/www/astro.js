@@ -199,7 +199,7 @@ function place(c, X, toS, z, sx, fn) {
   c.save(); c.translate(p[0], p[1]); c.rotate(phi - a); c.scale(1 / z, -1 / z); fn(c); c.restore();
 }
 // só uma nave com cápsula (ou núcleo tripulado) pode receber o astronauta
-A.unit = unit; A.draw = function (cv, opts, st, t) { const c = cv.getContext('2d'), w = cv.width, h = cv.height, sc = Math.min(w / 1.9, h / ((opts && opts.vis && opts.vis.hat) ? 2.45 : 1.95)); c.clearRect(0, 0, w, h); c.save(); c.translate(w * 0.52, h * 0.93); c.scale(sc, -sc); unit(c, st || 'idle', t || 0, opts || {}); c.restore(); };
+A.unit = unit; A.draw = function (cv, opts, st, t) { const c = cv.getContext('2d'), w = cv.width, h = cv.height, sc = Math.min(w / 1.9, h / 2.45) /* escala fixa: com chapéu o boneco não encolhe mais */; c.clearRect(0, 0, w, h); c.save(); c.translate(w * 0.52, h * 0.93); c.scale(sc, -sc); unit(c, st || 'idle', t || 0, opts || {}); c.restore(); };
 A.hasPod = v => !!v && v.parts.some(p => p.def && p.def.crew && !p.fired && !p.dead);
 // ---------- interface (HTML) ----------
 let ui = null;
