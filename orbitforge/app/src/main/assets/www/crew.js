@@ -2,7 +2,10 @@
    Dados próprios em localStorage (orbitforge.crew.proto); só usa save.funds para pagar. Sem efeito no voo ainda. */
 (function () {
 'use strict';
-const FAM = { P: { n: 'Piloto', c: '#ec8a3a' }, E: { n: 'Engenheiro', c: '#7fd0f0' }, X: { n: 'Explorador', c: '#7bd88f' }, C: { n: 'Comandante', c: '#b78cf0' }, G: { n: 'Geral', c: '#f2d36b' } };
+const FAM = { P: { n: 'Piloto', c: '#ec8a3a' }, E: { n: 'Engenheiro', c: '#7fd0f0' }, X: { n: 'Explorador', c: '#7bd88f' }, C: { n: 'Comandante', c: '#b78cf0' }, G: { n: 'Geral', c: '#f2d36b' }, N: { n: 'Neutro', c: '#8e98a8' } };
+const CAP = 4; // vagas da primeira cápsula
+const XPN = [0, 100, 300]; // XP acumulado para os níveis 1, 2 e 3
+const PRICE = { P: 25000, E: 25000, X: 25000, C: 32000, G: 97500 }, VETXP = 50;
 // as 15 habilidades: família principal (conta 1) e afinidade secundária (conta 0,5)
 const SK = [
   { id: 1, n: 'Mão firme', f: 'P', s: 'E', d: 'Giro da nave 30% mais suave' },
@@ -19,13 +22,14 @@ const SK = [
   { id: 34, n: 'Saltador', f: 'X', s: 'P', d: 'Pula 50% mais alto' },
   { id: 41, n: 'Líder', f: 'C', s: 'P', d: 'A equipe ganha experiência 25% mais rápido' },
   { id: 43, n: 'Negociador', f: 'C', s: 'E', d: 'Contratos pagam +10%' },
-  { id: 48, n: 'Veterano', f: 'C', s: 'X', d: 'Começa com 1 estrela de experiência' }];
+  { id: 48, n: 'Veterano', f: 'C', s: 'X', d: 'Já chega com 50 XP (metade do nível 2)' }];
 const SKI = Object.fromEntries(SK.map(k => [k.id, k]));
 // a profissão NASCE das habilidades: principal vale 1, afinidade 0,5; vence quem tem ≥ 2 e é único; senão Geral
 function profOf(ids) { const v = { P: 0, E: 0, X: 0, C: 0 }; for (const i of ids) { const k = SKI[i]; v[k.f] += 1; v[k.s] += 0.5; } const o = Object.entries(v).sort((a, b) => b[1] - a[1]); return o[0][1] >= 2 && o[0][1] > o[1][1] ? o[0][0] : 'G'; }
 const SUITS = { pad: { n: 'Padrão', d: 'Equilibrado, sem pontos fracos', b: 'Sem bônus', cost: 0 }, exp: { n: 'Explorador', d: 'Tanque grande para longas caminhadas', b: '+25% oxigênio · −10% velocidade', cost: 600 }, pil: { n: 'Piloto G', d: 'Faixas anti-G e visor reforçado', b: 'Aguenta +2 G sem apagar', cost: 800 }, tec: { n: 'Técnico', d: 'Cinto de ferramentas e luvas grossas', b: 'Reparos 20% mais rápidos', cost: 700 } };
 const ACS = { head: [['ant', 'Antena longa', '+40% alcance do rádio', 300], ['lamp', 'Lanterna', 'Enxerga no escuro', 250], ['cam', 'Câmera', 'Fotos rendem fama', 400]], back: [['tank2', 'Tanque extra', '+40% oxigênio · −10% veloc.', 500], ['jet', 'Jato-pack', 'Pulo 60% mais alto', 650]], waist: [['tool', 'Ferramentas', 'Reparos 25% mais rápidos', 350], ['bag', 'Bolsa de amostras', '+4 amostras', 300]] };
 const SLOTN = { head: 'Cabeça', back: 'Costas', waist: 'Cintura' };
+const VIS = { top: ['Topo do capacete', [['crown', 'Coroa', 200], ['ears', 'Orelhas de gato', 150], ['bow', 'Laço', 100], ['cap', 'Boné', 120]]], neck: ['Pescoço', [['scarf', 'Cachecol', 120], ['tie', 'Gravata borboleta', 100]]], badge: ['Emblema', [['star', 'Estrela', 80], ['heart', 'Coração', 80], ['flag', 'Bandeira', 80], ['bolt', 'Raio', 80]]], face: ['Visor', [['glasses', 'Óculos', 150], ['stache', 'Bigode', 150]]] };
 const BODYC = ['#f7eedd', '#e9f1f7', '#f3d9d4', '#d9ecd3', '#efe3a8', '#cfd6f2', '#d8d3c8', '#f1c6a0'];
 const ACCC = ['#ec8a3a', '#e5524f', '#e8b53a', '#5fc27a', '#4fb3e8', '#7a6bea', '#d96bb0', '#8e98a8'];
 const NAMES = ['Aurora', 'Bento', 'Cora', 'Dante', 'Elis', 'Fausto', 'Gaia', 'Heitor', 'Iara', 'Joca', 'Kira', 'Leo', 'Mila', 'Nilo', 'Olga', 'Pedro', 'Quinn', 'Rita', 'Sol', 'Tito', 'Uma', 'Vera', 'Wilo', 'Xica', 'Yuri', 'Zeca'];
@@ -37,21 +41,25 @@ function candidate(seed) {
   const r = rng(seed), want = roll(r); let ids = null;
   for (let n = 0; n < 400 && !ids; n++) { const t = []; while (t.length < 3) { const k = pick(r, SK).id; if (!t.includes(k)) t.push(k); } if (profOf(t) === want) ids = t; }
   if (!ids) ids = [1, 14, 25];
-  const prof = profOf(ids), stars = ids.includes(48) ? 1 : 0, price = ({ P: 2500, E: 2500, X: 2500, C: 3200, G: 6500 })[prof] + stars * 1000;
-  return { id: seed, name: pick(r, NAMES) + ' ' + pick(r, NICK), skills: ids, prof, stars, price, suit: 'pad', body: BODYC[0], acc: pick(r, ACCC), acs: [], extra: null };
+  const prof = profOf(ids), vet = ids.includes(48), price = PRICE[prof] + (vet ? 10000 : 0);
+  ids = ids.slice().sort((a, b) => (SKI[b].f === prof) - (SKI[a].f === prof)); // a 1ª habilidade (liberada no nível 1) é a da profissão
+  return { id: seed, name: pick(r, NAMES) + ' ' + pick(r, NICK), skills: ids, prof, lv: 1, xp: vet ? VETXP : 0, price, suit: 'pad', body: BODYC[0], acc: pick(r, ACCC), acs: [], vis: {}, extra: null };
 }
 // ---- estado ----
-const KEY = 'orbitforge.crew.proto';
+const KEY = 'orbitforge.crew.proto2';
 let S = null, ctx = null;
-function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || !Array.isArray(S.roster)) S = { roster: [], seed: 1001, cands: [] }; if (!S.cands.length) newCands(); }
+const neutro = () => ({ id: 0, name: 'Neutro', neutral: true, skills: [], prof: 'N', lv: 1, xp: 0, price: 0, suit: 'pad', body: BODYC[0], acc: ACCC[7], acs: [], vis: {}, extra: null });
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || !Array.isArray(S.roster)) S = { roster: [neutro()], board: [0], seed: 1001, cands: [] }; if (!S.cands.length) newCands(); }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 function newCands() { S.cands = []; for (let i = 0; i < 5; i++) S.cands.push(candidate(S.seed++)); persist(); }
 const E = { }; // elementos
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = n => ctx && ctx.money ? ctx.money(n) : '$ ' + n;
 const funds = () => (ctx && ctx.save ? ctx.save.funds : 0);
-function opts(a) { return { body: a.body, acc: a.acc, suit: a.suit, acs: a.acs, spec: FAM[a.prof].c }; }
-function skillsOf(a) { return a.skills.concat(a.extra ? [a.extra] : []); }
+function opts(a) { return { body: a.body, acc: a.acc, suit: a.suit, acs: a.acs, vis: a.vis || {}, spec: FAM[a.prof].c }; }
+const unlocked = a => a.skills.slice(0, a.lv).concat(a.extra ? [a.extra] : []);
+function xpMul() { return S.board.some(id => { const a = S.roster.find(x => x.id === id); return a && unlocked(a).includes(41); }) ? 1.25 : 1; }
+function addXp(a, n) { if (a.neutral) return []; const out = []; a.xp += Math.round(n * xpMul()); while (a.lv < 3 && a.xp >= XPN[a.lv]) { a.lv++; const k = SKI[a.skills[a.lv - 1]]; out.push(a.name + ' subiu para o nível ' + a.lv + ' · liberou ' + k.n); } return out; }
 // ---- CSS ----
 function css() { if (document.getElementById('crew-css')) return; const st = document.createElement('style'); st.id = 'crew-css'; st.textContent = `
 #crew-ui{position:fixed;inset:0;z-index:40;background:#0b1020;display:flex;flex-direction:column;color:#e6ecf7;font-family:system-ui,-apple-system,Roboto,sans-serif;touch-action:pan-y}
@@ -107,11 +115,25 @@ function css() { if (document.getElementById('crew-css')) return; const st = doc
 .cw-sum b{color:#7fd0f0}
 .cw-foot{padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;border-top:1px solid #232d47;background:#0b1020}
 .cw-foot .cw-btn{flex:1;padding:14px}
+.cw-lock{opacity:.5}.cw-lock i{background:#3c3f4c!important}.cw-open i{background:transparent!important;border:1.5px dashed #f2d36b!important}.cw-open span{color:#f2d36b}
+.cw-xp{margin-top:7px}.cw-xp .b{height:8px;border-radius:5px;background:#0e1322;border:1.5px solid #12151f;overflow:hidden}.cw-xp .b i{display:block;height:100%;background:#f2d36b}.cw-xp small{display:flex;justify-content:space-between;margin-top:3px;color:#8593ad;font:600 11px system-ui}
+.cw-seats{display:flex;gap:8px;margin:0 0 12px}.cw-seat{flex:1;height:78px;border-radius:14px;border:1.5px dashed #2a3550;background:#0f1628;display:flex;align-items:center;justify-content:center;color:#8593ad;font:700 11px system-ui;position:relative;overflow:hidden}.cw-seat canvas{position:static!important;width:62px!important;height:74px!important}.cw-seat.f{border-style:solid;border-color:#4a5880}.cw-seat b{position:absolute;bottom:3px;left:0;right:0;text-align:center;font:700 10px system-ui;color:#e6ecf7;text-shadow:0 1px 2px #000}
+.cw-toast{position:absolute;left:14px;right:14px;bottom:90px;padding:12px 14px;border-radius:14px;background:#f2d36b;color:#12151f;font:800 13px system-ui;z-index:5;box-shadow:0 8px 24px #0008}
+.cw-test{margin-top:6px;width:100%;border-style:dashed;color:#8593ad}
 .cw-empty{padding:30px 10px;text-align:center;color:#8593ad;font:600 13px/1.5 system-ui}`; document.head.appendChild(st); }
 // ---- telas ----
-let ov = null, tab = 'hire', editId = null, sheet = null, anim = null, pv = null;
-function chips(a) { return `<div class="cw-sk">` + skillsOf(a).map((i, n) => { const k = SKI[i], ex = a.extra === i; return `<div><i style="background:${FAM[k.f].c}"></i><span>${esc(k.n)}${ex ? ' <small>(4ª · escolhida)</small>' : ''}</span></div>`; }).join('') + `</div>`; }
-function badge(a) { const n = a.skills.filter(i => SKI[i].f === a.prof).length, m = a.skills.filter(i => SKI[i].f !== a.prof && SKI[i].s === a.prof).length; return `<span class="cw-prof" style="background:${FAM[a.prof].c}">${FAM[a.prof].n}</span>` + (a.prof === 'G' ? '' : `<small style="color:#8593ad;font:600 11px system-ui"> ${n}/3 da área${m ? ' + ' + m + ' afim' + (m > 1 ? 's' : '') : ''}</small>`) + (a.stars ? `<span class="cw-st">${'★'.repeat(a.stars)}</span>` : ''); }
+let ov = null, tab = 'hire', editId = null, sheet = null, anim = null, pv = null, toastT = null;
+const boarded = a => S.board.includes(a.id);
+function skRow(a) {
+  if (a.neutral) return `<div class="cw-sk"><div class="cw-lock"><i></i><span>Sem habilidades <small>· não evolui</small></span></div></div>`;
+  const un = unlocked(a); let h = `<div class="cw-sk">`;
+  a.skills.forEach((i, n) => { const k = SKI[i], on = n < a.lv; h += `<div class="${on ? '' : 'cw-lock'}"><i style="background:${FAM[k.f].c}"></i><span>${on ? '' : '🔒 '}${esc(k.n)}${on ? '' : ` <small>· nível ${n + 1}</small>`}</span></div>`; });
+  if (a.prof === 'G') h += a.extra ? `<div><i style="background:${FAM[SKI[a.extra].f].c}"></i><span>${esc(SKI[a.extra].n)} <small>(vaga aberta · escolhida)</small></span></div>` : `<div class="cw-open"><i></i><span>Vaga aberta <small>· você escolhe ao contratar</small></span></div>`;
+  return h + `</div>`;
+}
+function xpRow(a) { if (a.neutral) return ''; const lo = XPN[a.lv - 1], hi = XPN[a.lv] != null ? XPN[a.lv] : null, pct = hi ? Math.min(100, (a.xp - lo) / (hi - lo) * 100) : 100; return `<div class="cw-xp"><div class="b"><i style="width:${pct}%"></i></div><small><span>Nível ${a.lv}${a.lv >= 3 ? ' · máx.' : ''} <b style="color:#f2d36b">${'★'.repeat(a.lv)}</b></span><span>${a.xp} XP${hi ? ' / ' + hi : ''}</span></small></div>`; }
+function badge(a) { if (a.neutral) return `<span class="cw-prof" style="background:${FAM.N.c}">Neutro</span>`; const n = a.skills.filter(i => SKI[i].f === a.prof).length, m = a.skills.filter(i => SKI[i].f !== a.prof && SKI[i].s === a.prof).length; return `<span class="cw-prof" style="background:${FAM[a.prof].c}">${FAM[a.prof].n}</span>` + (a.prof === 'G' ? '' : `<small style="color:#8593ad;font:600 11px system-ui"> ${n}/3 da área${m ? ' + ' + m + ' afim' + (m > 1 ? 's' : '') : ''}</small>`); }
+function seats() { let h = `<div class="cw-h" style="margin-top:2px">Cápsula inicial · embarque ${S.board.length}/${CAP}</div><div class="cw-seats">`; for (let k = 0; k < CAP; k++) { const a = S.roster.find(x => x.id === S.board[k]); h += a ? `<div class="cw-seat f"><canvas width="124" height="148" data-a="${a.id}"></canvas><b>${esc(a.name.split(' ')[0])}</b></div>` : `<div class="cw-seat">vaga ${k + 1}</div>`; } return h + `</div>`; }
 function render() {
   if (!ov) return; const body = ov.querySelector('.cw-body'), foot = ov.querySelector('.cw-foot');
   ov.querySelector('.cw-fund').textContent = money(funds());
@@ -121,47 +143,54 @@ function render() {
   ov.querySelector('.cw-x').textContent = tab === 'edit' ? '‹' : '✕';
   foot.style.display = tab === 'edit' ? 'flex' : 'none';
   if (tab === 'hire') {
-    body.innerHTML = `<p class="cw-note">Candidatos procurando emprego. A profissão vem das 3 habilidades. Quem tem 3 áreas sem relação vira <b style="color:#f2d36b">Geral</b>, o mais raro, e escolhe uma 4ª habilidade.</p>` + S.cands.map(a => `<div class="cw-card ${a.prof === 'G' ? 'cw-rare' : ''}"><canvas width="172" height="208" data-a="${a.id}"></canvas><div class="cw-main"><div class="cw-name">${esc(a.name)}</div>${badge(a)}${chips(a)}<div class="cw-act"><span class="cw-price">${money(a.price)}</span><button class="cw-btn pri" data-hire="${a.id}" ${funds() < a.price ? 'disabled' : ''}>Contratar</button></div></div></div>`).join('') + `<button class="cw-btn" style="width:100%" data-new="1">Novos candidatos · ${money(500)}</button>`;
+    body.innerHTML = `<p class="cw-note">Todos chegam com <b>1 habilidade</b>; as outras vêm ao subir de nível voando com eles. O <b style="color:#f2d36b">Geral</b> (raro) chega com 2: uma sorteada e uma vaga aberta que você escolhe.</p>` + S.cands.map(a => `<div class="cw-card ${a.prof === 'G' ? 'cw-rare' : ''}"><canvas width="172" height="208" data-a="${a.id}"></canvas><div class="cw-main"><div class="cw-name">${esc(a.name)}</div>${badge(a)}${skRow(a)}${a.xp ? `<div class="cw-note" style="margin:6px 0 0">Chega com ${a.xp} XP</div>` : ''}<div class="cw-act"><span class="cw-price">${money(a.price)}</span><button class="cw-btn pri" data-hire="${a.id}" ${funds() < a.price ? 'disabled' : ''}>Contratar</button></div></div></div>`).join('') + `<button class="cw-btn" style="width:100%" data-new="1" ${funds() < 5000 ? 'disabled' : ''}>Novos candidatos · ${money(5000)}</button>`;
   } else if (tab === 'crew') {
-    body.innerHTML = S.roster.length ? S.roster.map(a => `<div class="cw-card"><canvas width="172" height="208" data-a="${a.id}"></canvas><div class="cw-main"><div class="cw-name">${esc(a.name)}</div>${badge(a)}${chips(a)}<div class="cw-act"><span style="color:#8593ad;font:600 12px system-ui">${esc(SUITS[a.suit].n)}${a.acs.length ? ' · ' + a.acs.length + ' acess.' : ''}</span><button class="cw-btn pri" data-edit="${a.id}">Personalizar</button></div></div></div>`).join('') : `<div class="cw-empty">Ninguém contratado ainda.<br>Vá em <b>Contratar</b> e escolha seu primeiro astronauta.</div>`;
+    body.innerHTML = seats() + S.roster.map(a => { const b = boarded(a); return `<div class="cw-card"><canvas width="172" height="208" data-a="${a.id}"></canvas><div class="cw-main"><div class="cw-name">${esc(a.name)}</div>${badge(a)}${skRow(a)}${xpRow(a)}<div class="cw-act"><button class="cw-btn ${b ? '' : 'pri'}" data-board="${a.id}" ${!b && S.board.length >= CAP ? 'disabled' : ''}>${b ? 'Desembarcar' : 'Embarcar'}</button><button class="cw-btn" data-edit="${a.id}">Visual</button></div></div></div>`; }).join('') + `<button class="cw-btn cw-test" data-sim="1">TESTE · simular um voo (+60 XP para quem está embarcado)</button>`;
   } else if (tab === 'edit') {
     const a = S.roster.find(x => x.id === editId); if (!a) { tab = 'crew'; return render(); }
     const slot = (k) => `<div class="cw-h">${SLOTN[k]}</div><div class="cw-slot">` + ACS[k].map(([id, n, d, c]) => `<button class="cw-ac ${a.acs.includes(id) ? 'on' : ''}" data-ac="${id}" data-slot="${k}">${n}<small>${d}${c ? ' · ' + money(c) : ''}</small></button>`).join('') + `</div>`;
-    body.innerHTML = `<div class="cw-prev"><canvas width="300" height="364" id="cw-pv"></canvas><div style="flex:1;min-width:0"><div class="cw-h" style="margin-top:0">Nome</div><input class="cw-in" id="cw-nm" maxlength="18" value="${esc(a.name)}">${badge(a)}<div class="cw-seg"><button data-pose="idle" class="${pv !== 'walk' ? 'on' : ''}">Parado</button><button data-pose="walk" class="${pv === 'walk' ? 'on' : ''}">Andando</button></div></div></div>
+    const vis = Object.entries(VIS).map(([k, [t, l]]) => `<div class="cw-h">${t}</div><div class="cw-slot">` + l.map(([id, n, c]) => `<button class="cw-ac ${(a.vis || {})[k] === id ? 'on' : ''}" data-vis="${id}" data-vk="${k}" style="flex:1 1 22%;min-width:84px">${n}<small>${money(c)}</small></button>`).join('') + `</div>`).join('');
+    body.innerHTML = `<div class="cw-prev"><canvas width="300" height="364" id="cw-pv"></canvas><div style="flex:1;min-width:0"><div class="cw-h" style="margin-top:0">Nome</div><input class="cw-in" id="cw-nm" maxlength="18" value="${esc(a.name)}" ${a.neutral ? 'disabled' : ''}>${badge(a)}<div class="cw-seg"><button data-pose="idle" class="${pv !== 'walk' ? 'on' : ''}">Parado</button><button data-pose="walk" class="${pv === 'walk' ? 'on' : ''}">Andando</button></div></div></div>
 <div class="cw-h">Tipo de traje</div><div class="cw-suits">${Object.entries(SUITS).map(([k, s]) => `<button class="cw-pk ${a.suit === k ? 'on' : ''}" data-suit="${k}">${s.n}<small>${s.d}</small><small style="color:#7fd0f0">${s.b}</small></button>`).join('')}</div>
 <div class="cw-h">Cor do traje</div><div class="cw-sw">${BODYC.map(c => `<button data-body="${c}" style="background:${c}" class="${a.body === c ? 'on' : ''}" aria-label="cor ${c}"></button>`).join('')}</div>
 <div class="cw-h">Cor dos detalhes</div><div class="cw-sw">${ACCC.map(c => `<button data-acc="${c}" style="background:${c}" class="${a.acc === c ? 'on' : ''}" aria-label="detalhe ${c}"></button>`).join('')}</div>
 <div class="cw-h" style="margin-top:20px">Acessórios funcionais</div>${slot('head')}${slot('back')}${slot('waist')}
+<div class="cw-h" style="margin-top:22px;color:#f2d36b">Acessórios visuais · só estética</div>${vis}
 <div class="cw-h">Equipamento</div><div class="cw-sum">${sumOf(a)}</div>`;
   }
   drawAvatars();
 }
-function sumOf(a) { const l = [`<b>Traje ${SUITS[a.suit].n}:</b> ${SUITS[a.suit].b}`]; for (const id of a.acs) for (const k in ACS) for (const x of ACS[k]) if (x[0] === id) l.push(`<b>${x[1]}:</b> ${x[2]}`); const cost = SUITS[a.suit].cost + a.acs.reduce((t, id) => t + [].concat(...Object.values(ACS)).find(x => x[0] === id)[3], 0); return l.join('<br>') + `<br><span style="color:#8593ad">Custo do equipamento: ${money(cost)}</span>`; }
-function drawAvatars() { ov.querySelectorAll('canvas[data-a]').forEach(cv => { const id = +cv.dataset.a, a = S.cands.find(x => x.id === id) || S.roster.find(x => x.id === id); if (a && window.OFAstro) OFAstro.draw(cv, opts(a), 'idle', 1.1); }); drawPv(); }
+function sumOf(a) { const l = [`<b>Traje ${SUITS[a.suit].n}:</b> ${SUITS[a.suit].b}`]; for (const id of a.acs) for (const k in ACS) for (const x of ACS[k]) if (x[0] === id) l.push(`<b>${x[1]}:</b> ${x[2]}`); const vs = []; let vc = 0; for (const k in VIS) { const id = (a.vis || {})[k], it = id && VIS[k][1].find(x => x[0] === id); if (it) { vs.push(it[1]); vc += it[2]; } } if (vs.length) l.push(`<b>Visual:</b> ${vs.join(', ')} <span style="color:#8593ad">(sem efeito)</span>`); const cost = SUITS[a.suit].cost + a.acs.reduce((t, id) => t + [].concat(...Object.values(ACS)).find(x => x[0] === id)[3], 0) + vc; return l.join('<br>') + `<br><span style="color:#8593ad">Custo do equipamento: ${money(cost)}</span>`; }
+function findA(id) { return S.cands.find(x => x.id === id) || S.roster.find(x => x.id === id); }
+function drawAvatars() { ov.querySelectorAll('canvas[data-a]').forEach(cv => { const a = findA(+cv.dataset.a); if (a && window.OFAstro) OFAstro.draw(cv, opts(a), 'idle', 1.1); }); drawPv(); }
 function drawPv() { const cv = ov && ov.querySelector('#cw-pv'); if (!cv || !window.OFAstro) return; const a = S.roster.find(x => x.id === editId); if (a) OFAstro.draw(cv, opts(a), pv === 'walk' ? 'walk' : 'idle', (performance.now() / 1000) * (pv === 'walk' ? 1.8 : 1)); }
 function loop() { if (!ov) return; if (tab === 'edit') drawPv(); anim = requestAnimationFrame(loop); }
+function toast(msgs) { if (!ov || !msgs.length) return; ov.querySelectorAll('.cw-toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'cw-toast'; t.innerHTML = msgs.map(esc).join('<br>'); ov.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 3500); }
 function hire(a, extra) { if (funds() < a.price) return; ctx.save.funds -= a.price; if (ctx.persist) ctx.persist(); a.extra = extra || null; S.roster.push(a); S.cands = S.cands.filter(x => x !== a); persist(); sheet = null; tab = 'crew'; render(); }
-function openSheet(a) { const rest = SK.filter(k => !a.skills.includes(k.id)); let sel = null; const sh = document.createElement('div'); sh.className = 'cw-sheet'; sh.innerHTML = `<div><h3>Astronauta Geral · escolha a 4ª habilidade</h3><p class="cw-note">${esc(a.name)} domina três áreas sem relação. Por ser raro, ganha um quarto espaço: escolha entre as outras ${rest.length} habilidades.</p><div class="cw-grid">${rest.map(k => `<button class="cw-pk" data-k="${k.id}"><span style="color:${FAM[k.f].c}">●</span> ${esc(k.n)}<small>${esc(k.d)}</small></button>`).join('')}</div><div class="cw-foot" style="padding:0;border:0;background:none"><button class="cw-btn" data-cancel="1">Cancelar</button><button class="cw-btn pri" data-ok="1" disabled>Contratar · ${money(a.price)}</button></div></div>`; ov.appendChild(sh); sheet = sh;
+function openSheet(a) { const rest = SK.filter(k => !a.skills.includes(k.id)); let sel = null; const sh = document.createElement('div'); sh.className = 'cw-sheet'; sh.innerHTML = `<div><h3>Astronauta Geral · escolha a vaga aberta</h3><p class="cw-note">${esc(a.name)} chega com <b>${esc(SKI[a.skills[0]].n)}</b> e uma vaga aberta. Escolha a segunda habilidade entre as outras ${rest.length}. As duas restantes dele vêm ao subir de nível.</p><div class="cw-grid">${rest.map(k => `<button class="cw-pk" data-k="${k.id}"><span style="color:${FAM[k.f].c}">●</span> ${esc(k.n)}<small>${esc(k.d)}</small></button>`).join('')}</div><div class="cw-foot" style="padding:0;border:0;background:none"><button class="cw-btn" data-cancel="1">Cancelar</button><button class="cw-btn pri" data-ok="1" disabled>Contratar · ${money(a.price)}</button></div></div>`; ov.appendChild(sh); sheet = sh;
   sh.addEventListener('click', e => { const p = e.target.closest('.cw-pk'); if (p) { sel = +p.dataset.k; sh.querySelectorAll('.cw-pk').forEach(x => x.classList.toggle('on', x === p)); sh.querySelector('[data-ok]').disabled = false; } if (e.target.closest('[data-cancel]')) { sh.remove(); sheet = null; } if (e.target.closest('[data-ok]') && sel) { sh.remove(); hire(a, sel); } }); }
 function onClick(e) {
   const t = e.target.closest('button'); if (!t || sheet) return;
   if (t.classList.contains('cw-x')) { if (tab === 'edit') { tab = 'crew'; render(); } else close(); return; }
   if (t.dataset.t) { tab = t.dataset.t; render(); return; }
   if (t.dataset.hire) { const a = S.cands.find(x => x.id === +t.dataset.hire); if (a.prof === 'G') openSheet(a); else hire(a); return; }
-  if (t.dataset.new) { if (funds() >= 500) { ctx.save.funds -= 500; if (ctx.persist) ctx.persist(); newCands(); render(); } return; }
+  if (t.dataset.new) { if (funds() >= 5000) { ctx.save.funds -= 5000; if (ctx.persist) ctx.persist(); newCands(); render(); } return; }
   if (t.dataset.edit) { editId = +t.dataset.edit; tab = 'edit'; render(); return; }
+  if (t.dataset.board) { const id = +t.dataset.board; if (S.board.includes(id)) S.board = S.board.filter(x => x !== id); else if (S.board.length < CAP) S.board.push(id); persist(); render(); return; }
+  if (t.dataset.sim) { const msgs = []; for (const id of S.board) { const a = S.roster.find(x => x.id === id); if (a) msgs.push(...addXp(a, 60)); } persist(); render(); toast(msgs.length ? msgs : ['Voo simulado: +' + Math.round(60 * xpMul()) + ' XP para a equipe embarcada']); return; }
   const a = S.roster.find(x => x.id === editId); if (tab !== 'edit' || !a) return;
   if (t.dataset.suit) a.suit = t.dataset.suit; else if (t.dataset.body) a.body = t.dataset.body; else if (t.dataset.acc) a.acc = t.dataset.acc; else if (t.dataset.pose) pv = t.dataset.pose;
   else if (t.dataset.ac) { const id = t.dataset.ac, slotIds = ACS[t.dataset.slot].map(x => x[0]); const had = a.acs.includes(id); a.acs = a.acs.filter(x => !slotIds.includes(x)); if (!had) a.acs.push(id); }
-  else if (t.dataset.save) { const nm = ov.querySelector('#cw-nm'); if (nm && nm.value.trim()) a.name = nm.value.trim(); persist(); tab = 'crew'; render(); return; }
+  else if (t.dataset.vis) { a.vis = a.vis || {}; const k = t.dataset.vk; a.vis[k] = a.vis[k] === t.dataset.vis ? null : t.dataset.vis; }
+  else if (t.dataset.save) { const nm = ov.querySelector('#cw-nm'); if (nm && !a.neutral && nm.value.trim()) a.name = nm.value.trim(); persist(); tab = 'crew'; render(); return; }
   persist(); const st = ov.querySelector('.cw-body').scrollTop; render(); ov.querySelector('.cw-body').scrollTop = st;
 }
 function open() {
   css(); load(); if (ov) return; tab = 'hire'; ov = document.createElement('div'); ov.id = 'crew-ui';
   ov.innerHTML = `<div class="cw-top"><button class="cw-x">✕</button><h2>Tripulação</h2><span class="cw-fund"></span></div><div class="cw-tabs"><button data-t="hire">Contratar</button><button data-t="crew">Equipe</button></div><div class="cw-body"></div><div class="cw-foot"><button class="cw-btn pri" data-save="1">Salvar astronauta</button></div>`;
-  document.body.appendChild(ov); ov.addEventListener('click', onClick); ov.addEventListener('input', e => { if (e.target.id === 'cw-nm') { const a = S.roster.find(x => x.id === editId); if (a) { a.name = e.target.value; persist(); } } }); render(); loop();
+  document.body.appendChild(ov); ov.addEventListener('click', onClick); ov.addEventListener('input', e => { if (e.target.id === 'cw-nm') { const a = S.roster.find(x => x.id === editId); if (a && !a.neutral) { a.name = e.target.value; persist(); } } }); render(); loop();
 }
 function close() { if (anim) cancelAnimationFrame(anim); if (ov) ov.remove(); ov = null; }
-window.OFCrew = { open, close, SK, FAM, profOf, candidate, mount(m, save, h) { ctx = { save, money: h.money, persist: h.persist }; const c = m.querySelector('.card'); if (!c || c.querySelector('#crew-entry')) return; const d = document.createElement('div'); d.id = 'crew-entry'; d.style.cssText = 'margin:0 0 14px'; d.innerHTML = '<button class="btn pri" style="width:100%;padding:14px" data-crew="1">Tripulação · contratar e personalizar astronautas</button>'; c.insertBefore(d, c.firstChild); d.querySelector('button').addEventListener('click', () => { open(); }); },
-  setCtx(save, h) { ctx = { save, money: h.money, persist: h.persist }; }, state: () => S, _stats(n) { const c = {}; for (let i = 0; i < n; i++) { const a = candidate(5000 + i); c[a.prof] = (c[a.prof] || 0) + 1; } return c; } };
+window.OFCrew = { open, close, SK, FAM, profOf, candidate, addXp, CAP, mount(m, save, h) { ctx = { save, money: h.money, persist: h.persist }; const c = m.querySelector('.card'); if (!c || c.querySelector('#crew-entry')) return; const d = document.createElement('div'); d.id = 'crew-entry'; d.style.cssText = 'margin:0 0 14px'; d.innerHTML = '<button class="btn pri" style="width:100%;padding:14px" data-crew="1">Tripulação · contratar e personalizar astronautas</button>'; c.insertBefore(d, c.firstChild); d.querySelector('button').addEventListener('click', () => { open(); }); },
+  setCtx(save, h) { ctx = { save, money: h.money, persist: h.persist }; }, state: () => S };
 })();
