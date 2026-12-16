@@ -30,7 +30,7 @@ const SUITS = { pad: { n: 'Padrão', d: 'Equilibrado, sem pontos fracos', b: 'Se
 const ACS = { head: [['ant', 'Antena longa', '+40% alcance do rádio', 300], ['lamp', 'Lanterna', 'Enxerga no escuro', 250], ['cam', 'Câmera', 'Fotos rendem fama', 400]], back: [['tank2', 'Tanque extra', '+40% oxigênio · −10% veloc.', 500], ['jet', 'Jato-pack', 'Pulo 60% mais alto', 650]], waist: [['tool', 'Ferramentas', 'Reparos 25% mais rápidos', 350], ['bag', 'Bolsa de amostras', '+4 amostras', 300]] };
 const SLOTN = { head: 'Cabeça', back: 'Costas', waist: 'Cintura' };
 const VIS = { top: ['Topo do capacete', [['crown', 'Coroa', 200], ['ears', 'Orelhas de gato', 150], ['bow', 'Laço', 100], ['cap', 'Boné', 120]]], neck: ['Pescoço', [['scarf', 'Cachecol', 120], ['tie', 'Gravata borboleta', 100]]], badge: ['Emblema', [['star', 'Estrela', 80], ['heart', 'Coração', 80], ['flag', 'Bandeira', 80], ['bolt', 'Raio', 80]]], face: ['Visor', [['glasses', 'Óculos', 150], ['stache', 'Bigode', 150]]] };
-const BODYC = ['#f7eedd', '#e9f1f7', '#f3d9d4', '#d9ecd3', '#efe3a8', '#cfd6f2', '#d8d3c8', '#f1c6a0'];
+const BODYC = ['#e8eaee', '#f6f7f9', '#c9d1dc', '#d3d6db', '#d9e6f2', '#cfd6f2', '#d9ecd3', '#f3d9d4'];
 const ACCC = ['#ec8a3a', '#e5524f', '#e8b53a', '#5fc27a', '#4fb3e8', '#7a6bea', '#d96bb0', '#8e98a8'];
 const NAMES = ['Aurora', 'Bento', 'Cora', 'Dante', 'Elis', 'Fausto', 'Gaia', 'Heitor', 'Iara', 'Joca', 'Kira', 'Leo', 'Mila', 'Nilo', 'Olga', 'Pedro', 'Quinn', 'Rita', 'Sol', 'Tito', 'Uma', 'Vera', 'Wilo', 'Xica', 'Yuri', 'Zeca'];
 const NICK = ['Cometa', 'Foguete', 'Poeira', 'Lunar', 'Pulga', 'Faísca', 'Tampinha', 'Orbita', 'Neblina', 'Bolinha'];
@@ -49,7 +49,7 @@ function candidate(seed) {
 const KEY = 'orbitforge.crew.proto2';
 let S = null, ctx = null;
 const neutro = () => ({ id: 0, name: 'Neutro', neutral: true, skills: [], prof: 'N', lv: 1, xp: 0, price: 0, suit: 'pad', body: BODYC[0], acc: ACCC[7], acs: [], vis: {}, extra: null });
-function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || !Array.isArray(S.roster)) S = { roster: [neutro()], board: [0], seed: 1001, cands: [] }; if (!S.cands.length) newCands(); }
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (S && Array.isArray(S.roster)) for (const a of S.roster.concat(S.cands || [])) if (a.body === '#f7eedd') a.body = '#e8eaee'; if (!S || !Array.isArray(S.roster)) S = { roster: [neutro()], board: [0], seed: 1001, cands: [] }; if (!S.cands.length) newCands(); }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 function newCands() { S.cands = []; for (let i = 0; i < 5; i++) S.cands.push(candidate(S.seed++)); persist(); }
 const E = { }; // elementos
@@ -157,7 +157,7 @@ function drawScene(t) {
   list.forEach((a, i) => {
     const cx = one ? vw / 2 : 15 + FW / 2 + i * FW, on = one || sel[tab] === a.id, hh = one ? 214 : 184, ww = hh * 300 / 360, fy = one ? FLOOR + 30 : FLOOR + 22;
     c.fillStyle = on ? '#33456b' : '#121a2e'; c.beginPath(); c.ellipse(cx, fy - 2, one ? 70 : 48, one ? 11 : 9, 0, 0, 7); c.fill();
-    if (window.OFAstro) { const wk = one && pv === 'walk'; OFAstro.draw(tmp, opts(a), wk ? 'walk' : 'idle', wk ? t * 1.8 : t + i * 0.7); c.globalAlpha = on ? 1 : 0.62; c.drawImage(tmp, cx - ww / 2, fy - hh * 0.93 - 2, ww, hh); c.globalAlpha = 1; }
+    if (window.OFAstro) { const wk = one && pv === 'walk'; OFAstro.draw(tmp, opts(a), wk ? 'walk' : 'idle', wk ? t * 1.8 : t + i * 0.7); c.globalAlpha = on ? 1 : 0.8; c.drawImage(tmp, cx - ww / 2, fy - hh * 0.93 - 2, ww, hh); c.globalAlpha = 1; }
     if (!one) { c.textAlign = 'center'; c.font = (on ? '600 ' : '500 ') + '10.5px system-ui'; c.fillStyle = on ? '#fff' : 'rgba(235,243,255,.5)'; c.fillText(a.name.split(' ')[0].toUpperCase().split('').join(' '), cx, SH - 12); if (tab === 'crew' && boarded(a)) { c.fillStyle = '#8cc4ff'; c.beginPath(); c.moveTo(cx - 4, SH - 36); c.lineTo(cx + 4, SH - 36); c.lineTo(cx, SH - 29); c.fill(); } }
   });
 }
@@ -191,6 +191,7 @@ function render() {
     bar.innerHTML = `<button class="cw-btn pri" data-save="1" style="flex:1">Salvar astronauta</button>`;
   }
   drawScene(curT);
+  if (tab !== 'edit') { const sc = ov.querySelector('.cw-scene'), i = list.findIndex(x => x.id === sel[tab]), x0 = 15 + i * FW; if (i >= 0 && (x0 < sc.scrollLeft || x0 + FW > sc.scrollLeft + sc.clientWidth)) sc.scrollLeft = Math.max(0, x0 - (sc.clientWidth - FW) / 2); }
 }
 function sumOf(a) { const l = [`<b>Traje ${SUITS[a.suit].n}:</b> ${SUITS[a.suit].b}`]; for (const id of a.acs) for (const k in ACS) for (const x of ACS[k]) if (x[0] === id) l.push(`<b>${x[1]}:</b> ${x[2]}`); const vs = []; let vc = 0; for (const k in VIS) { const id = (a.vis || {})[k], it = id && VIS[k][1].find(x => x[0] === id); if (it) { vs.push(it[1]); vc += it[2]; } } if (vs.length) l.push(`<b>Visual:</b> ${vs.join(', ')} (sem efeito)`); const cost = SUITS[a.suit].cost + a.acs.reduce((t, id) => t + [].concat(...Object.values(ACS)).find(x => x[0] === id)[3], 0) + vc; return l.join('<br>') + `<br><span style="color:rgba(235,243,255,.5)">Custo do equipamento: ${money(cost)}</span>`; }
 function loop(now) { if (!ov) return; curT = (now || 0) / 1000; if (tab === 'edit' || ((now || 0) | 0) % 2 === 0) drawScene(curT); anim = requestAnimationFrame(loop); }

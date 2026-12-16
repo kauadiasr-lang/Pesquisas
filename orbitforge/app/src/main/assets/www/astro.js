@@ -3,9 +3,9 @@
    Só aparece se OFAstro.on for verdadeiro; não altera física, colisão nem controles. */
 (function () {
 'use strict';
-let OL='#12151f',CREAM='#f7eedd',CREAMd='#dccfb5',OR='#ec8a3a',ORd='#c9691f',DK='#3c3f4c',DKd='#2a2c36',GLASS='#10182a',MITR=0.095;
+let OL='#12151f',CREAM='#e8eaee',CREAMd='#c3c8d1',OR='#ec8a3a',ORd='#c9691f',DK='#3c3f4c',DKd='#2a2c36',GLASS='#10182a',MITR=0.095;
 function dk(h,k){const n=parseInt(h.slice(1),16);const f=v=>Math.max(0,Math.round(v*(1-k)));return '#'+[f(n>>16&255),f(n>>8&255),f(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('')}
-function setPal(o){CREAM=o.body||'#f7eedd';CREAMd=dk(CREAM,.16);OR=o.acc||'#ec8a3a';ORd=dk(OR,.22);MITR=o.suit==='tec'?0.118:0.095}
+function setPal(o){CREAM=o.body||'#e8eaee';CREAMd=dk(CREAM,.16);OR=o.acc||'#ec8a3a';ORd=dk(OR,.22);MITR=o.suit==='tec'?0.118:0.095}
 const SPEC={pil:'#f0993f',eng:'#7fd0f0',sci:'#b78cf0'};
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ease=t=>t*t*(3-2*t),eo=t=>1-(1-t)*(1-t),lerp=(a,b,t)=>a+(b-a)*t;
@@ -104,7 +104,7 @@ function unit(c,st,t,o){o=o||{};setPal(o);const AC=o.acs||[],has=k=>AC.indexOf(k
   const bd=V.badge; if(bd){c.save();c.translate(-0.28,0.8);ol(0.035);
    if(bd==='star'){c.fillStyle='#f2d36b';c.beginPath();for(let k=0;k<10;k++){const a=Math.PI/2+k*Math.PI/5,r=k%2?0.045:0.1;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath();c.fill();c.stroke()}
    if(bd==='heart'){c.fillStyle='#e5524f';c.beginPath();c.moveTo(0,-0.08);c.bezierCurveTo(-0.16,0.02,-0.06,0.12,0,0.05);c.bezierCurveTo(0.06,0.12,0.16,0.02,0,-0.08);c.closePath();c.fill();c.stroke()}
-   if(bd==='flag'){c.fillStyle='#4fb3e8';c.beginPath();c.roundRect(-0.1,-0.06,0.2,0.13,0.02);c.fill();c.stroke();c.fillStyle='#f7eedd';c.beginPath();c.arc(0,0,0.03,0,TAU);c.fill()}
+   if(bd==='flag'){c.fillStyle='#4fb3e8';c.beginPath();c.roundRect(-0.1,-0.06,0.2,0.13,0.02);c.fill();c.stroke();c.fillStyle='#e8eaee';c.beginPath();c.arc(0,0,0.03,0,TAU);c.fill()}
    if(bd==='bolt'){c.fillStyle='#e8b53a';c.beginPath();c.moveTo(0.02,-0.1);c.lineTo(-0.07,0.01);c.lineTo(-0.01,0.01);c.lineTo(-0.03,0.1);c.lineTo(0.07,-0.02);c.lineTo(0.01,-0.02);c.closePath();c.fill();c.stroke()}
    c.restore()} }
  // antena (curva por inércia)
@@ -145,7 +145,7 @@ body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #d
 .as-btn:active{background:#2a3550}
 #as-l,#as-r{bottom:20px;width:76px;height:76px;font-size:30px}
 #as-l{left:14px}#as-r{left:102px}
-#as-act{right:14px;bottom:20px;width:136px;height:76px;border-radius:38px;background:#f7eedd;color:#12151f;border-color:#f7eedd;display:none;box-shadow:0 0 0 0 rgba(240,153,63,.7);animation:aspulse 1.4s infinite}
+#as-act{right:14px;bottom:20px;width:136px;height:76px;border-radius:38px;background:#e8eaee;color:#12151f;border-color:#e8eaee;display:none;box-shadow:0 0 0 0 rgba(240,153,63,.7);animation:aspulse 1.4s infinite}
 #as-end{right:14px;bottom:180px;width:120px;height:44px;border-radius:22px;font-size:11px;display:none;background:#1d2438}
 #as-act.in{bottom:112px;width:120px;height:56px;border-radius:28px;animation:none}
 @keyframes aspulse{0%{box-shadow:0 0 0 0 rgba(240,153,63,.6)}100%{box-shadow:0 0 0 18px rgba(240,153,63,0)}}
