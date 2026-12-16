@@ -225,8 +225,11 @@ body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #d
 #as-act.in,#as-act.up{bottom:112px;width:120px;height:56px;border-radius:28px;animation:none}
 @keyframes aspulse{0%{box-shadow:0 0 0 0 rgba(240,153,63,.6)}100%{box-shadow:0 0 0 18px rgba(240,153,63,0)}}
 .as-hint{position:absolute;left:0;right:0;bottom:108px;text-align:center;font:600 13px system-ui;color:#8593ad;display:none}`; document.head.appendChild(st); }
-const JUMP_T = 1.7; // duração do pulo (s): o mesmo ciclo da pose 'jump' de unit()
-A.jump = function () { if (A.phase !== 'out' || A.o2 <= 0 || A.jt != null) return; A.jt = 0; };
+// pulo com física: mesma velocidade de impulso em todo lugar; a altura e o tempo no ar vêm da gravidade da superfície (h = v0²/2g)
+const JUMP = { v0: 3, crouch: 0.12, land: 0.35, maxAir: 10, airCtl: 0.3 }; // m/s; s; s; s (teto do tempo no ar em luas minúsculas); fração do andar que ainda guia no ar
+A.jumpPlan = function (g) { const ge = Math.max(g || 9.81, 2 * JUMP.v0 / JUMP.maxAir), T = 2 * JUMP.v0 / ge; return { v0: JUMP.v0, g: ge, T, h: JUMP.v0 * JUMP.v0 / (2 * ge) }; };
+A.jump = function () { if (A.phase !== 'out' || A.o2 <= 0 || A.jt != null) return; const P = A.jumpPlan(A.g); A.jt = 0; A.jT = P.T; A.jg = P.g; A.jvx = null; A.jy = 0; };
+function jumpStage() { if (A.jt == null) return null; const a = A.jt - JUMP.crouch; return A.jt < JUMP.crouch ? 'crouch' : a < A.jT ? 'air' : 'land'; }
 function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; ui.innerHTML = `
 <div class="as-card" id="as-card"><h4>TRAJE · OXIGÊNIO</h4><div class="as-bar"><i id="as-bar"></i></div><div class="as-row"><span id="as-st">Tudo certo</span><b id="as-o2">100%</b></div><div class="as-msg" id="as-msg"></div></div>
 <div class="as-pill" id="as-pill"></div>
@@ -241,7 +244,7 @@ function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; u
   window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') A.dir = -1; if (e.key === 'ArrowRight') A.dir = 1; if ((e.key === ' ' || e.key === 'ArrowUp') && A.on && A.phase === 'out') { e.preventDefault(); A.jump(); } }); window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A.dir = A.hold || 0; });
 }
 const $ = id => ui.querySelector('#' + id);
-A.start = function () { if (!ui) mk(); A.jt = null; A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.k = 1; A.lt = null; document.body.classList.add('astro-out'); ui.style.display = ''; };
+A.start = function () { if (!ui) mk(); A.jt = null; A.jy = 0; A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.k = 1; A.lt = null; document.body.classList.add('astro-out'); ui.style.display = ''; };
 A.stop = function () { A.on = false; A.live = false; document.body.classList.remove('astro-out'); if (ui) ui.style.display = 'none'; };
 A.enter = function () { if (A.phase !== 'out') return; A.phase = 'entering'; A.ph0 = A.lt; A.sx0 = A.sx; A.dir = 0; A.door = 0; A.dy = 0; A.fl = 1; };
 A.exit = function () { if (A.phase !== 'in') return; A.phase = 'exiting'; A.ph0 = A.lt; A.sx = 0; A.face = 1; A.k = 1; A.door = 0; A.dy = HATCH; A.fl = 0; };
@@ -252,7 +255,9 @@ A.world = function (c, X, toS, z) {
   const pod = A.hasPod(X.v);
   // física do protótipo (andar, oxigênio)
   if (A.phase === 'out') {
-    let sp = CFG.speed * (A.o2 <= 0 ? 0.45 : 1); if (A.dir) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
+    let sp = CFG.speed * (A.o2 <= 0 ? 0.45 : 1); const js = jumpStage();
+    if (js === 'air') { if (A.jvx == null) A.jvx = (A.dir || 0) * sp; A.sx += (A.jvx + (A.dir || 0) * sp * JUMP.airCtl) * dt; if (A.dir) A.face = A.dir; } // pula na direção em que andava
+    else if (js !== 'crouch' && A.dir) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
     const d = Math.abs(A.sx), near = pod && d < CFG.near; A.canEnter = near;
     if (d > CFG.safe) A.o2 = Math.max(0, A.o2 - CFG.drain * dt); else if (d < CFG.near) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
   } else if (A.phase === 'entering') {
@@ -271,7 +276,8 @@ A.world = function (c, X, toS, z) {
     else if (d < 1.9) { const u = ez((d - 1.3) / 0.6); A.sx = 2.8 * u; A.wt += dt; A.pose = 'walk'; A.face = 1; A.door = 0; A.dy = 0; }
     else { A.phase = 'out'; A.sx = 2.8; A.dy = 0; A.k = 1; A.alpha = 1; A.door = 0; }
   }
-  if (A.jt != null) { A.jt += dt; if (A.jt >= JUMP_T) A.jt = null; }
+  { const B = X.w.bodies[X.v.body]; A.g = B ? B.mu / (B.radius * B.radius) : 9.81; } // gravidade da superfície onde a nave está
+  if (A.jt != null) { A.jt += dt; const ta = A.jt - JUMP.crouch; A.jy = ta > 0 && ta < A.jT ? JUMP.v0 * ta - A.jg * ta * ta / 2 : 0; if (A.jt >= JUMP.crouch + A.jT + JUMP.land) { A.jt = null; A.jy = 0; } }
   const inside = A.phase === 'in';
   if (A.follow) A.camSx = inside ? A.camSx + (0 - A.camSx) * Math.min(1, dt * 5) : A.sx;
   if (document.body.classList.contains('astro-out') === inside) document.body.classList.toggle('astro-out', !inside);
@@ -291,7 +297,8 @@ A.world = function (c, X, toS, z) {
     c2.fillStyle = '#f7d9a0'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, w, h, 0.2); c2.fill(); c2.stroke(); // interior aceso
     const pw = w * (1 - A.door); if (pw > 0.02) { c2.fillStyle = '#b9ad8f'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, pw, h, 0.2); c2.fill(); c2.stroke(); } });
   if (A.k <= 0.001) return;
-  const pose = A.phase === 'out' ? (A.jt != null ? 'jump' : (A.dir && A.o2 > 0) ? 'walk' : 'idle') : (A.pose || 'idle'), st = A.phase === 'out' && A.o2 <= 0 ? 'sit' : pose, mood = A.phase === 'out' ? (A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : undefined) : (A.mood || 'happy');
-  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, A.dy || 0); c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : st === 'jump' ? A.jt : t + 1.1, { spec: SPEC.pil, mood }); });
+  const js = jumpStage(), jtp = js === 'crouch' ? 0.3 * A.jt / JUMP.crouch : js === 'land' ? 1.05 + 0.65 * Math.min(1, (A.jt - JUMP.crouch - A.jT) / JUMP.land) : 0; // agacha e amortece com a pose 'jump'; no ar, braços para cima
+  const pose = A.phase === 'out' ? (js === 'air' ? 'air' : js ? 'jump' : (A.dir && A.o2 > 0) ? 'walk' : 'idle') : (A.pose || 'idle'), st = A.phase === 'out' && A.o2 <= 0 ? 'sit' : pose, mood = A.phase === 'out' ? (A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : undefined) : (A.mood || 'happy');
+  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, (A.dy || 0) + (A.phase === 'out' ? A.jy || 0 : 0)); c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : st === 'jump' ? jtp : t + 1.1, { spec: SPEC.pil, mood }); });
 };
 })();
