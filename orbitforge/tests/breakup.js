@@ -3,7 +3,7 @@ const path='../app/src/main/assets/www/';
 const D=require(path+'data.js'), S=require(path+'sim.js');
 let ok=true; const check=(c,m)=>{ if(!c) ok=false; console.log((c?'PASS ':'FAIL ')+m); };
 const cfg=S.buildConfig(D,[]);
-const des={name:'R',parts:[{pid:'eng_hawk',x:-1,y:0,stage:0},{pid:'tank_w',x:-2,y:1,stage:99},{pid:'tank_l',x:-1,y:5,stage:99},{pid:'pod',x:-1,y:9,stage:99},{pid:'leg',x:-3,y:0,stage:99}]};
+const des={name:'R',parts:[{pid:'eng_hawk',x:-1,y:0,stage:0},{pid:'tank_w',x:-2,y:1,stage:99},{pid:'tank_l',x:-1,y:5,stage:99},{pid:'pod',x:-1,y:9,stage:99},{pid:'leg',x:-3,y:0,stage:99},{pid:'leg',x:2,y:0,stage:99}]}; // duas pernas: desde que o pé da perna desce abaixo do motor, uma perna só de um lado faz a nave tombar (coerente)
 function drop(vy,h){ h=h||200; const w=S.makeWorld(cfg), v=S.launch(w,des); const B=w.bodies.terra; w.active=v; v.landed=false; v.age=10; v.ang=0; v.sas='off';
   v.x=0; v.y=B.radius+h; v.vx=-B.omega*v.y; v.vy=-vy+B.omega*v.x*0; v.parts.forEach(p=>{p.fuel=p.def.fuel?p.def.fuel*0.6:0;});
   let t=0; for(;t<400&&!v.dead;t++) S.stepWorld(w,0.02,{rot:0,throttle:0}); return {w,v,t}; }

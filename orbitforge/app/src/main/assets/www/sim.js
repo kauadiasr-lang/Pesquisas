@@ -181,7 +181,7 @@
   /** pontos do contorno no referencial da nave (relativo ao CoM), já girados pelo giro da peça */
   function partPts(p) {
     let hu = hullOf(p.def); const k = p.rotK || 0, dw = p.def.w, dh = p.def.h, fx = !!p.fx, fy = !!p.fy;
-    if (p.def.legDrop) { const d = p.def.legDrop / dh; hu = hu.map(([u, v]) => v <= 0.22 ? [u, v - d] : [u, v]); } // perna: o pé (aberto) fica legDrop m abaixo da peça — perto do chão a perna está sempre aberta
+    if (p.def.legDrop) { const d = p.def.legDrop / dh; hu = p.def.tele ? hu.map(([u, v]) => [u, 1 - (1 - v) * (1 + d)]) : hu.map(([u, v]) => v <= 0.22 ? [u, v - d] : [u, v]); } // telescópica: os tubos esticam por inteiro // perna: o pé (aberto) fica legDrop m abaixo da peça — perto do chão a perna está sempre aberta
     // a inversão (fx/fy) espelha a arte no sistema da peça antes do giro: o contorno espelha junto (antes um cone invertido seguia com a ponta para cima na colisão)
     const out = hu.map(([u, v]) => { const [x, y] = rot(((fx ? 1 - u : u) - 0.5) * dw, ((fy ? 1 - v : v) - 0.5) * dh, k * Math.PI / 2); return [p.lx + x, p.ly + y]; });
     return fx !== fy ? out.reverse() : out; // mantém o sentido de giro do polígono
