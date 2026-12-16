@@ -55,3 +55,4 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `partfit.js` — arte × colisão de todas as peças (giradas e invertidas; arte fora da colisão e colisão sem arte), junção de peça invertida, pernas não recolhem pousada.
 - `buildtools.js` — duplicar grupo, estágio em Vários, 400 ações aleatórias das ferramentas sem sobreposição.
 - `merge.js` — tanques e vigas alinhados viram um desenho contínuo (regras de família, largura, giro, inversão e pintura; montagem e voo).
+- `skirt.js` — carenagem em cunha só entre dois trechos de casco em pé e centrados (tanque, booster, bateria, desacoplador, colarinho); nunca com motor, cápsula, cone, paraquedas, adaptador, perna, viga, peça deitada ou fora do eixo.

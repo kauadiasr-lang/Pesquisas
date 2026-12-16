@@ -777,8 +777,13 @@
       c.strokeStyle = 'rgba(14,18,34,.8)'; c.lineWidth = 0.05; c.strokeRect(x0, y0, x1 - x0, hh); c.restore();
     }
   }
+  /** carenagem em cunha só entre dois trechos de casco (tanque, booster, bateria de pilha, desacoplador, colarinho), em pé e centrados.
+      Motor, cone, adaptador (já é cônico), cápsula, paraquedas, perna, antena, treliça, peça deitada ou fora de eixo: nada de cunha. */
+  const SKIRT_ID = new Set(['battery', 'battery_l', 'dec', 'collar_2', 'collar_4', 'fair_base_2', 'fair_base_4']);
+  function skirtBody(p) { const d = p.def; if ((p.rotK || 0) % 2) return false; if (d.type === 'tank') return !d.radial && !d.depotRate; return d.type === 'srb' || SKIRT_ID.has(d.id); }
+  function skirtPair(j) { if (!skirtBody(j.up) || !skirtBody(j.down)) return false; const ca = (j.a[0] + j.a[1]) / 2, cb = (j.b[0] + j.b[1]) / 2; return Math.abs(ca - cb) < 0.15; }
   function skirts(c, js, opt) {
-    js = js.filter(j => j.up.def.shape !== 'truss' && j.down.def.shape !== 'truss'); // treliça não leva carenagem de transição de largura (é estrutura vazada, não casco)
+    js = js.filter(j => j.up.def.shape !== 'truss' && j.down.def.shape !== 'truss'); // treliça não leva carenagem (é estrutura vazada, não casco)
     // conector de estágios (desacoplador axial): anel que acompanha a largura dos tanques. Se há um motor logo acima dele, vira uma carenagem oca
     // que envolve o motor e liga o combustível de cima ao estágio de baixo (visão interior = translúcida, só no editor).
     const isConn = p => p.def.type === 'decoupler' && !p.def.radial && !p.def.port, cn = new Map(), hide = new Set(), xr = opt && opt.xray;
@@ -807,7 +812,7 @@
       c.restore(); c.strokeStyle = 'rgba(14,18,34,.85)'; c.lineWidth = 0.05; c.lineJoin = 'round'; c.beginPath(); c.moveTo(r.top[0], yT); c.lineTo(r.top[1], yT); c.lineTo(r.bot[1], yB); c.lineTo(r.bot[0], yB); c.closePath(); c.stroke();
     }
     for (const j of js) {
-      if (drawn.has(j.up) || drawn.has(j.down) || hide.has(j.up) || hide.has(j.down)) continue;
+      if (drawn.has(j.up) || drawn.has(j.down) || hide.has(j.up) || hide.has(j.down) || !skirtPair(j)) continue;
       const d = Math.abs(j.wA - j.wB); if (d < 0.3) continue;
       const wideTop = j.wA > j.wB, wide = wideTop ? j.a : j.b, nar = wideTop ? j.b : j.a, host = wideTop ? j.up : j.down, tgt = wideTop ? j.down : j.up;
       const hs = Math.min(clamp(d * 0.5, 0.25, 0.9), tgt.h * 0.5), ys = j.y + (wideTop ? -hs : hs), P = resolvePaint(host.paint);
@@ -1481,5 +1486,5 @@
     c.restore();
   }
 
-  root.OFGfx = { mergeRuns, planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
+  root.OFGfx = { mergeRuns, planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, skirtPair, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);
