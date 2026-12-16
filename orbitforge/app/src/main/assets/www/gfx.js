@@ -234,7 +234,8 @@
       c.strokeStyle = '#6a7388'; c.lineWidth = 0.03; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 8 * 2; c.beginPath(); c.moveTo(cx, ty); c.lineTo(cx + Math.cos(a) * rx * 0.96, ty + Math.sin(a) * ry * 0.96); c.stroke(); }
       rod(c, cx, ty, cx, h * 0.06, w * 0.035, '#cfd6e6'); c.fillStyle = '#d9b23c'; c.beginPath(); c.arc(cx, h * 0.06, w * 0.06, 0, 7); c.fill(); c.strokeStyle = '#0e1322'; c.lineWidth = 0.03; c.stroke();
     } else if (def.tele) { // perna telescópica: 3 tubos que deslizam, anéis de trava dourados e sapata larga
-      const ex = o && o.ext != null ? clamp(o.ext, 0, 1) : 0, L = h * (0.42 + 0.56 * ex), cx = w / 2, tw = [w * 0.62, w * 0.46, w * 0.32];
+      const ex = o && o.ext != null ? clamp(o.ext, 0, 1) : 0, H = h, hc = o && o.h0 || H, dr = H - hc; h = hc; // h = altura da peça; dr = quanto o pé desce abaixo dela (aberta)
+      const L = h * (0.42 + 0.56 * ex) + dr, cx = w / 2, tw = [w * 0.62, w * 0.46, w * 0.32];
       metal(c, w * 0.08, 0, w * 0.84, h * 0.07, dark, 0.03); bolt(c, w * 0.2, h * 0.035, 0.022); bolt(c, w * 0.8, h * 0.035, 0.022);
       for (let k = 0; k < 3; k++) { const y0 = h * 0.07 + (L - h * 0.07 - h * 0.05) * k / 3 * (k === 0 ? 0 : 1), y1 = h * 0.07 + (L - h * 0.12) * (k + 1) / 3 + (k === 2 ? h * 0.05 : h * 0.02);
         const g2 = c.createLinearGradient(cx - tw[k] / 2, 0, cx + tw[k] / 2, 0); g2.addColorStop(0, shade('#8f969f', -0.25)); g2.addColorStop(0.35, '#c4cad4'); g2.addColorStop(1, shade('#8f969f', -0.35));
@@ -243,8 +244,8 @@
       rod(c, cx + tw[0] * 0.28, h * 0.1, cx + tw[0] * 0.28, L * 0.55, w * 0.05, '#a7afc0'); // pistão do amortecedor
       metal(c, w * 0.04, L - h * 0.05, w * 0.92, h * 0.07, '#5b6479', 0.03); hazard(c, w * 0.12, L - h * 0.035, w * 0.76, h * 0.03, 0.08, '#d9b23c', '#1a1f2e');
     } else if (id === 'leg') { if (o && o.anch === 'R') { c.translate(w, 0); c.scale(-1, 1); } // perna articulada (espelhada quando fica à esquerda do eixo): recolhida junto ao casco, aberta em diagonal com amortecedor
-      const ex = o && o.ext != null ? clamp(o.ext, 0, 1) : 0, hx = w * 0.2, hy = h * 0.16;
-      const fx = w * (0.22 + 0.62 * ex), fy = h * (0.9 - 0.02 * ex);
+      const ex = o && o.ext != null ? clamp(o.ext, 0, 1) : 0, H = h, hc = o && o.h0 || H, dr = H - hc; h = hc; // h = altura da peça; dr = quanto o pé desce abaixo dela (aberta)
+      const hx = w * 0.2, hy = h * 0.16, fx = w * (0.22 + 0.62 * ex), fy = h * (0.9 - 0.02 * ex) + dr;
       metal(c, 0, h * 0.04, w * 0.2, h * 0.34, dark, 0.04); bolt(c, w * 0.07, h * 0.1, 0.025); bolt(c, w * 0.07, h * 0.3, 0.025);
       const mx = hx + (fx - hx) * 0.55, my = hy + (fy - hy) * 0.55; // amortecedor do meio da perna ao casco
       rod(c, 0.1, h * 0.36, mx, my, w * 0.07, '#a7afc0'); rod(c, hx, hy, fx, fy, w * 0.15, steel);
@@ -554,6 +555,9 @@
       drawPart(c, def, w, h, Object.assign({}, o, { fx: 0, fy: 0 })); c.restore(); return;
     }
     if (o.img) { c.save(); c.scale(1, -1); c.drawImage(o.img, 0, -h, w, h); c.restore(); return; }
+    if (def.legDrop && o.ext > 0 && !o.h0) { // perna aberta: o pé desce def.legDrop m abaixo da peça (a arte cresce para baixo; a fixação no casco fica no lugar)
+      const dr = def.legDrop * Math.min(1, o.ext), H = h + dr, cv2 = artFor(def, w, H, Object.assign({}, o, { h0: h }));
+      c.save(); c.translate(0, -dr); if (cv2) { c.scale(1, -1); c.drawImage(cv2, 0, -H, w, H); } else drawArt(c, def, w, H, Object.assign({}, o, { h0: h })); c.restore(); return; }
     const cv = artFor(def, w, h, o);
     if (cv) { c.save(); c.scale(1, -1); c.drawImage(cv, 0, -h, w, h); c.restore(); } else drawArt(c, def, w, h, o);
   }
