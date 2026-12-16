@@ -62,77 +62,79 @@ function xpMul() { return S.board.some(id => { const a = S.roster.find(x => x.id
 function addXp(a, n) { if (a.neutral) return []; const out = []; a.xp += Math.round(n * xpMul()); while (a.lv < 3 && a.xp >= XPN[a.lv]) { a.lv++; const k = SKI[a.skills[a.lv - 1]]; out.push(a.name + ' subiu para o nível ' + a.lv + ' · liberou ' + k.n); } return out; }
 // ---- CSS ----
 function css() { if (document.getElementById('crew-css')) return; const st = document.createElement('style'); st.id = 'crew-css'; st.textContent = `
-#crew-ui{position:fixed;inset:0;z-index:40;background:#0b1020;display:flex;flex-direction:column;color:#e6ecf7;font-family:system-ui,-apple-system,Roboto,sans-serif;touch-action:pan-y}
+#crew-ui{position:fixed;inset:0;z-index:40;background:#1d2a3f;display:flex;flex-direction:column;color:#12151f;font-family:system-ui,-apple-system,Roboto,sans-serif;touch-action:pan-y}
 #crew-ui *{box-sizing:border-box}
-.cw-top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 14px 8px}
-.cw-top h2{margin:0;font:800 16px system-ui;letter-spacing:.14em;text-transform:uppercase;flex:1}
-.cw-x{width:40px;height:40px;border-radius:50%;border:1px solid #2a3550;background:#141b2d;color:#e6ecf7;font:700 18px system-ui}
-.cw-fund{padding:7px 12px;border-radius:999px;background:#141b2d;border:1px solid #2a3550;font:700 13px system-ui;color:#f2d36b}
-.cw-tabs{display:flex;gap:6px;padding:0 14px 10px}
-.cw-tabs button{flex:1;padding:11px 6px;border-radius:12px;border:1px solid #2a3550;background:#141b2d;color:#8593ad;font:700 12px system-ui;letter-spacing:.1em;text-transform:uppercase}
-.cw-tabs button.on{background:#e6ecf7;color:#12151f;border-color:#e6ecf7}
-.cw-body{flex:1;overflow:auto;padding:0 14px 24px;-webkit-overflow-scrolling:touch}
-.cw-card{display:flex;gap:12px;padding:12px;border-radius:16px;background:#141b2d;border:1px solid #232d47;margin-bottom:10px}
-.cw-card canvas{position:static!important;width:86px!important;height:104px!important;flex:none;border-radius:12px;background:#0f1628}
+.cw-top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 14px 10px}
+.cw-top h2{margin:0;font:900 20px system-ui;letter-spacing:.04em;text-transform:uppercase;flex:1;color:#f7eedd}
+.cw-x{width:42px;height:42px;border-radius:12px;border:2.5px solid #12151f;background:#f7eedd;color:#12151f;font:900 20px system-ui;box-shadow:0 3px 0 #12151f}
+.cw-x:active,.cw-btn:active{transform:translateY(3px);box-shadow:0 0 0 #12151f}
+.cw-fund{padding:6px 12px;border-radius:8px;background:#12151f;border:2.5px solid #12151f;font:900 15px system-ui;color:#f2d36b;letter-spacing:.02em}
+.cw-tabs{display:flex;gap:4px;padding:0 14px;align-items:flex-end}
+.cw-tabs button{flex:1;padding:11px 6px 9px;border-radius:12px 12px 0 0;border:2.5px solid #12151f;border-bottom:0;background:#3b4a63;color:#c3cbdb;font:900 13px system-ui;letter-spacing:.08em;text-transform:uppercase}
+.cw-tabs button.on{background:#f4ead2;color:#12151f;padding-bottom:12px}
+.cw-body{flex:1;overflow:auto;padding:14px 14px 24px;-webkit-overflow-scrolling:touch;background:#f4ead2;border-top:2.5px solid #12151f;margin-top:-2.5px}
+.cw-card{display:flex;gap:12px;padding:10px;border-radius:14px;background:#fffaf0;border:2.5px solid #12151f;box-shadow:0 4px 0 #12151f;margin-bottom:16px}
+.cw-card canvas{position:static!important;width:86px!important;height:104px!important;flex:none;border-radius:10px;background:var(--pc,#c9b98f);border:2.5px solid #12151f}
 .cw-main{flex:1;min-width:0}
-.cw-name{font:800 16px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cw-prof{display:inline-block;margin:4px 0 6px;padding:3px 9px;border-radius:999px;font:800 10.5px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#12151f}
-.cw-st{color:#f2d36b;font:700 12px system-ui;margin-left:6px;letter-spacing:.1em}
-.cw-sk{display:flex;flex-direction:column;gap:4px}
-.cw-sk div{display:flex;align-items:center;gap:7px;font:600 12px system-ui}
-.cw-sk i{width:9px;height:9px;border-radius:50%;flex:none;border:1.5px solid #12151f}
-.cw-sk small{color:#8593ad;font-weight:500}
-.cw-act{display:flex;align-items:center;justify-content:space-between;margin-top:9px;gap:8px}
-.cw-btn{padding:11px 16px;border-radius:12px;border:1px solid #2a3550;background:#1d2438;color:#e6ecf7;font:800 12px system-ui;letter-spacing:.08em;text-transform:uppercase}
-.cw-btn.pri{background:#f7eedd;border-color:#f7eedd;color:#12151f}
-.cw-btn[disabled]{opacity:.4}
-.cw-price{font:800 15px system-ui;color:#f2d36b}
-.cw-note{color:#8593ad;font:600 12px/1.4 system-ui;margin:6px 2px 12px}
-.cw-rare{border-color:#f2d36b;box-shadow:0 0 0 1px #f2d36b55 inset}
-.cw-sheet{position:absolute;inset:0;background:rgba(5,8,16,.72);display:flex;align-items:flex-end}
-.cw-sheet>div{width:100%;max-height:82%;overflow:auto;background:#141b2d;border-radius:20px 20px 0 0;border:1px solid #2a3550;padding:16px 14px 22px}
-.cw-sheet h3{margin:0 0 4px;font:800 16px system-ui}
+.cw-name{font:900 17px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cw-prof{display:inline-block;margin:3px 0 7px;padding:2px 8px;border-radius:5px;border:2px solid #12151f;font:900 10.5px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#12151f;transform:rotate(-2deg)}
+.cw-sk{display:flex;flex-direction:column;gap:5px}
+.cw-sk div{display:flex;align-items:center;gap:8px;font:800 13px system-ui}
+.cw-sk i{width:14px;height:14px;border-radius:50%;flex:none;border:2.5px solid #12151f}
+.cw-sk small{color:#7a6f55;font-weight:700}
+.cw-sk .cw-lock{opacity:1;color:#8a7f66}.cw-sk .cw-lock i{background:#d8cdae!important;border-style:solid}
+.cw-sk .cw-open i{background:transparent!important;border:2.5px dashed #b8741a!important}.cw-sk .cw-open span{color:#b8741a}
+.cw-act{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+.cw-btn{padding:10px 14px;border-radius:10px;border:2.5px solid #12151f;background:#fffaf0;color:#12151f;font:900 12px system-ui;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 3px 0 #12151f}
+.cw-btn.pri{background:#f0993f}
+.cw-btn[disabled]{opacity:.45;box-shadow:none;transform:translateY(3px)}
+.cw-price{font:900 17px system-ui;color:#12151f}
+.cw-note{color:#5d5440;font:700 12.5px/1.4 system-ui;margin:0 2px 14px}
+.cw-note b{color:#12151f}
+.cw-rare{background:#fff3c4}
+.cw-sheet{position:absolute;inset:0;background:rgba(18,21,31,.7);display:flex;align-items:flex-end}
+.cw-sheet>div{width:100%;max-height:82%;overflow:auto;background:#f4ead2;border-radius:18px 18px 0 0;border:2.5px solid #12151f;border-bottom:0;padding:16px 14px 22px}
+.cw-sheet h3{margin:0 0 6px;font:900 17px system-ui}
 .cw-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
-.cw-pk{padding:10px;border-radius:12px;border:1.5px solid #2a3550;background:#1b2338;text-align:left;color:#e6ecf7;font:700 12px system-ui}
-.cw-pk small{display:block;margin-top:3px;color:#8593ad;font:500 11px system-ui}
-.cw-pk.on{border-color:#f2d36b;background:#2a2a20}
+.cw-pk{padding:9px 10px;border-radius:10px;border:2.5px solid #12151f;background:#fffaf0;text-align:left;color:#12151f;font:900 12.5px system-ui;box-shadow:0 3px 0 #12151f}
+.cw-pk small{display:block;margin-top:3px;color:#6b6149;font:700 11px system-ui}
+.cw-pk.on{background:#f2d36b}
 .cw-prev{display:flex;gap:12px;align-items:center;margin-bottom:12px}
-.cw-prev canvas{position:static!important;width:150px!important;height:182px!important;border-radius:16px;background:linear-gradient(#10172a,#0b1020);border:1px solid #232d47;flex:none}
-.cw-in{width:100%;padding:11px 12px;border-radius:12px;border:1px solid #2a3550;background:#0f1628;color:#e6ecf7;font:700 16px system-ui;user-select:text;-webkit-user-select:text}
+.cw-prev canvas{position:static!important;width:150px!important;height:182px!important;border-radius:14px;background:#c9b98f;border:2.5px solid #12151f;flex:none}
+.cw-in{width:100%;padding:10px 12px;border-radius:10px;border:2.5px solid #12151f;background:#fffaf0;color:#12151f;font:900 17px system-ui;user-select:text;-webkit-user-select:text}
 .cw-seg{display:flex;gap:6px;margin-top:8px}
-.cw-seg button{flex:1;padding:8px;border-radius:10px;border:1px solid #2a3550;background:#1b2338;color:#8593ad;font:700 11px system-ui;letter-spacing:.06em}
-.cw-seg button.on{background:#2a3550;color:#e6ecf7}
-.cw-h{margin:16px 2px 8px;font:800 11px system-ui;letter-spacing:.16em;text-transform:uppercase;color:#8593ad}
+.cw-seg button{flex:1;padding:8px;border-radius:8px;border:2.5px solid #12151f;background:#fffaf0;color:#12151f;font:900 11px system-ui;letter-spacing:.06em}
+.cw-seg button.on{background:#12151f;color:#f7eedd}
+.cw-h{margin:18px 2px 8px;font:900 12px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#12151f;border-bottom:2.5px solid #12151f;padding-bottom:4px}
 .cw-sw{display:flex;gap:9px;flex-wrap:wrap}
-.cw-sw button{width:38px;height:38px;border-radius:50%;border:3px solid #12151f;outline:2px solid transparent}
-.cw-sw button.on{outline-color:#e6ecf7}
+.cw-sw button{width:38px;height:38px;border-radius:50%;border:2.5px solid #12151f;box-shadow:0 3px 0 #12151f}
+.cw-sw button.on{outline:3px solid #f0993f;outline-offset:2px}
 .cw-suits{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cw-slot{display:flex;gap:8px;flex-wrap:wrap}
-.cw-ac{flex:1 1 30%;min-width:100px;padding:10px 9px;border-radius:12px;border:1.5px solid #2a3550;background:#1b2338;color:#e6ecf7;text-align:left;font:700 12px system-ui}
-.cw-ac small{display:block;color:#8593ad;font:500 10.5px/1.3 system-ui;margin-top:3px}
-.cw-ac.on{border-color:#7fd0f0;background:#17303d}
-.cw-sum{padding:12px;border-radius:14px;background:#0f1628;border:1px solid #232d47;font:600 12.5px/1.6 system-ui}
-.cw-sum b{color:#7fd0f0}
-.cw-foot{padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;border-top:1px solid #232d47;background:#0b1020}
+.cw-ac{flex:1 1 30%;min-width:100px;padding:9px;border-radius:10px;border:2.5px solid #12151f;background:#fffaf0;color:#12151f;text-align:left;font:900 12.5px system-ui;box-shadow:0 3px 0 #12151f}
+.cw-ac small{display:block;color:#6b6149;font:700 10.5px/1.3 system-ui;margin-top:3px}
+.cw-ac.on{background:#9fdcf0}
+.cw-sum{padding:12px;border-radius:10px;background:#fffaf0;border:2.5px dashed #12151f;font:700 13px/1.6 system-ui}
+.cw-sum b{color:#12151f}
+.cw-foot{padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;border-top:2.5px solid #12151f;background:#f4ead2}
 .cw-foot .cw-btn{flex:1;padding:14px}
-.cw-lock{opacity:.5}.cw-lock i{background:#3c3f4c!important}.cw-open i{background:transparent!important;border:1.5px dashed #f2d36b!important}.cw-open span{color:#f2d36b}
-.cw-xp{margin-top:7px}.cw-xp .b{height:8px;border-radius:5px;background:#0e1322;border:1.5px solid #12151f;overflow:hidden}.cw-xp .b i{display:block;height:100%;background:#f2d36b}.cw-xp small{display:flex;justify-content:space-between;margin-top:3px;color:#8593ad;font:600 11px system-ui}
-.cw-seats{display:flex;gap:8px;margin:0 0 12px}.cw-seat{flex:1;height:78px;border-radius:14px;border:1.5px dashed #2a3550;background:#0f1628;display:flex;align-items:center;justify-content:center;color:#8593ad;font:700 11px system-ui;position:relative;overflow:hidden}.cw-seat canvas{position:static!important;width:62px!important;height:74px!important}.cw-seat.f{border-style:solid;border-color:#4a5880}.cw-seat b{position:absolute;bottom:3px;left:0;right:0;text-align:center;font:700 10px system-ui;color:#e6ecf7;text-shadow:0 1px 2px #000}
-.cw-toast{position:absolute;left:14px;right:14px;bottom:90px;padding:12px 14px;border-radius:14px;background:#f2d36b;color:#12151f;font:800 13px system-ui;z-index:5;box-shadow:0 8px 24px #0008}
-.cw-test{margin-top:6px;width:100%;border-style:dashed;color:#8593ad}
-.cw-empty{padding:30px 10px;text-align:center;color:#8593ad;font:600 13px/1.5 system-ui}`; document.head.appendChild(st); }
+.cw-xp{margin-top:8px}.cw-xp .b{height:12px;border-radius:6px;background:#e3d8b8;border:2.5px solid #12151f;overflow:hidden}.cw-xp .b i{display:block;height:100%;background:#f0993f}.cw-xp small{display:flex;justify-content:space-between;margin-top:4px;color:#5d5440;font:800 11px system-ui}.cw-xp small b{color:#b8741a}
+.cw-seats{display:flex;gap:8px;margin:0 0 14px}.cw-seat{flex:1;height:84px;border-radius:12px;border:2.5px dashed #12151f;background:#e8dcba;display:flex;align-items:center;justify-content:center;color:#7a6f55;font:900 11px system-ui;position:relative;overflow:hidden}.cw-seat.f{border-style:solid;background:#c9b98f}.cw-seat canvas{position:static!important;width:62px!important;height:74px!important;margin-top:6px}.cw-seat b{position:absolute;left:0;right:0;bottom:0;text-align:center;font:900 10px system-ui;color:#f7eedd;background:#12151f;padding:2px 0}
+.cw-toast{position:absolute;left:14px;right:14px;bottom:90px;padding:12px 14px;border-radius:10px;background:#f2d36b;border:2.5px solid #12151f;color:#12151f;font:900 13px system-ui;z-index:5;box-shadow:0 4px 0 #12151f}
+.cw-test{margin-top:6px;width:100%;border-style:dashed;box-shadow:none;color:#5d5440}
+.cw-empty{padding:30px 10px;text-align:center;color:#5d5440;font:700 13px/1.5 system-ui}`; document.head.appendChild(st); }
 // ---- telas ----
 let ov = null, tab = 'hire', editId = null, sheet = null, anim = null, pv = null, toastT = null;
 const boarded = a => S.board.includes(a.id);
 function skRow(a) {
   if (a.neutral) return `<div class="cw-sk"><div class="cw-lock"><i></i><span>Sem habilidades <small>· não evolui</small></span></div></div>`;
   const un = unlocked(a); let h = `<div class="cw-sk">`;
-  a.skills.forEach((i, n) => { const k = SKI[i], on = n < a.lv; h += `<div class="${on ? '' : 'cw-lock'}"><i style="background:${FAM[k.f].c}"></i><span>${on ? '' : '🔒 '}${esc(k.n)}${on ? '' : ` <small>· nível ${n + 1}</small>`}</span></div>`; });
+  a.skills.forEach((i, n) => { const k = SKI[i], on = n < a.lv; h += `<div class="${on ? '' : 'cw-lock'}"><i style="background:${FAM[k.f].c}"></i><span>${on ? '' : '<svg width="12" height="13" viewBox="0 0 12 13" style="flex:none;margin-right:-2px"><rect x="1.5" y="5.5" width="9" height="6.5" rx="1.5" fill="#8a7f66" stroke="#12151f" stroke-width="1.6"/><path d="M3.5 5.5V4a2.5 2.5 0 015 0v1.5" fill="none" stroke="#12151f" stroke-width="1.6"/></svg> '}${esc(k.n)}${on ? '' : ` <small>· nível ${n + 1}</small>`}</span></div>`; });
   if (a.prof === 'G') h += a.extra ? `<div><i style="background:${FAM[SKI[a.extra].f].c}"></i><span>${esc(SKI[a.extra].n)} <small>(vaga aberta · escolhida)</small></span></div>` : `<div class="cw-open"><i></i><span>Vaga aberta <small>· você escolhe ao contratar</small></span></div>`;
   return h + `</div>`;
 }
-function xpRow(a) { if (a.neutral) return ''; const lo = XPN[a.lv - 1], hi = XPN[a.lv] != null ? XPN[a.lv] : null, pct = hi ? Math.min(100, (a.xp - lo) / (hi - lo) * 100) : 100; return `<div class="cw-xp"><div class="b"><i style="width:${pct}%"></i></div><small><span>Nível ${a.lv}${a.lv >= 3 ? ' · máx.' : ''} <b style="color:#f2d36b">${'★'.repeat(a.lv)}</b></span><span>${a.xp} XP${hi ? ' / ' + hi : ''}</span></small></div>`; }
-function badge(a) { if (a.neutral) return `<span class="cw-prof" style="background:${FAM.N.c}">Neutro</span>`; const n = a.skills.filter(i => SKI[i].f === a.prof).length, m = a.skills.filter(i => SKI[i].f !== a.prof && SKI[i].s === a.prof).length; return `<span class="cw-prof" style="background:${FAM[a.prof].c}">${FAM[a.prof].n}</span>` + (a.prof === 'G' ? '' : `<small style="color:#8593ad;font:600 11px system-ui"> ${n}/3 da área${m ? ' + ' + m + ' afim' + (m > 1 ? 's' : '') : ''}</small>`); }
+function xpRow(a) { if (a.neutral) return ''; const lo = XPN[a.lv - 1], hi = XPN[a.lv] != null ? XPN[a.lv] : null, pct = hi ? Math.min(100, (a.xp - lo) / (hi - lo) * 100) : 100; return `<div class="cw-xp"><div class="b"><i style="width:${pct}%"></i></div><small><span>Nível ${a.lv}${a.lv >= 3 ? ' · máx.' : ''} <b style="color:#b8741a">${'★'.repeat(a.lv)}</b></span><span>${a.xp} XP${hi ? ' / ' + hi : ''}</span></small></div>`; }
+function badge(a) { if (a.neutral) return `<span class="cw-prof" style="background:${FAM.N.c}">Neutro</span>`; const n = a.skills.filter(i => SKI[i].f === a.prof).length, m = a.skills.filter(i => SKI[i].f !== a.prof && SKI[i].s === a.prof).length; return `<span class="cw-prof" style="background:${FAM[a.prof].c}">${FAM[a.prof].n}</span>` + (a.prof === 'G' ? '' : `<small style="color:#7a6f55;font:800 11px system-ui"> ${n}/3 da área${m ? ' + ' + m + ' afim' + (m > 1 ? 's' : '') : ''}</small>`); }
 function seats() { let h = `<div class="cw-h" style="margin-top:2px">Cápsula inicial · embarque ${S.board.length}/${CAP}</div><div class="cw-seats">`; for (let k = 0; k < CAP; k++) { const a = S.roster.find(x => x.id === S.board[k]); h += a ? `<div class="cw-seat f"><canvas width="124" height="148" data-a="${a.id}"></canvas><b>${esc(a.name.split(' ')[0])}</b></div>` : `<div class="cw-seat">vaga ${k + 1}</div>`; } return h + `</div>`; }
 function render() {
   if (!ov) return; const body = ov.querySelector('.cw-body'), foot = ov.querySelector('.cw-foot');
@@ -143,24 +145,24 @@ function render() {
   ov.querySelector('.cw-x').textContent = tab === 'edit' ? '‹' : '✕';
   foot.style.display = tab === 'edit' ? 'flex' : 'none';
   if (tab === 'hire') {
-    body.innerHTML = `<p class="cw-note">Todos chegam com <b>1 habilidade</b>; as outras vêm ao subir de nível voando com eles. O <b style="color:#f2d36b">Geral</b> (raro) chega com 2: uma sorteada e uma vaga aberta que você escolhe.</p>` + S.cands.map(a => `<div class="cw-card ${a.prof === 'G' ? 'cw-rare' : ''}"><canvas width="172" height="208" data-a="${a.id}"></canvas><div class="cw-main"><div class="cw-name">${esc(a.name)}</div>${badge(a)}${skRow(a)}${a.xp ? `<div class="cw-note" style="margin:6px 0 0">Chega com ${a.xp} XP</div>` : ''}<div class="cw-act"><span class="cw-price">${money(a.price)}</span><button class="cw-btn pri" data-hire="${a.id}" ${funds() < a.price ? 'disabled' : ''}>Contratar</button></div></div></div>`).join('') + `<button class="cw-btn" style="width:100%" data-new="1" ${funds() < 5000 ? 'disabled' : ''}>Novos candidatos · ${money(5000)}</button>`;
+    body.innerHTML = `<p class="cw-note">Todos chegam com <b>1 habilidade</b>; as outras vêm ao subir de nível voando com eles. O <b style="color:#b8741a">Geral</b> (raro) chega com 2: uma sorteada e uma vaga aberta que você escolhe.</p>` + S.cands.map(a => `<div class="cw-card ${a.prof === 'G' ? 'cw-rare' : ''}" style="--pc:${FAM[a.prof].c}"><canvas width="172" height="208" data-a="${a.id}"></canvas><div class="cw-main"><div class="cw-name">${esc(a.name)}</div>${badge(a)}${skRow(a)}${a.xp ? `<div class="cw-note" style="margin:6px 0 0">Chega com ${a.xp} XP</div>` : ''}<div class="cw-act"><span class="cw-price">${money(a.price)}</span><button class="cw-btn pri" data-hire="${a.id}" ${funds() < a.price ? 'disabled' : ''}>Contratar</button></div></div></div>`).join('') + `<button class="cw-btn" style="width:100%" data-new="1" ${funds() < 5000 ? 'disabled' : ''}>Novos candidatos · ${money(5000)}</button>`;
   } else if (tab === 'crew') {
-    body.innerHTML = seats() + S.roster.map(a => { const b = boarded(a); return `<div class="cw-card"><canvas width="172" height="208" data-a="${a.id}"></canvas><div class="cw-main"><div class="cw-name">${esc(a.name)}</div>${badge(a)}${skRow(a)}${xpRow(a)}<div class="cw-act"><button class="cw-btn ${b ? '' : 'pri'}" data-board="${a.id}" ${!b && S.board.length >= CAP ? 'disabled' : ''}>${b ? 'Desembarcar' : 'Embarcar'}</button><button class="cw-btn" data-edit="${a.id}">Visual</button></div></div></div>`; }).join('') + `<button class="cw-btn cw-test" data-sim="1">TESTE · simular um voo (+60 XP para quem está embarcado)</button>`;
+    body.innerHTML = seats() + S.roster.map(a => { const b = boarded(a); return `<div class="cw-card" style="--pc:${FAM[a.neutral ? 'N' : a.prof].c}"><canvas width="172" height="208" data-a="${a.id}"></canvas><div class="cw-main"><div class="cw-name">${esc(a.name)}</div>${badge(a)}${skRow(a)}${xpRow(a)}<div class="cw-act"><button class="cw-btn ${b ? '' : 'pri'}" data-board="${a.id}" ${!b && S.board.length >= CAP ? 'disabled' : ''}>${b ? 'Desembarcar' : 'Embarcar'}</button><button class="cw-btn" data-edit="${a.id}">Visual</button></div></div></div>`; }).join('') + `<button class="cw-btn cw-test" data-sim="1">TESTE · simular um voo (+60 XP para quem está embarcado)</button>`;
   } else if (tab === 'edit') {
     const a = S.roster.find(x => x.id === editId); if (!a) { tab = 'crew'; return render(); }
     const slot = (k) => `<div class="cw-h">${SLOTN[k]}</div><div class="cw-slot">` + ACS[k].map(([id, n, d, c]) => `<button class="cw-ac ${a.acs.includes(id) ? 'on' : ''}" data-ac="${id}" data-slot="${k}">${n}<small>${d}${c ? ' · ' + money(c) : ''}</small></button>`).join('') + `</div>`;
     const vis = Object.entries(VIS).map(([k, [t, l]]) => `<div class="cw-h">${t}</div><div class="cw-slot">` + l.map(([id, n, c]) => `<button class="cw-ac ${(a.vis || {})[k] === id ? 'on' : ''}" data-vis="${id}" data-vk="${k}" style="flex:1 1 22%;min-width:84px">${n}<small>${money(c)}</small></button>`).join('') + `</div>`).join('');
     body.innerHTML = `<div class="cw-prev"><canvas width="300" height="364" id="cw-pv"></canvas><div style="flex:1;min-width:0"><div class="cw-h" style="margin-top:0">Nome</div><input class="cw-in" id="cw-nm" maxlength="18" value="${esc(a.name)}" ${a.neutral ? 'disabled' : ''}>${badge(a)}<div class="cw-seg"><button data-pose="idle" class="${pv !== 'walk' ? 'on' : ''}">Parado</button><button data-pose="walk" class="${pv === 'walk' ? 'on' : ''}">Andando</button></div></div></div>
-<div class="cw-h">Tipo de traje</div><div class="cw-suits">${Object.entries(SUITS).map(([k, s]) => `<button class="cw-pk ${a.suit === k ? 'on' : ''}" data-suit="${k}">${s.n}<small>${s.d}</small><small style="color:#7fd0f0">${s.b}</small></button>`).join('')}</div>
+<div class="cw-h">Tipo de traje</div><div class="cw-suits">${Object.entries(SUITS).map(([k, s]) => `<button class="cw-pk ${a.suit === k ? 'on' : ''}" data-suit="${k}">${s.n}<small>${s.d}</small><small style="color:#2c6f8a">${s.b}</small></button>`).join('')}</div>
 <div class="cw-h">Cor do traje</div><div class="cw-sw">${BODYC.map(c => `<button data-body="${c}" style="background:${c}" class="${a.body === c ? 'on' : ''}" aria-label="cor ${c}"></button>`).join('')}</div>
 <div class="cw-h">Cor dos detalhes</div><div class="cw-sw">${ACCC.map(c => `<button data-acc="${c}" style="background:${c}" class="${a.acc === c ? 'on' : ''}" aria-label="detalhe ${c}"></button>`).join('')}</div>
 <div class="cw-h" style="margin-top:20px">Acessórios funcionais</div>${slot('head')}${slot('back')}${slot('waist')}
-<div class="cw-h" style="margin-top:22px;color:#f2d36b">Acessórios visuais · só estética</div>${vis}
+<div class="cw-h" style="margin-top:22px">Acessórios visuais · só estética</div>${vis}
 <div class="cw-h">Equipamento</div><div class="cw-sum">${sumOf(a)}</div>`;
   }
   drawAvatars();
 }
-function sumOf(a) { const l = [`<b>Traje ${SUITS[a.suit].n}:</b> ${SUITS[a.suit].b}`]; for (const id of a.acs) for (const k in ACS) for (const x of ACS[k]) if (x[0] === id) l.push(`<b>${x[1]}:</b> ${x[2]}`); const vs = []; let vc = 0; for (const k in VIS) { const id = (a.vis || {})[k], it = id && VIS[k][1].find(x => x[0] === id); if (it) { vs.push(it[1]); vc += it[2]; } } if (vs.length) l.push(`<b>Visual:</b> ${vs.join(', ')} <span style="color:#8593ad">(sem efeito)</span>`); const cost = SUITS[a.suit].cost + a.acs.reduce((t, id) => t + [].concat(...Object.values(ACS)).find(x => x[0] === id)[3], 0) + vc; return l.join('<br>') + `<br><span style="color:#8593ad">Custo do equipamento: ${money(cost)}</span>`; }
+function sumOf(a) { const l = [`<b>Traje ${SUITS[a.suit].n}:</b> ${SUITS[a.suit].b}`]; for (const id of a.acs) for (const k in ACS) for (const x of ACS[k]) if (x[0] === id) l.push(`<b>${x[1]}:</b> ${x[2]}`); const vs = []; let vc = 0; for (const k in VIS) { const id = (a.vis || {})[k], it = id && VIS[k][1].find(x => x[0] === id); if (it) { vs.push(it[1]); vc += it[2]; } } if (vs.length) l.push(`<b>Visual:</b> ${vs.join(', ')} <span style="color:#7a6f55">(sem efeito)</span>`); const cost = SUITS[a.suit].cost + a.acs.reduce((t, id) => t + [].concat(...Object.values(ACS)).find(x => x[0] === id)[3], 0) + vc; return l.join('<br>') + `<br><span style="color:#7a6f55">Custo do equipamento: ${money(cost)}</span>`; }
 function findA(id) { return S.cands.find(x => x.id === id) || S.roster.find(x => x.id === id); }
 function drawAvatars() { ov.querySelectorAll('canvas[data-a]').forEach(cv => { const a = findA(+cv.dataset.a); if (a && window.OFAstro) OFAstro.draw(cv, opts(a), 'idle', 1.1); }); drawPv(); }
 function drawPv() { const cv = ov && ov.querySelector('#cw-pv'); if (!cv || !window.OFAstro) return; const a = S.roster.find(x => x.id === editId); if (a) OFAstro.draw(cv, opts(a), pv === 'walk' ? 'walk' : 'idle', (performance.now() / 1000) * (pv === 'walk' ? 1.8 : 1)); }
