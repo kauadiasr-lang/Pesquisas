@@ -206,6 +206,7 @@
    *  Usa p.pts (contorno em coordenadas da nave) ou, no editor, calcula a partir de gx/gy. */
   function joints(parts) {
     const E = parts.map(p => {
+      if (p.def.legDrop) return null; // pernas de pistão nunca formam junção de casco (o pé passa muito abaixo da peça)
       const q = { def: p.def, rotK: p.rotK || 0, fx: p.fx, fy: p.fy, lx: p.gx + p.w / 2, ly: p.gy + p.h / 2 }, pts = p.pts || partPts(q); if (!pts || pts.length < 3) return null;
       let y0 = Infinity, y1 = -Infinity; for (const a of pts) { y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]); }
       const wd = (y, up) => { let a = Infinity, b = -Infinity; for (const r of pts) if (up ? r[1] >= y - 0.06 : r[1] <= y + 0.06) { a = Math.min(a, r[0]); b = Math.max(b, r[0]); } return [a, b]; };

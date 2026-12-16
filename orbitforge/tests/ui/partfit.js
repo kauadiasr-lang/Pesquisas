@@ -32,6 +32,15 @@ const r=await p.evaluate(()=>{
   if(!/^truss/.test(def.id)){const e=empty(def);if(e>(/^(ant_|plug|rail)/.test(def.id)?25:12))res.push(def.id+': '+e.toFixed(1)+'% da colisão sem arte')}}
  return res});
 chk(!r.length,r.slice(0,12).join(' | ')+(r.length>12?' …(+'+(r.length-12)+')':''));
+// 1a) pernas de pistão (0.33.1): lados D/E e giros 0–3 — o contorno de colisão (Sim.partPts com gx) acompanha a arte aberta (anch L/R); no máx. 6% da arte fora
+const lg=await p.evaluate(()=>{const Sim=__dev.Sim,S=32,pad=3,out=[];
+ for(const id of ['leg','leg_t1','leg_t2','leg_t3'])for(const k of [0,1,2,3])for(const gx of [2,-3]){const def=__dev.cfg.parts.find(d=>d.id===id),W=k%2?def.h:def.w,H=k%2?def.w:def.h,cx=gx+W/2,anch=(k===0?cx>=0:k===2?cx<0:true)?'L':'R';
+  const cv=document.createElement('canvas');cv.width=(W+2*pad)*S;cv.height=(H+2*pad+3)*S;const c=cv.getContext('2d');c.setTransform(S,0,0,-S,pad*S,(H+pad+1)*S);OFGfx.drawPartR(c,def,k,{ext:1,anch});const a=c.getImageData(0,0,cv.width,cv.height).data;
+  const m=document.createElement('canvas');m.width=cv.width;m.height=cv.height;const mc=m.getContext('2d');mc.setTransform(S,0,0,-S,pad*S,(H+pad+1)*S);
+  const pts=Sim.partPts({def,rotK:k,gx,w:W,lx:W/2,ly:H/2});mc.beginPath();pts.forEach(([x,y],j)=>j?mc.lineTo(x,y):mc.moveTo(x,y));mc.closePath();mc.fillStyle='#fff';mc.fill();const h=mc.getImageData(0,0,m.width,m.height).data;
+  let n=0,o=0;for(let i=3;i<a.length;i+=4)if(a[i]>40){n++;if(h[i]<128)o++}const pc=100*o/n;if(pc>6)out.push(id+' giro'+k+' gx'+gx+' '+anch+': '+pc.toFixed(1)+'% da arte fora da colisão')}
+ return out});
+chk(!lg.length,'pernas de pistão: '+lg.join(' | '));
 // 1b) vigas (0.32.37): as duas pontas fechadas por placa de fixação (antes a treliça terminava aberta, sem onde aparafusar)
 const tr=await p.evaluate(()=>{const S=48,bad=[];for(const def of __dev.cfg.parts){if(def.shape!=='truss')continue;const W=def.w,H=def.h,vert=H>W,cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;const c=cv.getContext('2d');c.setTransform(S,0,0,-S,0,H*S);OFGfx.drawPart(c,def,W,H,{});
  const a=c.getImageData(0,0,cv.width,cv.height).data,cov=k=>{let n=0,m=0;const len=vert?cv.width:cv.height;for(let j=0;j<len;j++){const x=vert?j:k,y=vert?k:j;m++;if(a[(y*cv.width+x)*4+3]>200)n++}return n/m};

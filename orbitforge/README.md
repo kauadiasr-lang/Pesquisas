@@ -5,7 +5,8 @@ Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `nod
 
 ## Novidades 0.33.1
 
-- Menus de Tripulação no mesmo estilo do menu inicial (vidro fosco, cantos redondos, botão branco principal)
+- Tripulação como cena de hangar (astronautas em pé, texto solto), cor padrão branco acinzentado e visuais (chapéu, roupa e rosto) combináveis, desenhados à mão com textura
+- Pernas de pouso viraram pistões: dobradas para cima junto ao casco, a articulação gira para baixo e o pistão estica na diagonal (pé a 0,6 m / 1 / 1,5 / 2,4 m abaixo da peça: básica, telescópicas S, M e L); as maiores aguentam mais impacto (L +14 m/s)
 
 ## Novidades 0.33.0
 
