@@ -29,7 +29,7 @@ function profOf(ids) { const v = { P: 0, E: 0, X: 0, C: 0 }; for (const i of ids
 const SUITS = { pad: { n: 'Padrão', d: 'Equilibrado, sem pontos fracos', b: 'Sem bônus', cost: 0 }, exp: { n: 'Explorador', d: 'Tanque grande para longas caminhadas', b: '+25% oxigênio · −10% velocidade', cost: 600 }, pil: { n: 'Piloto G', d: 'Faixas anti-G e visor reforçado', b: 'Aguenta +2 G sem apagar', cost: 800 }, tec: { n: 'Técnico', d: 'Cinto de ferramentas e luvas grossas', b: 'Reparos 20% mais rápidos', cost: 700 } };
 const ACS = { head: [['ant', 'Antena longa', '+40% alcance do rádio', 300], ['lamp', 'Lanterna', 'Enxerga no escuro', 250], ['cam', 'Câmera', 'Fotos rendem fama', 400]], back: [['tank2', 'Tanque extra', '+40% oxigênio · −10% veloc.', 500], ['jet', 'Jato-pack', 'Pulo 60% mais alto', 650]], waist: [['tool', 'Ferramentas', 'Reparos 25% mais rápidos', 350], ['bag', 'Bolsa de amostras', '+4 amostras', 300]] };
 const SLOTN = { head: 'Cabeça', back: 'Costas', waist: 'Cintura' };
-const VIS = { top: ['Topo do capacete', [['crown', 'Coroa', 200], ['ears', 'Orelhas de gato', 150], ['bow', 'Laço', 100], ['cap', 'Boné', 120]]], neck: ['Pescoço', [['scarf', 'Cachecol', 120], ['tie', 'Gravata borboleta', 100]]], badge: ['Emblema', [['star', 'Estrela', 80], ['heart', 'Coração', 80], ['flag', 'Bandeira', 80], ['bolt', 'Raio', 80]]], face: ['Visor', [['glasses', 'Óculos', 150], ['stache', 'Bigode', 150]]] };
+const VIS = { hat: ['Chapéu', [['top', 'Cartola', 300], ['cap', 'Quepe de capitão', 250], ['hard', 'Capacete de obra', 150], ['beanie', 'Gorro com pompom', 120], ['party', 'Chapéu de festa', 100], ['cowboy', 'Chapéu de vaqueiro', 200], ['viking', 'Elmo com chifres', 350], ['flower', 'Vaso com broto', 180]]], outfit: ['Roupa', [['coat', 'Jaleco de laboratório', 300], ['overall', 'Macacão de mecânico', 250], ['suit', 'Terno', 400], ['jacket', 'Jaqueta de aviador', 350]]], face: ['Rosto', [['goggles', 'Óculos de proteção', 150], ['stache', 'Bigodão', 120]]] };
 const BODYC = ['#e8eaee', '#f6f7f9', '#c9d1dc', '#d3d6db', '#d9e6f2', '#cfd6f2', '#d9ecd3', '#f3d9d4'];
 const ACCC = ['#ec8a3a', '#e5524f', '#e8b53a', '#5fc27a', '#4fb3e8', '#7a6bea', '#d96bb0', '#8e98a8'];
 const NAMES = ['Aurora', 'Bento', 'Cora', 'Dante', 'Elis', 'Fausto', 'Gaia', 'Heitor', 'Iara', 'Joca', 'Kira', 'Leo', 'Mila', 'Nilo', 'Olga', 'Pedro', 'Quinn', 'Rita', 'Sol', 'Tito', 'Uma', 'Vera', 'Wilo', 'Xica', 'Yuri', 'Zeca'];
@@ -49,7 +49,7 @@ function candidate(seed) {
 const KEY = 'orbitforge.crew.proto2';
 let S = null, ctx = null;
 const neutro = () => ({ id: 0, name: 'Neutro', neutral: true, skills: [], prof: 'N', lv: 1, xp: 0, price: 0, suit: 'pad', body: BODYC[0], acc: ACCC[7], acs: [], vis: {}, extra: null });
-function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (S && Array.isArray(S.roster)) for (const a of S.roster.concat(S.cands || [])) if (a.body === '#f7eedd') a.body = '#e8eaee'; if (!S || !Array.isArray(S.roster)) S = { roster: [neutro()], board: [0], seed: 1001, cands: [] }; if (!S.cands.length) newCands(); }
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (S && Array.isArray(S.roster)) for (const a of S.roster.concat(S.cands || [])) { if (a.body === '#f7eedd') a.body = '#e8eaee'; const v = a.vis || {}, nv = {}; if (v.face === 'glasses') v.face = 'goggles'; for (const k in VIS) if (v[k] && VIS[k][1].some(x => x[0] === v[k])) nv[k] = v[k]; a.vis = nv; } if (!S || !Array.isArray(S.roster)) S = { roster: [neutro()], board: [0], seed: 1001, cands: [] }; if (!S.cands.length) newCands(); }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 function newCands() { S.cands = []; for (let i = 0; i < 5; i++) S.cands.push(candidate(S.seed++)); persist(); }
 const E = { }; // elementos
@@ -186,7 +186,7 @@ function render() {
 <div class="cw-lbl">Cor do traje</div><div class="cw-sw">${BODYC.map(c => `<button data-body="${c}" style="background:${c}" class="${a.body === c ? 'on' : ''}" aria-label="cor ${c}"></button>`).join('')}</div>
 <div class="cw-lbl">Cor dos detalhes</div><div class="cw-sw">${ACCC.map(c => `<button data-acc="${c}" style="background:${c}" class="${a.acc === c ? 'on' : ''}" aria-label="detalhe ${c}"></button>`).join('')}</div>
 <div class="cw-lbl" style="margin-top:28px;color:#cfe4ff">Acessórios funcionais</div>${slot('head')}${slot('back')}${slot('waist')}
-<div class="cw-lbl" style="margin-top:28px;color:#cfe4ff">Acessórios visuais · só estética</div>${vis}
+<div class="cw-lbl" style="margin-top:28px;color:#cfe4ff">Visual · chapéu, roupa e rosto juntos (só estética)</div>${vis}
 <div class="cw-lbl" style="margin-top:28px">Equipamento</div><div class="cw-sum">${sumOf(a)}</div>`;
     bar.innerHTML = `<button class="cw-btn pri" data-save="1" style="flex:1">Salvar astronauta</button>`;
   }
