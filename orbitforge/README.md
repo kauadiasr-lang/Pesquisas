@@ -3,6 +3,14 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.33.5
+
+- Astronauta fora da nave: botão PULAR (ou espaço / seta para cima)
+
+## Novidades 0.33.5
+
+- Astronauta fora da nave: botão PULAR (ou espaço / seta para cima) faz o pulo de ~1,7 s; sem oxigênio, não pula; teste `astrojump`
+
 ## Novidades 0.33.4
 
 - Tripulação: o astronauta não encolhe mais ao usar chapéu; nova pose Pulando na prévia

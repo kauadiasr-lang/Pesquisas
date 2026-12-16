@@ -218,25 +218,30 @@ body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #d
 .as-btn:active{background:#2a3550}
 #as-l,#as-r{bottom:20px;width:76px;height:76px;font-size:30px}
 #as-l{left:14px}#as-r{left:102px}
+#as-j{right:14px;bottom:20px;width:76px;height:76px;font-size:13px;display:none}
+#as-j:disabled{opacity:.45}
 #as-act{right:14px;bottom:20px;width:136px;height:76px;border-radius:38px;background:#e8eaee;color:#12151f;border-color:#e8eaee;display:none;box-shadow:0 0 0 0 rgba(240,153,63,.7);animation:aspulse 1.4s infinite}
 #as-end{right:14px;bottom:180px;width:120px;height:44px;border-radius:22px;font-size:11px;display:none;background:#1d2438}
-#as-act.in{bottom:112px;width:120px;height:56px;border-radius:28px;animation:none}
+#as-act.in,#as-act.up{bottom:112px;width:120px;height:56px;border-radius:28px;animation:none}
 @keyframes aspulse{0%{box-shadow:0 0 0 0 rgba(240,153,63,.6)}100%{box-shadow:0 0 0 18px rgba(240,153,63,0)}}
 .as-hint{position:absolute;left:0;right:0;bottom:108px;text-align:center;font:600 13px system-ui;color:#8593ad;display:none}`; document.head.appendChild(st); }
+const JUMP_T = 1.7; // duração do pulo (s): o mesmo ciclo da pose 'jump' de unit()
+A.jump = function () { if (A.phase !== 'out' || A.o2 <= 0 || A.jt != null) return; A.jt = 0; };
 function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; ui.innerHTML = `
 <div class="as-card" id="as-card"><h4>TRAJE · OXIGÊNIO</h4><div class="as-bar"><i id="as-bar"></i></div><div class="as-row"><span id="as-st">Tudo certo</span><b id="as-o2">100%</b></div><div class="as-msg" id="as-msg"></div></div>
 <div class="as-pill" id="as-pill"></div>
 <div class="as-hint" id="as-hint"></div>
-<button class="as-btn" id="as-l" aria-label="Andar para a esquerda">◀</button><button class="as-btn" id="as-r" aria-label="Andar para a direita">▶</button>
+<button class="as-btn" id="as-l" aria-label="Andar para a esquerda">◀</button><button class="as-btn" id="as-r" aria-label="Andar para a direita">▶</button><button class="as-btn" id="as-j" aria-label="Pular">PULAR</button>
 <button class="as-btn" id="as-act">ENTRAR</button><button class="as-btn" id="as-end">VOLTAR AO VOO</button>`; document.body.appendChild(ui);
   const hold = (id, d) => { const e = ui.querySelector(id); const dn = ev => { ev.preventDefault(); A.hold = d; A.dir = d; }, up = () => { if (A.hold === d) { A.hold = 0; A.dir = 0; } }; e.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up); e.addEventListener('pointercancel', up); };
   hold('#as-l', -1); hold('#as-r', 1);
+  ui.querySelector('#as-j').addEventListener('pointerdown', ev => { ev.preventDefault(); A.jump(); });
   ui.querySelector('#as-act').addEventListener('click', () => { if (A.phase === 'out' && A.canEnter) A.enter(); else if (A.phase === 'in') A.exit(); });
   ui.querySelector('#as-end').addEventListener('click', () => { if (A.phase === 'in') { A.stop(); if (A.onEnd) A.onEnd(); } });
-  window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') A.dir = -1; if (e.key === 'ArrowRight') A.dir = 1; }); window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A.dir = A.hold || 0; });
+  window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') A.dir = -1; if (e.key === 'ArrowRight') A.dir = 1; if ((e.key === ' ' || e.key === 'ArrowUp') && A.on && A.phase === 'out') { e.preventDefault(); A.jump(); } }); window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A.dir = A.hold || 0; });
 }
 const $ = id => ui.querySelector('#' + id);
-A.start = function () { if (!ui) mk(); A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.k = 1; A.lt = null; document.body.classList.add('astro-out'); ui.style.display = ''; };
+A.start = function () { if (!ui) mk(); A.jt = null; A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.k = 1; A.lt = null; document.body.classList.add('astro-out'); ui.style.display = ''; };
 A.stop = function () { A.on = false; A.live = false; document.body.classList.remove('astro-out'); if (ui) ui.style.display = 'none'; };
 A.enter = function () { if (A.phase !== 'out') return; A.phase = 'entering'; A.ph0 = A.lt; A.sx0 = A.sx; A.dir = 0; A.door = 0; A.dy = 0; A.fl = 1; };
 A.exit = function () { if (A.phase !== 'in') return; A.phase = 'exiting'; A.ph0 = A.lt; A.sx = 0; A.face = 1; A.k = 1; A.door = 0; A.dy = HATCH; A.fl = 0; };
@@ -266,6 +271,7 @@ A.world = function (c, X, toS, z) {
     else if (d < 1.9) { const u = ez((d - 1.3) / 0.6); A.sx = 2.8 * u; A.wt += dt; A.pose = 'walk'; A.face = 1; A.door = 0; A.dy = 0; }
     else { A.phase = 'out'; A.sx = 2.8; A.dy = 0; A.k = 1; A.alpha = 1; A.door = 0; }
   }
+  if (A.jt != null) { A.jt += dt; if (A.jt >= JUMP_T) A.jt = null; }
   const inside = A.phase === 'in';
   if (A.follow) A.camSx = inside ? A.camSx + (0 - A.camSx) * Math.min(1, dt * 5) : A.sx;
   if (document.body.classList.contains('astro-out') === inside) document.body.classList.toggle('astro-out', !inside);
@@ -276,7 +282,8 @@ A.world = function (c, X, toS, z) {
     setTxt($('as-msg'), far ? 'Longe da nave: volte para recarregar' : (d < CFG.near && A.phase === 'out' ? 'Perto da nave' : ''));
     $('as-card').style.borderColor = crit ? '#ee5a4f' : low ? '#f0993f' : '#2a3550';
     setShow($('as-pill'), !inside && d > 6, 'block'); setTxt($('as-pill'), (A.sx > 0 ? '◀ ' : '▶ ') + 'Nave ' + Math.round(d) + ' m');
-    const act = $('as-act'); const showAct = (A.phase === 'out' && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); setShow($('as-end'), A.phase === 'in', 'flex'); act.classList.toggle('in', A.phase === 'in');
+    const jb = $('as-j'); setShow(jb, !inside, 'flex'); jb.disabled = A.o2 <= 0 || A.jt != null;
+    const act = $('as-act'); const showAct = (A.phase === 'out' && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); setShow($('as-end'), A.phase === 'in', 'flex'); act.classList.toggle('in', A.phase === 'in'); act.classList.toggle('up', showAct && A.phase === 'out');
     setShow($('as-l'), !inside, 'flex'); setShow($('as-r'), !inside, 'flex');
     setShow($('as-hint'), A.phase === 'out' && !A.canEnter && !far && d >= CFG.near, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
   }
@@ -284,7 +291,7 @@ A.world = function (c, X, toS, z) {
     c2.fillStyle = '#f7d9a0'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, w, h, 0.2); c2.fill(); c2.stroke(); // interior aceso
     const pw = w * (1 - A.door); if (pw > 0.02) { c2.fillStyle = '#b9ad8f'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, pw, h, 0.2); c2.fill(); c2.stroke(); } });
   if (A.k <= 0.001) return;
-  const pose = A.phase === 'out' ? ((A.dir && A.o2 > 0) ? 'walk' : 'idle') : (A.pose || 'idle'), st = A.phase === 'out' && A.o2 <= 0 ? 'sit' : pose, mood = A.phase === 'out' ? (A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : undefined) : (A.mood || 'happy');
-  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, A.dy || 0); c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : t + 1.1, { spec: SPEC.pil, mood }); });
+  const pose = A.phase === 'out' ? (A.jt != null ? 'jump' : (A.dir && A.o2 > 0) ? 'walk' : 'idle') : (A.pose || 'idle'), st = A.phase === 'out' && A.o2 <= 0 ? 'sit' : pose, mood = A.phase === 'out' ? (A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : undefined) : (A.mood || 'happy');
+  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, A.dy || 0); c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : st === 'jump' ? A.jt : t + 1.1, { spec: SPEC.pil, mood }); });
 };
 })();

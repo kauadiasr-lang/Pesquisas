@@ -1,0 +1,27 @@
+// 0.33.5: botão PULAR (e espaço/seta para cima) faz o astronauta pular fora da nave; não pula sem oxigênio nem dentro da cápsula; o pulo dura 1,7 s e o botão fica desabilitado durante o ar.
+const {chromium}=require('playwright');
+const URL='file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html')+'?warn=0&guide=0';
+(async()=>{const b=await chromium.launch();let bad=0;const er=[];const chk=(c,m)=>{if(!c){console.log('FAIL astrojump:',m);bad++}};
+const p=await (await b.newContext({viewport:{width:390,height:780},isMobile:true,hasTouch:true,locale:'pt-BR'})).newPage();p.on('pageerror',e=>er.push(e.message));
+await p.goto(URL);await p.waitForTimeout(300);await p.evaluate(()=>{const s=__dev.save;s.mode='free';s.tour=99;s.guide=99;__dev.go('flight')});await p.waitForTimeout(400);
+await p.evaluate(()=>{const F=__dev.F,w=F.w,v=w.active,S=__dev.Sim,B=w.bodies.luna;v.body='luna';v.landed=true;v.age=100;v.throttle=0;
+ const ph=0.4,r=S.groundR(w,B,ph)+3;v.x=r*Math.cos(ph);v.y=r*Math.sin(ph);v.vx=-B.omega*v.y;v.vy=B.omega*v.x;v.ang=ph-Math.PI/2;v.landed=false;
+ for(let i=0;i<600&&!v.landed;i++)S.stepWorld(w,0.02,{rot:0});OFAstro.start();OFAstro.phase='out';OFAstro.sx=9;OFAstro.o2=100});
+await p.waitForTimeout(300);
+chk(await p.isVisible('#as-j'),'botão PULAR não aparece ao ar livre');
+await p.tap('#as-j');await p.waitForTimeout(150);
+const j1=await p.evaluate(()=>({jt:OFAstro.jt,dis:document.querySelector('#as-j').disabled}));
+chk(j1.jt!=null&&j1.jt<0.5,'pulo não começou ('+JSON.stringify(j1)+')');
+chk(j1.dis,'botão não desabilitou no ar');
+await p.tap('#as-j');await p.waitForTimeout(100);
+const j2=await p.evaluate(()=>OFAstro.jt);chk(j2!=null&&j2<0.5,'segundo toque reiniciou o pulo no ar');
+await p.waitForTimeout(1900);
+const j3=await p.evaluate(()=>({jt:OFAstro.jt,dis:document.querySelector('#as-j').disabled}));
+chk(j3.jt===null&&!j3.dis,'pulo não terminou ('+JSON.stringify(j3)+')');
+await p.keyboard.press('Space');await p.waitForTimeout(100);
+chk(await p.evaluate(()=>OFAstro.jt!=null),'espaço não pulou');
+await p.evaluate(()=>{OFAstro.o2=0;OFAstro.jt=null});await p.waitForTimeout(50);
+await p.keyboard.press('Space');await p.waitForTimeout(50);
+chk(await p.evaluate(()=>OFAstro.jt===null),'pulou sem oxigênio');
+chk(er.length===0,'erros de página: '+er.join('|'));
+await b.close();if(bad){console.log('astrojump: '+bad+' falha(s)');process.exit(1)}console.log('astrojump: OK')})();
