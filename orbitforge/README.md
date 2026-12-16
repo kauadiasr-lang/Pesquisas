@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.33.1
+
+- Menus de Tripulação no mesmo estilo do menu inicial (vidro fosco, cantos redondos, botão branco principal)
+
 ## Novidades 0.33.0
 
 - Protótipo jogável: botão Sair da nave (astronauta com oxigênio) e menu de Tripulação (contratar, níveis, Neutro, visuais) na aba Missões
