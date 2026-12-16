@@ -2,6 +2,8 @@
 // inclusive girada (rotK 0–3) e invertida (fx/fy). Antes: esteira usava o contorno em T da perna (49% da arte fora),
 // cabines de rover e cápsula modular usavam a cúpula da cápsula (~20%), aleta de grade usava a ponta da aleta (19%),
 // e a inversão vertical não mexia na colisão (cone invertido com a ponta da colisão para cima).
+// 0.32.35: e o contrário — colisão onde não há arte (paredes invisíveis): no máximo 25% da área do contorno fora da silhueta desenhada
+// (antes: perfurador 52%, antena-espelho 58%, arpão 51%, rotor 51%, pá coletora 47%, RCS 42–50%, garra 33%…). Vigas treliçadas ficam retangulares de propósito.
 // Pernas: pousada, a nave não recolhe as pernas (a colisão conta a perna inteira; recolhida a nave parecia flutuar).
 const {chromium}=require('playwright');
 const URL='file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html')+'?warn=0&guide=0';
@@ -11,17 +13,23 @@ await p.goto(URL);await p.waitForTimeout(300);
 // 1) arte dentro do contorno, todas as peças, em pé; peças assimétricas na vertical também giradas e invertidas
 const r=await p.evaluate(()=>{
  const Sim=__dev.Sim,S=24,pad=1,res=[];
- // ficam fora: pernas (arte articulada que muda com a abertura), paraquedas e escudos (contorno entra na referência de física: pendente)
- const skip=new Set(['leg','leg_t1','leg_t2','leg_t3','leg_anchor','chute','chute_s','chute_l','shield','shield_rock']);
+ // ficam fora: paraquedas e escudo térmico (o contorno entra na referência de física: pendente de autorização)
+ const skip=new Set(['chute','chute_s','chute_l','shield']);
  const turn=new Set(['cone','nose','ogive','eng_side','eng_hawk','adapter','adp_up','grid_fin','track','pod','rover_cab','probe']);
  const meas=(def,k,fx,fy)=>{const W=k%2?def.h:def.w,H=k%2?def.w:def.h,cv=document.createElement('canvas');cv.width=(W+2*pad)*S;cv.height=(H+2*pad)*S;const c=cv.getContext('2d');
-  c.setTransform(S,0,0,-S,pad*S,(H+pad)*S);OFGfx.drawPartR(c,def,k,{fx,fy});const a=c.getImageData(0,0,cv.width,cv.height).data;
+  c.setTransform(S,0,0,-S,pad*S,(H+pad)*S);OFGfx.drawPartR(c,def,k,def.type==='leg'?{fx,fy,ext:1,anch:'L'}:{fx,fy});const a=c.getImageData(0,0,cv.width,cv.height).data;
   const m=document.createElement('canvas');m.width=cv.width;m.height=cv.height;const mc=m.getContext('2d');mc.setTransform(S,0,0,-S,pad*S,(H+pad)*S);
   const pts=Sim.partPts({def,rotK:k,fx,fy,lx:W/2,ly:H/2});mc.beginPath();pts.forEach(([x,y],j)=>j?mc.lineTo(x,y):mc.moveTo(x,y));mc.closePath();mc.fillStyle='#fff';mc.fill();
   const h=mc.getImageData(0,0,m.width,m.height).data;let n=0,o=0;for(let i=3;i<a.length;i+=4)if(a[i]>40){n++;if(h[i]<128)o++}return 100*o/Math.max(1,n)};
+ // colisão sem arte: área do contorno fora da silhueta preenchida (extremos esq./dir. de cada linha da arte, em pé; pernas abertas)
+ const empty=def=>{const W=def.w,H=def.h,cw=(W+2*pad)*S,ch=(H+2*pad)*S,cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const c=cv.getContext('2d');c.setTransform(S,0,0,-S,pad*S,(H+pad)*S);
+  OFGfx.drawPart(c,def,W,H,def.type==='leg'?{ext:1,anch:'L'}:{});if(def.id==='leg')OFGfx.drawPart(c,def,W,H,{ext:1,anch:'R'}); /* perna articulada: o lado do pé depende do lado do casco */const a=c.getImageData(0,0,cw,ch).data;const m=document.createElement('canvas');m.width=cw;m.height=ch;const mc=m.getContext('2d');mc.setTransform(S,0,0,-S,pad*S,(H+pad)*S);
+  const pts=Sim.partPts({def,rotK:0,lx:W/2,ly:H/2});mc.beginPath();pts.forEach(([x,y],j)=>j?mc.lineTo(x,y):mc.moveTo(x,y));mc.closePath();mc.fillStyle='#fff';mc.fill();const h=mc.getImageData(0,0,cw,ch).data;let n=0,e=0;
+  for(let y=0;y<ch;y++){let x0=-1,x1=-1;for(let x=0;x<cw;x++)if(a[(y*cw+x)*4+3]>40){if(x0<0)x0=x;x1=x}for(let x=0;x<cw;x++)if(h[(y*cw+x)*4+3]>128){n++;if(x0<0||x<x0||x>x1)e++}}return 100*e/Math.max(1,n)};
  for(const def of __dev.cfg.parts){if(skip.has(def.id))continue;const lim=def.wheel&&def.look!=='track'?15:8; // pneus: cravos da banda ficam fora do círculo de contato
   const cases=turn.has(def.id)?[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[0,0,1],[1,0,1],[0,1,0],[2,1,1]]:[[0,0,0]];
-  for(const [k,fx,fy] of cases){const o=meas(def,k,fx,fy);if(o>lim)res.push(def.id+' giro'+k+(fx?' fx':'')+(fy?' fy':'')+': '+o.toFixed(1)+'% da arte fora da colisão')}}
+  for(const [k,fx,fy] of cases){const o=meas(def,k,fx,fy);if(o>lim)res.push(def.id+' giro'+k+(fx?' fx':'')+(fy?' fy':'')+': '+o.toFixed(1)+'% da arte fora da colisão')}
+  if(!/^truss/.test(def.id)){const e=empty(def);if(e>25)res.push(def.id+': '+e.toFixed(1)+'% da colisão sem arte')}}
  return res});
 chk(!r.length,r.slice(0,12).join(' | ')+(r.length>12?' …(+'+(r.length-12)+')':''));
 // 2) junções (carenagem/arrasto) seguem a inversão: ogiva invertida embaixo do tanque é larga em cima

@@ -3,6 +3,13 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.32.35
+
+- **Colisão traçada da arte** nas peças que ainda tinham "paredes invisíveis", principalmente as de recompensa (conjuntos Pioneiro, Fundação, Gigantes, Saltador, Aéreo e as peças alienígenas): o contorno agora é a silhueta desenhada (não mais a caixa da célula). Colisão sem arte caiu de 52% → 2% no perfurador, 58% → 11% na antena-espelho, 51% → 6% no arpão, 51% → 5% no rotor, 47% → 6% na pá coletora, 39% → 5% na refinaria ISRU, 33% → 2% na garra, 33% → 5% no guincho e no escudo inflável, 62% → 14% na antena alienígena, além de RCS, tomada, RTG, antenas, pernas (todas, inclusive a Pata-Âncora), cones, ogivas e adaptadores. Ferramenta `tools/hulls.js` refaz os contornos a partir da arte.
+- **Contato entre naves** (acoplar, encostar, bater) segue o mesmo contorno: o vão sob o prato da antena ou ao lado da broca não bate mais em outra nave.
+- **Perfurador e refinaria ISRU com apoio desenhado**: a torre de perfuração ganhou mastro até o chão com sapatas (a broca entra no solo) e a refinaria um berço com esqui. Com a colisão fiel à arte, antes eles se equilibrariam na ponta da broca/no cano.
+- Pendente (muda a referência de física, precisa de autorização): paraquedas e escudo térmico comum. Teste novo `tests/shapecontact.js`; `tests/ui/partfit.js` agora barra também colisão sem arte (a versão anterior falha em 24 checagens).
+
 ## Novidades 0.32.34
 
 - **Colisão das peças casada com a arte** (revisão das 98 peças, giradas e invertidas): a esteira usava o contorno em T da perna de pouso (metade da arte ficava fora da colisão); cabines de rover e a cápsula modular usavam a cúpula da cápsula comum (cantos de cima sem colisão); a aleta de grade usava a ponta da aleta comum; o motor lateral ganhou contorno próprio (placas em cima, sino embaixo). **Inverter na vertical** agora inverte também a colisão e a carenagem (um cone invertido embaixo do tanque antes seguia com a ponta da colisão para cima).

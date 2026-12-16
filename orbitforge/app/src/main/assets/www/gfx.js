@@ -151,7 +151,7 @@
       c.fillStyle = '#d9b23c'; c.fillRect(w * 0.08, h * 0.5, w * 0.84, h * 0.07); c.fillStyle = '#c6cde0'; c.beginPath(); c.arc(w * 0.5, h * 0.78, h * 0.09, 0, 7); c.fill(); c.stroke();
     } else if (id === 'drill_reg') { // torre de perfuração: mastro de treliça, cabeçote e broca helicoidal
       metal(c, w * 0.08, 0, w * 0.84, h * 0.12, dark, 0.04);
-      for (const sx of [0.22, 0.78]) rod(c, w * sx, h * 0.12, w * sx, h * 0.62, w * 0.06, '#aab2c4');
+      for (const sx of [0.22, 0.78]) { rod(c, w * sx, h * 0.12, w * sx, h * 0.95, w * 0.06, '#aab2c4'); metal(c, w * (sx - 0.1), h * 0.93, w * 0.2, h * 0.07, dark, 0.03); } // mastro vai até o chão com sapatas: a torre se apoia nelas e a broca entra no solo
       c.strokeStyle = '#7e879b'; c.lineWidth = 0.035; for (let k = 0; k < 4; k++) { const y0 = h * (0.12 + k * 0.125), y1 = y0 + h * 0.125; c.beginPath(); c.moveTo(w * 0.22, k % 2 ? y1 : y0); c.lineTo(w * 0.78, k % 2 ? y0 : y1); c.stroke(); }
       const ph = o && o.t != null ? o.t : 0; metal(c, w * 0.3, h * 0.3, w * 0.4, h * 0.2, '#c9a24a', 0.04); metal(c, w * 0.38, h * 0.5, w * 0.24, h * 0.1, steel, 0.04);
       const bx = w * 0.5, bw = w * 0.1; c.fillStyle = '#6a7388'; c.beginPath(); c.moveTo(bx - bw, h * 0.6); c.lineTo(bx + bw, h * 0.6); c.lineTo(bx, h * 0.97); c.closePath(); c.fill(); c.stroke();
@@ -165,7 +165,8 @@
       c.fillStyle = '#4a5266'; c.beginPath(); c.moveTo(w * 0.66, h * 0.12); c.lineTo(w * 0.96, h * 0.12); c.lineTo(w * 0.86, h * 0.34); c.lineTo(w * 0.76, h * 0.34); c.closePath(); c.fill(); c.stroke();
       rod(c, w * 0.81, h * 0.34, w * 0.81, h * 0.5, w * 0.05, '#aab2c4'); rod(c, w * 0.81, h * 0.5, w * 0.62, h * 0.55, w * 0.04, '#aab2c4');
       c.fillStyle = '#3aa86b'; c.beginPath(); c.arc(w * 0.74, h * 0.72, h * 0.04, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#d9b23c'; c.fillRect(w * 0.68, h * 0.8, w * 0.26, h * 0.06);
-      rod(c, w * 0.5, h * 0.86, w * 0.5, h * 0.97, w * 0.07, '#c9bba0');
+      for (const sx of [0.2, 0.56]) rod(c, w * sx, h * 0.84, w * sx, h * 0.94, w * 0.05, '#aab2c4'); metal(c, w * 0.06, h * 0.93, w * 0.88, h * 0.07, dark, 0.03); // berço com esqui: a refinaria assenta reta no chão
+      rod(c, w * 0.5, h * 0.86, w * 0.5, h * 0.95, w * 0.07, '#c9bba0');
     } else if (id === 'winch') { // tambor com cabo, braço articulado e gancho
       metal(c, 0, h * 0.5, w, h * 0.5, dark, 0.04); bolt(c, w * 0.1, h * 0.9, 0.022); bolt(c, w * 0.9, h * 0.9, 0.022);
       c.fillStyle = '#c9a24a'; c.beginPath(); c.arc(w * 0.34, h * 0.55, h * 0.26, 0, 7); c.fill(); c.stroke();

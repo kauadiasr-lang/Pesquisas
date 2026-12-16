@@ -52,5 +52,5 @@ Pré-requisito: `npm i -g playwright` (Chromium). Rode de qualquer pasta:
 - `modscript.js` — aviso antes de rodar scripts de mod vindos de fora (importar progresso ou mod): padrão desliga só o script (peças e regras ficam), script desligado não roda em voo, "Importar e ativar", "Ligar script" em Oficina › Mods, cancelar não importa, progresso sem script importa direto.
 - `worldio.js` — exportar/importar mundos: volta como mundo novo com projetos e naves nas mesmas posições, texto inválido ou cortado não cria nada, mundo com script pergunta (padrão desligado), limite de 12 mundos, mundo de teste superlotado abre com 40 naves vivas, acima do limite de naves só destroço some.
 - `i18n-more.js` — tradução nas telas que o `i18n-full` não cobre: menu inicial e mundos, janelas da montagem, Oficina (corpos, mods, scripts), menus do voo, pausa, telemetria, frota, mapa (foco/alvo) e queda; DOM, atributos (aria-label/placeholder), canvas e avisos.
-- `partfit.js` — arte × colisão de todas as peças (giradas e invertidas), junção de peça invertida, pernas não recolhem pousada.
+- `partfit.js` — arte × colisão de todas as peças (giradas e invertidas; arte fora da colisão e colisão sem arte), junção de peça invertida, pernas não recolhem pousada.
 - `buildtools.js` — duplicar grupo, estágio em Vários, 400 ações aleatórias das ferramentas sem sobreposição.

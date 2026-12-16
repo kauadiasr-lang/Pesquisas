@@ -100,14 +100,49 @@
     pod: [[0, 0], [1, 0], [1, 0.4], [0.9, 0.7], [0.72, 0.9], [0.5, 0.96], [0.28, 0.9], [0.1, 0.7], [0, 0.4]],
     fin: [[0.02, 0], [0.98, 0], [0.98, 0.62], [0.5, 1], [0.02, 0.62]],
     leg: [[0.05, 0], [0.95, 0], [0.95, 0.13], [0.7, 0.14], [0.7, 1], [0.3, 1], [0.3, 0.14], [0.05, 0.13]],
-    chute: [[0.02, 0], [0.98, 0], [1, 0.7], [0, 0.7]],
     cone: [[0, 0], [1, 0], [0.9, 0.4], [0.58, 1], [0.42, 1], [0.1, 0.4]],
     ogive: [[0, 0], [1, 0], [0.97, 0.3], [0.82, 0.6], [0.64, 0.86], [0.5, 1], [0.36, 0.86], [0.18, 0.6], [0.03, 0.3]],
     trap: [[0, 1], [1, 1], [0.8, 0], [0.2, 0]],
     rect: RECT,
     track: [[0.08, 0], [0.92, 0], [1, 0.3], [1, 0.75], [0.94, 1], [0.06, 1], [0, 0.75], [0, 0.3]], // esteira: caixa de cantos arredondados (antes caía no contorno em T da perna)
-    sidebell: [[0.1, 0], [0.9, 0], [0.68, 0.44], [1, 0.44], [1, 0.96], [0, 0.96], [0, 0.44], [0.32, 0.44]], // motor lateral: placas de fixação em cima, sino embaixo
     taper: [[0, 0], [1, 0], [0.75, 1], [0.25, 1]]
+  };
+  // contornos traçados da própria arte (silhueta por faixas, não convexa; u,v de 0 a 1, v para cima) — gerados por tools/hulls.js; colisão com o chão, base de apoio e junções usam estes vértices
+  const ART_HULLS = {
+    rcs: [[0.4,1],[0.4,0.83],[0.29,0.83],[0.29,0.75],[0,0.75],[0,0.25],[0.29,0.25],[0.29,0.17],[0.4,0.17],[0.4,0],[0.6,0],[0.6,0.17],[0.71,0.17],[0.71,0.25],[1,0.25],[1,0.75],[0.71,0.75],[0.71,0.83],[0.6,0.83],[0.6,1]],
+    rcs_mini: [[0.44,0.92],[0.42,0.75],[0,0.75],[0,0.25],[0.42,0.25],[0.44,0.08],[0.56,0.08],[0.58,0.25],[1,0.25],[1,0.75],[0.58,0.75],[0.56,0.92]],
+    wheel: [[0.08,0.92],[0.08,0.08],[0.92,0.08],[0.92,0.92]],
+    charger: [[0.47,1],[0.49,0.92],[0,0.92],[0,0],[1,0],[1,0.92],[0.51,0.92],[0.53,1]],
+    plug: [[0.19,0.92],[0.13,0.83],[0.13,0.17],[0.19,0.17],[0.19,0.08],[0.81,0.08],[0.88,0.42],[1,0.42],[1,0.58],[0.88,0.58],[0.88,0.83],[0.81,0.92]],
+    rtg: [[0.15,0.92],[0.15,0.83],[0,0.83],[0,0.08],[1,0.08],[1,0.83],[0.85,0.83],[0.85,0.92]],
+    nose: [[0.4,1],[0.1,0.5],[0,0],[1,0],[0.94,0.38],[0.71,0.88],[0.6,1]],
+    ant_s: [[0.06,1],[0.06,0.67],[0.17,0.67],[0.17,0.58],[0.48,0.58],[0.48,0.42],[0.27,0.42],[0.27,0.25],[0.44,0.17],[0.44,0],[0.56,0],[0.56,0.17],[0.73,0.25],[0.73,0.42],[0.52,0.42],[0.52,0.58],[0.83,0.58],[0.83,0.67],[0.94,0.67],[0.94,1]],
+    ant_rv: [[0.06,1],[0.06,0.67],[0.17,0.67],[0.17,0.58],[0.15,0.5],[0,0.5],[0,0.33],[0.48,0.33],[0.42,0.08],[0.58,0.08],[0.52,0.33],[1,0.33],[1,0.5],[0.85,0.5],[0.83,0.58],[0.83,0.67],[0.94,0.67],[0.94,1]],
+    ant_l: [[0.07,1],[0.07,0.67],[0.17,0.67],[0.17,0.58],[0.32,0.58],[0.32,0.5],[0.19,0.42],[0.18,0.25],[0.49,0.25],[0.47,0],[0.53,0],[0.51,0.25],[0.82,0.25],[0.81,0.42],[0.68,0.5],[0.68,0.58],[0.83,0.58],[0.83,0.67],[0.93,0.67],[0.93,1]],
+    eng_spark: [[0,1],[0.08,0.42],[0,0],[1,0],[0.92,0.42],[1,1]],
+    leg: [[0,1],[0,0.58],[0.13,0.58],[0.13,0.54],[0.31,0.5],[0.13,0.21],[0,0.17],[0,0.04],[1,0.04],[1,0.17],[0.92,0.17],[0.69,0.46],[0.77,0.54],[0.88,0.54],[0.88,0.58],[1,0.58],[1,1]],
+    ant_w: [[0.06,1],[0.06,0.71],[0.15,0.71],[0.15,0.63],[0.48,0.63],[0.48,0.38],[0.27,0.38],[0.29,0.29],[0.48,0.29],[0.48,0.25],[0.35,0.25],[0.33,0],[0.69,0],[0.65,0.25],[0.52,0.25],[0.52,0.29],[0.71,0.29],[0.73,0.38],[0.52,0.38],[0.52,0.63],[0.83,0.63],[0.85,0.71],[0.94,0.71],[0.94,1]],
+    shield_rock: [[0,1],[0,0],[1,0],[1,1]],
+    leg_anchor: [[0,1],[0.04,0.79],[0.27,0.79],[0.27,0.17],[0.17,0.17],[0,0],[1,0],[0.83,0.17],[0.73,0.17],[0.73,0.79],[0.96,0.79],[1,1]],
+    claw: [[0.36,1],[0.36,0.96],[0.32,0.96],[0.32,0.92],[0.28,0.92],[0.25,0.83],[0.19,0.79],[0.1,0.54],[0.14,0],[0.86,0],[0.9,0.54],[0.85,0.71],[0.72,0.92],[0.64,0.96],[0.64,1]],
+    leg_t1: [[0.06,1],[0.06,0.92],[0.17,0.92],[0.15,0.61],[0.25,0.61],[0.23,0.31],[0.33,0.31],[0.33,0.08],[0,0.08],[0,0],[1,0],[1,0.08],[0.67,0.08],[0.67,0.31],[0.77,0.31],[0.75,0.61],[0.85,0.61],[0.83,0.92],[0.94,0.92],[0.94,1]],
+    leg_t2: [[0.06,1],[0.06,0.92],[0.17,0.92],[0.15,0.6],[0.25,0.6],[0.23,0.31],[0.33,0.31],[0.33,0.08],[0,0.08],[0,0],[1,0],[1,0.08],[0.67,0.08],[0.67,0.31],[0.77,0.31],[0.75,0.6],[0.85,0.6],[0.83,0.92],[0.94,0.92],[0.94,1]],
+    leg_t3: [[0.06,1],[0.06,0.92],[0.17,0.92],[0.15,0.61],[0.25,0.61],[0.23,0.32],[0.33,0.32],[0.33,0.08],[0.04,0.08],[0,0],[1,0],[0.96,0.08],[0.67,0.08],[0.67,0.32],[0.77,0.32],[0.75,0.61],[0.85,0.61],[0.83,0.92],[0.94,0.92],[0.94,1]],
+    grid_fin: [[0,1],[0,0.61],[0.15,0.61],[0.16,0],[1,0],[1,0.94],[0.18,0.94],[0.18,1]],
+    shield_infl: [[0.1,0.83],[0.07,0.58],[0.08,0],[0.92,0],[0.93,0.58],[0.9,0.83]],
+    drill_reg: [[0.07,1],[0.07,0.88],[0.17,0.88],[0.17,0.08],[0.11,0.08],[0.11,0],[0.89,0],[0.89,0.08],[0.83,0.08],[0.83,0.88],[0.93,0.88],[0.93,1]],
+    isru: [[0.05,1],[0.05,0.9],[0.65,0.9],[0.12,0.81],[0.16,0.08],[0.05,0.08],[0.05,0],[0.95,0],[0.95,0.08],[0.6,0.08],[0.94,0.13],[0.94,0.21],[0.63,0.23],[0.8,0.25],[0.78,0.33],[0.63,0.33],[0.63,0.42],[0.85,0.48],[0.95,1]],
+    winch: [[0.84,1],[0.86,0.83],[0.75,0.79],[0.75,0.75],[0.29,0.75],[0.29,0.71],[0.19,0.71],[0.19,0.67],[0.15,0.67],[0.09,0.54],[0,0.54],[0,0],[1,0],[1,0.54],[0.71,0.54],[0.71,0.58],[0.76,0.58],[0.76,0.63],[0.81,0.63],[0.81,0.67],[0.86,0.67],[0.86,0.71],[0.95,0.75],[0.93,1]],
+    harpoon: [[0.17,1],[0.17,0.5],[0.19,0.46],[0.4,0.46],[0.4,0.25],[0.13,0.25],[0.13,0.21],[0.42,0],[0.58,0],[0.88,0.21],[0.88,0.25],[0.6,0.25],[0.6,0.46],[0.81,0.46],[0.83,0.5],[0.83,1]],
+    rotor: [[0,1],[0,0.67],[0.37,0.67],[0.37,0],[0.63,0],[0.63,0.67],[1,0.67],[1,1]],
+    scoop: [[0,1],[0.28,0.36],[0.39,0.36],[0.39,0],[0.61,0],[0.61,0.17],[0.95,0.17],[0.92,0.25],[0.61,0.25],[0.61,0.36],[0.72,0.36],[1,1]],
+    ant_mirror: [[0.44,1],[0.45,0.83],[0.13,0.79],[0,0.71],[0,0.63],[0.25,0.38],[0.44,0.33],[0.39,0.29],[0.39,0],[0.61,0],[0.61,0.29],[0.56,0.33],[0.68,0.33],[0.85,0.46],[1,0.58],[1,0.71],[0.88,0.79],[0.55,0.83],[0.56,1]],
+    cone: [[0.39,1],[0.13,0.54],[0,0],[1,0],[0.91,0.46],[0.75,0.79],[0.72,0.79],[0.61,1]],
+    ogive: [[0.46,1],[0.29,0.81],[0.26,0.81],[0.09,0.53],[0,0.17],[0,0],[1,0],[1,0.33],[0.86,0.61],[0.64,0.92],[0.6,0.92],[0.54,1]],
+    fair_tip_2: [[0.46,1],[0.29,0.81],[0.26,0.81],[0.09,0.53],[0,0.17],[0,0],[1,0],[1,0.33],[0.86,0.61],[0.64,0.92],[0.6,0.92],[0.54,1]],
+    fair_tip_4: [[0.47,1],[0.28,0.81],[0.09,0.5],[0,0.27],[0,0],[1,0],[0.95,0.4],[0.84,0.65],[0.6,0.94],[0.53,1]],
+    adp_21: [[0.23,1],[0.19,0.75],[0,0.75],[0,0.67],[0.15,0.67],[0,0],[1,0],[0.85,0.58],[0.85,0.67],[1,0.67],[1,0.75],[0.81,0.75],[0.77,1]],
+    eng_side: [[0,1],[0,0.42],[0.27,0.42],[0.08,0],[0.92,0],[0.73,0.42],[1,0.42],[1,1]],
   };
   const WHEEL_HULLS = {};
   /** roda: contorno redondo do tamanho do pneu desenhado (r = 0,46 do menor lado) + eixo; assim a base de apoio e o tombamento usam o contato real, não a caixa da célula */
@@ -121,6 +156,7 @@
   }
   function hullOf(def) {
     if (def.wheel) return def.look === 'track' ? HULLS.track : wheelHull(def);
+    if (ART_HULLS[def.id] && !def.mod) return ART_HULLS[def.id];
     if (def.hull && HULLS[def.hull]) return HULLS[def.hull]; // contorno escolhido para casar com a arte
     if (def.type === 'pod' && def.flat) return RECT; // cabines de topo reto (rover, cápsula modular): a arte é uma caixa, não a cúpula da cápsula
     if (def.shape === 'poly' && Array.isArray(def.poly) && def.poly.length > 2) return def.poly;
@@ -973,8 +1009,24 @@
     }
   }
   /** círculos de contato mais densos (peças compridas viram várias bolas ao longo do eixo) — só para colisão entre naves */
+  /** círculos de contato de uma peça traçada da arte: ao longo do eixo comprido, cada círculo fica no meio da seção do contorno e com o raio dela
+   *  (antes a caixa inteira da célula: o mastro da antena ou o vão da broca batiam em outra nave onde não há nada desenhado) */
+  function shapedCircles(p) {
+    if (p._cc && p._cc.pts === p.pts) return p._cc.list;
+    const w0 = p.w || p.def.w, h0 = p.h || p.def.h, vert = h0 >= w0, L = Math.max(w0, h0), r0 = Math.max(0.3, 0.5 * Math.min(w0, h0)), n = Math.min(10, Math.max(2, Math.ceil(L / 0.6))), P = p.pts, out = [];
+    const a0 = (vert ? p.ly : p.lx) - L / 2;
+    for (let k = 0; k < n; k++) {
+      const s = a0 + L * (k + 0.5) / n; let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < P.length; i++) { const A = P[i], B = P[(i + 1) % P.length], sa = vert ? A[1] : A[0], sb = vert ? B[1] : B[0], ta = vert ? A[0] : A[1], tb = vert ? B[0] : B[1];
+        if ((sa - s) * (sb - s) > 0 || sa === sb && sa !== s) continue; const t = sa === sb ? null : ta + (tb - ta) * (s - sa) / (sb - sa); for (const x of t == null ? [ta, tb] : [t]) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+      if (!(hi > lo)) continue; const rb = Math.max(0.12, Math.min(r0, L / n)), r = Math.max(0.12, Math.min(rb, (hi - lo) / 2)), m = Math.min(4, Math.max(1, Math.ceil((hi - lo) / (2 * rb) - 0.05))); // seção mais comprida que o círculo: vários lado a lado
+      for (let j = 0; j < m; j++) { const c = m === 1 ? (lo + hi) / 2 : lo + r + (hi - lo - 2 * r) * j / (m - 1); out.push(vert ? [c - p.lx, s - p.ly, r] : [s - p.lx, c - p.ly, r]); }
+    }
+    Object.defineProperty(p, '_cc', { value: { pts: p.pts, list: out }, writable: true, enumerable: false, configurable: true }); return out; // cache fora do save
+  }
   function contactCircles(v) {
     const out = []; for (const p of v.parts) {
+      if (p.pts && ART_HULLS[p.def.id]) { for (const q of shapedCircles(p)) { const [ox, oy] = rot(p.lx + q[0], p.ly + q[1], v.ang); out.push([v.x + ox, v.y + oy, q[2]]); } continue; }
       const w0 = p.w || p.def.w, h0 = p.h || p.def.h, r = Math.max(0.3, 0.5 * Math.min(w0, h0)), n = Math.max(1, Math.round(Math.max(w0, h0) / Math.max(0.6, Math.min(w0, h0)))), vert = h0 >= w0;
       for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * (Math.max(w0, h0) - 2 * r) / Math.max(1, n - 1), [ox, oy] = rot(p.lx + (vert ? 0 : o), p.ly + (vert ? o : 0), v.ang); out.push([v.x + ox, v.y + oy, r]); }
     } return out;
@@ -1465,6 +1517,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { diagnose, designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { contactCircles, diagnose, designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);
