@@ -428,11 +428,25 @@
       v.rideOn = null; v.landed = false; return; // saiu da borda: cai livre, sem teleporte
     }
     const ph = v.surf + B.omega * w.t, upright = Math.abs(v.tilt) < 0.06, fs = upright ? footSlope(w, B, v, ph) : null, sl = fs != null ? fs : slopeAt(w, B, ph); // sl: inclinação do chão sob a base (a nave se apoia nas duas pontas)
-    let rr = groundR(w, B, ph) - lowestPoint(v, ph - Math.PI / 2 + v.tilt - sl);
+    let rr = groundR(w, B, ph) - lowestPoint(v, ph - Math.PI / 2 + v.tilt - sl, ph - Math.PI / 2 - sl);
     if (fs != null) { const fr = footRR(w, B, v, ph, ph - Math.PI / 2 + v.tilt - sl); if (fr != null) rr = fr; }
     v.x = rr * Math.cos(ph); v.y = rr * Math.sin(ph);
     v.vx = -B.omega * v.y; v.vy = B.omega * v.x;
     v.ang = ph - Math.PI / 2 + v.tilt - sl; v.angVel = 0;
+  }
+  /** apoio no chão com a nave inclinada t (rad, em relação ao chão): pontos do contorno até 1 cm acima do mais baixo.
+   *  Antes o apoio usava 20 cm de folga, e uma roda redonda virava uma base falsa de ~1 m: um rover numa roda só ficava em pé. */
+  function contactSpan(v, t) {
+    const c = Math.cos(t), s = Math.sin(t), P = [];
+    for (const p of v.parts) {
+      if (p.def.wheel) { // roda: círculo de verdade (um só ponto de contato, embaixo do eixo), não o polígono de 12 lados, que dava "degraus" estáveis
+        const d = p.def, r = Math.min(d.w, d.h) * 0.49, [ox, oy] = rot(0, (d.h - r - 0.01) - d.h / 2, (p.rotK || 0) * Math.PI / 2), cx = p.lx + ox, cy = p.ly + oy;
+        P.push([cx * c - cy * s, cx * s + cy * c - r]); continue; }
+      for (const q of (p.pts || [])) P.push([q[0] * c - q[1] * s, q[0] * s + q[1] * c]);
+    }
+    let low = Infinity; for (const q of P) if (q[1] < low) low = q[1];
+    let x0 = Infinity, x1 = -Infinity; for (const q of P) if (q[1] <= low + 0.01) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; }
+    return { x0, x1, low };
   }
   /** menor componente radial (em metros relativos ao CoM) entre os cantos da nave, dado o ângulo */
   function lowestPoint(v, ang, radialAng) {
@@ -827,15 +841,30 @@
         if (v.anchored && (F > 0 || !v.parts.some(p => p.def.anchor))) v.anchored = false;
         drillIsru(w, v, dt);
         if (v.anchored) { v.rocks = Math.min(5000, (v.rocks || 0) + v.parts.reduce((a, p) => a + (p.def.mineRate || 0), 0) * dt); v.tipV = 0; v.tilt = v.tilt * 0.98; }
-        else if (S.tipOver !== false && F <= 0 && v.baseX0 != null && v.rideOn == null) { // tombar: centro de massa fora da base de apoio
-          let off = v.baseX0 > 0.02 ? 1 : v.baseX1 < -0.02 ? -1 : 0, byTilt = false;
-          if (!off && Math.abs(v.tilt) > 0.01) { // inclinada no chão: acima do ângulo limite da base (largura/altura do CG) tomba; abaixo, assenta nas pernas e fica em pé
+        else if (S.tipOver !== false && F <= 0 && v.baseX0 != null && v.rideOn == null) { // tombar: gira em torno do apoio (gravidade × braço, com a inércia da nave) até outro ponto encostar; só o impacto quebra
+          const g = B.mu / (B.radius * B.radius), m = 0.02;
+          // lado da queda: CoM (x = 0) além da borda do apoio, ou apoiado num ponto só (uma roda, uma quina) = equilíbrio instável
+          const dirOf = c => 0 > c.x1 + m ? -1 : 0 < c.x0 - m ? 1 : (c.x1 - c.x0 < 0.12) ? ((c.x0 + c.x1) / 2 <= 0 ? -1 : 1) : 0;
+          // base larga e nave dentro do ângulo limite: assenta nas pernas e volta a ficar em pé (como antes, sem física de queda)
+          let fall = v.baseX0 > 0.02 || v.baseX1 < -0.02 || v.tipV > 0 || v.toppled;
+          if (!fall) { const c0 = contactSpan(v, 0); if (c0.x1 - c0.x0 < 0.12) fall = true; } // em pé sobre um ponto só (uma roda): instável
+          if (!fall && Math.abs(v.tilt) > 0.01) {
             const hw = Math.max(0.3, (v.baseX1 - v.baseX0) / 2), hC = Math.max(0.3, -lowestPoint(v, 0)), thc = Math.atan(hw / hC), sgn = Math.sign(v.tilt);
-            if (Math.abs(v.tilt) > thc) { off = sgn; byTilt = true; } else { v.tilt -= sgn * Math.min(Math.abs(v.tilt), 0.3 * dt); v.tipV = 0; }
+            if (Math.abs(v.tilt) > thc) fall = true; else { v.tilt -= sgn * Math.min(Math.abs(v.tilt), 0.3 * dt); v.tipV = 0; }
           }
-          if (off && byTilt && Math.abs(v.tilt) >= 1.45) { v.tilt = Math.sign(v.tilt) * 1.5; v.tipV = 0; if (!v.toppled) { v.toppled = true; w.events.push({ t: w.t, kind: 'warn', msg: 'A nave tombou de lado (pouso inclinado demais para a base). Recupere ou encerre o voo.', vid: v.id }); } }
-          else if (off) { v.tipV = (v.tipV || 0) + 0.35 * dt; v.tilt += off * v.tipV * dt; if (!byTilt && Math.abs(v.tilt) > S.crashTilt * Math.PI / 180) { placeLanded(w, v, B); destroy(w, v, 'tombou: centro de massa fora da base de apoio (adicione pernas ou equilibre o peso)'); return; } }
-          else v.tipV = 0;
+          const c = fall ? contactSpan(v, v.tilt) : null, dir = fall ? dirOf(c) : 0;
+          if (dir) {
+            const px = dir < 0 ? c.x1 : c.x0, r2 = px * px + c.low * c.low, alpha = v.m * g * Math.max(Math.abs(px), 0.05) / (v.I + v.m * r2);
+            v.tipV = (v.tipV || 0) + alpha * dt; const t0 = v.tilt, t1 = t0 + dir * v.tipV * dt;
+            if (dirOf(contactSpan(v, t1)) === dir) v.tilt = t1;
+            else { // neste passo outro ponto encosta: acha o ângulo do toque (bisseção) e mede o impacto do ponto que desceu
+              let lo = t0, hi = t1; for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (dirOf(contactSpan(v, mid)) === dir) lo = mid; else hi = mid; }
+              v.tilt = hi; const ce = contactSpan(v, hi), arm = Math.max(Math.abs(ce.x1 - px), Math.abs(ce.x0 - px), 0.3), vi = v.tipV * arm; v.tipV = 0;
+              if (vi > S.crashSpeed + (v.legBonus || 0)) { placeLanded(w, v, B); breakup(w, v, 'tombou e bateu no chão a ' + vi.toFixed(1) + ' m/s (pernas mais afastadas ou peso mais baixo evitam a queda)', { sp: vi }); return; }
+              if (Math.abs(v.tilt) > 1.0 && !v.toppled) { v.toppled = true; w.events.push({ t: w.t, kind: 'warn', msg: 'A nave tombou de lado (centro de massa fora da base). Recupere ou encerre o voo.', vid: v.id }); }
+            }
+            if (Math.abs(v.tilt) > Math.PI) v.tilt -= Math.sign(v.tilt) * 2 * Math.PI;
+          } else v.tipV = 0;
         }
         { // rover: rodas movem a nave pelo chão (precisa de bateria, estar em pé e sem âncora)
           const dr = wasActive && ctl ? clamp(ctl.drive || 0, -1, 1) : 0; v.drvV = v.drvV || 0; v.odo = v.odo || {};

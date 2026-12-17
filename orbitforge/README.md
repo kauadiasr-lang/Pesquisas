@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.33.8
+
+- Tombar só quebra pelo impacto; roda única não equilibra
+
 ## Novidades 0.33.7
 
 - Excluir projeto e confirmações funcionam no Android; pulo não para a caminhada; sombra no chão

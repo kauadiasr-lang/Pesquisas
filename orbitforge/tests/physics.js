@@ -5,7 +5,8 @@ const stack = [{ pid: 'eng_hawk', x: -1, y: 0, stage: 0 }, { pid: 'tank_l', x: -
 // 1) peso só de um lado: tombar no solo
 { const w = S.makeWorld(cfg), v = S.launch(w, { name: 'a', parts: stack.concat([{ pid: 'tank_w', x: 1, y: 1, stage: 99 }, { pid: 'tank_w', x: 1, y: 5, stage: 99 }]) });
   for (let i = 0; i < 1500 && !v.dead; i++) S.stepWorld(w, 0.02, { rot: 0 });
-  check(v.dead && /tombou/.test(v.reason), 'peso excessivo de um lado faz a nave tombar na plataforma (' + v.reason + ')');
+  // 0.33.8: tombar não destrói por si só; a nave gira até apoiar em outro ponto (aqui o tanque lateral) e só quebra se o impacto passar do limite
+  check(Math.abs(v.tilt) > 0.1 && (!v.dead || /bateu no chão/.test(v.reason)), 'peso excessivo de um lado faz a nave tombar na plataforma (inclinação ' + (v.tilt * 180 / Math.PI).toFixed(0) + '°, ' + (v.reason || 'inteira') + ')');
   const w2 = S.makeWorld(cfg), v2 = S.launch(w2, { name: 'b', parts: stack }); for (let i = 0; i < 1500; i++) S.stepWorld(w2, 0.02, { rot: 0 });
   check(!v2.dead && v2.landed, 'nave simétrica fica de pé'); }
 // 2) torque aerodinâmico: sem aletas é instável (CP à frente do CM), com aletas na base volta alinhada
