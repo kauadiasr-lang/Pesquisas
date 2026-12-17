@@ -1,4 +1,5 @@
 // 0.33.5: botão PULAR (e espaço/seta para cima) faz o astronauta pular fora da nave; não pula sem oxigênio; o botão fica desabilitado durante o pulo.
+// 0.33.7: segurar ◀/▶ e tocar PULAR com outro dedo não para a caminhada (antes soltar qualquer dedo zerava a direção).
 // 0.33.6: pulo com física — altura v0²/2g pela gravidade da superfície (Luna bem mais alto que a Terra) e, andando, o pulo segue na direção do passo.
 const {chromium}=require('playwright');
 const URL='file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html')+'?warn=0&guide=0';
@@ -33,5 +34,12 @@ const x0=await p.evaluate(()=>{OFAstro.dir=1;OFAstro.hold=1;return OFAstro.sx});
 await p.waitForTimeout(plan.lu.T*1000+400);const x1=await p.evaluate(()=>{const s=OFAstro.sx;OFAstro.dir=0;OFAstro.hold=0;return s});
 // andando a 1,6 m/s por ~3,7 s no ar + o controle no ar: avança bem mais que parado
 chk(x1-x0>5,'pulo andando não seguiu na direção ('+(x1-x0).toFixed(1)+' m)');
+await p.evaluate(()=>{OFAstro.jt=null;OFAstro.dir=0;OFAstro.hold=0;OFAstro.sx=-3});await p.waitForTimeout(80);
+const mt=await p.evaluate(async()=>{const ev=(el,type,id)=>el.dispatchEvent(new PointerEvent(type,{pointerId:id,bubbles:true,cancelable:true,pointerType:'touch'}));
+  const R=document.querySelector('#as-r'),J=document.querySelector('#as-j');ev(R,'pointerdown',1);const x0=OFAstro.sx;
+  ev(J,'pointerdown',2);ev(J,'pointerup',2);const d1=OFAstro.dir;await new Promise(r=>setTimeout(r,500));const x1=OFAstro.sx;ev(R,'pointerup',1);return{d1,dx:x1-x0,d2:OFAstro.dir}});
+chk(mt.d1===1,'soltar o dedo do PULAR parou a caminhada (dir '+mt.d1+')');
+chk(mt.dx>0.4,'não andou enquanto pulava ('+mt.dx.toFixed(2)+' m em 0,5 s)');
+chk(mt.d2===0,'soltar o ▶ não parou');
 chk(er.length===0,'erros de página: '+er.join('|'));
 await b.close();if(bad){console.log('astrojump: '+bad+' falha(s)');process.exit(1)}console.log('astrojump: OK')})();

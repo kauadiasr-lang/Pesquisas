@@ -71,10 +71,10 @@ function part(c,pts,o){const path=()=>SPL(c,pts,true,o.seed||pts.length);
  if(o.in)o.in();
  if(o.tex){const p=tex(c,o.tex);if(p){c.globalAlpha=o.ta||0.6;c.fillStyle=p;c.fillRect(-3,-3,6,6);c.globalAlpha=1}}
  c.restore();c.strokeStyle=OL;c.lineWidth=o.w||0.045;c.lineJoin='round';path();c.stroke()}
-function unit(c,st,t,o){o=o||{};setPal(o);const AC=o.acs||[],has=k=>AC.indexOf(k)>=0,suit=o.suit||'pad',V=o.vis||{};const P=pose(st,t),spec=o.spec||SPEC.pil,mood=o.mood||P.mood||'normal',face=o.face||1;
+function unit(c,st,t,o){o=o||{};setPal(o);const AC=o.acs||[],has=k=>AC.indexOf(k)>=0,suit=o.suit||'pad',V=o.vis||{};const P=pose(st,t);if(o.lift)P.y+=o.lift;const spec=o.spec||SPEC.pil,mood=o.mood||P.mood||'normal',face=o.face||1;
  c.save();c.lineJoin='round';
  // sombra
- c.save();c.fillStyle='rgba(0,0,0,.35)';const sh=1/(1+P.y*1.6);c.beginPath();c.ellipse(0.02,-0.01,0.42*sh,0.06*sh,0,0,TAU);c.fill();c.restore();
+ c.save();const sh=Math.max(0.5,1/(1+Math.min(P.y,0.6)*1.6+Math.max(0,P.y-0.6)*0.12));c.fillStyle='rgba(0,0,0,'+(0.35*Math.max(0.7,sh)).toFixed(3)+')';c.beginPath();c.ellipse(0.02,-0.01,0.42*sh,0.06*sh,0,0,TAU);c.fill();c.restore();
  // pernas (atrás do corpo)
  c.save();c.translate(0,P.y);
  c.save();c.translate(0,0);c.scale(P.sx,P.sy);
@@ -226,7 +226,7 @@ body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #d
 @keyframes aspulse{0%{box-shadow:0 0 0 0 rgba(240,153,63,.6)}100%{box-shadow:0 0 0 18px rgba(240,153,63,0)}}
 .as-hint{position:absolute;left:0;right:0;bottom:108px;text-align:center;font:600 13px system-ui;color:#8593ad;display:none}`; document.head.appendChild(st); }
 // pulo com física: mesma velocidade de impulso em todo lugar; a altura e o tempo no ar vêm da gravidade da superfície (h = v0²/2g)
-const JUMP = { v0: 3, crouch: 0.12, land: 0.35, maxAir: 10, airCtl: 0.3 }; // m/s; s; s; s (teto do tempo no ar em luas minúsculas); fração do andar que ainda guia no ar
+const JUMP = { v0: 3, crouch: 0.12, land: 0.35, maxAir: 10, airCtl: 4 }; // m/s; s; s; s (teto do tempo no ar em luas minúsculas); rapidez (1/s) com que, no ar, a velocidade segue o botão de andar
 A.jumpPlan = function (g) { const ge = Math.max(g || 9.81, 2 * JUMP.v0 / JUMP.maxAir), T = 2 * JUMP.v0 / ge; return { v0: JUMP.v0, g: ge, T, h: JUMP.v0 * JUMP.v0 / (2 * ge) }; };
 A.jump = function () { if (A.phase !== 'out' || A.o2 <= 0 || A.jt != null) return; const P = A.jumpPlan(A.g); A.jt = 0; A.jT = P.T; A.jg = P.g; A.jvx = null; A.jy = 0; };
 function jumpStage() { if (A.jt == null) return null; const a = A.jt - JUMP.crouch; return A.jt < JUMP.crouch ? 'crouch' : a < A.jT ? 'air' : 'land'; }
@@ -236,7 +236,7 @@ function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; u
 <div class="as-hint" id="as-hint"></div>
 <button class="as-btn" id="as-l" aria-label="Andar para a esquerda">◀</button><button class="as-btn" id="as-r" aria-label="Andar para a direita">▶</button><button class="as-btn" id="as-j" aria-label="Pular">PULAR</button>
 <button class="as-btn" id="as-act">ENTRAR</button><button class="as-btn" id="as-end">VOLTAR AO VOO</button>`; document.body.appendChild(ui);
-  const hold = (id, d) => { const e = ui.querySelector(id); const dn = ev => { ev.preventDefault(); A.hold = d; A.dir = d; }, up = () => { if (A.hold === d) { A.hold = 0; A.dir = 0; } }; e.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up); e.addEventListener('pointercancel', up); };
+  const hold = (id, d) => { const e = ui.querySelector(id); let pid = null; const dn = ev => { ev.preventDefault(); pid = ev.pointerId; A.hold = d; A.dir = d; }, up = ev => { if (pid == null || (ev && ev.pointerId !== pid)) return; pid = null; if (A.hold === d) { A.hold = 0; A.dir = 0; } }; e.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); };
   hold('#as-l', -1); hold('#as-r', 1);
   ui.querySelector('#as-j').addEventListener('pointerdown', ev => { ev.preventDefault(); A.jump(); });
   ui.querySelector('#as-act').addEventListener('click', () => { if (A.phase === 'out' && A.canEnter) A.enter(); else if (A.phase === 'in') A.exit(); });
@@ -256,8 +256,8 @@ A.world = function (c, X, toS, z) {
   // física do protótipo (andar, oxigênio)
   if (A.phase === 'out') {
     let sp = CFG.speed * (A.o2 <= 0 ? 0.45 : 1); const js = jumpStage();
-    if (js === 'air') { if (A.jvx == null) A.jvx = (A.dir || 0) * sp; A.sx += (A.jvx + (A.dir || 0) * sp * JUMP.airCtl) * dt; if (A.dir) A.face = A.dir; } // pula na direção em que andava
-    else if (js !== 'crouch' && A.dir) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
+    if (js === 'air') { if (A.jvx == null) A.jvx = (A.dir || 0) * sp; A.jvx += ((A.dir || 0) * sp - A.jvx) * Math.min(1, dt * JUMP.airCtl); A.sx += A.jvx * dt; if (A.dir) A.face = A.dir; } // pula na direção em que andava; no ar o botão ainda guia
+    else if (A.dir) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
     const d = Math.abs(A.sx), near = pod && d < CFG.near; A.canEnter = near;
     if (d > CFG.safe) A.o2 = Math.max(0, A.o2 - CFG.drain * dt); else if (d < CFG.near) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
   } else if (A.phase === 'entering') {
@@ -299,6 +299,6 @@ A.world = function (c, X, toS, z) {
   if (A.k <= 0.001) return;
   const js = jumpStage(), jtp = js === 'crouch' ? 0.3 * A.jt / JUMP.crouch : js === 'land' ? 1.05 + 0.65 * Math.min(1, (A.jt - JUMP.crouch - A.jT) / JUMP.land) : 0; // agacha e amortece com a pose 'jump'; no ar, braços para cima
   const pose = A.phase === 'out' ? (js === 'air' ? 'air' : js ? 'jump' : (A.dir && A.o2 > 0) ? 'walk' : 'idle') : (A.pose || 'idle'), st = A.phase === 'out' && A.o2 <= 0 ? 'sit' : pose, mood = A.phase === 'out' ? (A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : undefined) : (A.mood || 'happy');
-  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, (A.dy || 0) + (A.phase === 'out' ? A.jy || 0 : 0)); c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : st === 'jump' ? jtp : t + 1.1, { spec: SPEC.pil, mood }); });
+  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, A.dy || 0); c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : st === 'jump' ? jtp : t + 1.1, { spec: SPEC.pil, mood, lift: A.phase === 'out' && A.jy ? A.jy / (HM * A.k) : 0 }); });
 };
 })();

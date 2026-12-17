@@ -89,4 +89,6 @@ tw
 vb
 wl
 smokeorbit
+astrojump
+projdel
 mk

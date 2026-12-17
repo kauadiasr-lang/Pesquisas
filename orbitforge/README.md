@@ -3,6 +3,16 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.33.7
+
+- Excluir projeto e confirmações funcionam no Android; pulo não para a caminhada; sombra no chão
+
+## Novidades 0.33.7
+
+- Excluir projeto voltou a funcionar no celular: o WebView do Android não mostra confirm() e respondia "não" sozinho; agora é uma caixa do jogo (vale também para apagar progresso de missões, excluir mod/item da Oficina e ligar script de mod, cujo aviso agora cita a área de transferência); teste `projdel`
+- Pulo: segurar ◀/▶ e tocar PULAR com outro dedo não para mais a caminhada (soltar qualquer dedo zerava a direção); sem pausa ao agachar; no ar a velocidade segue o botão
+- Sombra do astronauta fica no chão durante o pulo (antes subia junto)
+
 ## Novidades 0.33.6
 
 - Pulo com física: mais alto em gravidade baixa e na direção do passo

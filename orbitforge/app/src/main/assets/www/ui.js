@@ -172,6 +172,10 @@
     ui.askCb = cb; modal(`<h2>${esc(title)}</h2><input id="asktxt" class="askin" type="text" maxlength="40" value="${esc(val || '')}" aria-label="${esc(title)}" autocomplete="off"><div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="askok">Salvar</button></div>`);
     setTimeout(() => { const i = $('#asktxt'); if (i) { i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); act('askok', i); } }; } }, 60);
   }
+  /** confirmação própria: o WebView do Android sem WebChromeClient não mostra confirm() e devolve "não" na hora (excluir projeto não fazia nada) */
+  function askYes(title, text, okLabel, cb) {
+    ui.askCb = cb; modal(`<h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}<div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" data-act="askyes">${esc(okLabel || 'Confirmar')}</button></div>`);
+  }
   function closeModal() { ui.helpModal = false; if (F && F.pauseModal) { F.pauseModal = false; F.paused = false; F.last = performance.now(); } ui.modal = null; const o = $('#main .overlay'); if (o) o.remove(); }
 
   // ═════════════════════════ MONTAGEM ═════════════════════════
@@ -1134,7 +1138,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.33.6 (build 202)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.33.7 (build 203)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
@@ -1243,9 +1247,10 @@
       case 'psd': return setSep(c => c + +t.dataset.v);
       case 'psv': return setSep(() => +t.dataset.v);
       case 'drename': { askText('Nome do projeto', d.name, n => { n = (n || '').trim(); if (n) { d.name = n; persist(); render(); toast('Renomeado'); } }); return; }
+      case 'askyes': { const cb = ui.askCb; ui.askCb = null; closeModal(); if (cb) cb(); return; }
       case 'askok': { const i = $('#asktxt'), n = i ? i.value : '', cb = ui.askCb; ui.askCb = null; closeModal(); if (cb) cb(n); return; }
       case 'frn': { const q = F.w.vessels[+t.dataset.i]; if (!q) return; closeModal(); askText('Nome da nave', q.name, n => { n = (n || '').trim(); if (n) { q.name = n.slice(0, 40); try { persist(); } catch (e) { } toast('Renomeado'); } fleetModal(); }); return; }
-      case 'ddel': if (save.designs.length > 1 && confirm('Excluir este projeto?')) { save.designs.splice(save.cur, 1); save.cur = 0; persist(); render(); } else if (save.designs.length <= 1) toast('Mantenha ao menos um projeto'); return;
+      case 'ddel': if (save.designs.length <= 1) { toast('Mantenha ao menos um projeto'); return; } { const i = save.cur; askYes('Excluir este projeto?', '“' + (save.designs[i] && save.designs[i].name || '') + '” será apagado. Não dá para desfazer.', 'Excluir', () => { if (!save.designs[i]) return; save.designs.splice(i, 1); save.cur = 0; persist(); render(); toast('Projeto excluído'); }); } return;
       case 'bpshare': { const st = stats(), code = OFBlueprint.encode(d), msg = 'Blueprint Orbitforge: ' + d.name + ' (' + d.parts.length + ' peças)\n' + code; ui.bpMsg = msg;
         modal(`<h2>Blueprint</h2><div class="bpcard"><b>${esc(d.name)}</b><div class="bpmeta"><span>${d.parts.length} <span>peças</span></span><span>${(st.m / 1000).toFixed(1)} t</span><span>Δv ${Math.round(st.dv)} m/s</span><span>${money(st.cost)}</span></div></div><p class="bpmeta">Envie o código a um amigo; ele usa Projeto → Importar blueprint.</p><textarea id="bpcode" readonly style="min-height:110px">${esc(msg)}</textarea><div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="bpsend">Compartilhar</button><button class="btn" data-act="bpcopy">Copiar código</button><button class="btn" data-act="mclose">Fechar</button></div>`); return; }
       case 'bpcopy': return copyText(ui.bpMsg || '');
@@ -1292,7 +1297,7 @@
       case 'tournext': return showTour(+t.dataset.i);
       case 'lang': window.OFI18n.set(window.OFI18n.lang === 'pt' ? 'en' : 'pt'); return;
       case 'cswap': { ensureContracts(); const i = +t.dataset.i; save.contracts[i] = newContract(save.contracts); persist(); return render(); }
-      case 'mreset': if (confirm('Apagar o progresso das missões?')) { save.missions = {}; persist(); render(); } return;
+      case 'mreset': askYes('Apagar o progresso das missões?', 'Não dá para desfazer.', 'Apagar', () => { save.missions = {}; persist(); render(); }); return;
       case 'undo': if (!undoRedo(d, true)) return toast('Nada para desfazer'); ui.sel = -1; ui.ms = []; persist(); return drawBuild();
       case 'redo': if (!undoRedo(d, false)) return toast('Nada para refazer'); ui.sel = -1; ui.ms = []; persist(); return drawBuild();
       case 'pdel': { const dl = selList(); if (!dl.length) return toast('Selecione uma peça'); pushUndo(d); dl.sort((x, y) => y - x).forEach(i => d.parts.splice(i, 1)); ui.sel = -1; ui.ms = []; persist(); return drawBuild(); }
@@ -1375,14 +1380,14 @@
       case 'edone': ui.edit = null; return render();
       case 'enew': { const kind = ui.shop, list = cfg[kind], base = clone(list[list.length - 1]); base.id = uniqueId((base.name || base.id) + ' novo', list); base.name = (base.name || '') + ' (novo)'; if (kind === 'bodies') base.parent = base.parent || cfg.bodies[0].id; userMod()[kind].push(base); persist(); rebuild(); ui.edit = { kind, id: base.id }; return render(); }
       case 'addfield': { const k = prompt('Nome do campo (ex.: cdMul, genW, torque, atmo.height)'); if (!k) return; const raw = prompt('Valor (JSON: número, "texto", true…)', '0'); if (raw == null) return; let val; try { val = JSON.parse(raw); } catch (e) { return toast('JSON inválido'); } setPath(overrideOf(ui.edit.kind, ui.edit.id), k, val); persist(); rebuild(); return render(); }
-      case 'restore': { const u = userMod(), k = ui.edit.kind, base = D[k].find(x => x.id === ui.edit.id); if (!base) { if (confirm('Item criado por você: excluir?')) { u[k] = u[k].filter(x => x.id !== ui.edit.id); ui.edit = null; } } else u[k] = u[k].filter(x => x.id !== ui.edit.id); persist(); rebuild(); return render(); }
+      case 'restore': { const u = userMod(), k = ui.edit.kind, base = D[k].find(x => x.id === ui.edit.id); if (!base) { const id = ui.edit.id; askYes('Item criado por você: excluir?', '', 'Excluir', () => { u[k] = u[k].filter(x => x.id !== id); ui.edit = null; persist(); rebuild(); render(); }); return; } u[k] = u[k].filter(x => x.id !== ui.edit.id); persist(); rebuild(); return render(); }
       case 'resetphys': userMod().settings = {}; persist(); rebuild(); return render();
       case 'mcopy': return copyText(JSON.stringify(save.mods[+t.dataset.i], null, 1));
-      case 'mdel': if (confirm('Excluir este mod?')) { save.mods.splice(+t.dataset.i, 1); persist(); rebuild(); render(); } return;
+      case 'mdel': { const i = +t.dataset.i; askYes('Excluir este mod?', '', 'Excluir', () => { save.mods.splice(i, 1); persist(); rebuild(); render(); }); } return;
       case 'mimport': return askPaste('Importar mod', txt => { const o = JSON.parse(txt); if (!isObj(o)) throw new Error('JSON deve ser um objeto'); o.id = 'mod_' + Date.now().toString(36); o.enabled = true; o.name = o.name || 'Mod importado'; delete o.scriptOff;
         const go = on => { if (!on) o.scriptOff = true; else delete o.scriptOff; save.mods.push(o); persist(); rebuild(); render(); toast(on ? 'Mod importado' : 'Mod importado com o script desligado'); };
         if (scriptMods([o]).length) { closeModal(); askScripts([o], go); return 'keep'; } go(true); });
-      case 'mscr': { const md = save.mods[+t.dataset.i]; if (md && confirm('Ligar o script deste mod? Ele roda código dentro do jogo.')) { delete md.scriptOff; persist(); rebuild(); render(); toast('Script ligado (vale no próximo voo)'); } return; }
+      case 'mscr': { const md = save.mods[+t.dataset.i]; if (md) askYes('Ligar o script deste mod?', 'Ele roda código dentro do jogo, com acesso ao jogo e à área de transferência. Só ligue scripts de quem você confia.', 'Ligar', () => { delete md.scriptOff; persist(); rebuild(); render(); toast('Script ligado (vale no próximo voo)'); }); return; }
       case 'scroff': case 'scron': { const cb = ui.scrCb; ui.scrCb = null; closeModal(); if (cb) { try { cb(a === 'scron'); } catch (e) { toast('Falhou: ' + e.message); } } return; }
       case 'pok': { const txt = ($('#pasteBox') || {}).value || ''; try { if (ui.pasteCb(txt) !== 'keep') closeModal(); } catch (e) { toast('Falhou: ' + e.message); } return; }
       case 'scrsave': userMod().script = $('#scr').value; delete userMod().scriptOff; persist(); rebuild(); return toast('Script salvo (vale no próximo voo)');

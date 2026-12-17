@@ -25,7 +25,7 @@ const importProgress=async(p,withScript,choice)=>{
  // 2) Oficina › Mods → Ligar script
  await p.evaluate(()=>{__dev.ui.shop='mods';__dev.go('shop')});await p.waitForTimeout(300);
  const btn=await p.$('[data-act=mscr]');chk(!!btn,'sem botão "Ligar script" em Oficina › Mods');
- if(btn){await btn.click();await p.waitForTimeout(300);const s2=await st(p);chk(!s2.off&&s2.scripts===1,'"Ligar script" não ligou: '+JSON.stringify(s2))}
+ if(btn){await btn.click();await p.waitForTimeout(250);const ok=await p.$('[data-act=askyes]');chk(!!ok,'"Ligar script" sem a confirmação do jogo (o confirm() do navegador não aparece no Android)');if(ok){await ok.click();await p.waitForTimeout(300)}const s2=await st(p);chk(!s2.off&&s2.scripts===1,'"Ligar script" não ligou: '+JSON.stringify(s2))}
  await p.context().close()}
 // 3) progresso com script → importar e ativar
 {const p=await page();const r=await importProgress(p,true,'scron');chk(r.reloaded,'importar e ativar não recarregou');
