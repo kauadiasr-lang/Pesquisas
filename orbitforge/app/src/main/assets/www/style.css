@@ -663,3 +663,4 @@ body.u2tool:not(.u2sel) .u2rail .rail-s{display:grid;grid-template-columns:42px;
 .u2rail .rail-s [data-act=pdel]{grid-column:1/-1;width:auto}
 /* peça sendo arrastada da paleta com o dedo */
 .pdrag{position:fixed;z-index:50;pointer-events:none;opacity:.85;transform:translate(-50%,-60%)}
+#hubg,#hubm{position:absolute;left:0;top:0;transform-origin:50% 50%}.hub-top,.hub-con{z-index:3}

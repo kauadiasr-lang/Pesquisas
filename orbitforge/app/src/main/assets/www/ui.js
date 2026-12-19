@@ -185,61 +185,104 @@
     const done = Object.keys(save.missions || {}).filter(k => save.missions[k]).length, tot = MISSIONS.length, fl = !!(F || savedFlight()), d = design();
     const crew = window.OFCrew ? OFCrew.count() : 0, ok = !Sim.validateDesign(bw, d).length;
     const key = (n, label, sub, attr, cls, led) => `<button class="hkey ${cls || ''}" ${attr}><i class="hk-n">${n}</i><i class="hk-led ${led || ''}"></i><b>${label}</b><small>${sub}</small></button>`;
-    m.innerHTML = `<canvas id="hubc"></canvas><div class="hub-top"><button class="hkey hk-sq" data-go="menu" aria-label="Menu inicial" title="Menu inicial"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="hub-read" data-go="missions"><span>MISSÕES</span><b>${String(done).padStart(2, '0')}/${tot}</b>${career() ? `<span>FUNDOS</span><b>${money(save.funds)}</b>` : ''}</button></div>
+    m.innerHTML = `<canvas id="hubc"></canvas><canvas id="hubm" aria-hidden="true"></canvas><canvas id="hubg" aria-hidden="true"></canvas><div class="hub-top"><button class="hkey hk-sq" data-go="menu" aria-label="Menu inicial" title="Menu inicial"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="hub-read" data-go="missions"><span>MISSÕES</span><b>${String(done).padStart(2, '0')}/${tot}</b>${career() ? `<span>FUNDOS</span><b>${money(save.funds)}</b>` : ''}</button></div>
       <div class="hub-con"><div class="hc-st"><i class="hk-led ${ok ? 'g' : 'a'}"></i><span>PLATAFORMA 1</span><b>${esc(d.name)}</b><em>${ok ? 'PRONTO' : 'INCOMPLETO'}</em></div>
       <div class="hc-grid">${key('01', 'Montar', 'Hangar de montagem', 'data-go="build"', 'pri wide', 'g')}${key('02', fl ? 'Retomar voo' : 'Voo', fl ? 'Voo em andamento' : 'Nenhum em andamento', 'data-act="hubres"', fl ? '' : 'off', fl ? 'a' : '')}${key('03', 'Missões', done + '/' + tot + ' concluídas', 'data-go="missions"', '', '')}${key('04', 'Tripulação', crew ? crew + (crew > 1 ? ' astronautas' : ' astronauta') : 'Contratar', 'data-act="hubcrew"', '', '')}${career() ? '' : key('05', 'Oficina', 'Mods e ajustes', 'data-go="shop"', '', '')}</div></div>`;
     const ks = m.querySelectorAll('.hc-grid .hkey:not(.wide)'); if (ks.length % 2) ks[ks.length - 1].classList.add('wide'); // tecla sozinha ocupa a linha
     drawHub();
   }
   // Nuvens realistas: ruído fractal + luz do sol calculada pela densidade (sombra própria), geradas uma vez e guardadas.
-  // ── fundo do centro espacial: a Terra vista do espaço (mesma textura do jogo, em alta resolução) ──
-  const HUBE = { size: 0, cv: null, job: null, stars: null, sk: '' };
-  /** textura grande da Terra: sai a pequena na hora; a do tamanho da tela é feita em fatias de ~12 ms e troca sozinha */
-  function hubEarthTex(b, px) {
+  // ── fundo do centro espacial: a Terra vista do espaço (mesma textura do jogo, em alta resolução), nuvens girando em volta e a Luna em órbita ──
+  const HUBE = { size: 0, surf: null, sjob: null, cm: null, cjob: null, raf: 0, last: 0, cc: null, map: null, sh: null, shk: '' };
+  /** superfície sem nuvens no tamanho da tela + mapa de nuvens: feitos em fatias de ~12 ms (a tela não trava); até ficarem prontos vale a textura pequena com nuvens paradas */
+  function hubEarthPrep(b, px) {
     const S = Math.max(288, Math.min(1600, Math.ceil(px / 32) * 32));
-    if (HUBE.size !== S) { HUBE.size = S; HUBE.cv = null; HUBE.job = null; }
-    if (!HUBE.cv && !HUBE.job && S > 288 && window.OFGfx && OFGfx.texJob) {
-      const job = HUBE.job = OFGfx.texJob(b, S);
-      if (job) { const tick = () => { if (HUBE.job !== job) return; if (job.step(12)) { HUBE.cv = job.cv; HUBE.job = null; if (ui.screen === 'hub' && document.getElementById('hubc')) drawHub(); } else setTimeout(tick, 4); }; setTimeout(tick, 30); }
-    }
-    return HUBE.cv || (window.OFGfx && OFGfx.planetTex(b));
+    if (HUBE.size !== S) { HUBE.size = S; HUBE.surf = null; HUBE.sjob = null; }
+    if (!window.OFGfx || !OFGfx.texJob) return;
+    const run = (job, done) => { const tick = () => { if (!job.alive) return; if (job.step(12)) done(); else setTimeout(tick, 4); }; job.alive = true; setTimeout(tick, 30); };
+    if (!HUBE.surf && !HUBE.sjob) { const job = HUBE.sjob = OFGfx.texJob(b, S, { noClouds: true }); if (job) run(job, () => { if (HUBE.sjob !== job) return; HUBE.surf = job.cv; HUBE.sjob = null; }); }
+    if (!HUBE.cm && !HUBE.cjob && OFGfx.cloudJob) { const job = HUBE.cjob = OFGfx.cloudJob(b, 768, 384, 6); run(job, () => { HUBE.cm = job; HUBE.cjob = null; }); }
   }
-  function hubStars(W, H) {
-    const k = W + 'x' + H; if (HUBE.sk === k) return HUBE.stars; HUBE.sk = k;
-    let s = 91; const r = () => (s = s * 16807 % 2147483647) / 2147483647, out = [];
-    for (let i = 0; i < Math.round(W * H / 1400); i++) { const big = r() < 0.08; out.push([r() * W, r() * H, big ? 1.1 + r() * 0.8 : 0.35 + r() * 0.5, 0.25 + r() * 0.65, r() < 0.15 ? (r() < 0.5 ? '255,214,170' : '170,200,255') : '255,255,255']); }
-    return HUBE.stars = out;
+  /** camada de nuvens já na orientação da tela: cada pixel sabe latitude/longitude (eixo inclinado) e a cor que a sombra da Terra dá à nuvem ali; no quadro só muda a opacidade */
+  function hubClouds(C, rot, R) {
+    const cm = HUBE.cm; if (!cm) return null;
+    if (!HUBE.cc || HUBE.cc.width !== C || HUBE.ccR !== R) { const cv = document.createElement('canvas'); cv.width = cv.height = C; HUBE.cc = cv; HUBE.ccR = R; HUBE.img = cv.getContext('2d').createImageData(C, C); HUBE.px = new Uint32Array(HUBE.img.data.buffer);
+      const sh = hubShade(R, C / (2 * R)).getContext('2d').getImageData(0, 0, C, C).data; // sombra na mesma resolução: nuvem sob a sombra = branco misturado à cor da sombra
+      const n = C * C, row = new Int32Array(n), lon = new Float32Array(n), ed = new Float32Array(n), rgb = new Uint32Array(n), co = Math.cos(-TILT), si = Math.sin(-TILT);
+      for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { const k = y * C + x, us = (x + 0.5) / C * 2 - 1, vs = (y + 0.5) / C * 2 - 1, rr = us * us + vs * vs; if (rr >= 1) { row[k] = -1; continue; }
+        const u = us * co - vs * si, v = us * si + vs * co, z = Math.sqrt(1 - rr), j = Math.min(cm.LH - 1, Math.max(0, Math.floor((v + 1) / 2 * cm.LH))); row[k] = j * cm.LW; let lo = Math.atan2(u, z) / (Math.PI * 2) * cm.LW; if (lo < 0) lo += cm.LW; lon[k] = lo;
+        const r1 = Math.sqrt(rr); ed[k] = r1 > 0.985 ? Math.max(0, (1 - r1) / 0.015) : 1;
+        const o = k * 4, sa = sh[o + 3] / 255, mix = ch => Math.round(sa > 0 ? sh[o + ch] * sa + 255 * (1 - sa) : 255); rgb[k] = (mix(2) << 16 | mix(1) << 8 | mix(0)) >>> 0; }
+      HUBE.map = { row, lon, ed, rgb }; }
+    const { row, lon, ed, rgb } = HUBE.map, M = cm.M, LW = cm.LW, P = HUBE.px, off = ((rot % LW) + LW) % LW;
+    for (let k = 0; k < P.length; k++) { const r = row[k]; if (r < 0) { P[k] = 0; continue; } let f = lon[k] + off; if (f >= LW) f -= LW; const i0 = f | 0, fr = f - i0, i1 = i0 + 1 === LW ? 0 : i0 + 1;
+      const a = (M[r + i0] * (1 - fr) + M[r + i1] * fr) * ed[k]; P[k] = a > 0.004 ? (((a * 255) | 0) << 24 | rgb[k]) >>> 0 : 0; }
+    HUBE.cc.getContext('2d').putImageData(HUBE.img, 0, 0); return HUBE.cc;
+  }
+  /** superfície + sombra + fio de luz num canvas só (refeito só quando muda o tamanho ou fica pronta a textura nítida) */
+  function hubBase(G, tex, anim) {
+    const k = G.R + '@' + G.dpr + (anim ? 'a' : 's'); if (HUBE.bk === k && HUBE.base) return HUBE.base; HUBE.bk = k;
+    const { R, dpr } = G, S = Math.ceil(2 * R * dpr), cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.save(); c.beginPath(); c.arc(R, R, R, 0, 7); c.clip(); c.translate(R, R); c.rotate(TILT); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    if (tex) c.drawImage(tex, -R * 1.002, -R * 1.002, R * 2.004, R * 2.004); else { c.fillStyle = '#1d4c78'; c.fillRect(-R, -R, 2 * R, 2 * R); }
+    c.restore(); c.drawImage(hubShade(R, dpr, true), 0, 0, 2 * R, 2 * R);
+    const [ux, uy] = SUN; c.strokeStyle = 'rgba(175,220,255,.55)'; c.lineWidth = Math.max(1, R * 0.008); c.beginPath(); const a0 = Math.atan2(uy, ux); c.arc(R, R, R * 0.995, a0 - 1.25, a0 + 1.25); c.stroke();
+    return HUBE.base = cv;
+  }
+  /** fundo parado (desenhado uma vez por tamanho): espaço, estrelas, brilho do Sol e o halo da atmosfera */
+  function hubBg(c, W, H, G) {
+    let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#03050b'); g.addColorStop(1, '#070c18'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    let sd = 91; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < Math.round(W * H / 1400); i++) { const big = r() < 0.08, x = r() * W, y = r() * H, rr = big ? 1.1 + r() * 0.8 : 0.35 + r() * 0.5, a = 0.25 + r() * 0.65, col = r() < 0.15 ? (r() < 0.5 ? '255,214,170' : '170,200,255') : '255,255,255'; c.fillStyle = 'rgba(' + col + ',' + a + ')'; c.beginPath(); c.arc(x, y, rr, 0, 7); c.fill(); }
+    g = c.createRadialGradient(-W * 0.05, -H * 0.02, 0, -W * 0.05, -H * 0.02, Math.max(W, H) * 0.6); g.addColorStop(0, 'rgba(255,236,200,.28)'); g.addColorStop(1, 'rgba(255,236,200,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const { R, cx, cy } = G; g = c.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.16); g.addColorStop(0, 'rgba(120,185,255,.55)'); g.addColorStop(0.35, 'rgba(90,160,255,.18)'); g.addColorStop(1, 'rgba(90,160,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.16, 0, 7); c.fill();
+  }
+  const SUN = (() => { const lx = -0.62, ly = -0.55, ln = Math.hypot(lx, ly); return [lx / ln, ly / ln]; })(), TILT = -0.38;
+  /** sombra da Terra (borda, brilho do Sol no mar, lado da noite, névoa azul) num quadrado 2R: uma vez por tamanho */
+  function hubShade(R, dpr, keep) {
+    const k = R + '@' + dpr; if (keep && HUBE.shk === k) return HUBE.sh; const [ux, uy] = SUN, S = Math.ceil(2 * R * dpr), cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d'); c.scale(dpr, dpr);
+    const cx = R, cy = R; let g;
+    c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip();
+    g = c.createRadialGradient(cx, cy, R * 0.55, cx, cy, R); g.addColorStop(0, 'rgba(4,14,32,0)'); g.addColorStop(1, 'rgba(4,14,32,.38)'); c.fillStyle = g; c.fillRect(0, 0, 2 * R, 2 * R);
+    g = c.createRadialGradient(cx + ux * R * 0.42, cy + uy * R * 0.42, 0, cx + ux * R * 0.42, cy + uy * R * 0.42, R * 0.45); g.addColorStop(0, 'rgba(255,246,225,.22)'); g.addColorStop(1, 'rgba(255,246,225,0)'); c.fillStyle = g; c.fillRect(0, 0, 2 * R, 2 * R);
+    g = c.createLinearGradient(cx + ux * R, cy + uy * R, cx - ux * R, cy - uy * R); g.addColorStop(0, 'rgba(2,5,14,0)'); g.addColorStop(0.52, 'rgba(2,5,14,.04)'); g.addColorStop(0.7, 'rgba(2,5,14,.62)'); g.addColorStop(0.86, 'rgba(2,5,14,.9)'); g.addColorStop(1, 'rgba(2,5,14,.96)'); c.fillStyle = g; c.fillRect(0, 0, 2 * R, 2 * R);
+    g = c.createRadialGradient(cx, cy, R * 0.82, cx, cy, R); g.addColorStop(0, 'rgba(110,175,255,0)'); g.addColorStop(1, 'rgba(140,200,255,.42)'); c.fillStyle = g; c.fillRect(0, 0, 2 * R, 2 * R);
+    if (keep) { HUBE.shk = k; HUBE.sh = cv; } return cv;
   }
   function drawHub() {
-    const cv = $('#hubc'); if (!cv) return; const c = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, ui.q || 2.5), W = cv.clientWidth || 360, H = cv.clientHeight || 640;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // espaço: degradê escuro, brilho do Sol vindo de cima à esquerda e estrelas
-    let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#03050b'); g.addColorStop(1, '#070c18'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    for (const [x, y, rr, a, col] of hubStars(W, H)) { c.fillStyle = 'rgba(' + col + ',' + a + ')'; c.beginPath(); c.arc(x, y, rr, 0, 7); c.fill(); }
-    g = c.createRadialGradient(-W * 0.05, -H * 0.02, 0, -W * 0.05, -H * 0.02, Math.max(W, H) * 0.6); g.addColorStop(0, 'rgba(255,236,200,.28)'); g.addColorStop(1, 'rgba(255,236,200,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const cv = $('#hubc'), gc = $('#hubg'), mc = $('#hubm'); if (!cv) return; const dpr = Math.min(window.devicePixelRatio || 1, ui.q || 2.5), W = cv.clientWidth || 360, H = cv.clientHeight || 640;
     const land = W > H, cr = cv.getBoundingClientRect(), tb = document.querySelector('.hub-top'), cn = document.querySelector('.hub-con');
     const top = tb ? tb.getBoundingClientRect().bottom - cr.top + 14 : 70, bot = !land && cn ? cn.getBoundingClientRect().top - cr.top - 14 : H - 20; // área livre entre a barra de cima e o painel
     const cl = land && cn ? cn.getBoundingClientRect().left - cr.left : W * 0.45; // deitado: o globo fica no espaço à esquerda do painel
-    const R = land ? Math.max(60, Math.min(H * 0.4, cl * 0.6)) : Math.max(60, Math.min(W * 0.47, (bot - top) * 0.45)), cx = land ? Math.max(R * 0.55, cl / 2 - 6) : W * 0.5, cy = land ? H * 0.56 : (top + bot) / 2;
-    const lx = -0.62, ly = -0.55, ln = Math.hypot(lx, ly), ux = lx / ln, uy = ly / ln; // direção do Sol
-    // atmosfera por fora (mais forte do lado iluminado)
-    g = c.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.16); g.addColorStop(0, 'rgba(120,185,255,.55)'); g.addColorStop(0.35, 'rgba(90,160,255,.18)'); g.addColorStop(1, 'rgba(90,160,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.16, 0, 7); c.fill();
-    // o globo
-    const b = (cfg.bodies || []).find(q => q.id === 'terra') || bw.bodies[bw.rootId], tex = b && hubEarthTex(b, 2 * R * dpr);
-    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip();
-    if (tex) { c.save(); c.translate(cx, cy); c.rotate(-0.38); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(tex, -R * 1.002, -R * 1.002, R * 2.004, R * 2.004); c.restore(); } else { c.fillStyle = '#1d4c78'; c.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
-    // escurecimento da borda, brilho do mar onde o Sol bate, lado da noite e névoa azul no limbo
-    g = c.createRadialGradient(cx, cy, R * 0.55, cx, cy, R); g.addColorStop(0, 'rgba(4,14,32,0)'); g.addColorStop(1, 'rgba(4,14,32,.38)'); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-    g = c.createRadialGradient(cx + ux * R * 0.42, cy + uy * R * 0.42, 0, cx + ux * R * 0.42, cy + uy * R * 0.42, R * 0.45); g.addColorStop(0, 'rgba(255,246,225,.22)'); g.addColorStop(1, 'rgba(255,246,225,0)'); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-    g = c.createLinearGradient(cx + ux * R, cy + uy * R, cx - ux * R, cy - uy * R); g.addColorStop(0, 'rgba(2,5,14,0)'); g.addColorStop(0.52, 'rgba(2,5,14,.04)'); g.addColorStop(0.7, 'rgba(2,5,14,.62)'); g.addColorStop(0.86, 'rgba(2,5,14,.9)'); g.addColorStop(1, 'rgba(2,5,14,.96)'); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-    g = c.createRadialGradient(cx, cy, R * 0.82, cx, cy, R); g.addColorStop(0, 'rgba(110,175,255,0)'); g.addColorStop(1, 'rgba(140,200,255,.42)'); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-    c.restore();
-    // fio de luz na borda iluminada
-    c.strokeStyle = 'rgba(175,220,255,.55)'; c.lineWidth = Math.max(1, R * 0.008); c.beginPath(); const a0 = Math.atan2(uy, ux); c.arc(cx, cy, R * 0.998, a0 - 1.25, a0 + 1.25); c.stroke();
-    // a Luna, pequena, ao fundo
-    const lb = (cfg.bodies || []).find(q => q.id === 'luna'), lt = lb && window.OFGfx && OFGfx.planetTex(lb);
-    if (lt) { const mr = R * 0.11, mx = land ? W * 0.62 : W * 0.86, my = land ? H * 0.2 : cy - R * 0.98; c.save(); c.beginPath(); c.arc(mx, my, mr, 0, 7); c.clip(); c.drawImage(lt, mx - mr, my - mr, 2 * mr, 2 * mr);
-      g = c.createLinearGradient(mx + ux * mr, my + uy * mr, mx - ux * mr, my - uy * mr); g.addColorStop(0.45, 'rgba(2,5,14,0)'); g.addColorStop(0.8, 'rgba(2,5,14,.85)'); g.addColorStop(1, 'rgba(2,5,14,.95)'); c.fillStyle = g; c.fillRect(mx - mr, my - mr, 2 * mr, 2 * mr); c.restore(); }
+    const R = Math.round(land ? Math.max(60, Math.min(H * 0.4, cl * 0.6)) : Math.max(60, Math.min(W * 0.44, (bot - top) * 0.42))), cx = land ? Math.max(R * 0.55, cl / 2 - 6) : W * 0.5, cy = land ? H * 0.56 : (top + bot) / 2;
+    const b = (cfg.bodies || []).find(q => q.id === 'terra') || bw.bodies[bw.rootId]; if (b) hubEarthPrep(b, 2 * R * dpr);
+    const G = HUBE.geo = { cv, gc, mc, dpr, W, H, R, cx, cy, land, b, lb: (cfg.bodies || []).find(q => q.id === 'luna'), anim: false };
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); hubBg(c, W, H, G);
+    if (gc) { const S = Math.ceil(2 * R * dpr); gc.width = gc.height = S; Object.assign(gc.style, { position: 'absolute', left: (cx - R) + 'px', top: (cy - R) + 'px', width: 2 * R + 'px', height: 2 * R + 'px', pointerEvents: 'none' }); }
+    if (mc) { const mr = R * 0.115, S = Math.ceil(2 * mr * dpr); mc.width = mc.height = S; Object.assign(mc.style, { position: 'absolute', left: 0, top: 0, width: 2 * mr + 'px', height: 2 * mr + 'px', pointerEvents: 'none', willChange: 'transform' }); G.mr = mr; hubMoonPaint(mc, mr, dpr, G.lb); }
+    const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), T = now => still ? 9000 : now; // aparelho com "reduzir movimento": cena parada
+    hubGlobe(T(performance.now())); hubMoon(T(performance.now()));
+    if (!HUBE.raf) { const loop = now0 => { HUBE.raf = 0; const now = T(now0); const c2 = $('#hubc'); if (!c2 || ui.screen !== 'hub' || !HUBE.geo || HUBE.geo.cv !== c2) return; hubMoon(now); if ((!still && now0 - HUBE.last > 200) || (!HUBE.geo.anim && HUBE.surf && HUBE.cm)) { HUBE.last = now0; hubGlobe(now); } HUBE.raf = requestAnimationFrame(loop); }; HUBE.raf = requestAnimationFrame(loop); }
+  }
+  /** globo: superfície fixa + nuvens girando em volta do eixo inclinado (1 volta a cada ~6 min) + sombra; redesenhado ~5 vezes por segundo */
+  function hubGlobe(now) {
+    const G = HUBE.geo; if (!G || !G.gc) return; const { gc, dpr, R, b } = G, c = gc.getContext('2d'), t = now / 1000, anim = !!(HUBE.surf && HUBE.cm); G.anim = anim;
+    const tex = anim ? HUBE.surf : (b && window.OFGfx && OFGfx.planetTex(b));
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, gc.width, gc.height); c.drawImage(hubBase(G, tex, anim), 0, 0);
+    if (anim) { const C = Math.max(200, Math.min(400, Math.round(R * dpr * 0.75))), ccv = hubClouds(C, t * HUBE.cm.LW / 360, R); if (ccv) { c.imageSmoothingEnabled = true; c.drawImage(ccv, 0, 0, gc.width, gc.height); } }
+  }
+  function hubMoonPaint(mc, mr, dpr, lb) { // a Luna é desenhada uma vez (o Sol não muda de lugar); no quadro ela só é deslocada
+    const c = mc.getContext('2d'), lt = lb && window.OFGfx && OFGfx.planetTex(lb), [ux, uy] = SUN; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 2 * mr, 2 * mr); if (!lt) return;
+    c.save(); c.beginPath(); c.arc(mr, mr, mr, 0, 7); c.clip(); c.drawImage(lt, 0, 0, 2 * mr, 2 * mr);
+    const g = c.createLinearGradient(mr + ux * mr, mr + uy * mr, mr - ux * mr, mr - uy * mr); g.addColorStop(0.45, 'rgba(2,5,14,0)'); g.addColorStop(0.8, 'rgba(2,5,14,.85)'); g.addColorStop(1, 'rgba(2,5,14,.95)'); c.fillStyle = g; c.fillRect(0, 0, 2 * mr, 2 * mr); c.restore();
+  }
+  /** Luna em órbita inclinada na diagonal da área livre (uma volta a cada 80 s): na metade de cima passa atrás da Terra, na de baixo na frente */
+  function hubMoon(now) {
+    const G = HUBE.geo; if (!G || !G.mc || !G.mr) return; const { mc, W, R, cx, cy, land, mr } = G, th = now / 1000 * Math.PI * 2 / 80 + 2.2;
+    const ot = land ? -0.35 : -0.6, oa = Math.max(R * 1.08, Math.min(R * 1.5, ((land ? cx : W / 2) - mr - 6) / Math.cos(ot))), ob = R * 0.3, // a órbita não sai da tela
+      ox = Math.cos(th) * oa, oy = Math.sin(th) * ob, depth = Math.sin(th);
+    const x = cx + ox * Math.cos(ot) - oy * Math.sin(ot), y = cy + ox * Math.sin(ot) + oy * Math.cos(ot), sc = (1 + 0.15 * depth) / 1.15;
+    mc.style.transform = `translate(${(x - mr).toFixed(1)}px,${(y - mr).toFixed(1)}px) scale(${sc.toFixed(3)})`; mc.style.zIndex = depth < 0 ? 0 : 1; if (G.gc) G.gc.style.zIndex = depth < 0 ? 1 : 0;
   }
   function viewBuild(m) {
     const _ps = { i: (document.querySelector('.pitems') || {}).scrollLeft || 0, t: (document.querySelector('.ptabs') || {}).scrollLeft || 0, reset: ui.palReset }; ui.palReset = false;

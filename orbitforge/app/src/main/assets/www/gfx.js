@@ -1167,7 +1167,7 @@
     const j = texJob(b, 288); j.step(1e9); TEXC.set(id, j.cv); return j.cv;
   }
   /** textura do planeta em S×S, feita linha a linha: step(ms) trabalha até ms milissegundos e diz se acabou (versão grande sem travar a tela) */
-  function texJob(b, S) {
+  function texJob(b, S, opt) {
     const id = b.id, kind = TEXKIND[id]; if (!kind || typeof document === 'undefined') return null;
     const cv = document.createElement('canvas'); cv.width = cv.height = S; const k = cv.getContext('2d'), im = k.createImageData(S, S), D = im.data;
     const ex = S > 400 ? 2 : 0; // textura grande: mais oitavas de detalhe no relevo e nas nuvens (a de 288 px fica idêntica)
@@ -1191,7 +1191,7 @@
           col = lerpC(col, [226, 214, 160], (1 - sstp(0.0, 0.025, e)) * 0.7);
         }
         const ice = sstp(0.8, 0.93, lat + (fbm3(X * 3, Y * 3, Z * 3, sd + 9, 3) - 0.5) * 0.18); col = lerpC(col, [240, 247, 252], ice);
-        const cl = fbm3(X * 1.9 + 4, Y * 3.6, Z * 1.9 - 3, sd + 21, 5 + ex); col = lerpC(col, [255, 255, 255], sstp(0.5, 0.74, cl) * 0.92);
+        if (!(opt && opt.noClouds)) { const cl = fbm3(X * 1.9 + 4, Y * 3.6, Z * 1.9 - 3, sd + 21, 5 + ex); col = lerpC(col, [255, 255, 255], sstp(0.5, 0.74, cl) * 0.92); }
       } else if (kind === 'dust') {
         const n = fbm3(X * 1.4, Y * 1.4, Z * 1.4, sd, 5), d2 = fbm3(X * 7, Y * 2, Z * 7, sd + 5, 3);
         col = lerpC(G2, G, sstp(0.35, 0.65, n)); col = lerpC(col, dk(G2, 0.55), sstp(0.55, 0.3, n) * 0.55); col = lerpC(col, lerpC(G, [255, 220, 170], 0.45), sstp(0.5, 0.75, d2) * 0.35);
@@ -1228,6 +1228,14 @@
       const edge = sstp(1, S === 288 ? 0.985 : 1 - 4.32 / S, Math.sqrt(rr)); D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255 * edge;
     } };
     return { cv, step(ms) { const t0 = performance.now(); while (row < S) { doRow(row++); if (performance.now() - t0 > ms) break; } if (row >= S) { k.putImageData(im, 0, 0); return true; } return false; } };
+  }
+  /** nuvens da Terra em mapa longitude × latitude (opacidade 0..1), mesma fórmula da textura: girar a longitude faz as nuvens andarem em volta da esfera */
+  function cloudJob(b, LW, LH, oct) {
+    const id = b.id, sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 997, M = new Float32Array(LW * LH); let j = 0;
+    const doRow = j => { const v = (j + 0.5) / LH * 2 - 1, cr = Math.sqrt(Math.max(0, 1 - v * v));
+      for (let i = 0; i < LW; i++) { const lo = i / LW * Math.PI * 2, u = Math.sin(lo) * cr, z = Math.cos(lo) * cr, X = u * 1.6 + sd, Y = v * 1.6, Z = z * 1.6;
+        M[j * LW + i] = sstp(0.5, 0.74, fbm3(X * 1.9 + 4, Y * 3.6, Z * 1.9 - 3, sd + 21, oct || 6)) * 0.92; } };
+    return { M, LW, LH, step(ms) { const t0 = performance.now(); while (j < LH) { doRow(j++); if (performance.now() - t0 > ms) break; } return j >= LH; } };
   }
   function planetFeatures(c, b, x, y, r, d, lx, ly, rot) {
     if (r < 9 * d) return; const G = b.colors.ground || '#888', G2 = b.colors.ground2 || shade(G, -0.3), id = b.id, sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 1000;
@@ -1498,5 +1506,5 @@
     c.restore();
   }
 
-  root.OFGfx = { setLight: b => { LIGHT = !!b; }, clearArt: () => ART.clear(), mergeRuns, planetTex, texJob, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, skirtPair, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
+  root.OFGfx = { setLight: b => { LIGHT = !!b; }, clearArt: () => ART.clear(), mergeRuns, planetTex, texJob, cloudJob, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, skirtPair, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);
