@@ -17,6 +17,7 @@ ck(atDoor,'astronauta chega à eclusa e o botão ENTRAR NA COLÔNIA aparece');
 ck(await p.evaluate(()=>{const F=__dev.F,B=F.w.bodies.luna,u=__dev.Sim.domeLocal(F.w,B,F.w.active.x,F.w.active.y)[0]-OFAstro.sx;return u>=__dev.Sim.domeOf(B).w}),'o vidro barra o astronauta (não atravessa a cúpula)');
 await p.evaluate(()=>{OFAstro.dir=0;document.querySelector('#as-col').click()});await p.waitForTimeout(300);
 ck(await p.evaluate(()=>!!document.querySelector('.overlay .box')&&/Joaquim/.test(document.querySelector('.overlay .box').innerText)),'astronauta entra na colônia pela eclusa: loja abre');
+ck(await p.evaluate(()=>getComputedStyle(document.querySelector('#astro-ui')).visibility==='hidden'),'com a loja aberta a interface do astronauta some (não cobre o modal)');
 const scan=async tag=>{if(lang!=='en-US')return;const t=await p.evaluate(()=>{const out=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const s=n.nodeValue.trim();if(s&&n.parentElement&&n.parentElement.offsetParent!==null)out.push(s)}return out});const bad2=[...new Set(t.filter(s=>!/Módulo/.test(s)&&(/[ãõçáéíóúâêôà]/i.test(s)||/\b(de|do|da|com|para|nave|foguete|missão|peça|voo|tanque|motor|você|não|até|Loja)\b/i.test(s))))];if(bad2.length){bad++;console.log('FAIL i18n '+tag+': '+bad2.slice(0,8).join(' || '))}};
 await scan('colony');
 const f0=await p.evaluate(()=>__dev.save.funds);

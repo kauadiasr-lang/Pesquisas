@@ -253,7 +253,9 @@ A.exit = function () { if (A.phase !== 'in') return; A.phase = 'exiting'; A.ph0 
 function setTxt(el, t) { if (el.textContent !== t) el.textContent = t; }
 function setShow(el, on, disp) { const d = on ? (disp || 'block') : 'none'; if (el.style.display !== d) el.style.display = d; }
 A.world = function (c, X, toS, z) {
-  if (!A.on) return; const t = A.T != null ? A.T : X.now / 1000, dt = A.lt == null ? 0 : Math.min(0.1, Math.max(0, t - A.lt)); A.lt = t; if (A.ph0 == null) A.ph0 = t;
+  if (!A.on) return; const modal = typeof document !== 'undefined' && !!document.querySelector('.overlay'); // janela aberta (loja da colônia, pausa): o astronauta congela e a interface dele some
+  if (ui) { const vis = modal ? 'hidden' : ''; if (ui.style.visibility !== vis) ui.style.visibility = vis; }
+  const t = A.T != null ? A.T : X.now / 1000, dt = modal || A.lt == null ? 0 : Math.min(0.1, Math.max(0, t - A.lt)); A.lt = t; if (A.ph0 == null) A.ph0 = t;
   const pod = A.hasPod(X.v);
   // física do protótipo (andar, oxigênio)
   if (A.phase === 'out') {
