@@ -927,6 +927,7 @@
     const tv = rot(es.Fx * scale + aero.fx, es.Fy * scale + aero.fy + rotY, v.ang); tv[0] += rfx; tv[1] += rfy;
     const f = (x, y, vx, vy) => accel(w, v, B, x, y, vx, vy, tv, cdA, chuteA);
     const x0 = v.x, y0 = v.y, u0 = v.vx, w0 = v.vy;
+    if (v._rail && dt > 2 && !(rho > 0) && !tv[0] && !tv[1] && !v.landed && railMove(B, v, dt)) { v.aeroG = 0; lowT(v, dt, F, rho); if (v.dead) return; soi(w, v, dt); return; }
     const a1 = f(x0, y0, u0, w0);
     const a2 = f(x0 + u0 * dt / 2, y0 + w0 * dt / 2, u0 + a1[0] * dt / 2, w0 + a1[1] * dt / 2);
     const a3 = f(x0 + (u0 + a1[0] * dt / 2) * dt / 2, y0 + (w0 + a1[1] * dt / 2) * dt / 2, u0 + a2[0] * dt / 2, w0 + a2[1] * dt / 2);
@@ -1022,9 +1023,36 @@
     }
   }
 
+  /** maior passo "em trilhos" (órbita kepleriana exata) que não pula nada: a descida até a faixa de passo fino (atmosfera/relevo), a entrada na
+   *  influência de uma lua/planeta que a órbita pode alcançar e a saída da influência do corpo atual. Limita pela velocidade máxima da órbita (periastro). */
+  function railStep(w, v) {
+    const B = w.bodies[v.body], r = Math.hypot(v.x, v.y), el = elementsFrom(B, v.x, v.y, v.vx, v.vy);
+    const vmax = Math.max(1, Math.hypot(v.vx, v.vy), Math.sqrt(Math.max(0, B.mu * (2 / Math.max(el.pe, B.radius) - (isFinite(el.a) ? 1 / el.a : 0)))));
+    let h = 1e12;
+    const thr = B.radius + Math.max((B.atmo.height || 0) + 3000, 4000, maxTerrain(B));
+    if (el.pe < thr + 1) h = Math.min(h, Math.max(1, 0.3 * (r - thr) / vmax));
+    if (B.parent && B.soi && (!el.bound || el.ap > B.soi * 0.95)) h = Math.min(h, Math.max(10, 0.2 * Math.abs(B.soi - r) / vmax));
+    for (const C of w.list) {
+      if (C.parent !== B.id || !C.soi || !C.orbit) continue;
+      const ca = C.orbit.a; if (el.ap < ca - C.soi || el.pe > ca + C.soi) continue; // a órbita nunca chega perto deste corpo
+      const s = bodyRel(w, C, w.t), d = Math.hypot(v.x - s.x, v.y - s.y), vc = Math.sqrt(B.mu / ca);
+      h = Math.min(h, Math.max(0.25 * C.soi, 0.5 * (d - C.soi)) / (vmax + vc));
+    }
+    return Math.max(1, h);
+  }
+  /** passo em trilhos: a órbita kepleriana exata em vez do RK4 (só no vácuo e sem força nenhuma além da gravidade); falso se a órbita é degenerada */
+  function railMove(B, v, dt) {
+    const el = elementsFrom(B, v.x, v.y, v.vx, v.vy);
+    if (!isFinite(el.a) || Math.abs(el.e - 1) < 1e-6 || Math.abs(el.hz) < 1e-6 * el.r * Math.max(el.speed, 1e-9)) return false;
+    let nu0 = (el.ccw ? 1 : -1) * (Math.atan2(v.y, v.x) - el.argPe); nu0 = Math.atan2(Math.sin(nu0), Math.cos(nu0));
+    const st = stateAfter(el, nu0, dt); if (!isFinite(st.x) || !isFinite(st.vx)) return false;
+    v.x = st.x; v.y = st.y; v.vx = st.vx; v.vy = st.vy; return true;
+  }
+  const RAIL_DT = 400; // tempo acelerado acima de ~×24 000: cada nave no espaço anda em trilhos, com passos do próprio tamanho (antes eram até 500 subpassos × cada nave por quadro e o jogo travava em ×100 000)
   function stepWorld(w, dtTotal, ctl) {
     if (dtTotal <= 0) return;
     const live = w.vessels.filter(v => !v.dead);
+    if (dtTotal > RAIL_DT && w.active && !w.active.dead && !fine(w, w.active)) return stepRails(w, live, dtTotal, ctl);
     // Warp alto (passo > 1 s): se a nave ATIVA está em passo grosso (órbita/espaço), um estágio solto na atmosfera não obriga o mundo todo a subpassos de 0,02 s
     // (até 500 por quadro × cada nave → o jogo travava em ×1000). Com o tempo normal (passo ≤ 1 s) nada muda.
     const warped = dtTotal > 1 && w.active && !w.active.dead && !fine(w, w.active);
@@ -1052,6 +1080,31 @@
     const dead = w.vessels.filter(v => v.dead && v !== w.active);
     if (dead.length) w.vessels = w.vessels.filter(v => !dead.includes(v));
     while (w.vessels.length > w.S.maxVessels) { const k = w.vessels.findIndex(v => v !== w.active && v.debris); if (k < 0) break; w.vessels.splice(k, 1); } // acima do limite só some destroço (o mais antigo); satélites, estações e rovers do jogador nunca são apagados
+  }
+  /** tempo muito acelerado com a nave ativa no espaço: cada nave tem os próprios subpassos (em trilhos no vácuo, 2 s se precisa de passo fino) */
+  function stepRails(w, live, dtTotal, ctl) {
+    const t0 = w.t;
+    for (const v of live) {
+      if (v.dead) continue;
+      if (v.landed && v !== w.active && !v.parts.some(p => p.active) && !(v.chargeRate > 0) && !(v.depotRate > 0) && !(v.drillRate > 0) && !(v.isruRate > 0)) { w.t = t0; idleCharge(w, v, dtTotal); continue; }
+      let rem = dtTotal, k = 0; w.t = t0;
+      // até 400 subpassos por nave; se não bastam (nave que desceu à faixa de passo fino no meio do salto), o resto do tempo dela fica para trás — nunca um passo gigante dentro do ar
+      while (rem > 1e-9 && !v.dead && k < 400) {
+        const fn = v.landed || fine(w, v); if (fn && v === w.active && k > 0) break; // a nave ativa chegou à faixa fina (atmosfera/relevo/outra nave): o salto acaba aqui e a interface reduz o tempo
+        let h = fn ? Math.max(2, dtTotal / 400) : railStep(w, v); if (h > rem) h = rem;
+        v._rail = true; try { stepVessel(w, v, h, v === w.active ? ctl : null); } finally { v._rail = false; }
+        w.t += h; rem -= h; k++;
+      }
+    }
+    w.t = t0 + dtTotal;
+    for (const v of live) if (v.landed && !v.dead) placeLanded(w, v, w.bodies[v.body]);
+    for (const v of live) autoChutes(w, v); plumePush(w, live, dtTotal); collideVessels(w, live);
+    for (const s of w.scripts) if (!s.err && w.active) {
+      try { s.fn(w.active, dtTotal, scriptApi(w)); } catch (e) { s.err = true; w.events.push({ t: w.t, kind: 'warn', msg: 'Script "' + s.mod + '" falhou e foi desligado: ' + e.message }); }
+    }
+    const dead = w.vessels.filter(v => v.dead && v !== w.active);
+    if (dead.length) w.vessels = w.vessels.filter(v => !dead.includes(v));
+    while (w.vessels.length > w.S.maxVessels) { const k = w.vessels.findIndex(v => v !== w.active && v.debris); if (k < 0) break; w.vessels.splice(k, 1); }
   }
   /** pontos (centros de peça + raio) no referencial do corpo */
   function hitCircles(v) { const ca = Math.cos(v.ang), sa = Math.sin(v.ang); return v.parts.map(p => { const [ox, oy] = rot(p.lx, p.ly, v.ang); return [v.x + ox, v.y + oy, 0.42 * Math.min(p.def.w, p.def.h) + 0.15]; }); }

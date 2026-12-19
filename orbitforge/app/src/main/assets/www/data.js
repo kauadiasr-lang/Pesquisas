@@ -23,7 +23,7 @@
       partBreak: true,        // impactos fortes quebram só as peças que tocam o solo (e não a nave inteira)
       tipOver: true,          // naves com centro de massa fora da base tombam no solo
       sunAngle: 0.6,          // direção do Sol (rad) no referencial do mundo
-      warp: [1, 2, 5, 10, 50, 100, 1000, 10000, 100000],
+      warp: [1, 2, 5, 10, 50, 100, 1000, 10000, 100000, 500000, 1000000, 2000000],
       maxVessels: 40,
       commsMode: true,        // telemetria (órbita, combustível, Δv) só com enlace até o centro de controle, direto ou por relés
       groundRange: 5000000,   // m: alcance do centro de controle na Terra

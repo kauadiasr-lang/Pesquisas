@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.33.9
+
+- Tempo acelerado até ×2 000 000 (novos níveis ×500 000, ×1 000 000 e ×2 000 000). No espaço, sem motor, a órbita é calculada exata ("em trilhos") em vez de passo a passo: ×100 000 não trava mais (50 ms → 1,8 ms por passo com 30 naves). O salto para sozinho na entrada da atmosfera e entra na influência das luas no ponto certo. Teste `railwarp`.
+
 ## Novidades 0.33.8
 
 - Tombar só quebra pelo impacto; roda única não equilibra
