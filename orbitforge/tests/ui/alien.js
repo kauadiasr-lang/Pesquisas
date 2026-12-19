@@ -9,7 +9,14 @@ await p.evaluate(w=>{const s=__dev.save;s.mode='career';s.tour=99;s.hints={};s.g
 await p.evaluate(()=>__dev.act('fresume',document.body));await p.waitForTimeout(400);
 await p.evaluate(()=>{const F=__dev.F;F.paused=false;__dev.ui.modal=null;document.querySelectorAll('.modal,.overlay').forEach(m=>m.remove());const v=F.w.active,B=F.w.bodies.luna;v.body='luna';v.landed=true;v.surf=B.colony.surf+200/B.radius;v.tilt=0;v.vx=0;v.vy=0;v.throttle=0;});
 await p.waitForTimeout(900);
-ck(await p.evaluate(()=>!!document.querySelector('.overlay .box')&&/Joaquim/.test(document.querySelector('.overlay .box').innerText)),'modal da colônia abriu ao pousar perto');
+ck(await p.evaluate(()=>!document.querySelector('.overlay .box')&&/cúpula|dome/i.test((document.querySelector('#toast')||{}).innerText||'')),'pouso perto da colônia não abre a loja: avisa da cúpula');
+// entrada a pé: o astronauta anda até a eclusa e toca ENTRAR NA COLÔNIA
+await p.evaluate(()=>{const F=__dev.F,v=F.w.active,B=F.w.bodies.luna;v.surf=B.colony.surf+(__dev.Sim.domeOf(B).w+10)/B.radius;if(!OFCrew.count())OFCrew.count=()=>1;__dev.act('a_astro',document.body);OFAstro.dir=1;});
+const atDoor=await p.waitForFunction(()=>OFAstro.colDoor&&getComputedStyle(document.querySelector('#as-col')).display!=='none',null,{timeout:15000}).then(()=>true,()=>false);
+ck(atDoor,'astronauta chega à eclusa e o botão ENTRAR NA COLÔNIA aparece');
+ck(await p.evaluate(()=>{const F=__dev.F,B=F.w.bodies.luna,u=__dev.Sim.domeLocal(F.w,B,F.w.active.x,F.w.active.y)[0]-OFAstro.sx;return u>=__dev.Sim.domeOf(B).w}),'o vidro barra o astronauta (não atravessa a cúpula)');
+await p.evaluate(()=>{OFAstro.dir=0;document.querySelector('#as-col').click()});await p.waitForTimeout(300);
+ck(await p.evaluate(()=>!!document.querySelector('.overlay .box')&&/Joaquim/.test(document.querySelector('.overlay .box').innerText)),'astronauta entra na colônia pela eclusa: loja abre');
 const scan=async tag=>{if(lang!=='en-US')return;const t=await p.evaluate(()=>{const out=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const s=n.nodeValue.trim();if(s&&n.parentElement&&n.parentElement.offsetParent!==null)out.push(s)}return out});const bad2=[...new Set(t.filter(s=>!/Módulo/.test(s)&&(/[ãõçáéíóúâêôà]/i.test(s)||/\b(de|do|da|com|para|nave|foguete|missão|peça|voo|tanque|motor|você|não|até|Loja)\b/i.test(s))))];if(bad2.length){bad++;console.log('FAIL i18n '+tag+': '+bad2.slice(0,8).join(' || '))}};
 await scan('colony');
 const f0=await p.evaluate(()=>__dev.save.funds);
@@ -17,6 +24,7 @@ await p.evaluate(()=>__dev.act('abuy',(()=>{const e=document.createElement('b');
 ck(await p.evaluate(f0=>!!__dev.save.alien.owned.claw&&__dev.save.funds<f0,f0),'compra do item desconta fundos e libera');
 await p.evaluate(()=>__dev.act('ainvite',document.body));
 ck(await p.evaluate(()=>__dev.F.w.active.joaquim===true&&__dev.save.alien.pending>0),'Joaquim embarcou (pago)');
+await p.evaluate(()=>{OFAstro.stop();});
 const f1=await p.evaluate(()=>__dev.save.funds);
 // morre: reembolso
 await p.evaluate(()=>{const v=__dev.F.w.active;v.landed=false;v.y*=1;v.dead=true;v.reason='teste'});await p.waitForFunction(()=>__dev.save.alien.pending===0,null,{timeout:4000}).catch(()=>{});await p.waitForTimeout(200);

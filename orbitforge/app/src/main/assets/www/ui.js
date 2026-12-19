@@ -903,7 +903,11 @@
       { const ca = w.active, A = save.alien;
         if (ca && !ca.dead) {
           const Bc = w.bodies[ca.body];
-          if (ca.landed && Bc && Bc.colony) { let dd = ca.surf - Bc.colony.surf; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); const dist = Math.abs(dd) * Bc.radius; if (dist < Bc.colony.radius && !F.colSeen && !ui.modal) { F.colSeen = true; if (!A.met) { A.met = true; persist(); } F.paused = true; F.pauseModal = true; colonyModal(); } else if (dist > Bc.colony.radius * 1.6) F.colSeen = false; } else if (!ca.landed) F.colSeen = false;
+          if (ca.landed && Bc && Bc.colony) { // a colônia fica sob uma cúpula de vidro: só se entra pela eclusa, a pé (astronauta) ou de rover
+            let dd = ca.surf - Bc.colony.surf; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); const dist = Math.abs(dd) * Bc.radius, door = roverAtDoor(ca);
+            if (door && !F.colDoorSeen && !ui.modal) { F.colDoorSeen = true; F.colSeen = true; enterColony(); }
+            else if (!door) { F.colDoorSeen = false; if (dist < Bc.colony.radius && !F.colSeen) { F.colSeen = true; toast(isRover(ca) ? 'Colônia sob a cúpula: dirija o rover até a eclusa (porta na borda da cúpula).' : 'Colônia sob uma cúpula de vidro: saia com o astronauta (ou venha de rover) e entre pela eclusa.'); } else if (dist > Bc.colony.radius * 1.6) F.colSeen = false; }
+          } else if (!ca.landed) { F.colSeen = false; F.colDoorSeen = false; }
           if (ca.landed && ca.body === w.rootId) { if (ca.joaquim && !A.joaquim) { A.joaquim = true; A.pending = 0; persist(); renderNav(); F.msgs.push({ t: now, text: 'Joaquim chegou à Terra! Veja a aba JOAQUIM' }); toast('Joaquim chegou à Terra! Nova aba: JOAQUIM'); ca.joaquim = false; } if (ca.rocks > 0) { A.rocks += Math.floor(ca.rocks); ca.rocks = 0; persist(); F.msgs.push({ t: now, text: 'Pedras entregues: ' + Math.round(A.rocks) + ' kg no total' }); } }
         }
         const jv = w.vessels.find(q => q.joaquim && !q.dead); if (jv) F.jid = jv.id; else if (F.jid != null || A.pending > 0) { F.jid = null; if (A.pending > 0 && !A.joaquim) refundJoaquim('A nave com o Joaquim foi destruída: ele voltou à colônia. Reembolso feito.'); }
@@ -1055,7 +1059,7 @@
         if (has(p => p.def.type === 'rail')) bt.push(['a_rail', 'Lançar (trilho)', false]);
         if (has(p => p.def.type === 'harpoon') && !v.landed) bt.push(['a_harpoon', 'Arpoar o solo', false]);
         if (has(p => p.def.type === 'claw')) bt.push(['a_claw', has(p => p.held) ? 'Soltar nave' : 'Capturar nave', has(p => p.held)]);
-        let cd = null; if (Bv && Bv.colony) { let ds = Bv.colony.surf + (Bv.omega || 0) * F.w.t - Math.atan2(v.y, v.x); ds = Math.atan2(Math.sin(ds), Math.cos(ds)); cd = { km: Math.abs(ds) * Bv.radius / 1000, dir: ds > 0 ? '◀' : '▶' }; F.colD = cd.km * 1000; if (v.landed && cd.km * 1000 < Bv.colony.radius) bt.push(['colshop', 'Loja do Joaquim']); }
+        let cd = null; if (Bv && Bv.colony) { let ds = Bv.colony.surf + (Bv.omega || 0) * F.w.t - Math.atan2(v.y, v.x); ds = Math.atan2(Math.sin(ds), Math.cos(ds)); cd = { km: Math.abs(ds) * Bv.radius / 1000, dir: ds > 0 ? '◀' : '▶' }; F.colD = cd.km * 1000; if (roverAtDoor(v)) bt.push(['colshop', 'Entrar na colônia']); }
         const key = bt.map(b => b[0] + b[1]).join('|') + (cd ? (cd.dir + (cd.km < 10 ? cd.km.toFixed(1) : Math.round(cd.km))) : '');
         if (key !== ab._k) { ab._k = key; ab.innerHTML = (cd ? `<span class="pill">Colônia ${cd.dir} ${cd.km < 10 ? cd.km.toFixed(1) : Math.round(cd.km)} km</span>` : '') + bt.map(b => ABI[b[0]] ? `<button class="btn abi ${b[2] ? 'pri' : ''} ${b[3] === false ? 'off' : ''}" data-act="${b[0]}" title="${b[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ABI[b[0]]}</svg><span class="sr">${b[1]}</span></button>` : `<button class="btn ${b[2] ? 'pri' : ''}" data-act="${b[0]}">${b[1]}</button>`).join(''); }
       } }
@@ -1258,13 +1262,20 @@
   function viewJoaquim(m) {
     m.innerHTML = `<div class="scroll"><div class="card"><h2>Loja do Joaquim</h2>${alienHeadHtml('“Pedras boas, preços justos. Quase.”')}${alienItemsHtml()}</div></div>`; setTimeout(drawJq, 0);
   }
+  /** rover = nave com cabine de rover e rodas; "na eclusa" = pousado com a lateral a menos de door metros da borda da cúpula */
+  const isRover = v => !!v && !v.dead && v.hasCab && v.wheels > 0;
+  function roverAtDoor(v) {
+    if (!F || !isRover(v) || !v.landed) return false; const w = F.w, B = w.bodies[v.body], D = Sim.domeOf(B); if (!D) return false;
+    let near = Infinity; for (const q of Sim.contactCircles(v)) near = Math.min(near, Math.abs(Sim.domeLocal(w, B, q[0], q[1])[0]) - q[2]); return near - D.w < D.door;
+  }
+  function enterColony(how) { if (!F) return; const A = save.alien; if (!A.met) { A.met = true; persist(); } F.colHow = how || 'rover'; F.paused = true; F.pauseModal = true; window.OFAudio && OFAudio.sfx('click'); colonyModal(); }
   function colonyModal() {
     const A = save.alien, v = F && F.w.active, boarded = F && F.w.vessels.some(q => q.joaquim && !q.dead);
     let inv = '';
     if (A.joaquim) inv = '<p class="hint">Joaquim já mora na Terra: use a aba JOAQUIM.</p>';
     else if (boarded) inv = '<p class="hint">Joaquim está a bordo de uma nave. Pouse-a em segurança na Terra!</p>';
-    else inv = `<div class="item"><div class="meta"><b>Convidar o Joaquim para a Terra</b><small>Ele embarca nesta nave. Se ela pousar na Terra, ele abre uma loja permanente na aba JOAQUIM. Se a nave for destruída, ele volta para casa e você recebe o dinheiro de volta.</small></div><button class="btn ${save.funds >= ALIEN_TAX || !career() ? 'pri' : ''}" data-act="ainvite">${career() ? money(ALIEN_TAX) : 'Livre'}</button></div>`;
-    modal(`<h2>Colônia dos Luaginigenas</h2><p class="hint">Pequenos seres de pedra se aproximam da sua nave, curiosos. Um deles, mais bem-vestido, abre um balcão.</p>${alienHeadHtml('“Bem-vindo à Lua! Mastigo pedra, vendo coisas.”')}${inv}<h3>Itens alienígenas</h3>${alienItemsHtml()}<div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="mclose">Fechar</button></div>`);
+    else inv = `<div class="item"><div class="meta"><b>Convidar o Joaquim para a Terra</b><small>Ele embarca na sua nave (ou no rover). Se ela pousar na Terra, ele abre uma loja permanente na aba JOAQUIM. Se a nave for destruída, ele volta para casa e você recebe o dinheiro de volta.</small></div><button class="btn ${save.funds >= ALIEN_TAX || !career() ? 'pri' : ''}" data-act="ainvite">${career() ? money(ALIEN_TAX) : 'Livre'}</button></div>`;
+    modal(`<h2>Colônia dos Luaginigenas</h2><p class="hint">${F && F.colHow === 'astro' ? 'A eclusa chia e se abre. Lá dentro há ar: o capacete embaça, e pequenos seres de pedra correm para ver o visitante.' : 'O rover passa pela eclusa e para na praça. Pequenos seres de pedra se aproximam, curiosos.'} Um deles, mais bem-vestido, abre um balcão.</p>${alienHeadHtml('“Bem-vindo à Lua! Mastigo pedra, vendo coisas.”')}${inv}<h3>Itens alienígenas</h3>${alienItemsHtml()}<div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="mclose">Fechar</button></div>`);
     setTimeout(drawJq, 0);
   }
   function refundJoaquim(msg) { const A = save.alien; if (A.pending > 0) { save.funds += A.pending; A.pending = 0; persist(); if (msg) toast(msg); } }
@@ -1516,14 +1527,14 @@
       case 'dock': { const v = F.w.active; if (!v) return; if (Sim.dockCandidate(F.w, v)) { const r = Sim.dock(F.w, v); if (!r.ok) toast(r.msg); else { toast('Acoplamento concluído'); window.OFAudio && OFAudio.sfx('dock'); } } else if (Sim.undock(F.w, v)) { toast('Desacoplado'); window.OFAudio && OFAudio.sfx('dock'); } return; }
       case 'abuy': { const d = partDef(t.dataset.id), A = save.alien; if (!d || !d.alien || A.owned[d.id]) return; const pr = aPrice(d); if (career() && save.funds < pr) { window.OFAudio && OFAudio.sfx('deny'); return toast('Fundos insuficientes: custa ' + money(pr)); } if (career()) save.funds -= pr; A.owned[d.id] = Date.now(); persist(); toast(d.name + ' comprado! Já aparece na montagem.'); window.OFAudio && OFAudio.sfx('coin'); if (ui.screen === 'joaquim') render(); else { closeModal(); colonyModal(); } return; }
       case 'ainvite': { const A = save.alien, v = F && F.w.active; if (!v || v.dead || A.joaquim || A.pending > 0) return; if (career() && save.funds < ALIEN_TAX) return toast('Fundos insuficientes: custa ' + money(ALIEN_TAX)); if (career()) save.funds -= ALIEN_TAX; A.pending = career() ? ALIEN_TAX : 0.001; v.joaquim = true; persist(); closeModal(); toast('Joaquim embarcou! Leve-o em segurança até a Terra.'); return; }
-      case 'colshop': if (F) { F.paused = true; F.pauseModal = true; colonyModal(); } return;
+      case 'colshop': if (F && roverAtDoor(F.w.active)) enterColony(); return;
       case 'a_pump': { const v = F.w.active; if (v) { v.pump = !v.pump; toast(v.pump ? 'Bomba ligada: aproxime outra nave (< 50 m)' : 'Bomba desligada'); } return; }
       case 'a_beam': { const v = F.w.active; if (v) { v.beam = !v.beam; toast(v.beam ? 'Raio ligado: precisa de outra nave a menos de 20 km' : 'Raio desligado'); } return; }
       case 'a_fair': { const v = F.w.active; if (v && Sim.jettisonFairing(F.w, v, true)) { toast('Carenagem aberta'); window.OFAudio && OFAudio.sfx('fairing'); } return; }
       case 'a_rcs': { const v = F.w.active; if (v) { v.rcsOff = !v.rcsOff; v.rcsBurn = 0; v.rcsRot = 0; toast(v.rcsOff ? 'RCS desligado' : 'RCS ligado'); window.OFAudio && OFAudio.sfx('click'); } return; }
       case 'a_recall': return act('recall', t);
       case 'a_recover': { if (!canRecover()) return toast('Só dá para recuperar pousado e parado no planeta de origem'); if (career() && PAID > 0) { const g = Math.round(PAID * 0.5); save.funds += g; persist(); toast('Foguete recuperado: ' + money(g) + ' devolvidos (50%)'); } else toast('Foguete recuperado'); PAID = 0; F = null; clearFlight(); closeModal(); return go('build'); }
-      case 'a_astro': { const v = F.w.active; if (!v || !v.landed) return toast('Pouse a nave primeiro'); F._zoom0 = F.zoom; F.zoom = 0.035; F.map = false; OFAstro.camDy = -0.1; OFAstro.sx = 2.8; OFAstro.camSx = 2.8; OFAstro.onEnd = () => { if (F && F._zoom0) { F.zoom = F._zoom0; F._zoom0 = 0; } OFAstro.camDy = 0; OFAstro.camSx = 0; }; OFAstro.start(); return; }
+      case 'a_astro': { const v = F.w.active; if (!v || !v.landed) return toast('Pouse a nave primeiro'); F._zoom0 = F.zoom; F.zoom = 0.035; F.map = false; OFAstro.camDy = -0.1; OFAstro.sx = 2.8; OFAstro.camSx = 2.8; OFAstro.onEnd = () => { if (F && F._zoom0) { F.zoom = F._zoom0; F._zoom0 = 0; } OFAstro.camDy = 0; OFAstro.camSx = 0; }; OFAstro.onColony = () => { OFAstro.o2 = 100; OFAstro.dir = 0; OFAstro.hold = 0; enterColony('astro'); }; OFAstro.start(); return; }
       case 'a_legs': { const v = F.w.active; if (v) { const lo = !!v.legsWant; if (lo && v.landed) { toast('Pousada, a nave se apoia nas pernas: decole para recolher'); window.OFAudio && OFAudio.sfx('deny'); return; } Sim.setLegs(F.w, v, !lo); toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); } return; }
       case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('solar'); } return; }
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }

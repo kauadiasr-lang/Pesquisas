@@ -221,6 +221,7 @@ body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #d
 #as-j{right:14px;bottom:20px;width:76px;height:76px;font-size:13px;display:none}
 #as-j:disabled{opacity:.45}
 #as-act{right:14px;bottom:20px;width:136px;height:76px;border-radius:38px;background:#e8eaee;color:#12151f;border-color:#e8eaee;display:none;box-shadow:0 0 0 0 rgba(240,153,63,.7);animation:aspulse 1.4s infinite}
+#as-col{right:100px;bottom:20px;width:160px;height:76px;border-radius:38px;font-size:12px;background:#b69bff;color:#12151f;border-color:#b69bff;display:none;animation:aspulse 1.4s infinite}
 #as-end{right:14px;bottom:180px;width:120px;height:44px;border-radius:22px;font-size:11px;display:none;background:#1d2438}
 #as-act.in,#as-act.up{bottom:112px;width:120px;height:56px;border-radius:28px;animation:none}
 @keyframes aspulse{0%{box-shadow:0 0 0 0 rgba(240,153,63,.6)}100%{box-shadow:0 0 0 18px rgba(240,153,63,0)}}
@@ -235,11 +236,12 @@ function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; u
 <div class="as-pill" id="as-pill"></div>
 <div class="as-hint" id="as-hint"></div>
 <button class="as-btn" id="as-l" aria-label="Andar para a esquerda">◀</button><button class="as-btn" id="as-r" aria-label="Andar para a direita">▶</button><button class="as-btn" id="as-j" aria-label="Pular">PULAR</button>
-<button class="as-btn" id="as-act">ENTRAR</button><button class="as-btn" id="as-end">VOLTAR AO VOO</button>`; document.body.appendChild(ui);
+<button class="as-btn" id="as-act">ENTRAR</button><button class="as-btn" id="as-col">ENTRAR NA COLÔNIA</button><button class="as-btn" id="as-end">VOLTAR AO VOO</button>`; document.body.appendChild(ui);
   const hold = (id, d) => { const e = ui.querySelector(id); let pid = null; const dn = ev => { ev.preventDefault(); pid = ev.pointerId; A.hold = d; A.dir = d; }, up = ev => { if (pid == null || (ev && ev.pointerId !== pid)) return; pid = null; if (A.hold === d) { A.hold = 0; A.dir = 0; } }; e.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); };
   hold('#as-l', -1); hold('#as-r', 1);
   ui.querySelector('#as-j').addEventListener('pointerdown', ev => { ev.preventDefault(); A.jump(); });
   ui.querySelector('#as-act').addEventListener('click', () => { if (A.phase === 'out' && A.canEnter) A.enter(); else if (A.phase === 'in') A.exit(); });
+  ui.querySelector('#as-col').addEventListener('click', () => { if (A.phase === 'out' && A.colDoor && A.onColony) A.onColony(); });
   ui.querySelector('#as-end').addEventListener('click', () => { if (A.phase === 'in') { A.stop(); if (A.onEnd) A.onEnd(); } });
   window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') A.dir = -1; if (e.key === 'ArrowRight') A.dir = 1; if ((e.key === ' ' || e.key === 'ArrowUp') && A.on && A.phase === 'out') { e.preventDefault(); A.jump(); } }); window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A.dir = A.hold || 0; });
 }
@@ -258,6 +260,9 @@ A.world = function (c, X, toS, z) {
     let sp = CFG.speed * (A.o2 <= 0 ? 0.45 : 1); const js = jumpStage();
     if (js === 'air') { if (A.jvx == null) A.jvx = (A.dir || 0) * sp; A.jvx += ((A.dir || 0) * sp - A.jvx) * Math.min(1, dt * JUMP.airCtl); A.sx += A.jvx * dt; if (A.dir) A.face = A.dir; } // pula na direção em que andava; no ar o botão ainda guia
     else if (A.dir) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
+    // cúpula da colônia: o vidro barra o astronauta; na borda fica a eclusa (botão ENTRAR NA COLÔNIA)
+    A.colDoor = 0; { const B0 = X.w.bodies[X.v.body], D = X.Sim.domeOf && X.Sim.domeOf(B0); if (D) { let u = X.Sim.domeLocal(X.w, B0, X.v.x, X.v.y)[0] - A.sx * (X.Sim.groundR(X.w, B0, Math.atan2(X.v.y, X.v.x)) / B0.radius); const lim = D.w + 0.5;
+      if (Math.abs(u) < D.w + 200) { if (Math.abs(u) < lim) { const s = A.colSide || (u >= 0 ? 1 : -1); A.sx += u - s * lim; u = s * lim; A.jvx = 0; } else A.colSide = u >= 0 ? 1 : -1; if (Math.abs(u) < D.w + D.door) A.colDoor = A.colSide; } } }
     const d = Math.abs(A.sx), near = pod && d < CFG.near; A.canEnter = near;
     if (d > CFG.safe) A.o2 = Math.max(0, A.o2 - CFG.drain * dt); else if (d < CFG.near) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
   } else if (A.phase === 'entering') {
@@ -290,8 +295,9 @@ A.world = function (c, X, toS, z) {
     setShow($('as-pill'), !inside && d > 6, 'block'); setTxt($('as-pill'), (A.sx > 0 ? '◀ ' : '▶ ') + 'Nave ' + Math.round(d) + ' m');
     const jb = $('as-j'); setShow(jb, !inside, 'flex'); jb.disabled = A.o2 <= 0 || A.jt != null;
     const act = $('as-act'); const showAct = (A.phase === 'out' && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); setShow($('as-end'), A.phase === 'in', 'flex'); act.classList.toggle('in', A.phase === 'in'); act.classList.toggle('up', showAct && A.phase === 'out');
+    setShow($('as-col'), A.phase === 'out' && !!A.colDoor, 'flex');
     setShow($('as-l'), !inside, 'flex'); setShow($('as-r'), !inside, 'flex');
-    setShow($('as-hint'), A.phase === 'out' && !A.canEnter && !far && d >= CFG.near, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
+    setShow($('as-hint'), A.phase === 'out' && !A.canEnter && !A.colDoor && !far && d >= CFG.near, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
   }
   if (A.door > 0.001) place(c, X, toS, z, 0, c2 => { c2.translate(0, HATCH); const w = 0.72, h = 0.95; c2.lineJoin = 'round'; c2.strokeStyle = OL; c2.lineWidth = 0.06;
     c2.fillStyle = '#f7d9a0'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, w, h, 0.2); c2.fill(); c2.stroke(); // interior aceso

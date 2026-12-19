@@ -1089,10 +1089,10 @@
       w.t += dt;
       // contato entre naves, jato sobre estágios soltos e paraquedas automático: a cada SUBPASSO fino (antes era uma vez por quadro — o resultado de um esbarrão
       // mudava com a taxa de quadros, 30 × 60 fps, e com o tempo acelerado naves rápidas podiam atravessar umas às outras entre dois quadros). Em passo grosso (espaço), uma vez no fim.
-      if (fineSub) { for (const v of live) autoChutes(w, v); plumePush(w, live, dt); collideVessels(w, live); }
+      if (fineSub) { for (const v of live) autoChutes(w, v); plumePush(w, live, dt); collideVessels(w, live); domeHit(w, live); }
     }
     for (const v of live) if (v.landed && !v.dead) placeLanded(w, v, w.bodies[v.body]); // o chão gira: a nave pousada acompanha o tempo final do passo (senão ficava atrasada ~1 subpasso, ~3,5 m, em relação à plataforma)
-    if (!fineSub) { for (const v of live) autoChutes(w, v); plumePush(w, live, dtTotal); collideVessels(w, live); }
+    if (!fineSub) { for (const v of live) autoChutes(w, v); plumePush(w, live, dtTotal); collideVessels(w, live); domeHit(w, live); }
     for (const s of w.scripts) if (!s.err && w.active) {
       try { s.fn(w.active, dtTotal, scriptApi(w)); } catch (e) { s.err = true; w.events.push({ t: w.t, kind: 'warn', msg: 'Script "' + s.mod + '" falhou e foi desligado: ' + e.message }); }
     }
@@ -1167,6 +1167,31 @@
     } return out;
   }
   const wrapA = x => Math.atan2(Math.sin(x), Math.cos(x));
+  /** cúpula de vidro sobre a colônia: meia-elipse de semilargura w e altura h (m), com eclusas nas duas bordas. Indestrutível:
+   *  quem cai ou voa contra ela explode; quem está pousado (rover dirigindo até a parede, nave antiga de um save de antes da cúpula) fica parado do lado de fora. */
+  const DOME = { w: 36, h: 20, door: 4 };
+  const domeOf = B => (B && B.colony && B.colony.surf != null) ? (B.colony.dome || DOME) : null;
+  /** posição (x, y) no referencial da colônia: [u = metros pela superfície a partir do centro (+ = ângulo maior), h = altura sobre o chão do centro] */
+  function domeLocal(w, B, x, y) { const ac = B.colony.surf + (B.omega || 0) * w.t, R0 = groundR(w, B, ac); return [wrapA(Math.atan2(y, x) - ac) * R0, Math.hypot(x, y) - R0]; }
+  function domeHit(w, live) {
+    for (const v of live) {
+      if (v.dead) continue; const B = w.bodies[v.body], D = domeOf(B); if (!D) continue;
+      const [u0, h0] = domeLocal(w, B, v.x, v.y); if (Math.abs(u0) > D.w + 150 || h0 > D.h + 150) continue;
+      let hit = null, ext = 0, fmin = 1;
+      for (const q of contactCircles(v)) { const [u, h] = domeLocal(w, B, q[0], q[1]), a = D.w + q[2], b = D.h + q[2], hh = Math.max(h, 0), f = (u / a) * (u / a) + (hh / b) * (hh / b); if (f < fmin) { fmin = f; hit = [u, hh, a, b, q[0], q[1]]; } ext = Math.max(ext, Math.abs(u - u0) + q[2]); }
+      v.atDome = 0;
+      if (v.landed) { if (Math.abs(u0) - ext >= D.w) continue; /* pousada: mede pelo centro e pela largura (no meio do passo a pose das peças ainda não acompanhou o chão) */ const s = u0 >= 0 ? 1 : -1, R0 = groundR(w, B, B.colony.surf + (B.omega || 0) * w.t); v.surf += s * (D.w + ext + 0.05 - Math.abs(u0)) / R0; /* relativo: o centro (x, y) e o ponto de apoio (surf) não coincidem */ v.drvV = 0; v.atDome = s; placeLanded(w, v, B); continue; }
+      if (!hit) continue;
+      if (v.debris) { // destroço quica no vidro: sai pela normal da elipse, perde metade da velocidade normal e um pouco da tangencial
+        const [u, hh, a, b, qx, qy] = hit, th = Math.atan2(qy, qx), eu = [-Math.sin(th), Math.cos(th)], eh = [Math.cos(th), Math.sin(th)];
+        let nu = u / (a * a), nh = hh / (b * b); const nl = Math.hypot(nu, nh) || 1; nu /= nl; nh /= nl; if (hh <= 0 && Math.abs(u) < 1e-6) { nu = 0; nh = 1; }
+        const N = [nu * eu[0] + nh * eh[0], nu * eu[1] + nh * eh[1]], om = B.omega || 0, rvx = v.vx + om * v.y, rvy = v.vy - om * v.x, vn = rvx * N[0] + rvy * N[1];
+        const pen = (1 - Math.sqrt(fmin)) * Math.min(a, b) + 0.02; v.x += N[0] * pen; v.y += N[1] * pen;
+        if (vn < 0) { const tx = rvx - vn * N[0], ty = rvy - vn * N[1]; v.vx = tx * 0.8 - 0.4 * vn * N[0] - om * v.y; v.vy = ty * 0.8 - 0.4 * vn * N[1] + om * v.x; }
+        continue; }
+      const om = B.omega || 0; breakup(w, v, 'Bateu na cúpula de vidro da colônia: ela é indestrutível. Pouse do lado de fora e entre a pé ou de rover pela eclusa.', { sp: Math.hypot(v.vx + om * v.y, v.vy - om * v.x) });
+    }
+  }
   function collideVessels(w, live) {
     const L = live.filter(v => !v.dead && v.parts.length); if (L.length < 2) return;
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
@@ -1659,6 +1684,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { legGeom, setLegs, contactCircles, diagnose, designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { domeOf, domeLocal, domeHit, legGeom, setLegs, contactCircles, diagnose, designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

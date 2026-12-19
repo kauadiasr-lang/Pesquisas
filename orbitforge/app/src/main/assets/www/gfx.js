@@ -1304,25 +1304,79 @@
     poly([[708, 770], [800, 770], [800, 797], [708, 797]], mix('#05070a', K[1], dm)); poly([[708, 797], [800, 797], [865, 955], [645, 955]], mix('#05070a', K[2], dm)); poly([[638, 955], [875, 955], [875, 991], [638, 991]], mix('#05070a', K[1], dm));
     c.restore();
   }
+  /** colônia dos luaginigenas sob uma cúpula de vidro (meia-elipse D.w × D.h, ver Sim.domeOf), com eclusas nas duas bordas.
+   *  Dentro: praça, Casa do Conselho (cone de pedra como a cabeça de um luaginigena), casas de rocha, loja do Joaquim e jardim de cristais. */
   function colonyScene(c, w, Bd, R, phi, toS, camAng, z, now, day) {
     const col = Bd.colony; if (!col) return; const ac = col.surf + (Bd.omega || 0) * w.t;
     if (Math.abs(Math.atan2(Math.sin(phi - ac), Math.cos(phi - ac))) * R > 4000) return;
+    const D = (window.OFSim && OFSim.domeOf(Bd)) || { w: 36, h: 20, door: 4 }, DW = D.w, DH = D.h, t = now / 1000;
     const p = toS(R * Math.cos(ac), R * Math.sin(ac)); c.save(); c.translate(p[0], p[1]); c.rotate(camAng - (ac - Math.PI / 2)); c.scale(1 / z, -1 / z);
-    const dm = 0.5 + 0.5 * Math.max(day, 0.35), dim = k => mix('#05070a', k, dm), ink = '#14161f';
-    const P = (pts, f, st) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fillStyle = f; c.fill(); if (st !== false) { c.lineWidth = 0.1; c.strokeStyle = ink; c.lineJoin = 'round'; c.stroke(); } };
-    // cúpula principal: cone truncado de rocha, como a cabeça de um luaginigena
-    P([[-9, 0], [-6.5, 8], [6.5, 8], [9, 0]], dim('#8e939e')); P([[-6.5, 8], [-5, 10.4], [5, 10.4], [6.5, 8]], dim('#a6abb6')); P([[-10, 0], [-9, 0], [-6.5, 8], [-7.4, 8]], dim('#6f7480'), false);
-    c.fillStyle = dim('#2a2438'); c.fillRect(-1.6, 0, 3.2, 4.2); c.fillStyle = Math.sin(now / 900) > -0.3 ? '#ffe27a' : '#8a7a3a'; c.fillRect(-1.1, 0.4, 2.2, 3.4);
-    for (const k of [-4.6, 4.6]) { c.fillStyle = '#ffe27a'; c.fillRect(k - 0.5, 4.4, 1, 1.4); }
-    // cristais roxos ao redor (luz)
-    c.fillStyle = dim('#b69bff'); for (const [cx, hh] of [[-13, 3.2], [-12, 2.2], [14, 3.8], [15.2, 2.4]]) P([[cx - 0.7, 0], [cx, hh], [cx + 0.7, 0]], dim('#b69bff'));
-    // loja do Joaquim: tenda de pedra com balcão
-    P([[-24, 0], [-24, 3.4], [-17, 3.4], [-17, 0]], dim('#6b5a48')); P([[-25.2, 3.4], [-15.8, 3.4], [-17, 5.6], [-24, 5.6]], dim('#b3563c')); c.fillStyle = dim('#f1e6cf'); c.font = 'bold 0.9px sans-serif'; c.save(); c.scale(1, -1); c.textAlign = 'center'; c.fillText('LOJA', -20.5, -4.4); c.restore();
-    c.fillStyle = dim('#5a4b3a'); c.fillRect(-23.4, 0, 6.2, 1.15);
-    drawLua(c, -20.5, 1.1, 2.6, 'joaquim', dm);
-    // luaginigenas passeando
-    const walkers = [['filhote', -6, 3.2, 0.9, 0.9], ['mineiro', 6, 5, 1.7, 0.6], ['anciao', 12, 4, 2.2, 0.5], ['filhote', -12, 2.5, 1.1, 1.3], ['mineiro', 22, 6, 1.7, 0.8]];
-    for (const [k, bx, amp, hh, sp] of walkers) { const ph = hash(bx) * 6; const xx = bx + Math.sin(now / 1000 * sp * 0.4 + ph) * amp; drawLua(c, xx, Math.abs(Math.sin(now / 1000 * sp * 6 + ph)) * 0.09, hh * 1.4, k, dm); }
+    const dm = 0.5 + 0.5 * Math.max(day, 0.35), dim = k => mix('#05070a', k, dm), ink = '#14161f', night = 1 - Math.max(0, Math.min(1, day)), lw = Math.max(0.1, 1.1 * z);
+    const P = (pts, f, st) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fillStyle = f; c.fill(); if (st !== false) { c.lineWidth = lw; c.strokeStyle = ink; c.lineJoin = 'round'; c.stroke(); } };
+    const glow = (x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
+    const domePath = () => { c.beginPath(); c.moveTo(-DW, 0); c.ellipse(0, 0, DW, DH, 0, Math.PI, 0, true); c.closePath(); };
+    const win = (x, y, r, on) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = on ? mix('#ffcf6a', '#ffe9a8', 0.5 + 0.5 * Math.sin(t * 1.3 + x)) : dim('#2a2438'); c.fill(); c.lineWidth = lw; c.strokeStyle = ink; c.stroke(); };
+    // ---- interior (recortado pela cúpula) ----
+    c.save(); domePath(); c.clip();
+    { const g = c.createLinearGradient(0, DH, 0, 0); g.addColorStop(0, 'rgba(70,52,130,.30)'); g.addColorStop(0.7, 'rgba(90,70,150,.22)'); g.addColorStop(1, rgba('#ffb978', 0.16 + 0.14 * night)); c.fillStyle = g; c.fillRect(-DW, 0, 2 * DW, DH); }
+    // terraços de rocha ao fundo
+    P([[-DW, 0], [-DW, 6], [-30, 7.5], [-24, 7], [-21, 9.5], [-15, 9], [-12, 6.5], [12, 6.5], [16, 10], [22, 10.5], [26, 8], [31, 8.5], [DW, 6], [DW, 0]], dim('#4c4660'), false);
+    P([[-DW, 0], [-DW, 3.5], [-27, 4.6], [-18, 3.8], [18, 3.8], [27, 5], [DW, 3.5], [DW, 0]], dim('#5d566f'), false);
+    // praça: chão de lajes
+    c.fillStyle = dim('#8b8597'); c.fillRect(-DW, -0.15, 2 * DW, 0.5); c.fillStyle = dim('#a7a1b3'); for (let x = -DW; x < DW; x += 2.4) c.fillRect(x + 0.1, 0.2, 2.2, 0.14);
+    // jardim de cristais (brilho pulsando)
+    c.globalCompositeOperation = 'lighter';
+    for (const [cx, k] of [[-12.5, 0], [11.5, 1], [-33, 2], [33.5, 3], [-2.5, 4]]) glow(cx, 1.4, 4.2, k % 2 ? '#7fe3ff' : '#b69bff', (0.22 + 0.12 * night) * (0.75 + 0.25 * Math.sin(t * 1.7 + k * 1.9)));
+    c.globalCompositeOperation = 'source-over';
+    for (const [cx, hh, cl] of [[-13.4, 2.6, '#b69bff'], [-12.4, 3.6, '#c9b4ff'], [-11.6, 2.1, '#9d84f0'], [10.8, 2.4, '#7fe3ff'], [11.7, 3.3, '#a8f0ff'], [12.5, 1.8, '#6fcbe8'], [-33.6, 2.8, '#b69bff'], [-32.6, 1.9, '#c9b4ff'], [33, 2.6, '#7fe3ff'], [34, 1.7, '#a8f0ff']])
+      { P([[cx - 0.5, 0.3], [cx - 0.2, hh * 0.8], [cx, hh], [cx + 0.25, hh * 0.78], [cx + 0.5, 0.3]], dim(cl)); P([[cx, 0.3], [cx, hh], [cx + 0.25, hh * 0.78], [cx + 0.5, 0.3]], rgba('#ffffff', 0.25), false); }
+    // Casa do Conselho: cone de pedra (a cabeça de um luaginigena) com torre de cristal
+    { P([[-9.5, 0.3], [-7.2, 8], [7.2, 8], [9.5, 0.3]], dim('#8e939e')); P([[-9.5, 0.3], [-7.2, 8], [-5.6, 8], [-7.6, 0.3]], dim('#a6abb6'), false); P([[7.6, 0.3], [5.6, 8], [7.2, 8], [9.5, 0.3]], dim('#6f7480'), false);
+      P([[-7.2, 8], [-5.6, 10.6], [5.6, 10.6], [7.2, 8]], dim('#a6abb6')); c.fillStyle = dim('#5b5f6b'); c.fillRect(-9.6, 3.9, 19.2, 0.55);
+      const sp = 0.6 + 0.4 * Math.sin(t * 2.1); c.globalCompositeOperation = 'lighter'; glow(0, 14, 5, '#c9b4ff', 0.35 * sp + 0.15 * night); c.globalCompositeOperation = 'source-over';
+      P([[-1, 10.6], [0, 16.5], [1, 10.6]], dim('#c9b4ff')); P([[0, 10.6], [0, 16.5], [1, 10.6]], dim('#9d84f0'), false);
+      c.beginPath(); c.moveTo(-1.9, 0.3); c.lineTo(-1.9, 3); c.arc(0, 3, 1.9, Math.PI, 0, true); c.lineTo(1.9, 0.3); c.closePath(); c.fillStyle = dim('#2a2438'); c.fill(); c.lineWidth = lw; c.strokeStyle = ink; c.stroke();
+      c.beginPath(); c.moveTo(-1.3, 0.3); c.lineTo(-1.3, 2.9); c.arc(0, 2.9, 1.3, Math.PI, 0, true); c.lineTo(1.3, 0.3); c.closePath(); c.fillStyle = '#ffd77a'; c.fill();
+      for (const x of [-5.2, 5.2]) win(x, 2.2, 0.75, true); for (const x of [-3.6, 0, 3.6]) win(x, 6, 0.6, Math.sin(t * 0.7 + x) > -0.6); }
+    // casas de rocha (cúpulas de pedra com janela redonda)
+    for (const [hx, hw, hh, tone] of [[-28.5, 3.6, 4.6, '#9a8f84'], [17.5, 3.4, 4.2, '#8f9a92'], [25.5, 4.2, 5.4, '#9a8f84'], [31, 2.6, 3.2, '#8f8a9e']]) {
+      c.beginPath(); c.moveTo(hx - hw, 0.3); c.ellipse(hx, 0.3, hw, hh, 0, Math.PI, 0, true); c.closePath(); c.fillStyle = dim(tone); c.fill(); c.lineWidth = lw; c.strokeStyle = ink; c.stroke();
+      c.beginPath(); c.ellipse(hx - hw * 0.35, 0.3 + hh * 0.55, hw * 0.28, hh * 0.18, -0.5, 0, 7); c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
+      c.fillStyle = dim('#3a3346'); c.beginPath(); c.moveTo(hx + hw * 0.15, 0.3); c.lineTo(hx + hw * 0.15, 0.3 + hh * 0.38); c.arc(hx + hw * 0.38, 0.3 + hh * 0.38, hw * 0.23, Math.PI, 0, true); c.lineTo(hx + hw * 0.61, 0.3); c.closePath(); c.fill(); c.stroke();
+      win(hx - hw * 0.35, 0.3 + hh * 0.45, Math.min(hw, hh) * 0.16, true); }
+    // postes de luz
+    for (const lx of [-23.5, -6, 6.5, 21.5]) { line(c, lx, 0.3, lx, 4.4, dim('#3d4152'), 0.16); c.globalCompositeOperation = 'lighter'; glow(lx, 4.6, 2.2, '#ffd27a', 0.3 + 0.25 * night); c.globalCompositeOperation = 'source-over'; c.beginPath(); c.arc(lx, 4.6, 0.32, 0, 7); c.fillStyle = '#ffe9a8'; c.fill(); }
+    // loja do Joaquim: barraca com toldo listrado, balcão de pedra, caixotes de rocha e placa
+    { const sx = -18.5; line(c, sx - 3.6, 0.3, sx - 3.6, 4.6, dim('#5a4b3a'), 0.22); line(c, sx + 3.6, 0.3, sx + 3.6, 4.6, dim('#5a4b3a'), 0.22);
+      P([[sx - 4.6, 4.4], [sx + 4.6, 4.4], [sx + 4, 5.9], [sx - 4, 5.9]], dim('#f1e6cf'));
+      for (let k = 0; k < 8; k += 2) P([[sx - 4.6 + k * 1.15, 4.4], [sx - 4.6 + (k + 1) * 1.15, 4.4], [sx - 3 + k, 5.9], [sx - 4 + k, 5.9]], dim('#d9573b'), false);
+      for (let k = 0; k < 8; k++) { c.beginPath(); c.arc(sx - 4.6 + (k + 0.5) * 1.15, 4.4, 0.575, Math.PI, 0, false); c.fillStyle = dim(k % 2 ? '#f1e6cf' : '#d9573b'); c.fill(); }
+      drawLua(c, sx, 1.15, 2.7, 'joaquim', dm);
+      P([[sx - 3.4, 0.3], [sx - 3.4, 1.6], [sx + 3.4, 1.6], [sx + 3.4, 0.3]], dim('#7b6a58')); c.fillStyle = dim('#94816b'); c.fillRect(sx - 3.6, 1.6, 7.2, 0.3);
+      for (const [bx, bc] of [[sx - 2.2, '#c9b4ff'], [sx - 1.2, '#7fe3ff'], [sx + 1.6, '#e8d38a']]) { c.beginPath(); c.arc(bx, 2.15, 0.28, 0, 7); c.fillStyle = dim(bc); c.fill(); c.lineWidth = lw; c.strokeStyle = ink; c.stroke(); }
+      P([[sx + 4.3, 0.3], [sx + 4.3, 1.4], [sx + 5.8, 1.4], [sx + 5.8, 0.3]], dim('#6b5a48')); for (const [rx, ry] of [[sx + 4.7, 1.6], [sx + 5.3, 1.65], [sx + 5, 1.95]]) { c.beginPath(); c.arc(rx, ry, 0.3, 0, 7); c.fillStyle = dim('#9a9aa2'); c.fill(); c.stroke(); }
+      P([[sx - 1.6, 6.1], [sx + 1.6, 6.1], [sx + 1.6, 7.3], [sx - 1.6, 7.3]], dim('#3a3346')); c.fillStyle = dim('#ffd77a'); c.font = 'bold 0.85px sans-serif'; c.save(); c.scale(1, -1); c.textAlign = 'center'; c.fillText('LOJA', sx, -6.4); c.restore();
+      c.globalCompositeOperation = 'lighter'; glow(sx + 3.6, 4.2, 1.6, '#ffd27a', 0.35 + 0.2 * Math.sin(t * 3)); c.globalCompositeOperation = 'source-over'; }
+    // luaginigenas passeando pela praça
+    const walkers = [['filhote', -7, 2.6, 0.9, 0.9], ['mineiro', 4, 4, 1.7, 0.6], ['anciao', 13.5, 2.2, 2.2, 0.5], ['filhote', -14, 2, 1.1, 1.3], ['mineiro', 22, 3, 1.7, 0.8], ['filhote', 28, 2, 1, 1.1], ['anciao', -26, 1.6, 2.1, 0.4]];
+    for (const [k, bx, amp, hh, sp] of walkers) { const ph = hash(bx) * 6, xx = clamp(bx + Math.sin(t * sp * 0.4 + ph) * amp, -DW + 3, DW - 3); drawLua(c, xx, 0.3 + Math.abs(Math.sin(t * sp * 6 + ph)) * 0.09, hh * 1.4, k, dm); }
+    c.restore();
+    // ---- cúpula de vidro ----
+    domePath(); c.fillStyle = rgba('#bfe4ff', 0.05 + 0.03 * day); c.fill();
+    c.save(); domePath(); c.clip(); c.lineWidth = lw; c.strokeStyle = rgba('#cfe9ff', 0.26);
+    for (const k of [0.33, 0.66]) { c.beginPath(); c.ellipse(0, 0, DW * k, DH, 0, Math.PI, 0, true); c.stroke(); }
+    for (const k of [0.36, 0.66, 0.88]) { const hy = DH * k, hx = DW * Math.sqrt(1 - k * k); c.beginPath(); c.moveTo(-hx, hy); c.lineTo(hx, hy); c.stroke(); }
+    c.lineWidth = Math.max(0.6, 5 * z); c.lineCap = 'round'; c.strokeStyle = rgba('#ffffff', 0.10 + 0.16 * day); c.beginPath(); c.ellipse(0, 0, DW * 0.9, DH * 0.9, 0, Math.PI * 0.78, Math.PI * 0.6, true); c.stroke();
+    c.lineWidth = Math.max(0.25, 2 * z); c.strokeStyle = rgba('#ffffff', 0.08 + 0.12 * day); c.beginPath(); c.ellipse(0, 0, DW * 0.82, DH * 0.82, 0, Math.PI * 0.72, Math.PI * 0.66, true); c.stroke(); c.restore();
+    c.beginPath(); c.ellipse(0, 0, DW, DH, 0, Math.PI, 0, true); c.lineWidth = Math.max(0.22, 1.6 * z); c.strokeStyle = rgba('#d8eeff', 0.75); c.stroke();
+    // anel de base e eclusas nas duas bordas (tubo de metal com porta e luz)
+    c.fillStyle = dim('#4a5064'); c.fillRect(-DW - 0.6, -0.15, 2 * DW + 1.2, 0.75);
+    for (const sd of [-1, 1]) { const x0 = sd * (DW - 0.8), x1 = sd * (DW + 3.4), xa = Math.min(x0, x1), xb = Math.max(x0, x1);
+      c.beginPath(); c.moveTo(xa, 0); c.lineTo(xa, 2.9); c.quadraticCurveTo(xa, 3.6, xa + 0.7, 3.6); c.lineTo(xb - 0.7, 3.6); c.quadraticCurveTo(xb, 3.6, xb, 2.9); c.lineTo(xb, 0); c.closePath(); c.fillStyle = dim('#b9bfcc'); c.fill(); c.lineWidth = lw; c.strokeStyle = ink; c.stroke();
+      hazard(c, xa, 2.55, xb - xa, 0.4, 0.5, dim('#e4aa3c'), dim('#1a1d2b'));
+      const dx = sd * (DW + 3.4); c.fillStyle = dim('#3d4152'); c.fillRect(dx - (sd > 0 ? 0.5 : -0.1), 0.2, 0.4, 2.2);
+      const on = Math.sin(t * 2.4 + sd) > -0.2; c.beginPath(); c.arc(sd * (DW + 1.3), 3.05, 0.24, 0, 7); c.fillStyle = on ? '#6dff9a' : '#1f5a33'; c.fill();
+      if (on) { c.globalCompositeOperation = 'lighter'; glow(sd * (DW + 1.3), 3.05, 1.1, '#6dff9a', 0.4); c.globalCompositeOperation = 'source-over'; } }
     c.restore();
   }
   /** paraquedas: cúpula de gomos com barra recortada, linhas que ficam tensas e copa que acompanha o vento relativo (puxa a nave para cima), infla ao abrir e balança */
