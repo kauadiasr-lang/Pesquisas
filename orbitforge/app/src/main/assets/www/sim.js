@@ -1189,7 +1189,7 @@
         const pen = (1 - Math.sqrt(fmin)) * Math.min(a, b) + 0.02; v.x += N[0] * pen; v.y += N[1] * pen;
         if (vn < 0) { const tx = rvx - vn * N[0], ty = rvy - vn * N[1]; v.vx = tx * 0.8 - 0.4 * vn * N[0] - om * v.y; v.vy = ty * 0.8 - 0.4 * vn * N[1] + om * v.x; }
         continue; }
-      const om = B.omega || 0; breakup(w, v, 'Bateu na cúpula de vidro da colônia: ela é indestrutível. Pouse do lado de fora e entre a pé ou de rover pela eclusa.', { sp: Math.hypot(v.vx + om * v.y, v.vy - om * v.x) });
+      const om = B.omega || 0; breakup(w, v, 'Bateu na cúpula da colônia.', { sp: Math.hypot(v.vx + om * v.y, v.vy - om * v.x) });
     }
   }
   function collideVessels(w, live) {

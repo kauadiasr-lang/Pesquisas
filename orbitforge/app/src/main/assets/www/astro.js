@@ -206,26 +206,26 @@ let ui = null;
 function css() { const st = document.createElement('style'); st.textContent = `
 #astro-ui{position:fixed;inset:0;pointer-events:none;z-index:30;font-family:inherit;color:#e6ecf7}
 body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #dial,body.astro-out #abar,body.astro-out #fuelbar,body.astro-out #coach,body.astro-out #nf,body.astro-out #toast,body.astro-out #danger,body.astro-out .rotpan,body.astro-out #main .btn.ib:not(#ctl *){visibility:hidden!important}
-.as-card{position:absolute;left:8px;top:107px;width:262px;padding:12px 14px;border-radius:14px;background:rgba(29,36,56,.9);border:1px solid #2a3550;display:none}
-.as-card h4{margin:0 0 8px;font:700 12px/1 system-ui;letter-spacing:.14em;color:#8593ad}
-.as-bar{height:14px;border-radius:8px;background:#0e1322;border:2px solid #12151f;overflow:hidden}
-.as-bar i{display:block;height:100%;width:100%;background:#7fd0f0;border-radius:6px}
-.as-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font:600 13px system-ui}
-.as-row b{font:800 22px system-ui}
-.as-msg{margin-top:6px;font:600 12px system-ui;color:#8593ad;min-height:15px}
-.as-pill{position:absolute;left:8px;top:225px;padding:9px 14px;border-radius:999px;background:rgba(29,36,56,.9);border:1px solid #2a3550;font:700 14px system-ui;display:none}
-.as-btn{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;font:800 15px system-ui;letter-spacing:.08em;color:#e6ecf7;background:#1d2438;border:1px solid #2a3550;border-radius:50%}
-.as-btn:active{background:#2a3550}
-#as-l,#as-r{bottom:20px;width:76px;height:76px;font-size:30px}
-#as-l{left:14px}#as-r{left:102px}
-#as-j{right:14px;bottom:20px;width:76px;height:76px;font-size:13px;display:none}
+.as-card{position:absolute;left:8px;top:107px;width:226px;padding:7px 10px 8px;border-radius:3px;background:rgba(10,13,18,.82);border:1px solid #232b35;display:none}
+.as-card h4{margin:0 0 6px;font:600 10px/1 system-ui;letter-spacing:.06em;color:#7d8794}
+.as-bar{height:6px;border-radius:1px;background:#1a2029;overflow:hidden}
+.as-bar i{display:block;height:100%;width:100%;background:#8fc3d8}
+.as-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font:500 12px system-ui;color:#c9d1dc}
+.as-row b{font:700 15px system-ui;color:#e6ebf2}
+.as-msg{margin-top:3px;font:500 11px system-ui;color:#7d8794;min-height:13px}
+.as-pill{position:absolute;left:8px;top:198px;padding:5px 9px;border-radius:3px;background:rgba(10,13,18,.82);border:1px solid #232b35;font:600 12px system-ui;color:#c9d1dc;display:none}
+.as-btn{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;font:700 13px system-ui;letter-spacing:.04em;color:#dfe5ee;background:rgba(10,13,18,.82);border:1px solid #2c3542;border-radius:8px}
+.as-btn:active{background:#1d2530}
+#as-l,#as-r{bottom:20px;width:72px;height:72px;font-size:26px}
+#as-l{left:14px}#as-r{left:96px}
+#as-j{right:14px;bottom:20px;width:72px;height:72px;font-size:12px;display:none}
 #as-j:disabled{opacity:.45}
-#as-act{right:14px;bottom:20px;width:136px;height:76px;border-radius:38px;background:#e8eaee;color:#12151f;border-color:#e8eaee;display:none;box-shadow:0 0 0 0 rgba(240,153,63,.7);animation:aspulse 1.4s infinite}
-#as-col{right:100px;bottom:20px;width:160px;height:76px;border-radius:38px;font-size:12px;background:#b69bff;color:#12151f;border-color:#b69bff;display:none;animation:aspulse 1.4s infinite}
-#as-end{right:14px;bottom:180px;width:120px;height:44px;border-radius:22px;font-size:11px;display:none;background:#1d2438}
-#as-act.in,#as-act.up{bottom:112px;width:120px;height:56px;border-radius:28px;animation:none}
-@keyframes aspulse{0%{box-shadow:0 0 0 0 rgba(240,153,63,.6)}100%{box-shadow:0 0 0 18px rgba(240,153,63,0)}}
-.as-hint{position:absolute;left:0;right:0;bottom:108px;text-align:center;font:600 13px system-ui;color:#8593ad;display:none}`; document.head.appendChild(st); }
+#as-act,#as-col{right:96px;bottom:20px;width:150px;height:72px;background:#e6ebf2;color:#11151c;border-color:#e6ebf2;display:none}
+#as-act:active,#as-col:active{background:#c9d1dc}
+#as-col{font-size:12px}
+#as-end{right:14px;bottom:180px;width:120px;height:40px;font-size:11px;display:none}
+#as-act.in,#as-act.up{right:14px;bottom:104px;width:120px;height:52px}
+.as-hint{position:absolute;left:0;right:0;bottom:104px;text-align:center;font:500 12px system-ui;color:#7d8794;display:none}`; document.head.appendChild(st); }
 // pulo com física: mesma velocidade de impulso em todo lugar; a altura e o tempo no ar vêm da gravidade da superfície (h = v0²/2g)
 const JUMP = { v0: 3, crouch: 0.12, land: 0.35, maxAir: 10, airCtl: 4 }; // m/s; s; s; s (teto do tempo no ar em luas minúsculas); rapidez (1/s) com que, no ar, a velocidade segue o botão de andar
 A.jumpPlan = function (g) { const ge = Math.max(g || 9.81, 2 * JUMP.v0 / JUMP.maxAir), T = 2 * JUMP.v0 / ge; return { v0: JUMP.v0, g: ge, T, h: JUMP.v0 * JUMP.v0 / (2 * ge) }; };
@@ -290,10 +290,10 @@ A.world = function (c, X, toS, z) {
   if (document.body.classList.contains('astro-out') === inside) document.body.classList.toggle('astro-out', !inside);
   // interface
   if (ui) { const o = Math.round(A.o2), d = Math.abs(A.sx), far = d > CFG.safe, low = A.o2 < 40, crit = A.o2 < 20;
-    setShow($('as-card'), !inside, 'block'); setTxt($('as-o2'), o + '%'); const bar = $('as-bar'); bar.style.width = A.o2 + '%'; bar.style.background = crit ? '#ee5a4f' : low ? '#f0993f' : '#7fd0f0';
+    setShow($('as-card'), !inside, 'block'); setTxt($('as-o2'), o + '%'); const bar = $('as-bar'); bar.style.width = A.o2 + '%'; bar.style.background = crit ? '#e0574a' : low ? '#d98a3d' : '#8fc3d8';
     setTxt($('as-st'), A.o2 <= 0 ? 'SEM OXIGÊNIO' : crit ? 'CRÍTICO' : far ? 'Oxigênio caindo' : (low && d >= CFG.near) ? 'Oxigênio baixo' : d < CFG.near ? 'Recarregando' : 'Tudo certo');
     setTxt($('as-msg'), far ? 'Longe da nave: volte para recarregar' : (d < CFG.near && A.phase === 'out' ? 'Perto da nave' : ''));
-    $('as-card').style.borderColor = crit ? '#ee5a4f' : low ? '#f0993f' : '#2a3550';
+    $('as-card').style.borderColor = crit ? '#e0574a' : low ? '#d98a3d' : '#232b35';
     setShow($('as-pill'), !inside && d > 6, 'block'); setTxt($('as-pill'), (A.sx > 0 ? '◀ ' : '▶ ') + 'Nave ' + Math.round(d) + ' m');
     const jb = $('as-j'); setShow(jb, !inside, 'flex'); jb.disabled = A.o2 <= 0 || A.jt != null;
     const act = $('as-act'); const showAct = (A.phase === 'out' && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); setShow($('as-end'), A.phase === 'in', 'flex'); act.classList.toggle('in', A.phase === 'in'); act.classList.toggle('up', showAct && A.phase === 'out');
