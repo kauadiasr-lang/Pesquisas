@@ -20,4 +20,14 @@ const hi=loose.findIndex(k=>k.parts.length===1&&h0[loose.indexOf(k)]===Math.max(
 check(Math.hypot(loose[hi].x,loose[hi].y)<h0[hi]-2,'a peça solta no alto caiu ('+(Math.hypot(loose[hi].x,loose[hi].y)-h0[hi]).toFixed(1)+' m)');
 check(loose.every(k=>k.name==='Peça solta'),'pedaços chamados "Peça solta"');
 check(Math.abs(v.m-S.launch(S.makeWorld(cfg),{name:'r',parts:rocket}).m)<1e-6,'a massa do foguete não inclui as peças soltas');
+// grupo solto COM cápsula: outra nave utilizável (nome próprio, SAS, estágios), não detrito; o maior grupo com cápsula fica ativo
+{ const second=[{pid:'eng_hawk',x:-9,y:0,stage:0},{pid:'tank_s',x:-9,y:1,stage:99},{pid:'probe',x:-9,y:3,stage:99}];
+  const wn=S.designWarnings(S.makeWorld(cfg),{name:'Duo',parts:rocket.concat(second)}); check(wn.some(x=>/outra nave/.test(x))&&!wn.some(x=>/vai cair/.test(x)),'aviso diz que o grupo com cápsula vira outra nave ('+wn.join(' / ')+')');
+  const w=S.makeWorld(cfg), v=S.launch(w,{name:'Duo',parts:rocket.concat(second)}), k=w.vessels.find(q=>q!==v);
+  check(w.active===v&&v.parts.some(p=>p.def.id==='pod'),'ativa = maior grupo com cápsula');
+  check(k&&k.name==='Duo (2)','segunda nave com nome próprio ('+(k&&k.name)+')');
+  check(k&&k.sas==='hold'&&!k.debris&&k.stageIdx===0,'segunda nave com SAS e estágios (stageIdx='+(k&&k.stageIdx)+')');
+  for(let i=0;i<240;i++) S.stepWorld(w,1/60,{rot:0,throttle:0});
+  check(!k.dead&&k.landed,'segunda nave parada na plataforma, inteira');
+  w.active=k; check(S.stage(w,k)&&k.parts.some(p=>p.def.type==='engine'&&p.fired),'estágio da segunda nave acende o motor'); }
 console.log(ok?'OK':'FALHOU'); process.exit(ok?0:1);

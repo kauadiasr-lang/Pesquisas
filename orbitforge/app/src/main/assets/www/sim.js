@@ -273,7 +273,9 @@
     const eng = ps.filter(p => p.def.type === 'engine' && !p.def.rockCap);
     if (eng.length && !ps.some(p => (p.def.type === 'engine' || p.def.type === 'srb') && p.stage < 99)) out.push('Nenhum motor está em um estágio: o botão ESTÁGIO não vai acendê-los.');
     const v = { parts: ps };
-    { const n = components(ps).length - 1; if (n > 0) out.push(n === 1 ? 'Há 1 peça ou grupo solto, sem ligação com o foguete: vai cair na plataforma.' : 'Há ' + n + ' peças ou grupos soltos, sem ligação com o foguete: vão cair na plataforma.'); }
+    { const cs = components(ps), pod = c => c.some(p => p.def.type === 'pod'), nP = Math.max(0, cs.filter(pod).length - 1), n = cs.filter(c => !pod(c)).length - (cs.some(pod) ? 0 : 1);
+      if (nP > 0) out.push(nP === 1 ? 'Há 1 grupo solto com cápsula ou núcleo: ele sai como outra nave na plataforma.' : 'Há ' + nP + ' grupos soltos com cápsula ou núcleo: eles saem como outras naves na plataforma.');
+      if (n > 0) out.push(n === 1 ? 'Há 1 peça ou grupo solto, sem ligação com o foguete: vai cair na plataforma.' : 'Há ' + n + ' peças ou grupos soltos, sem ligação com o foguete: vão cair na plataforma.'); }
     const dry = eng.filter(e => !feedTanks(v, e).length);
     if (dry.length) out.push('Motor sem tanque ligado (' + dry.map(e => e.def.name).filter((n, i, a) => a.indexOf(n) === i).join(', ') + '): sem combustível não há empuxo.');
     return out;
@@ -373,7 +375,11 @@
     w.vessels.push(v); w.active = v; v.holdAng = v.ang;
     if (components(v.parts).length > 1) { // peças soltas no projeto: viram pedaços próprios, sem empurrão, e caem
       const before = new Set(w.vessels); separate(w, v, { loose: true });
-      for (const k of w.vessels) if (!before.has(k)) { k.name = 'Peça solta'; k.landed = false; k.vx = v.vx; k.vy = v.vy; k.angVel = 0; }
+      let nC = 1; for (const k of w.vessels) if (!before.has(k)) {
+        k.landed = false; k.vx = v.vx; k.vy = v.vy; k.angVel = 0;
+        if (k.parts.some(p => p.def.type === 'pod')) { k.name = (design.name || 'Nave') + ' (' + (++nC) + ')'; k.sas = 'hold'; k.holdAng = k.ang; k.stageIdx = null; k.debris = false; computeProps(k); } // tem cápsula/núcleo: é outra nave utilizável, com estágios e SAS
+        else k.name = 'Peça solta';
+      }
       v.landed = true; placeLanded(w, v, B);
       w.active = v; v.holdAng = v.ang;
     }
@@ -1430,6 +1436,7 @@
     if (comps.length < 2) return;
     const mass = c => c.reduce((s, p) => s + (p.def.dryMass || 0) + p.fuel, 0);
     let mainI = comps.findIndex(c => c.some(p => (p.def.torque || 0) > 0));
+    if (opt && opt.loose) { let bm = -1; comps.forEach((c, i) => { if (!c.some(p => p.def.type === 'pod')) return; const m = mass(c); if (m > bm) { bm = m; mainI = i; } }); } // projeto com grupos soltos: a nave ativa é o maior grupo com cápsula
     if (mainI < 0) { let bm = -1; comps.forEach((c, i) => { const m = mass(c); if (m > bm) { bm = m; mainI = i; } }); }
     const M = v.m, kids = [];
     const comOld = c => { let m = 0, x = 0, y = 0; for (const p of c) { const pm = (p.def.dryMass || 0) + p.fuel; m += pm; x += pm * p.lx; y += pm * p.ly; } return [x / m, y / m, m]; };
