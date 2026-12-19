@@ -12,17 +12,17 @@ const vis=s=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return false
 // centro espacial: sem abas, botões grandes, cena desenhada
 chk(await p.evaluate(()=>document.body.classList.contains('ui2')),'body sem a classe ui2');
 chk(!(await vis('#nav')),'abas ainda visíveis no centro espacial');
-const hb=await p.evaluate(()=>[...document.querySelectorAll('#main .hub-b')].map(e=>e.getBoundingClientRect().height));
-chk(hb.length>=4&&hb.every(h=>h>=48),'botões do centro espacial pequenos ou faltando: '+JSON.stringify(hb));
+const hb=await p.evaluate(()=>[...document.querySelectorAll('#main .hub-con .hkey')].map(e=>e.getBoundingClientRect().height));
+chk(hb.length>=4&&hb.every(h=>h>=48),'teclas do console pequenas ou faltando: '+JSON.stringify(hb));
 chk(await p.evaluate(()=>{const c=document.querySelector('#hubc');if(!c)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4000)if(d[i])n++;return n>50}),'cena do centro espacial vazia');
 // tripulação com entrada própria
 await p.tap('#main [data-act=hubcrew]');await p.waitForTimeout(400);chk(await vis('#crew-ui'),'tripulação não abriu pelo centro espacial');
 await p.tap('#crew-ui .cw-x');await p.waitForTimeout(200);chk(!(await vis('#crew-ui')),'tripulação não fechou');
 // missões com barra de volta
-await p.tap('#main .hub-b[data-go=missions]');await p.waitForTimeout(400);chk(await vis('.u2hd'),'missões sem barra de volta');
+await p.tap('#main .hkey[data-go=missions]');await p.waitForTimeout(400);chk(await vis('.u2hd'),'missões sem barra de volta');
 await p.tap('.u2hd [data-go=hub]');await p.waitForTimeout(300);chk(await p.evaluate(()=>__dev.ui.screen==='hub'),'‹ não voltou ao centro espacial');
 // montador: um foguete aberto + Salvos
-await p.tap('#main .hub-b[data-go=build]');await p.waitForTimeout(500);
+await p.tap('#main .hkey[data-go=build]');await p.waitForTimeout(500);
 chk(await vis('[data-act=dlist]')&&await vis('[data-act=launch]'),'montador sem Salvos ou sem Lançar');
 const n0=await p.evaluate(()=>__dev.save.designs.length);
 await p.tap('[data-act=dlist]');await p.waitForTimeout(300);

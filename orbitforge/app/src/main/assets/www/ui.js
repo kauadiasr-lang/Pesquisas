@@ -183,10 +183,12 @@
   /** centro espacial (interface nova): o foguete aberto em pé na plataforma e os caminhos do jogo em botões grandes */
   function viewHub(m) {
     const done = Object.keys(save.missions || {}).filter(k => save.missions[k]).length, tot = MISSIONS.length, fl = !!(F || savedFlight()), d = design();
-    m.innerHTML = `<canvas id="hubc"></canvas><div class="hub-top"><button class="btn ib" data-go="menu" aria-label="Menu inicial" title="Menu inicial"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="btn hub-chip" data-go="missions">⚑ Missões ${done}/${tot}${career() ? ' · ' + money(save.funds) : ''}</button></div>
-      <div class="hub-name">${esc(d.name)}</div>
-      <div class="hub-bot"><button class="btn pri hub-b" data-go="build">Montar foguete</button><button class="btn hub-b ${fl ? '' : 'off'}" data-act="hubres">${fl ? 'Retomar voo' : 'Nenhum voo em andamento'}</button>
-      <div class="hub-row"><button class="btn hub-b" data-go="missions">Missões</button><button class="btn hub-b" data-act="hubcrew">Tripulação${window.OFCrew && OFCrew.count() ? ' (' + OFCrew.count() + ')' : ''}</button>${career() ? '' : '<button class="btn hub-b" data-go="shop">Oficina</button>'}</div></div>`;
+    const crew = window.OFCrew ? OFCrew.count() : 0, ok = !Sim.validateDesign(bw, d).length;
+    const key = (n, label, sub, attr, cls, led) => `<button class="hkey ${cls || ''}" ${attr}><i class="hk-n">${n}</i><i class="hk-led ${led || ''}"></i><b>${label}</b><small>${sub}</small></button>`;
+    m.innerHTML = `<canvas id="hubc"></canvas><div class="hub-top"><button class="hkey hk-sq" data-go="menu" aria-label="Menu inicial" title="Menu inicial"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="hub-read" data-go="missions"><span>MISSÕES</span><b>${String(done).padStart(2, '0')}/${tot}</b>${career() ? `<span>FUNDOS</span><b>${money(save.funds)}</b>` : ''}</button></div>
+      <div class="hub-con"><div class="hc-st"><i class="hk-led ${ok ? 'g' : 'a'}"></i><span>PLATAFORMA 1</span><b>${esc(d.name)}</b><em>${ok ? 'PRONTO' : 'INCOMPLETO'}</em></div>
+      <div class="hc-grid">${key('01', 'Montar', 'Hangar de montagem', 'data-go="build"', 'pri wide', 'g')}${key('02', fl ? 'Retomar voo' : 'Voo', fl ? 'Voo em andamento' : 'Nenhum em andamento', 'data-act="hubres"', fl ? '' : 'off', fl ? 'a' : '')}${key('03', 'Missões', done + ' de ' + tot + ' concluídas', 'data-go="missions"', '', '')}${key('04', 'Tripulação', crew ? crew + (crew > 1 ? ' astronautas' : ' astronauta') : 'Contratar', 'data-act="hubcrew"', '', '')}${career() ? '' : key('05', 'Oficina', 'Mods e ajustes', 'data-go="shop"', '', '')}</div></div>`;
+    const ks = m.querySelectorAll('.hc-grid .hkey:not(.wide)'); if (ks.length % 2) ks[ks.length - 1].classList.add('wide'); // tecla sozinha ocupa a linha
     drawHub();
   }
   // Nuvens realistas: ruído fractal + luz do sol calculada pela densidade (sombra própria), geradas uma vez e guardadas.
