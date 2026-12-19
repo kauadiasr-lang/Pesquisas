@@ -664,3 +664,10 @@ body.u2tool:not(.u2sel) .u2rail .rail-s{display:grid;grid-template-columns:42px;
 /* peça sendo arrastada da paleta com o dedo */
 .pdrag{position:fixed;z-index:50;pointer-events:none;opacity:.85;transform:translate(-50%,-60%)}
 #hubg,#hubm{position:absolute;left:0;top:0;transform-origin:50% 50%}.hub-top,.hub-con{z-index:3}
+/* LANÇAR compacto no canto de cima, ao lado da leitura (fora da área do foguete) */
+body.ui2 .u2read{right:118px}
+body.ui2 .u2launch{top:calc(52px + env(safe-area-inset-top));bottom:auto;right:8px;width:104px;min-width:0;height:34px;min-height:0;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px}
+body.ui2 .u2launch .hk-n,body.ui2 .u2launch small{display:none}body.ui2 .u2launch b{font-size:14px;letter-spacing:.08em}body.ui2 .u2launch .hk-led{position:static;order:-1}
+body.ui2 .u2launch b{display:inline;margin:0}body.ui2 .u2launch .hk-led{display:inline-block;flex:none}
+body.ui2 .u2read{gap:4px;padding:0 8px}body.ui2 .u2read b{margin-right:4px;font-size:12.5px}body.ui2 .u2read span{letter-spacing:.04em}
+body.ui2 .hkey.u2launch{flex-direction:row;align-items:center;justify-content:center;padding:0 10px}

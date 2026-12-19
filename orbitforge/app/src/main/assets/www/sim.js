@@ -239,7 +239,7 @@
     return design.parts.map(d => {
       const def = w.parts[d.pid]; if (!def) throw new Error('Peça desconhecida no projeto: ' + d.pid);
       const rk = ((d.rot || 0) % 4 + 4) % 4, sw = rk % 2 === 1;
-      return { def, rotK: rk, fx: d.fx ? 1 : 0, fy: d.fy ? 1 : 0, gx: d.x, gy: d.y, w: sw ? def.h : def.w, h: sw ? def.w : def.h, stage: d.stage != null ? d.stage : (def.stage != null ? def.stage : 99),
+      return { def, rotK: rk, fx: d.fx ? 1 : 0, fy: d.fy ? 1 : 0, fa: d.fa ? 1 : 0 /* peça de lado automático (aleta) invertida à mão */, gx: d.x, gy: d.y, w: sw ? def.h : def.w, h: sw ? def.w : def.h, stage: d.stage != null ? d.stage : (def.stage != null ? def.stage : 99),
         fuel: (def.fuel || 0) * w.S.fuelMul, active: false, fired: false, deployed: false, ext: def.type === 'solar' ? 0 : undefined, sep: d.sep != null ? d.sep : undefined };
     });
   }
@@ -380,7 +380,7 @@
         if (k.parts.some(p => p.def.type === 'pod')) { k.name = (design.name || 'Nave') + ' (' + (++nC) + ')'; k.sas = 'hold'; k.holdAng = k.ang; k.stageIdx = null; k.debris = false; computeProps(k); } // tem cápsula/núcleo: é outra nave utilizável, com estágios e SAS
         else k.name = 'Peça solta';
       }
-      v.landed = true; placeLanded(w, v, B);
+      v.landed = true; v.surf = Math.atan2(v.y, v.x) - B.omega * w.t; placeLanded(w, v, B); // fica onde está no projeto (antes voltava ao ponto do centro de massa do conjunto e se aproximava dos outros)
       w.active = v; v.holdAng = v.ang;
     }
     return v;

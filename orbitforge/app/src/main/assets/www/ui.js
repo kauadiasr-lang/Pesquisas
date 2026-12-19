@@ -76,6 +76,8 @@
   function curPaint() { const d = save.designs.length ? design() : null; return d ? (d.paint || { seed: d.name }) : null; }
   /** lado de fixação das peças assimétricas (painel, perna): 'R' quando fica à esquerda do eixo e deve ser espelhada */
   function anchOf(def, x, rk) { if (!(def.type === 'solar' || def.id === 'fin' || (def.id === 'leg' || def.tele))) return undefined; rk = ((rk || 0) % 4 + 4) % 4; const [fw] = fp(def, rk), c = x + fw / 2; return (rk === 0 ? c >= 0 : rk === 2 ? c < 0 : true) ? 'L' : 'R'; }
+  /** lado de fixação considerando a inversão manual (fa) das peças de lado automático */
+  const anchP = (def, p) => { const a = anchOf(def, p.x, p.rot || 0); return a && p.fa ? (a === 'L' ? 'R' : 'L') : a; };
   function drawPartShape(c, def, w, h) { window.OFGfx.drawPart(c, def, w, h, { img: spriteImg(def), paint: curPaint(), mark: def.type === 'tank' }); }
 
   // ───────────── gestos (toque, arrastar, pinça) ─────────────
@@ -516,8 +518,17 @@
   function flipSel(vert) {
     const d = design(), l = ui.multi && ui.ms.length ? ui.ms.filter(i => d.parts[i]) : (ui.sel >= 0 && d.parts[ui.sel] ? [ui.sel] : []);
     if (!l.length) return toast('Selecione uma peça para inverter');
-    pushUndo(d);
-    for (const i of l) { const p = d.parts[i], odd = (p.rot || 0) % 2 === 1, k = vert !== odd ? 'fy' : 'fx'; if (p[k]) delete p[k]; else p[k] = 1; } // com a peça girada 90°, o eixo da arte troca
+    const before = JSON.stringify(d.parts);
+    if (l.length > 1) { // várias peças: o grupo inteiro vira, como num espelho (posições e desenhos)
+      let a0 = 1e9, a1 = -1e9; for (const i of l) { const q = pbox(d.parts[i]); if (!q) continue; if (vert) { a0 = Math.min(a0, q.y); a1 = Math.max(a1, q.y + q.h); } else { a0 = Math.min(a0, q.x); a1 = Math.max(a1, q.x + q.w); } }
+      for (const i of l) { const p = d.parts[i], q = pbox(p); if (!q) continue; if (vert) p.y = a0 + a1 - (p.y + q.h); else p.x = a0 + a1 - (p.x + q.w); }
+      const sel = new Set(l), hit = l.some(i => { const q = pbox(d.parts[i]); return q && d.parts.some((o, j) => { if (sel.has(j)) return false; const b = pbox(o); return b && Math.min(q.x + q.w, b.x + b.w) - Math.max(q.x, b.x) > 0 && Math.min(q.y + q.h, b.y + b.h) - Math.max(q.y, b.y) > 0; }); });
+      if (hit) { d.parts = JSON.parse(before); return toast('Sem espaço para inverter o grupo aqui'); }
+    }
+    for (const i of l) { const p = d.parts[i], def = partDef(p.pid), odd = (p.rot || 0) % 2 === 1, k = vert !== odd ? 'fy' : 'fx';
+      if (k === 'fx' && def && def.id === 'fin' && anchOf(def, p.x, p.rot || 0)) { if (p.fa) delete p.fa; else p.fa = 1; continue; } // aleta: o lado vem do casco; inverter troca esse lado
+      if (p[k]) delete p[k]; else p[k] = 1; } // com a peça girada 90°, o eixo da arte troca
+    const after = JSON.stringify(d.parts); d.parts = JSON.parse(before); pushUndo(d); d.parts = JSON.parse(after);
     persist(); drawBuild();
   }
   function rotateSel() {
@@ -606,7 +617,7 @@
     dd.parts.forEach((p, i) => {
       const def = partDef(p.pid); if (!def) { c.fillStyle = '#a00'; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + 1) * cell, cell, cell); return; }
       const [fw, fh] = fp(def, p.rot || 0), moving = B.drag && B.drag.on && B.drag.idx === i;
-      const ml = MR.lead.get(i); if (ml) { c.save(); c.translate(B.ox + ml.x * cell, B.oy - ml.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, ml.def, ml.rotK, { fx: ml.fx, fy: ml.fy, paint: pnOf(p), mark: ml.mark }); c.restore(); } else if (!MR.hide.has(i)) { c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { fx: p.fx, fy: p.fy, ext: ui.dep == null ? undefined : (def.type === 'solar' || (def.id === 'leg' || def.tele)) ? (ui.dep ? 1 : 0) : undefined, img: spriteImg(def), paint: p.col ? Object.assign({}, pnt, p.col) : pnt, mark: i === mki, anch: anchOf(def, p.x, p.rot || 0) }); c.restore(); }
+      const ml = MR.lead.get(i); if (ml) { c.save(); c.translate(B.ox + ml.x * cell, B.oy - ml.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, ml.def, ml.rotK, { fx: ml.fx, fy: ml.fy, paint: pnOf(p), mark: ml.mark }); c.restore(); } else if (!MR.hide.has(i)) { c.save(); if (moving) c.globalAlpha = 0.22; c.translate(B.ox + p.x * cell, B.oy - p.y * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, p.rot || 0, { fx: p.fx, fy: p.fy, ext: ui.dep == null ? undefined : (def.type === 'solar' || (def.id === 'leg' || def.tele)) ? (ui.dep ? 1 : 0) : undefined, img: spriteImg(def), paint: p.col ? Object.assign({}, pnt, p.col) : pnt, mark: i === mki, anch: anchP(def, p) }); c.restore(); }
       if (ui.multi && ui.ms.includes(i)) { c.strokeStyle = '#5ec8ff'; c.fillStyle = 'rgba(94,200,255,.18)'; c.lineWidth = 2.5; c.fillRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); }
       if (!ui.multi && i === ui.sel) { c.strokeStyle = cfg.settings.theme.accent; c.lineWidth = 3; c.setLineDash(moving ? [6, 5] : []); c.strokeRect(B.ox + p.x * cell, B.oy - (p.y + fh) * cell, fw * cell, fh * cell); c.setLineDash([]); }
       if (def.type === 'tank' && !moving && cell >= 4.5) { // V8: etiqueta do estágio que queima este tanque (motor mais próximo abaixo na pilha)

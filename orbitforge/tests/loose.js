@@ -30,4 +30,13 @@ check(Math.abs(v.m-S.launch(S.makeWorld(cfg),{name:'r',parts:rocket}).m)<1e-6,'a
   for(let i=0;i<240;i++) S.stepWorld(w,1/60,{rot:0,throttle:0});
   check(!k.dead&&k.landed,'segunda nave parada na plataforma, inteira');
   w.active=k; check(S.stage(w,k)&&k.parts.some(p=>p.def.type==='engine'&&p.fired),'estágio da segunda nave acende o motor'); }
+// foguetes separados no mesmo lançamento mantêm a distância do projeto e o principal fica no mesmo ponto da plataforma
+{ const A=rocket, Bp=[{pid:'eng_hawk',x:9,y:0,stage:0},{pid:'tank_s',x:9,y:1,stage:99},{pid:'probe',x:9,y:3,stage:99}];
+  const w=S.makeWorld(cfg), v=S.launch(w,{name:'D',parts:A.concat(Bp)}), k=w.vessels.find(q=>q!==v), R=w.bodies[v.body].radius;
+  const ang=q=>Math.atan2(q.y,q.x), gap=()=>Math.abs(Math.atan2(Math.sin(ang(k)-ang(v)),Math.cos(ang(k)-ang(v))))*R;
+  const w1=S.makeWorld(cfg), solo=S.launch(w1,{name:'A',parts:A});
+  check(Math.abs(gap()-10)<0.15,'distância entre os foguetes = a do projeto (10 m): '+gap().toFixed(2));
+  check(Math.abs(Math.atan2(Math.sin(ang(v)-ang(solo)),Math.cos(ang(v)-ang(solo))))*R<0.05,'o foguete principal fica no mesmo ponto da plataforma que sozinho');
+  for(let i=0;i<600;i++) S.stepWorld(w,1/60,{rot:0,throttle:0});
+  check(Math.abs(gap()-10)<0.15&&v.landed&&k.landed,'depois de 10 s continuam a 10 m, pousados ('+gap().toFixed(2)+')'); }
 console.log(ok?'OK':'FALHOU'); process.exit(ok?0:1);

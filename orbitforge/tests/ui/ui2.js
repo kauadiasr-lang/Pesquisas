@@ -48,6 +48,12 @@ chk(await vis('[data-act=undo]')&&await vis('[data-act=mirror]'),'Desfazer/Espel
   const cdp=await ctx.newCDPSession(p),T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
   const x=it.x+it.width/2,y=it.y+it.height/2;await T('touchStart',x,y);for(let i=1;i<=20;i++){await T('touchMove',x-i*3,y-i*22);await p.waitForTimeout(16);}await T('touchEnd');await p.waitForTimeout(300);
   chk(await p.evaluate(n=>__dev.save.designs[__dev.save.cur].parts.length>n,n1),'arrastar da paleta com o dedo não colocou a peça'); }
+// inverter: aleta sozinha troca o lado (fa); grupo vira como espelho (posições trocam)
+{ const r=await p.evaluate(()=>{const d=__dev.save.designs[__dev.save.cur];d.parts.push({pid:'fin',x:3,y:2,stage:99},{pid:'tank_s',x:20,y:0,stage:99},{pid:'tank_s',x:22,y:0,stage:99},{pid:'fin',x:24,y:0,stage:99});const n=d.parts.length;
+    __dev.ui.multi=false;__dev.ui.sel=n-4;__dev.act('flipx',{dataset:{}});const fa=d.parts[n-4].fa===1;
+    __dev.ui.multi=true;__dev.ui.ms=[n-3,n-2,n-1];__dev.act('flipx',{dataset:{}});const xs=[n-3,n-2,n-1].map(i=>d.parts[i].x);__dev.ui.multi=false;__dev.ui.ms=[];
+    d.parts.splice(n-4,4);return {fa,xs}});
+  chk(r.fa,'inverter a aleta não trocou o lado'); chk(JSON.stringify(r.xs)==='[23,21,20]','grupo não virou como espelho: '+JSON.stringify(r.xs)); }
 const why=await p.evaluate(()=>{const b=document.querySelector('.toolbar [data-go=hub]');if(!b)return 'sem botão';const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return 'tela='+__dev.ui.screen+' no ponto='+(e?e.tagName+'.'+e.className+'#'+e.id:'nada')+' overlay='+!!document.querySelector('.overlay')+' popm='+!!document.querySelector('.popm')+' pdrag='+!!document.querySelector('.pdrag')});
 await p.tap('.toolbar [data-go=hub]');await p.waitForTimeout(300);chk(await p.evaluate(()=>__dev.ui.screen==='hub'),'☰ do montador não voltou ao centro espacial ('+why+')');
 // luz lateral: a borda esquerda de um tanque fica mais escura que o meio
