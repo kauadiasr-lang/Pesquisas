@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.35.1
+
+- Foguete com visual mais profissional: casco branco ou prata por padrão, costuras finas, separadores escuros com nervuras, motores de metal com marca de calor, propulsores brancos e contornos mais leves.
+
 ## Novidades 0.35.0
 
 - Interface nova em teste (desligada por padrão; Pausa → Interface nova): centro espacial sem abas, tripulação com botão próprio, montador com um foguete aberto e lista de salvos, luz lateral nas peças.
