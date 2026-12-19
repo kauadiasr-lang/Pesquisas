@@ -27,5 +27,16 @@ chk(await p.evaluate(()=>{const e=document.querySelector('#leanmsg');return e.cl
 await p.evaluate(()=>__dev.act('pause',{dataset:{}}));await p.waitForTimeout(600);
 chk(await p.evaluate(()=>!!document.querySelector('.overlay [data-go=build]')&&!!document.querySelector('.overlay [data-go=missions]')),'pausa sem Montar/Missões');
 await p.tap('[data-act=hudmode]');await p.waitForTimeout(300);chk(await p.evaluate(()=>__dev.save.hudMode==='completa'&&!document.body.classList.contains('hudlimpa')),'não voltou para a completa');
+// padrão é a completa, também com a interface nova; a enxuta é escolha em Ajuda (Painel de voo)
+{ const c2=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'pt-BR'});await c2.addInitScript(()=>{try{localStorage.setItem('of.ui2','1')}catch(e){}});
+  const q=await c2.newPage();q.on('pageerror',e=>er.push(e.message));await q.goto(URL);await q.waitForTimeout(300);
+  await q.evaluate(()=>{const s=__dev.save;s.mode='free';s.tour=99;s.guide=99;delete s.hudMode;__dev.go('flight')});await q.waitForTimeout(900);
+  chk(await q.evaluate(()=>document.body.classList.contains('ui2')&&!document.body.classList.contains('hudlimpa')),'interface nova não começa com o painel de voo completo');
+  await q.evaluate(()=>__dev.act('pause',{dataset:{}}));await q.waitForTimeout(300);
+  chk(await q.evaluate(()=>!!document.querySelector('.overlay [data-go=hub]')&&!!document.querySelector('.overlay [data-go=build]')),'pausa (completa + interface nova) sem Centro espacial/Montar');
+  await q.evaluate(()=>{document.querySelector('.overlay [data-act=mclose]').click();__dev.go('help')});await q.waitForTimeout(300);
+  const ob=q.locator('[data-act=hudmode][data-o]');chk(await ob.count()===1&&/Completo/.test(await ob.textContent()),'Ajuda sem a opção Painel de voo');
+  await ob.tap();await q.waitForTimeout(200);chk(await q.evaluate(()=>__dev.save.hudMode==='limpa')&&/Enxuto/.test(await ob.textContent()),'opção não trocou para a enxuta');
+  await c2.close(); }
 chk(!er.length,'erros: '+er.join(' | '));
 await b.close();if(bad){console.log('leanhud: '+bad+' falha(s)');process.exit(1)}console.log('leanhud: OK')})();

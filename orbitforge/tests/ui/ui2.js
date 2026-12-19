@@ -46,7 +46,9 @@ chk(await vis('[data-act=undo]')&&await vis('[data-act=mirror]'),'Desfazer/Espel
   chk(fr.g<=fr.pal&&fr.t>=fr.rd-2,'foguete fora da área livre: '+JSON.stringify(fr));
   const n1=await p.evaluate(()=>__dev.save.designs[__dev.save.cur].parts.length), it=await p.locator('.pitem').nth(1).boundingBox();
   const cdp=await ctx.newCDPSession(p),T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+  await p.evaluate(()=>{window._fh=null;const f=()=>{const e=document.querySelector('.pdrag');if(e){const r=e.getBoundingClientRect();window._fh=[Math.max(r.width,(_fh||[0])[0]),Math.max(r.height,(_fh||[0,0])[1])];}if(!window._fstop)requestAnimationFrame(f);};window._fstop=false;requestAnimationFrame(f);});
   const x=it.x+it.width/2,y=it.y+it.height/2;await T('touchStart',x,y);for(let i=1;i<=20;i++){await T('touchMove',x-i*3,y-i*22);await p.waitForTimeout(16);}await T('touchEnd');await p.waitForTimeout(300);
+  { const fh=await p.evaluate(()=>{window._fstop=true;return window._fh}); chk(fh&&fh[0]<=110&&fh[1]<=160,'peça arrastada da paleta esticada ou sumida: '+JSON.stringify(fh)); } // o canvas pegava height:100% da regra global
   chk(await p.evaluate(n=>__dev.save.designs[__dev.save.cur].parts.length>n,n1),'arrastar da paleta com o dedo não colocou a peça'); }
 // inverter: aleta sozinha troca o lado (fa); grupo vira como espelho (posições trocam)
 { const r=await p.evaluate(()=>{const d=__dev.save.designs[__dev.save.cur];d.parts.push({pid:'fin',x:3,y:2,stage:99},{pid:'tank_s',x:20,y:0,stage:99},{pid:'tank_s',x:22,y:0,stage:99},{pid:'fin',x:24,y:0,stage:99});const n=d.parts.length;
