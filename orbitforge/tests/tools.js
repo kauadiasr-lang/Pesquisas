@@ -18,7 +18,7 @@ chk(part('grid_fin').lift > part('fin') .lift, 'aleta de grade sustenta mais que
   chk(w.events.some(e => /inflável aberto/.test(e.msg)), 'aviso de abertura'); }
 // perna telescópica: soma a tolerância de pouso
 { const w = mkw(); const a = S.launch(w, { name: 'a', parts: [mk('pod', -1, 4), mk('tank_l', -1, 0)] }), b = S.launch(w, { name: 'b', parts: [mk('pod', -1, 4), mk('tank_l', -1, 0), mk('leg_t3', 1, 0)] });
-  chk(b.legBonus > a.legBonus && Math.abs(b.legBonus - a.legBonus - 14) < 1e-6, 'perna L soma +14 m/s (' + a.legBonus + ' → ' + b.legBonus + ')'); }
+  S.setLegs(w, b, true); /* 0.33.9: o bônus só vale com as pernas abertas (botão) */ chk(b.legBonus > a.legBonus && Math.abs(b.legBonus - a.legBonus - 14) < 1e-6, 'perna L soma +14 m/s (' + a.legBonus + ' → ' + b.legBonus + ')'); }
 // perfurador: junta rocha pousado; sem energia/em pé não
 { const w = mkw(); const v = S.launch(w, { name: 'd', parts: [mk('drill_reg', -1, 0), mk('tank_l', -1, 4), mk('battery_l', -1, 8), mk('pod', -1, 10)] });
   if (!v.parts.some(p => p.def.id === 'drill_reg')) { chk(false, 'nave com perfurador montada'); } else {

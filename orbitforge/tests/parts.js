@@ -51,7 +51,7 @@ function fn(id) {
       return [best > 0, 'carrega a bateria ao sol (+' + best.toFixed(2) + ' Wh)']; }
     case 'leg': {
       if (d.drive || /wheel|track/.test(id)) { const { w, v } = mk({ name: 'r', parts: [P(id, -1 - d.w, 0), P(id, 1, 0, 99, true), P('rover_cab', -1, 0), P('battery_l', -1, 1)] }); v.charge = v.batCap; const x0 = v.surf; run(w, 300, 0.05, { rot: 0, drive: 1 }); const dx = Math.abs(v.surf - x0) * w.bodies.terra.radius; return [!v.dead && dx > 2, 'roda move o rover ' + dx.toFixed(1) + ' m em 15 s']; }
-      const go = withLegs => { const parts = [P('tank_s', -1, 1), P('pod', -1, 3)].concat(withLegs ? [P(id, 1, 0), P(id, -2, 0, 99, true)] : [P('eng_hawk', -1, 0, 1)]); const { w, v } = mk({ name: 'l', parts }), B = w.bodies.terra;
+      const go = withLegs => { const parts = [P('tank_s', -1, 1), P('pod', -1, 3)].concat(withLegs ? [P(id, 1, 0), P(id, -2, 0, 99, true)] : [P('eng_hawk', -1, 0, 1)]); const { w, v } = mk({ name: 'l', parts }), B = w.bodies.terra; if (withLegs) S.setLegs(w, v, true); // pernas só abrem pelo botão
         for (let i = 0; i < 5; i++) S.stepWorld(w, 0.02, { rot: 0 }); const r = Math.hypot(v.x, v.y); v.landed = false; v.age = 100; v.sas = 'radial'; v.x *= (r + 4) / r; v.y *= (r + 4) / r; const u = [v.x / r, v.y / r]; v.vx = -B.omega * v.y - u[0] * 9; v.vy = B.omega * v.x - u[1] * 9;
         for (let i = 0; i < 4000 && !v.dead && !v.landed; i++) S.stepWorld(w, 0.01, { rot: 0 }); return v; };
       const a = go(true); return [!a.dead, 'toque a 9 m/s com as pernas: ' + (a.dead ? 'destruída (' + a.reason + ')' : 'inteira')]; }

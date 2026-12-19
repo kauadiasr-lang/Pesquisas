@@ -2,7 +2,7 @@
 const D = require('../app/src/main/assets/www/data.js'), S = require('../app/src/main/assets/www/sim.js');
 function run(design, vy) {
   const cfg = S.buildConfig(D, []), w = S.makeWorld(cfg);
-  const v = S.launch(w, design), R = w.bodies.terra.radius;
+  const v = S.launch(w, design), R = w.bodies.terra.radius; S.setLegs(w, v, true); // 0.33.9: as pernas só abrem pelo botão
   v.landed = false; v.surf = 0; v.x = 0; v.y = R + 3; v.vx = -w.bodies.terra.omega * v.y; v.vy = -(vy || 10); v.ang = 0; v.angVel = 0;
   for (let i = 0; i < 400 && !v.dead && !v.landed; i++) S.stepWorld(w, 0.02, { rot: 0 });
   return { dead: v.dead, landed: v.landed, bonus: v.legBonus, reason: v.reason, parts: v.parts.length, events: w.events.filter(e => e.kind === 'warn').map(e => e.msg).join(';') };

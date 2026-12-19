@@ -4,7 +4,7 @@
 // e a inversão vertical não mexia na colisão (cone invertido com a ponta da colisão para cima).
 // 0.32.35: e o contrário — colisão onde não há arte (paredes invisíveis): no máximo 25% da área do contorno fora da silhueta desenhada
 // (antes: perfurador 52%, antena-espelho 58%, arpão 51%, rotor 51%, pá coletora 47%, RCS 42–50%, garra 33%…). Vigas treliçadas ficam retangulares de propósito.
-// Pernas: pousada, a nave não recolhe as pernas (a colisão conta a perna inteira; recolhida a nave parecia flutuar).
+// Pernas: só abrem pelo botão (0.33.9); pousada, a nave não recolhe as pernas (está apoiada nelas).
 const {chromium}=require('playwright');
 const URL='file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html')+'?warn=0&guide=0';
 (async()=>{const b=await chromium.launch();let bad=0;const er=[];const chk=(c,m)=>{if(!c){console.log('FAIL partfit:',m);bad++}};
@@ -49,19 +49,19 @@ chk(!tr.length,'vigas com ponta aberta: '+tr.join(' | '));
 // 2) junções (carenagem/arrasto) seguem a inversão: ogiva invertida embaixo do tanque é larga em cima
 const j=await p.evaluate(()=>{const js=__dev.Sim.joints(__dev.Sim.instParts(__dev.Sim.makeWorld(__dev.cfg),{name:'j',parts:[{pid:'tank_s',x:-1,y:2,stage:99},{pid:'cone',x:-1,y:0,stage:99,fy:1}]}));return js.map(q=>+q.wB.toFixed(2))});
 chk(j.length===1&&j[0]>1.9,'cone invertido sob o tanque deveria fazer junção larga (~2 m), deu '+JSON.stringify(j));
-// 3) pernas não recolhem com a nave pousada
+// 3) pernas (0.33.9): só abrem pelo botão. Na plataforma começam recolhidas; o botão abre (no chão a nave sobe sobre elas); pousada, não recolhem
 await p.evaluate(()=>{const s=__dev.save;s.mode='free';s.tour=99;s.guide=99;s.designs=[{name:'L',parts:[{pid:'pod',x:-1,y:4,stage:99},{pid:'tank_s',x:-1,y:2,stage:99},{pid:'leg_t1',x:-2,y:0,stage:99},{pid:'leg_t1',x:1,y:0,stage:99}]}];s.cur=0;__dev.go('flight')});
 await p.waitForTimeout(700);
-const l0=await p.evaluate(()=>{const v=__dev.F.w.active;return{landed:v.landed,lx:v.parts.filter(q=>q.def.tele).map(q=>q._lx)}});
-chk(l0.landed&&l0.lx.every(x=>x===1),'pousada na plataforma, pernas deveriam estar abertas: '+JSON.stringify(l0));
+const l0=await p.evaluate(()=>{const v=__dev.F.w.active;return{landed:v.landed,want:!!v.legsWant,lx:v.parts.filter(q=>q.def.tele).map(q=>q._lx)}});
+chk(l0.landed&&!l0.want&&l0.lx.every(x=>x===0),'na plataforma as pernas deveriam começar recolhidas: '+JSON.stringify(l0));
 const btn=await p.$('[data-act=a_legs]');chk(!!btn,'botão de pernas sumiu');
 if(btn){await btn.click();await p.waitForTimeout(1300);
- const l1=await p.evaluate(()=>{const v=__dev.F.w.active;return{want:v.legsWant,lx:v.parts.filter(q=>q.def.tele).map(q=>q._lx),toast:(document.querySelector('.toast')||{}).textContent||document.body.innerText.match(/decole para recolher/)?.[0]||''}});
- chk(l1.want!==false,'pousada, o botão recolheu as pernas (legsWant=false)');chk(l1.lx.every(x=>x===1),'pousada, a arte recolheu as pernas: '+JSON.stringify(l1.lx));
- chk(/decole/.test(l1.toast),'faltou o aviso de por que não recolhe: '+JSON.stringify(l1.toast))}
-// mesmo forçando legsWant=false, pousada a arte fica aberta
-await p.evaluate(()=>{__dev.F.w.active.legsWant=false});await p.waitForTimeout(1300);
-const l2=await p.evaluate(()=>__dev.F.w.active.parts.filter(q=>q.def.tele).map(q=>q._lx));chk(l2.every(x=>x===1),'legsWant=false pousada recolheu a arte: '+JSON.stringify(l2));
+ const l1=await p.evaluate(()=>{const v=__dev.F.w.active;return{want:v.legsWant,landed:v.landed,dead:v.dead,lx:v.parts.filter(q=>q.def.tele).map(q=>q._lx)}});
+ chk(l1.want===true&&l1.landed&&!l1.dead&&l1.lx.every(x=>x===1),'o botão deveria abrir as pernas no chão: '+JSON.stringify(l1));
+ await (await p.$('[data-act=a_legs]')).click();await p.waitForTimeout(400);
+ const l2=await p.evaluate(()=>{const v=__dev.F.w.active;return{want:v.legsWant,lx:v.parts.filter(q=>q.def.tele).map(q=>q._lx),toast:(document.querySelector('.toast')||{}).textContent||document.body.innerText.match(/decole para recolher/)?.[0]||''}});
+ chk(l2.want===true&&l2.lx.every(x=>x===1),'pousada, o botão recolheu as pernas: '+JSON.stringify(l2));
+ chk(/decole/.test(l2.toast),'faltou o aviso de por que não recolhe: '+JSON.stringify(l2.toast))}
 chk(!er.length,'erros: '+er.join(' | '));
-console.log(bad?'FAIL partfit ('+bad+')':'PASS partfit: arte dentro da colisão em todas as peças (girada e invertida), junções seguem a inversão, pernas não recolhem pousada');
+console.log(bad?'FAIL partfit ('+bad+')':'PASS partfit: arte dentro da colisão em todas as peças (girada e invertida), junções seguem a inversão, pernas só pelo botão e não recolhem pousada');
 await b.close();process.exit(bad?1:0)})();

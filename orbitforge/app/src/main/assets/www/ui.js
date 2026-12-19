@@ -757,8 +757,10 @@
       const a = w.active, Bd = w.bodies[a.body], alt = Math.hypot(a.x, a.y) - Bd.radius, rho = Sim.densityAt(Bd, alt), sp = Math.hypot(a.vx, a.vy), warp = warpLevels()[F.warpI] || 1;
       const qd = 0.5 * rho * sp * sp, heat = sp > 50 ? Math.max(clamp((a.T - 520) / 1500, 0, 1), clamp((qd - 25000) / 90000, 0, 1)) : 0; // mesmo brilho da capa de plasma desenhada
       OFAudio.update({ rcs: (F.input.tx || F.input.ty) ? 1 : (a.rcsBurn || 0), active: !F.paused && !F.over && warp <= 1.5 && !a.dead, thr: a.thrustN > 0 ? a.throttle : 0, air: clamp(rho / 1.2, 0, 1), q: qd, heat });
-      if (a.parts.some(p => p.def.id === 'leg' || p.def.tele)) { // pernas: som do atuador quando começam a abrir ou recolher (botão ou automático perto do chão)
-        const ga = Sim.groundAlt(w, a), lt = (a.landed || ga < 20) ? 1 : a.legsWant != null ? (a.legsWant ? 1 : 0) : ga < 600 ? 1 : 0;
+      if (a.parts.some(p => p.def.legDrop)) { // pernas: som do atuador quando começam a abrir ou recolher (só pelo botão)
+        const ga = Sim.groundAlt(w, a), lt = a.legsWant ? 1 : 0;
+        // dica (uma vez por nave): descendo perto do chão com as pernas recolhidas — elas não abrem sozinhas
+        if (!lt && !a.landed && ga < 1500 && ga > 30 && !a.legTip && (a.vx * a.x + a.vy * a.y) / Math.max(1, Math.hypot(a.x, a.y)) < -2) { a.legTip = true; toast('Pernas recolhidas: toque no botão das pernas antes de pousar'); }
         if (F.legV === a && F.legT != null && F.legT !== lt && warp <= 1.5) OFAudio.sfx('legs'); F.legV = a; F.legT = lt; }
     }
     if (viewA > 0) restoreView = OFStep.view(F.stp, w, viewA, viewDt);
@@ -869,7 +871,7 @@
         if (canRecall()) bt.push(['a_recall', 'Recolher foguete', false]); else if (canRecover()) bt.push(['a_recover', 'Recuperar foguete', false]);
         if (has(p => p.def.type === 'solar')) { const open = v.solarTarget !== false && v.parts.some(p => p.def.type === 'solar' && (p.ext == null ? 1 : p.ext) > 0.02); bt.push(['a_solar', open ? 'Recolher painéis' : 'Abrir painéis', false, open]); }
         if (v.landed && window.OFAstro && window.OFCrew && OFAstro.hasPod(v) && OFCrew.count() > 0) bt.push(['a_astro', 'Sair da nave', false]);
-        if (has(p => p.def.id === 'leg' || p.def.tele)) { const lo = v.landed || (v.legsWant != null ? v.legsWant : Sim.groundAlt(F.w, v) < 600); bt.push(['a_legs', lo ? 'Recolher pernas' : 'Abrir pernas', false, lo]); }
+        if (has(p => p.def.legDrop)) { const lo = !!v.legsWant; bt.push(['a_legs', lo ? 'Recolher pernas' : 'Abrir pernas', false, lo]); }
         if (has(p => p.def.type === 'rcs' && (p.def.rcsTorque || p.def.rcsThrust))) bt.push(['a_rcs', v.rcsOff ? 'Ligar RCS' : 'Desligar RCS', false, !v.rcsOff]);
         if (Sim.fairingShells(v.parts).length) bt.push(['a_fair', 'Abrir carenagem', false]);
         if (has(p => p.def.pump)) bt.push(['a_pump', v.pump ? '■ Bombeando' : 'Bombear', v.pump]);
@@ -1139,7 +1141,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.33.9 (build 205)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.33.10 (build 206)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
@@ -1342,7 +1344,7 @@
       case 'a_recall': return act('recall', t);
       case 'a_recover': { if (!canRecover()) return toast('Só dá para recuperar pousado e parado no planeta de origem'); if (career() && PAID > 0) { const g = Math.round(PAID * 0.5); save.funds += g; persist(); toast('Foguete recuperado: ' + money(g) + ' devolvidos (50%)'); } else toast('Foguete recuperado'); PAID = 0; F = null; clearFlight(); closeModal(); return go('build'); }
       case 'a_astro': { const v = F.w.active; if (!v || !v.landed) return toast('Pouse a nave primeiro'); F._zoom0 = F.zoom; F.zoom = 0.035; F.map = false; OFAstro.camDy = -0.1; OFAstro.sx = 2.8; OFAstro.camSx = 2.8; OFAstro.onEnd = () => { if (F && F._zoom0) { F.zoom = F._zoom0; F._zoom0 = 0; } OFAstro.camDy = 0; OFAstro.camSx = 0; }; OFAstro.start(); return; }
-      case 'a_legs': { const v = F.w.active; if (v) { const lo = v.landed || (v.legsWant != null ? v.legsWant : Sim.groundAlt(F.w, v) < 600); if (v.landed) { toast('Pousada, a nave se apoia nas pernas: decole para recolher'); window.OFAudio && OFAudio.sfx('deny'); return; } v.legsWant = !lo; toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); } return; }
+      case 'a_legs': { const v = F.w.active; if (v) { const lo = !!v.legsWant; if (lo && v.landed) { toast('Pousada, a nave se apoia nas pernas: decole para recolher'); window.OFAudio && OFAudio.sfx('deny'); return; } Sim.setLegs(F.w, v, !lo); toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); } return; }
       case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('solar'); } return; }
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }
       case 'a_anchor': { const v = F.w.active; if (!v) return; if (v.anchored) { v.anchored = false; toast('Âncoras soltas'); } else if (v.landed) { v.anchored = true; toast('Ancorado: sem tombar; minerando pedras'); } else toast('Só dá para ancorar pousado'); return; }

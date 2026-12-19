@@ -19,16 +19,16 @@ const it=await p.evaluate(()=>{const e=document.querySelector('.pitem[data-part=
 await p.mouse.click(it.x,it.y);await p.waitForTimeout(200);await p.mouse.move(200,230);await p.mouse.down();for(let k=1;k<=10;k++){await p.mouse.move(200,230-k*3);await p.waitForTimeout(20)}await p.mouse.up();await p.waitForTimeout(300);
 const bd=await p.evaluate(()=>({n:__dev.save.designs[__dev.save.cur].parts.length,s:window.__s}));
 ck(bd.n===it.n+1&&bd.s.includes('snap'),'peça encaixada no construtor toca "snap": '+JSON.stringify(bd)+' antes '+it.n);
-// 3) voo: painéis (servo), pernas abrindo/recolhendo sozinhas (atuador), paraquedas automático ao cair
+// 3) voo: painéis (servo), pernas pelo botão no ar (atuador; desde 0.33.9 não abrem sozinhas), paraquedas automático ao cair
 await p.evaluate(()=>{const s=__dev.save;s.designs.push({name:'S',parts:[{pid:'chute_s',x:-0.5,y:6,stage:3},{pid:'pod',x:-1,y:4},{pid:'solar',x:1,y:4},{pid:'tank_l',x:-1,y:0},{pid:'leg',x:1,y:0},{pid:'leg',x:-2,y:0}]});s.cur=s.designs.length-1;__dev.go('flight')});
 await p.waitForTimeout(900);
 await p.evaluate(()=>{window.__s=[];__dev.act('a_solar',{dataset:{}})});await p.waitForTimeout(200);
 ck(await p.evaluate(()=>window.__s.includes('solar')&&!window.__s.includes('click')),'botão dos painéis toca "solar": '+await p.evaluate(()=>JSON.stringify(window.__s)));
 await p.evaluate(()=>{window.__s=[];const F=__dev.F,a=F.w.active,B=F.w.bodies[a.body],r=Math.hypot(a.x,a.y),k=(B.radius+__dev.Sim.groundAlt(F.w,a)+2500)/r,ux=a.x/r,uy=a.y/r;
  a.landed=false;a.x=a.x*k;a.y=a.y*k;a.vx=-ux*60-B.omega*a.y;a.vy=-uy*60+B.omega*a.x});
-await p.waitForTimeout(1500);
+await p.waitForTimeout(300);await p.evaluate(()=>__dev.act('a_legs',{dataset:{}}));await p.waitForTimeout(1200);
 const fl=await p.evaluate(()=>({s:window.__s,dep:__dev.F.w.active.parts.some(q=>q.deployed)}));
-ck(fl.s.includes('legs'),'pernas recolhendo no ar tocam "legs": '+JSON.stringify(fl.s));
+ck(fl.s.includes('legs'),'botão das pernas no ar toca "legs": '+JSON.stringify(fl.s));
 ck(fl.dep&&fl.s.includes('chute'),'paraquedas abrindo sozinho toca "chute": '+JSON.stringify(fl));
 // 4) reentrada: o rugido do plasma segue o brilho desenhado (0 parado, alto rápido no ar denso)
 const h0=await p.evaluate(()=>OFAudio.debug().heat||0);

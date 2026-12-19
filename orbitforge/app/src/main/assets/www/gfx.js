@@ -827,8 +827,7 @@
     }
   }
   /** pernas de pouso abrem perto do solo (ou pousadas) e recolhem ao subir; animação suave */
-  function legExt(p, v, alt, now) { const tg = (v.landed || alt < 20) ? 1 : v.legsWant != null ? // apoiada (ou a um passo do chão) a perna fica aberta: a colisão sempre conta a perna inteira, recolhida a nave pareceria flutuar
-       (v.legsWant ? 1 : 0) : (v.landed || alt < 600) ? 1 : 0; const dt = p._lt ? Math.min(0.1, (now - p._lt) / 1000) : 0; p._lt = now; p._lx = p._lx == null ? tg : (p._lx < tg ? Math.min(tg, p._lx + dt / 0.9) : Math.max(tg, p._lx - dt / 0.9)); return Math.round(p._lx * 12) / 12; }
+  function legExt(p, v, alt, now) { const tg = v.legsWant ? 1 : 0; /* só abre pelo botão: a colisão segue o mesmo estado (recolhida, a nave apoia no motor) */ const dt = p._lt ? Math.min(0.1, (now - p._lt) / 1000) : 0; p._lt = now; p._lx = p._lx == null ? tg : (p._lx < tg ? Math.min(tg, p._lx + dt / 0.9) : Math.max(tg, p._lx - dt / 0.9)); return Math.round(p._lx * 12) / 12; }
   function vessel(c, v, toS, z, camAng, active, d, X) {
     const { Sim, w, now } = X, Bd = w.bodies[v.body], alt = Math.hypot(v.x, v.y) - Bd.radius, air = clamp(Sim.densityAt(Bd, alt) / 1.2, 0, 1);
     const s = toS(v.x, v.y); c.save(); c.translate(s[0], s[1]); c.rotate(-(v.ang - camAng)); c.scale(1 / z, -1 / z);
