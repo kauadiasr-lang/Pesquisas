@@ -34,7 +34,8 @@ public class MainActivity extends Activity {
                 DisplayCutout c = ins.getDisplayCutout();
                 if (c != null) v.setPadding(c.getSafeInsetLeft(), c.getSafeInsetTop(), c.getSafeInsetRight(), c.getSafeInsetBottom());
                 else v.setPadding(0, 0, 0, 0);
-                return ins;
+                // o recorte já virou padding aqui: o WebView não recebe de novo (senão env(safe-area-inset-top) soma a mesma altura outra vez e abre um vão no topo)
+                return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : ins.consumeDisplayCutout().consumeSystemWindowInsets();
             });
         }
         setContentView(root);

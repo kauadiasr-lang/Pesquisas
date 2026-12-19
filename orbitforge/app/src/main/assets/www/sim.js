@@ -720,7 +720,10 @@
       const [cdA] = dragAreas(w, v, B), D = q * S.dragMul * cdA; let latF = 0;
       if (sumW > 0) v.parts.forEach((p, i) => { const f = D * ws[i] / sumW, Fx = -ux * f, Fy = -uy * f; out.tau += p.lx * Fy - p.ly * Fx; latF += Fx; });
       for (const p of v.parts) {
-        if (p.deployed && p.def.type === 'chute') { const f = q * S.dragMul * (p.def.chuteArea || 0) * 1.2 * (p.infl == null ? 1 : p.infl) * (v.chuteScale || 1), Fx = -ux * f, Fy = -uy * f; out.tau += p.lx * Fy - p.ly * Fx; }
+        if (p.deployed && p.def.type === 'chute') { const f = q * S.dragMul * (p.def.chuteArea || 0) * 1.2 * (p.infl == null ? 1 : p.infl) * (v.chuteScale || 1), Fx = -ux * f, Fy = -uy * f, a = Math.hypot(p.lx, p.ly);
+          // as cordas puxam o ponto de fixação para o lado de onde vem o ar. Caindo de cabeça para baixo (fixação a jusante do CM) a força passa quase pelo CM e o torque some
+          // (equilíbrio instável, ficava em pé de cabeça para baixo): garante um mínimo para a nave virar e pender do paraquedas
+          let tq = p.lx * Fy - p.ly * Fx; if (a > 0.3 && (p.lx * -ux + p.ly * -uy) < 0) { const mn = 0.35 * f * a; if (Math.abs(tq) < mn) tq = (tq < 0 || (tq === 0 && p.lx > 0) ? -1 : 1) * mn; } out.tau += tq; }
         if (p.def.lift) {
           const odd = (p.rotK || 0) % 2 === 1, un = odd ? uy : ux, ut = odd ? ux : uy, A = p.def.w * p.def.h * p.def.lift, Fn = -q * A * un * Math.abs(ut) * 2.2;
           const Fx = odd ? 0 : Fn, Fy = odd ? Fn : 0; out.fx += Fx; out.fy += Fy; out.tau += p.lx * Fy - p.ly * Fx; latF += Fx;
@@ -1257,7 +1260,7 @@
     const rvx = v.vx + B.omega * v.y, rvy = v.vy - B.omega * v.x, vr = (rvx * v.x + rvy * v.y) / Math.hypot(v.x, v.y); // velocidade radial relativa ao ar
     for (const p of v.parts) {
       if (p.def.type !== 'chute' || p.deployed) continue;
-      const armed = p.fired || (auto && p.stage < 99); // com 'autoChutes' ligado, qualquer paraquedas com estágio abre sozinho ao cair
+      const armed = p.fired || auto; // com 'autoChutes' ligado (padrão), todo paraquedas abre sozinho ao cair, esteja num estágio ou não
       if (armed && vr < -3 && alt < (p.def.deployAlt || 5000) && densityAt(B, alt) > 0) { p.deployed = true; p.depT = w.t; w.events.push({ t: w.t, kind: 'info', msg: 'Paraquedas aberto', vid: v.id, snd: 'chute' }); }
     }
   }

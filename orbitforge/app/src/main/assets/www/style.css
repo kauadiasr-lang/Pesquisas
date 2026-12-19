@@ -643,11 +643,12 @@ body.ui2 .btn.ib{clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% 
 .u2list .item .meta{flex:1}.u2list .item.on b{color:var(--acc)}
 /* interface nova — montador: leitura compacta, trilho de ferramentas à direita, tecla de lançar, paleta em painel */
 body.ui2 #binfo{display:none}body.ui2.u2det-on #binfo{display:block;top:94px!important;left:8px!important;z-index:4;background:rgba(8,10,14,.92)}
-.u2read{position:absolute;left:8px;right:8px;top:calc(52px + env(safe-area-inset-top));height:34px;display:flex;align-items:center;gap:6px;padding:0 12px;border:0;color:#e8edf3;background:rgba(10,13,18,.86);
+/* montador: mesma referência da barra de cima (.toolbar top:6px, sem a margem do recorte; o app já afasta o WebView do recorte) */
+.u2read{position:absolute;left:8px;right:8px;top:52px;height:34px;display:flex;align-items:center;gap:6px;padding:0 12px;border:0;color:#e8edf3;background:rgba(10,13,18,.86);
   clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);z-index:3;white-space:nowrap;overflow:hidden}
 .u2read .hk-led{position:static;flex:none;margin-right:4px}.u2read span{font:600 9.5px var(--mono);letter-spacing:.1em;color:#8794a4}
 .u2read b{font:700 13px var(--mono);margin-right:8px}.u2read b.bad{color:#ff8a7a}.u2read em{margin-left:auto;font-style:normal;color:#8794a4}
-.u2rail{position:absolute;right:8px;top:calc(96px + env(safe-area-inset-top));bottom:174px;display:flex;flex-direction:row-reverse;gap:6px;z-index:3;pointer-events:none}
+.u2rail{position:absolute;right:8px;top:96px;bottom:174px;display:flex;flex-direction:row-reverse;gap:6px;z-index:3;pointer-events:none}
 .u2rail>div{display:flex;flex-direction:column;gap:5px;padding:5px;background:rgba(10,13,18,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);overflow-y:auto;scrollbar-width:none;pointer-events:auto;
   clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);align-self:flex-start;max-height:100%}
 .u2rail .rail-b{display:none}.u2rail.open .rail-b{display:grid;grid-template-columns:repeat(2,42px);grid-auto-rows:42px}
@@ -666,7 +667,7 @@ body.u2tool:not(.u2sel) .u2rail .rail-s{display:grid;grid-template-columns:42px;
 #hubg,#hubm{position:absolute;left:0;top:0;transform-origin:50% 50%}.hub-top,.hub-con{z-index:3}
 /* LANÇAR compacto no canto de cima, ao lado da leitura (fora da área do foguete) */
 body.ui2 .u2read{right:118px}
-body.ui2 .u2launch{top:calc(52px + env(safe-area-inset-top));bottom:auto;right:8px;width:104px;min-width:0;height:34px;min-height:0;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px}
+body.ui2 .u2launch{top:52px;bottom:auto;right:8px;width:104px;min-width:0;height:34px;min-height:0;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px}
 body.ui2 .u2launch .hk-n,body.ui2 .u2launch small{display:none}body.ui2 .u2launch b{font-size:14px;letter-spacing:.08em}body.ui2 .u2launch .hk-led{position:static;order:-1}
 body.ui2 .u2launch b{display:inline;margin:0}body.ui2 .u2launch .hk-led{display:inline-block;flex:none}
 body.ui2 .u2read{gap:4px;padding:0 8px}body.ui2 .u2read b{margin-right:4px;font-size:12.5px}body.ui2 .u2read span{letter-spacing:.04em}

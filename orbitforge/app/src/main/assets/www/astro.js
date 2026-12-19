@@ -246,7 +246,7 @@ function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; u
   window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') A.dir = -1; if (e.key === 'ArrowRight') A.dir = 1; if ((e.key === ' ' || e.key === 'ArrowUp') && A.on && A.phase === 'out') { e.preventDefault(); A.jump(); } }); window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A.dir = A.hold || 0; });
 }
 const $ = id => ui.querySelector('#' + id);
-A.start = function () { if (!ui) mk(); A.jt = null; A.jy = 0; A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.k = 1; A.lt = null; document.body.classList.add('astro-out'); ui.style.display = ''; };
+A.start = function () { if (!ui) mk(); A.jt = null; A.deadT = null; A.deadDone = false; A.jy = 0; A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.k = 1; A.lt = null; document.body.classList.add('astro-out'); ui.style.display = ''; };
 A.stop = function () { A.on = false; A.live = false; document.body.classList.remove('astro-out'); if (ui) ui.style.display = 'none'; };
 A.enter = function () { if (A.phase !== 'out') return; A.phase = 'entering'; A.ph0 = A.lt; A.sx0 = A.sx; A.dir = 0; A.door = 0; A.dy = 0; A.fl = 1; };
 A.exit = function () { if (A.phase !== 'in') return; A.phase = 'exiting'; A.ph0 = A.lt; A.sx = 0; A.face = 1; A.k = 1; A.door = 0; A.dy = HATCH; A.fl = 0; };
@@ -259,14 +259,17 @@ A.world = function (c, X, toS, z) {
   const pod = A.hasPod(X.v);
   // física do protótipo (andar, oxigênio)
   if (A.phase === 'out') {
-    let sp = CFG.speed * (A.o2 <= 0 ? 0.45 : 1); const js = jumpStage();
+    // sem oxigênio o astronauta morre: cai, não anda nem pula, e depois de 3 s a caminhada termina (ui tira ele da tripulação)
+    if (A.o2 <= 0 && A.deadT == null) { A.deadT = t; A.dir = 0; A.jt = null; A.jy = 0; A.jvx = 0; }
+    const dead = A.deadT != null; if (dead && !A.deadDone && t - A.deadT > 3) { A.deadDone = true; if (A.onDeath) setTimeout(A.onDeath, 0); }
+    let sp = dead ? 0 : CFG.speed; const js = jumpStage();
     if (js === 'air') { if (A.jvx == null) A.jvx = (A.dir || 0) * sp; A.jvx += ((A.dir || 0) * sp - A.jvx) * Math.min(1, dt * JUMP.airCtl); A.sx += A.jvx * dt; if (A.dir) A.face = A.dir; } // pula na direção em que andava; no ar o botão ainda guia
     else if (A.dir) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
     // cúpula da colônia: o vidro barra o astronauta; na borda fica a eclusa (botão ENTRAR NA COLÔNIA)
     A.colDoor = 0; { const B0 = X.w.bodies[X.v.body], D = X.Sim.domeOf && X.Sim.domeOf(B0); if (D) { let u = X.Sim.domeLocal(X.w, B0, X.v.x, X.v.y)[0] - A.sx * (X.Sim.groundR(X.w, B0, Math.atan2(X.v.y, X.v.x)) / B0.radius); const lim = D.w + 0.5;
       if (Math.abs(u) < D.w + 200) { if (Math.abs(u) < lim) { const s = A.colSide || (u >= 0 ? 1 : -1); A.sx += u - s * lim; u = s * lim; A.jvx = 0; } else A.colSide = u >= 0 ? 1 : -1; if (Math.abs(u) < D.w + D.door) A.colDoor = A.colSide; } } }
-    const d = Math.abs(A.sx), near = pod && d < CFG.near; A.canEnter = near;
-    if (d > CFG.safe) A.o2 = Math.max(0, A.o2 - CFG.drain * dt); else if (d < CFG.near) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
+    const d = Math.abs(A.sx), near = pod && d < CFG.near && !dead; A.canEnter = near; A.air = !!(X.w.bodies[X.v.body] || {}).breathable; // ar respirável (Terra): o traje não gasta oxigênio
+    if (dead) A.o2 = 0; else if (A.air) A.o2 = Math.min(100, A.o2 + CFG.refill * dt); else if (d > CFG.safe) A.o2 = Math.max(0, A.o2 - CFG.drain * dt); else if (d < CFG.near) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
   } else if (A.phase === 'entering') {
     const d = t - A.ph0; A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.fl = 1; A.pose = 'walk';
     if (d < 0.7) { const u = ez(d / 0.7); A.sx = A.sx0 * (1 - u); A.face = A.sx0 > 0 ? -1 : 1; A.wt += dt; A.dy = 0; A.k = 1; A.door = 0; A.alpha = 1; A.pose = 'walk'; }
@@ -291,15 +294,15 @@ A.world = function (c, X, toS, z) {
   // interface
   if (ui) { const o = Math.round(A.o2), d = Math.abs(A.sx), far = d > CFG.safe, low = A.o2 < 40, crit = A.o2 < 20;
     setShow($('as-card'), !inside, 'block'); setTxt($('as-o2'), o + '%'); const bar = $('as-bar'); bar.style.width = A.o2 + '%'; bar.style.background = crit ? '#e0574a' : low ? '#d98a3d' : '#8fc3d8';
-    setTxt($('as-st'), A.o2 <= 0 ? 'SEM OXIGÊNIO' : crit ? 'CRÍTICO' : far ? 'Oxigênio caindo' : (low && d >= CFG.near) ? 'Oxigênio baixo' : d < CFG.near ? 'Recarregando' : 'Tudo certo');
-    setTxt($('as-msg'), far ? 'Longe da nave: volte para recarregar' : (d < CFG.near && A.phase === 'out' ? 'Perto da nave' : ''));
+    setTxt($('as-st'), A.deadT != null ? 'MORREU SEM OXIGÊNIO' : A.air ? 'Ar respirável' : A.o2 <= 0 ? 'SEM OXIGÊNIO' : crit ? 'CRÍTICO' : far ? 'Oxigênio caindo' : (low && d >= CFG.near) ? 'Oxigênio baixo' : d < CFG.near ? 'Recarregando' : 'Tudo certo');
+    setTxt($('as-msg'), A.deadT != null ? 'O traje ficou sem ar.' : A.air ? '' : far ? 'Longe da nave: volte para recarregar' : (d < CFG.near && A.phase === 'out' ? 'Perto da nave' : ''));
     $('as-card').style.borderColor = crit ? '#e0574a' : low ? '#d98a3d' : '#232b35';
-    setShow($('as-pill'), !inside && d > 6, 'block'); setTxt($('as-pill'), (A.sx > 0 ? '◀ ' : '▶ ') + 'Nave ' + Math.round(d) + ' m');
-    const jb = $('as-j'); setShow(jb, !inside, 'flex'); jb.disabled = A.o2 <= 0 || A.jt != null;
+    setShow($('as-pill'), !inside && d > 6 && A.deadT == null, 'block'); setTxt($('as-pill'), (A.sx > 0 ? '◀ ' : '▶ ') + 'Nave ' + Math.round(d) + ' m');
+    const jb = $('as-j'); setShow(jb, !inside && A.deadT == null, 'flex'); jb.disabled = A.o2 <= 0 || A.jt != null;
     const act = $('as-act'); const showAct = (A.phase === 'out' && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); setShow($('as-end'), A.phase === 'in', 'flex'); act.classList.toggle('in', A.phase === 'in'); act.classList.toggle('up', showAct && A.phase === 'out');
-    setShow($('as-col'), A.phase === 'out' && !!A.colDoor, 'flex');
-    setShow($('as-l'), !inside, 'flex'); setShow($('as-r'), !inside, 'flex');
-    setShow($('as-hint'), A.phase === 'out' && !A.canEnter && !A.colDoor && !far && d >= CFG.near, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
+    setShow($('as-col'), A.phase === 'out' && !!A.colDoor && A.deadT == null, 'flex');
+    setShow($('as-l'), !inside && A.deadT == null, 'flex'); setShow($('as-r'), !inside && A.deadT == null, 'flex');
+    setShow($('as-hint'), A.phase === 'out' && A.deadT == null && !A.canEnter && !A.colDoor && !far && d >= CFG.near, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
   }
   if (A.door > 0.001) place(c, X, toS, z, 0, c2 => { c2.translate(0, HATCH); const w = 0.72, h = 0.95; c2.lineJoin = 'round'; c2.strokeStyle = OL; c2.lineWidth = 0.06;
     c2.fillStyle = '#f7d9a0'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, w, h, 0.2); c2.fill(); c2.stroke(); // interior aceso
@@ -307,6 +310,7 @@ A.world = function (c, X, toS, z) {
   if (A.k <= 0.001) return;
   const js = jumpStage(), jtp = js === 'crouch' ? 0.3 * A.jt / JUMP.crouch : js === 'land' ? 1.05 + 0.65 * Math.min(1, (A.jt - JUMP.crouch - A.jT) / JUMP.land) : 0; // agacha e amortece com a pose 'jump'; no ar, braços para cima
   const pose = A.phase === 'out' ? (js === 'air' ? 'air' : js ? 'jump' : (A.dir && A.o2 > 0) ? 'walk' : 'idle') : (A.pose || 'idle'), st = A.phase === 'out' && A.o2 <= 0 ? 'sit' : pose, mood = A.phase === 'out' ? (A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : undefined) : (A.mood || 'happy');
-  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, A.dy || 0); c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : st === 'jump' ? jtp : t + 1.1, { spec: SPEC.pil, mood, lift: A.phase === 'out' && A.jy ? A.jy / (HM * A.k) : 0 }); });
+  const fall = A.phase === 'out' && A.deadT != null ? ez(Math.min(1, (t - A.deadT) / 0.6)) : 0; // morto: tomba de lado
+  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, A.dy || 0); if (fall) { c2.translate(0, 0.28 * fall); c2.rotate(-A.face * fall * Math.PI / 2); } /* deitado sobre o chão, não enterrado */ c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : st === 'jump' ? jtp : t + 1.1, { spec: SPEC.pil, mood, lift: A.phase === 'out' && A.jy ? A.jy / (HM * A.k) : 0 }); });
 };
 })();

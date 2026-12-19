@@ -14,6 +14,13 @@ check(a.opened && a.landed && !a.dead && a.finite, 'paraquedas armado abre e a c
 check(b.opened && b.landed && !b.dead, 'paraquedas com estágio abre sozinho mesmo sem apertar ESTÁGIO');
 check(a.closedAfter && b.closedAfter, 'ao pousar o paraquedas fecha (deployed=false)');
 check(c.dead, 'sem paraquedas a queda é fatal');
+{ const off = drop(pod.concat([{ pid: 'chute', x: -1, y: 4, stage: 99 }]), false); check(off.opened && off.landed && !off.dead, 'paraquedas fora dos estágios também abre sozinho (abertura automática ligada)'); }
+{ // cai de cabeça para baixo, exatamente na vertical: as cordas viram a nave (antes a força passava pelo CM e ela ficava em pé de ponta-cabeça)
+  const w = S.makeWorld(cfg), v = S.launch(w, { name: 'inv', parts: pod.concat([{ pid: 'chute', x: -1, y: 4, stage: 1 }]) }), T = w.bodies.terra;
+  v.landed = false; v.x = T.radius + 4000; v.y = 0; v.vx = 0; v.vy = 0; v.ang = Math.PI / 2; v.angVel = 0; v.age = 10; v.sas = 'off'; S.stage(w, v);
+  for (let i = 0; i < 400 && !v.landed && !v.dead; i++) S.stepWorld(w, 0.05, { rot: 0 });
+  const tilt = Math.abs(Math.atan2(Math.sin(v.ang + Math.PI / 2), Math.cos(v.ang + Math.PI / 2))) * 180 / Math.PI;
+  check(tilt < 20, 'de cabeça para baixo exata, o paraquedas vira a nave em 20 s (inclinação ' + tilt.toFixed(0) + '°)'); }
 const big = drop(D.designs[1].parts, true, -Math.PI / 2); // cai de cauda (nariz para cima), paraquedas no topo
 const big_ = big; console.log(JSON.stringify(big)); check(big.opened && big.landed && !big.dead && big.finite, 'Foguete Beta com paraquedas grande pousa');
 process.exit(ok ? 0 : 1);

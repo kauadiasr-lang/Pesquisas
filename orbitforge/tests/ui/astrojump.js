@@ -29,7 +29,7 @@ chk(await p.evaluate(()=>OFAstro.jt!=null),'espaço não pulou');
 await p.evaluate(()=>{OFAstro.o2=0;OFAstro.jt=null});await p.waitForTimeout(50);
 await p.keyboard.press('Space');await p.waitForTimeout(50);
 chk(await p.evaluate(()=>OFAstro.jt===null),'pulou sem oxigênio');
-await p.evaluate(()=>{OFAstro.o2=100;OFAstro.jt=null;OFAstro.sx=-3});await p.waitForTimeout(80);
+await p.evaluate(()=>{OFAstro.o2=100;OFAstro.deadT=null;OFAstro.deadDone=false;OFAstro.jt=null;OFAstro.sx=-3});// sem oxigênio ele morre (astrodeath); aqui só revive para seguir testando o puloawait p.waitForTimeout(80);
 const x0=await p.evaluate(()=>{OFAstro.dir=1;OFAstro.hold=1;return OFAstro.sx});await p.waitForTimeout(150);await p.evaluate(()=>OFAstro.jump());
 await p.waitForTimeout(plan.lu.T*1000+400);const x1=await p.evaluate(()=>{const s=OFAstro.sx;OFAstro.dir=0;OFAstro.hold=0;return s});
 // andando a 1,6 m/s por ~3,7 s no ar + o controle no ar: avança bem mais que parado

@@ -40,7 +40,7 @@
       { id: 'vulc', name: 'Vulcano', parent: 'sol', radius: 380000, surfaceG: 6.2, rotPeriod: 40000, kind: 'Planeta rochoso quente',
         atmo: { height: 0, density0: 0, scaleHeight: 1 },
         colors: { ground: '#7a5a4a', ground2: '#c0562a', sky: '#000000', atmo: '#000000' }, orbit: { a: 4500000000, phase: 2.4 } },
-      { id: 'terra', name: 'Terra', parent: 'sol', radius: 600000, surfaceG: 9.8, rotPeriod: 21600, kind: 'Planeta natal',
+      { id: 'terra', name: 'Terra', parent: 'sol', radius: 600000, surfaceG: 9.8, rotPeriod: 21600, breathable: true, kind: 'Planeta natal',
         atmo: { height: 45000, density0: 1.2, scaleHeight: 7000 },
         colors: { ground: '#566040', ground2: '#353b26', sky: '#3c6a9c', atmo: '#8fb0d4' }, orbit: { a: 10000000000, phase: 0.6 } },
       { id: 'luna', name: 'Luna', parent: 'terra', radius: 170000, surfaceG: 1.62, rotPeriod: 0,
