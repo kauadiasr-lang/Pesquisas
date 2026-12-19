@@ -585,3 +585,21 @@ body[data-scr=flight] #nf{top:34%;top:max(34%,224px)}
 .scrlist{list-style:none;padding:0;margin:6px 0;text-align:center}
 .scrlist li{margin:2px 0}
 #menu .mn-ta{min-height:140px;resize:vertical;font:12px/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all}
+
+/* interface de voo enxuta (teste 0.34): sem abas, poucos botões, 2 números grandes, avisos no meio da tela */
+body.hudlimpa #nav{display:none}
+body.hudlimpa #ctl{background:none;border:0;box-shadow:none;max-width:none!important;top:calc(6px + env(safe-area-inset-top))!important}
+body.hudlimpa #bnode,body.hudlimpa #binf{display:none!important}
+body.hudlimpa .hud.leanhud{left:auto;right:12px;top:calc(56px + env(safe-area-inset-top));width:auto;max-width:none}
+body.hudlimpa .hud .lean{pointer-events:auto;display:flex;flex-direction:column;gap:8px;align-items:flex-end;text-align:right;cursor:pointer}
+body.hudlimpa .hud .lean span{display:block;font:600 11px system-ui;letter-spacing:.14em;color:#d4deec;text-shadow:0 1px 3px #000,0 0 2px #000}
+body.hudlimpa .hud .lean b{display:block;font:700 21px system-ui;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000;font-variant-numeric:tabular-nums}
+body.hudlimpa .hud .lean .lw{font:700 13px system-ui;color:var(--acc);text-shadow:0 1px 3px #000}
+#leanless{display:none;position:absolute;left:8px;top:calc(52px + env(safe-area-inset-top))}
+body.hudlimpa.hudfull #leanless{display:block}
+body.hudlimpa .hud:not(.leanhud){top:calc(100px + env(safe-area-inset-top))}
+#leanmsg{position:absolute;left:50%;top:30%;transform:translate(-50%,-6px);max-width:84%;text-align:center;font:700 18px system-ui;color:#fff;text-shadow:0 2px 6px #000,0 0 3px #000;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;z-index:5}
+#leanmsg.show{opacity:1;transform:translate(-50%,0)}
+body:not(.hudlimpa) #leanmsg{display:none}
+body.hudlimpa .hud .msgs:not(.ctgt){display:none}
+body.hudlimpa #coach{background:none;border:0;box-shadow:none;font:600 17px system-ui;color:#fff;text-shadow:0 2px 6px #000,0 0 3px #000;max-width:86%;text-align:center}

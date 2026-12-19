@@ -91,4 +91,5 @@ wl
 smokeorbit
 astrojump
 projdel
+leanhud
 mk
