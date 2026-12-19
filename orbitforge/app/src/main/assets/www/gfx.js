@@ -1162,20 +1162,27 @@
   const TEXKIND = { terra: 'terra', rusta: 'dust', nix: 'dust', luna: 'rock', mira: 'rock', foba: 'rock', dimo: 'rock', cinza: 'volc', vulc: 'lava', jovo: 'gas', glacia: 'gas', gelo: 'ice', nevo: 'ice', eos: 'ice', titan: 'haze', sol: 'star' };
   /** textura quadrada (disco inteiro, projeção ortográfica de uma esfera) para cada corpo; null onde não há canvas ou o corpo é desconhecido */
   function planetTex(b) {
-    const id = b.id, kind = TEXKIND[id]; if (!kind) return null;
+    const id = b.id; if (!TEXKIND[id]) return null;
     if (TEXC.has(id)) return TEXC.get(id); if (typeof document === 'undefined') return null;
-    const S = 288, cv = document.createElement('canvas'); cv.width = cv.height = S; const k = cv.getContext('2d'), im = k.createImageData(S, S), D = im.data;
+    const j = texJob(b, 288); j.step(1e9); TEXC.set(id, j.cv); return j.cv;
+  }
+  /** textura do planeta em S×S, feita linha a linha: step(ms) trabalha até ms milissegundos e diz se acabou (versão grande sem travar a tela) */
+  function texJob(b, S) {
+    const id = b.id, kind = TEXKIND[id]; if (!kind || typeof document === 'undefined') return null;
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; const k = cv.getContext('2d'), im = k.createImageData(S, S), D = im.data;
+    const ex = S > 400 ? 2 : 0; // textura grande: mais oitavas de detalhe no relevo e nas nuvens (a de 288 px fica idêntica)
     const sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 997, G = hexRgb(b.colors.ground || '#999'), G2 = hexRgb(b.colors.ground2 || '#666'), dk = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
     const cr = (px, py, pz, sc) => { // crateras: ruído celular barato (distância ao ponto de grade mais próximo, em raios)
       const X = px * sc, Y = py * sc, Z = pz * sc, xi = Math.floor(X), yi = Math.floor(Y), zi = Math.floor(Z); let best = 9;
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let q = -1; q <= 1; q++) { const hx = xi + i, hy = yi + j, hz = zi + q; if (ihash(hx, hy, hz, sd + 7) > 0.55) continue; const cx = hx + ihash(hx, hy, hz, sd + 3), cy = hy + ihash(hx, hy, hz, sd + 4), cz = hz + ihash(hx, hy, hz, sd + 5), r0 = 0.12 + 0.3 * ihash(hx, hy, hz, sd + 6), dd = Math.hypot(X - cx, Y - cy, Z - cz) / r0; if (dd < best) best = dd; }
       return best; };
     const craterShade = (col, c2) => { if (c2 < 1.15) { const t = c2 < 0.82 ? 1 - c2 / 0.82 : 0; col = lerpC(col, dk(col, 0.7), t * 0.55); if (c2 > 0.82 && c2 < 1.12) col = lerpC(col, [240, 238, 230], (1 - Math.abs(c2 - 0.97) / 0.15) * 0.4); } return col; };
-    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+    let row = 0;
+    const doRow = py => { for (let px = 0; px < S; px++) {
       const u = (px + 0.5) / S * 2 - 1, v = (py + 0.5) / S * 2 - 1, rr = u * u + v * v; if (rr >= 1) continue;
       const z = Math.sqrt(1 - rr), X = u * 1.6 + sd, Y = v * 1.6, Z = z * 1.6, lat = Math.abs(v); let col, o = (py * S + px) * 4;
       if (kind === 'terra') {
-        const n = fbm3(X * 1.25, Y * 1.25, Z * 1.25, sd, 5), sea = 0.5;
+        const n = fbm3(X * 1.25, Y * 1.25, Z * 1.25, sd, 5 + ex), sea = 0.5;
         if (n < sea) { const dp = sstp(0, 0.2, sea - n); col = lerpC([60, 160, 185], [14, 44, 92], Math.pow(dp, 0.7)); col = lerpC(col, [30, 84, 140], 0.25 * dp); }
         else {
           const e = n - sea, m = fbm3(X * 2.4 + 9, Y * 2.4, Z * 2.4, sd + 5, 4), dry = sstp(0.5, 0.35, m) * (1 - sstp(0.55, 0.95, lat));
@@ -1184,7 +1191,7 @@
           col = lerpC(col, [226, 214, 160], (1 - sstp(0.0, 0.025, e)) * 0.7);
         }
         const ice = sstp(0.8, 0.93, lat + (fbm3(X * 3, Y * 3, Z * 3, sd + 9, 3) - 0.5) * 0.18); col = lerpC(col, [240, 247, 252], ice);
-        const cl = fbm3(X * 1.9 + 4, Y * 3.6, Z * 1.9 - 3, sd + 21, 5); col = lerpC(col, [255, 255, 255], sstp(0.5, 0.74, cl) * 0.92);
+        const cl = fbm3(X * 1.9 + 4, Y * 3.6, Z * 1.9 - 3, sd + 21, 5 + ex); col = lerpC(col, [255, 255, 255], sstp(0.5, 0.74, cl) * 0.92);
       } else if (kind === 'dust') {
         const n = fbm3(X * 1.4, Y * 1.4, Z * 1.4, sd, 5), d2 = fbm3(X * 7, Y * 2, Z * 7, sd + 5, 3);
         col = lerpC(G2, G, sstp(0.35, 0.65, n)); col = lerpC(col, dk(G2, 0.55), sstp(0.55, 0.3, n) * 0.55); col = lerpC(col, lerpC(G, [255, 220, 170], 0.45), sstp(0.5, 0.75, d2) * 0.35);
@@ -1218,9 +1225,9 @@
         const gn = fbm3(X * 9, Y * 9, Z * 9, sd, 3), sp = sstp(0.66, 0.8, fbm3(X * 1.3, Y * 1.3, Z * 1.3, sd + 5, 3));
         col = lerpC(lerpC(G2, G, 0.55), [255, 250, 205], sstp(0.35, 0.8, gn) * 0.7); col = lerpC(col, [120, 44, 10], sp * 0.8); col = lerpC(col, [255, 255, 235], sstp(0.5, 0, rr) * 0.35);
       }
-      const edge = sstp(1, 0.985, Math.sqrt(rr)); D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255 * edge;
-    }
-    k.putImageData(im, 0, 0); TEXC.set(id, cv); return cv;
+      const edge = sstp(1, S === 288 ? 0.985 : 1 - 4.32 / S, Math.sqrt(rr)); D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255 * edge;
+    } };
+    return { cv, step(ms) { const t0 = performance.now(); while (row < S) { doRow(row++); if (performance.now() - t0 > ms) break; } if (row >= S) { k.putImageData(im, 0, 0); return true; } return false; } };
   }
   function planetFeatures(c, b, x, y, r, d, lx, ly, rot) {
     if (r < 9 * d) return; const G = b.colors.ground || '#888', G2 = b.colors.ground2 || shade(G, -0.3), id = b.id, sd = [...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 1000;
@@ -1491,5 +1498,5 @@
     c.restore();
   }
 
-  root.OFGfx = { setLight: b => { LIGHT = !!b; }, clearArt: () => ART.clear(), mergeRuns, planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, skirtPair, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
+  root.OFGfx = { setLight: b => { LIGHT = !!b; }, clearArt: () => ART.clear(), mergeRuns, planetTex, texJob, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, skirtPair, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);

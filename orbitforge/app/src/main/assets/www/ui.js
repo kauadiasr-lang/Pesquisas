@@ -192,119 +192,54 @@
     drawHub();
   }
   // Nuvens realistas: ruído fractal + luz do sol calculada pela densidade (sombra própria), geradas uma vez e guardadas.
-  const HUBSKY = { key: '', cv: null };
-  function hubSky(W, H, seed) {
-    const key = W + 'x' + H; if (HUBSKY.key === key) return HUBSKY.cv; HUBSKY.key = key;
-    const S = 0.5, w = Math.ceil(W * S), h = Math.ceil(H * 0.78 * S); // meia resolução, ampliada com suavização
-    let st = seed >>> 0 || 7; const rnd = () => { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
-    const N = 128, grid = new Float32Array(N * N); for (let i = 0; i < grid.length; i++) grid[i] = rnd();
-    const sm = t => t * t * (3 - 2 * t);
-    const noise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi), a = xi & 127, b = yi & 127, a1 = (a + 1) & 127, b1 = (b + 1) & 127;
-      const v00 = grid[b * N + a], v10 = grid[b * N + a1], v01 = grid[b1 * N + a], v11 = grid[b1 * N + a1]; return (v00 + (v10 - v00) * fx) + ((v01 + (v11 - v01) * fx) - (v00 + (v10 - v00) * fx)) * fy; };
-    const fbm = (x, y, o) => { let s = 0, amp = 0.5, f = 1; for (let i = 0; i < o; i++) { s += amp * noise(x * f, y * f); f *= 2.03; amp *= 0.5; } return s; };
-    // cúmulos: centro (x,y em fração da tela), largura, altura; base reta em y
-    const U = Math.min(W, H * 0.62) * S;
-    const cl = [[0.2, 0.3, 1.0, 0.55], [0.82, 0.37, 1.15, 0.62], [0.55, 0.2, 0.55, 0.3], [0.93, 0.58, 0.55, 0.22], [0.08, 0.6, 0.45, 0.18]]
-      .map(([x, y, cw, chh]) => ({ x: x * w, y: y * h / 0.78, rw: cw * U * 0.42, rh: chh * U * 0.42, far: y > 0.5 }));
-    const dens = new Float32Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      let d = 0;
-      for (const c of cl) { const dx = (x - c.x) / c.rw, dy = (y - c.y) / c.rh; if (dx * dx + dy * dy > 4) continue;
-        const up = dy < 0 ? dy * (0.85 + 0.5 * fbm(x * 0.03 + 9, 3.1, 3)) : dy * 2.6; // topo em couve-flor, base achatada
-        let e = 1 - (dx * dx + up * up); if (e <= -0.4) continue;
-        const n = fbm(x / (U * 0.09), y / (U * 0.09), 5); e += (n - 0.5) * 1.5; d = Math.max(d, e * (c.far ? 0.6 : 1)); }
-      // fiapos altos (cirros): faixas esticadas e fracas
-      const ci = fbm(x / (U * 0.5) + 30, y / (U * 0.05), 4) - 0.56; if (y < h * 0.3 && ci > 0) d = Math.max(d, ci * 1.4 * (1 - y / (h * 0.3)));
-      dens[y * w + x] = d;
+  // ── fundo do centro espacial: a Terra vista do espaço (mesma textura do jogo, em alta resolução) ──
+  const HUBE = { size: 0, cv: null, job: null, stars: null, sk: '' };
+  /** textura grande da Terra: sai a pequena na hora; a do tamanho da tela é feita em fatias de ~12 ms e troca sozinha */
+  function hubEarthTex(b, px) {
+    const S = Math.max(288, Math.min(1600, Math.ceil(px / 32) * 32));
+    if (HUBE.size !== S) { HUBE.size = S; HUBE.cv = null; HUBE.job = null; }
+    if (!HUBE.cv && !HUBE.job && S > 288 && window.OFGfx && OFGfx.texJob) {
+      const job = HUBE.job = OFGfx.texJob(b, S);
+      if (job) { const tick = () => { if (HUBE.job !== job) return; if (job.step(12)) { HUBE.cv = job.cv; HUBE.job = null; if (ui.screen === 'hub' && document.getElementById('hubc')) drawHub(); } else setTimeout(tick, 4); }; setTimeout(tick, 30); }
     }
-    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), px = img.data;
-    const lx = -0.75, ly = -0.66; // o sol vem de cima, à esquerda
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const d = dens[y * w + x]; if (d <= 0) continue;
-      let acc = 0; for (let k = 1; k <= 7; k++) { const sx = Math.round(x + lx * k * 2.2), sy = Math.round(y + ly * k * 2.2); if (sx >= 0 && sy >= 0 && sx < w && sy < h) acc += Math.max(0, dens[sy * w + sx]); }
-      const lit = Math.exp(-acc * 0.55), a = Math.min(1, d / 0.35);
-      const edge = (1 - a) * 0.25; // borda fina recebe luz por trás
-      const L = Math.min(1, 0.52 + 0.5 * lit + edge);
-      const i = (y * w + x) * 4; // sombra azulada-cinza; luz levemente quente
-      px[i] = 150 + 105 * L + 6 * lit; px[i + 1] = 162 + 93 * L; px[i + 2] = 186 + 69 * L - 6 * lit; px[i + 3] = 255 * a * a * (3 - 2 * a);
-    }
-    ctx.putImageData(img, 0, 0); HUBSKY.cv = cv; return cv;
+    return HUBE.cv || (window.OFGfx && OFGfx.planetTex(b));
   }
-  function hubSkyDraw(c, W, H) {
-    let g = c.createLinearGradient(0, 0, 0, H * 0.76); g.addColorStop(0, '#1f58a8'); g.addColorStop(0.45, '#4f8fd6'); g.addColorStop(0.85, '#a9cdec'); g.addColorStop(1, '#dce9f2'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    g = c.createRadialGradient(W * 0.05, H * 0.02, 0, W * 0.05, H * 0.02, H * 0.55); g.addColorStop(0, 'rgba(255,248,225,.55)'); g.addColorStop(1, 'rgba(255,248,225,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); // brilho do sol
-    const cv = hubSky(W, H, 20240917); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, W, H * 0.78);
-    g = c.createLinearGradient(0, H * 0.6, 0, H * 0.75); g.addColorStop(0, 'rgba(220,233,242,0)'); g.addColorStop(1, 'rgba(220,233,242,.7)'); c.fillStyle = g; c.fillRect(0, H * 0.6, W, H * 0.15); // névoa no horizonte
-  }
-  // Morros ao fundo e gramado (cores lisas)
-  function hubLandDraw(c, W, H, gy) {
-    c.fillStyle = '#7fa58a'; c.beginPath(); c.moveTo(0, gy); c.quadraticCurveTo(W * 0.25, gy - H * 0.07, W * 0.5, gy - H * 0.02); c.quadraticCurveTo(W * 0.8, gy - H * 0.09, W, gy - H * 0.03); c.lineTo(W, gy); c.fill();
-    const g = c.createLinearGradient(0, gy, 0, H); g.addColorStop(0, '#5b7a44'); g.addColorStop(1, '#2f4527'); c.fillStyle = g; c.fillRect(0, gy, W, H - gy);
-  }
-  // Complexo de montagem (desenho próprio): prédio grande ao fundo, fachada de chapas com luz do sol à esquerda,
-  // portão vertical alto, logotipo pintado na parede, anexo de vidro que reflete o céu e névoa de distância.
-  function hubCampus(c, W, H, gy) {
-    const u = Math.min(W, H * 0.62) / 390;
-    let st = 5150; const rn = () => { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
-    const lin = (x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); for (const [o, col] of stops) g.addColorStop(o, col); return g; };
-    const bx = W * 0.025, bw = W * 0.4, bh = H * 0.27, by = gy - bh, sd = 14 * u; // sd: lado em sombra à direita
-    // lado direito (na sombra) e frente
-    c.fillStyle = lin(0, by, 0, gy, [[0, '#9aa3ac'], [1, '#7d868f']]); c.beginPath(); c.moveTo(bx + bw, by); c.lineTo(bx + bw + sd, by + sd * 0.35); c.lineTo(bx + bw + sd, gy); c.lineTo(bx + bw, gy); c.fill();
-    c.fillStyle = lin(bx, 0, bx + bw, 0, [[0, '#eef0f1'], [0.55, '#dde1e4'], [1, '#c9ced3']]); c.fillRect(bx, by, bw, bh);
-    // chapas: faixas horizontais finas + leve variação por painel
-    for (let y = by + 3 * u; y < gy; y += 3.2 * u) { c.fillStyle = 'rgba(70,80,90,.07)'; c.fillRect(bx, y, bw, 0.8 * u); }
-    for (let i = 0; i < 40; i++) { const x = bx + rn() * bw, y0 = by + rn() * bh * 0.3, l = (10 + rn() * 60) * u; c.fillStyle = lin(0, y0, 0, y0 + l, [[0, 'rgba(90,92,95,.1)'], [1, 'rgba(90,92,95,0)']]); c.fillRect(x, y0, (0.8 + rn() * 1.5) * u, l); } // escorridos de chuva
-    c.fillStyle = lin(0, by, 0, gy, [[0, 'rgba(255,255,255,.1)'], [0.7, 'rgba(80,75,70,0)'], [1, 'rgba(80,75,70,.14)']]); c.fillRect(bx, by, bw, bh);
-    for (let x = bx + bw / 6; x < bx + bw - 1; x += bw / 6) { c.fillStyle = 'rgba(70,80,90,.12)'; c.fillRect(x, by, 1 * u, bh); } // juntas verticais
-    // platibanda (borda do teto) e máquinas no teto
-    c.fillStyle = '#f6f7f8'; c.fillRect(bx - 1 * u, by - 3 * u, bw + 2 * u, 3 * u); c.fillStyle = '#a7afb6'; c.fillRect(bx - 1 * u, by, bw + 2 * u, 1 * u);
-    for (const [fx, w2, h2] of [[0.12, 0.1, 6], [0.27, 0.07, 4.5], [0.7, 0.12, 7]]) { const X = bx + bw * fx, Y = by - 3 * u - h2 * u; c.fillStyle = lin(X, 0, X + bw * w2, 0, [[0, '#d9dde0'], [1, '#a9b1b8']]); c.fillRect(X, Y, bw * w2, h2 * u); c.fillStyle = 'rgba(60,70,80,.25)'; for (let k = 1; k < 4; k++) c.fillRect(X + k * bw * w2 / 4, Y + 1 * u, 0.7 * u, h2 * u - 2 * u); }
-    const mx = bx + bw * 0.9, mt = by - 34 * u; c.strokeStyle = '#7a838c'; c.lineWidth = 1.2 * u; c.beginPath(); c.moveTo(mx, by - 3 * u); c.lineTo(mx, mt); c.moveTo(mx - 4 * u, mt + 8 * u); c.lineTo(mx + 4 * u, mt + 8 * u); c.stroke();
-    c.fillStyle = 'rgba(255,70,60,.22)'; c.beginPath(); c.arc(mx, mt, 4 * u, 0, 7); c.fill(); c.fillStyle = '#ff4a3d'; c.beginPath(); c.arc(mx, mt, 1.5 * u, 0, 7); c.fill();
-    // portão vertical alto (painéis, trilho e faixa de aviso)
-    const dw = bw * 0.22, dx0 = bx + bw * 0.56, dt = by + bh * 0.16;
-    c.fillStyle = '#b9c0c6'; c.fillRect(dx0 - 2.5 * u, dt - 2.5 * u, dw + 5 * u, gy - dt + 2.5 * u);
-    c.fillStyle = lin(dx0, 0, dx0 + dw, 0, [[0, '#5f6a74'], [0.3, '#7c8792'], [1, '#56606a']]); c.fillRect(dx0, dt, dw, gy - dt);
-    for (let y = dt + 7 * u; y < gy; y += 7 * u) { c.fillStyle = 'rgba(20,25,30,.28)'; c.fillRect(dx0, y, dw, 0.9 * u); c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(dx0, y + 0.9 * u, dw, 0.6 * u); }
-    c.fillStyle = 'rgba(20,25,30,.3)'; c.fillRect(dx0 + dw / 2 - 0.5 * u, dt, 1 * u, gy - dt);
-    c.save(); c.beginPath(); c.rect(dx0, gy - 4 * u, dw, 4 * u); c.clip(); c.fillStyle = '#23272b'; c.fillRect(dx0, gy - 4 * u, dw, 4 * u); c.fillStyle = '#d8a93a'; for (let x = dx0 - 6 * u; x < dx0 + dw; x += 6 * u) { c.beginPath(); c.moveTo(x, gy); c.lineTo(x + 3 * u, gy); c.lineTo(x + 7 * u, gy - 4 * u); c.lineTo(x + 4 * u, gy - 4 * u); c.fill(); } c.restore();
-    // logotipo pintado na parede (à esquerda do portão)
-    const lx = bx + bw * 0.08, ly = by + bh * 0.2, R = bh * 0.09;
-    c.strokeStyle = 'rgba(28,52,88,.9)'; c.lineWidth = 2.2 * u; c.beginPath(); c.ellipse(lx + R, ly + R, R * 1.25, R * 0.45, -0.35, 0, 7); c.stroke();
-    c.fillStyle = 'rgba(28,52,88,.92)'; c.beginPath(); c.arc(lx + R, ly + R, R * 0.6, 0, 7); c.fill(); c.fillStyle = '#c9952e'; c.beginPath(); c.arc(lx + R * 2.1, ly + R * 0.55, R * 0.18, 0, 7); c.fill();
-    c.fillStyle = 'rgba(28,52,88,.92)'; c.font = `800 ${Math.round(bh * 0.06)}px system-ui,sans-serif`; c.textAlign = 'left'; c.textBaseline = 'top';
-    c.fillText('ORBIT', lx, ly + R * 2.4, bw * 0.4); c.fillText('FORGE', lx, ly + R * 2.4 + bh * 0.07, bw * 0.4);
-    // anexo de vidro (escritórios) à direita, refletindo o céu
-    const ax = bx + bw * 0.03, aw = bw * 0.46, ah = H * 0.07, ay = gy - ah; // anexo na frente, embaixo à esquerda
-    c.fillStyle = 'rgba(30,35,40,.18)'; c.fillRect(ax + aw, ay + 2 * u, 4 * u, ah - 2 * u);
-    c.fillStyle = '#e4e7ea'; c.fillRect(ax, ay - 3 * u, aw, 3 * u);
-    c.fillStyle = lin(0, ay, 0, gy, [[0, '#b9d6ee'], [0.45, '#7fa8cf'], [1, '#3e5d7c']]); c.fillRect(ax, ay, aw, ah);
-    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(ax + aw * 0.15, ay); c.lineTo(ax + aw * 0.4, ay); c.lineTo(ax + aw * 0.2, gy); c.lineTo(ax - aw * 0.05, gy); c.fill(); // reflexo
-    c.fillStyle = 'rgba(50,60,70,.55)'; for (let x = ax; x <= ax + aw; x += aw / 6) c.fillRect(x, ay, 0.9 * u, ah); for (let y = ay; y < gy; y += ah / 3) c.fillRect(ax, y, aw, 0.9 * u);
-    // névoa de distância sobre o conjunto + sombra suave na base
-    c.fillStyle = 'rgba(200,220,236,.16)'; c.fillRect(bx, by - 3 * u, bw, bh + 3 * u); c.beginPath(); c.moveTo(bx + bw, by); c.lineTo(bx + bw + sd, by + sd * 0.35); c.lineTo(bx + bw + sd, gy); c.lineTo(bx + bw, gy); c.fill();
-    c.fillStyle = lin(0, gy - 10 * u, 0, gy, [[0, 'rgba(30,35,40,0)'], [1, 'rgba(30,35,40,.22)']]); c.fillRect(bx, gy - 10 * u, bw + sd, 10 * u);
-    // acesso: via até a plataforma e cerca baixa
-    c.fillStyle = lin(0, gy, 0, gy + 8 * u, [[0, '#7d8389'], [1, '#666c72']]); c.fillRect(0, gy, W * 0.6, 7 * u);
-    c.fillStyle = 'rgba(255,255,255,.35)'; for (let x = W * 0.03; x < W * 0.58; x += 16 * u) c.fillRect(x, gy + 3 * u, 8 * u, 1 * u);
+  function hubStars(W, H) {
+    const k = W + 'x' + H; if (HUBE.sk === k) return HUBE.stars; HUBE.sk = k;
+    let s = 91; const r = () => (s = s * 16807 % 2147483647) / 2147483647, out = [];
+    for (let i = 0; i < Math.round(W * H / 1400); i++) { const big = r() < 0.08; out.push([r() * W, r() * H, big ? 1.1 + r() * 0.8 : 0.35 + r() * 0.5, 0.25 + r() * 0.65, r() < 0.15 ? (r() < 0.5 ? '255,214,170' : '170,200,255') : '255,255,255']); }
+    return HUBE.stars = out;
   }
   function drawHub() {
-    const cv = $('#hubc'); if (!cv) return; const c = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = cv.clientWidth || 360, H = cv.clientHeight || 640;
+    const cv = $('#hubc'); if (!cv) return; const c = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, ui.q || 2.5), W = cv.clientWidth || 360, H = cv.clientHeight || 640;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const gy = H * 0.74; // chão
-    hubSkyDraw(c, W, H); hubLandDraw(c, W, H, gy); hubCampus(c, W, H, gy);
-    // plataforma e torre (treliça)
-    const px = W * 0.66, pw = W * 0.34; c.fillStyle = '#6f757c'; c.fillRect(px - pw / 2, gy - 10, pw, 10); c.fillStyle = '#4b5158'; c.fillRect(px - pw / 2, gy, pw, 6);
-    const d = design(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const items = [];
-    for (const q of d.parts) { const def = partDef(q.pid); if (!def) continue; const [w, h] = fp(def, q.rot || 0); items.push([q, def, w, h]); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x + w); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y + h); }
-    const tH = H * 0.5, tx = px - pw * 0.42; c.strokeStyle = '#8a6d3b'; c.lineWidth = 2; c.beginPath(); c.moveTo(tx - 7, gy - 10); c.lineTo(tx - 7, gy - 10 - tH); c.moveTo(tx + 7, gy - 10); c.lineTo(tx + 7, gy - 10 - tH);
-    for (let y = 0; y < tH; y += 14) { c.moveTo(tx - 7, gy - 10 - y); c.lineTo(tx + 7, gy - 24 - y); c.moveTo(tx + 7, gy - 10 - y); c.lineTo(tx - 7, gy - 24 - y); } c.stroke();
-    if (items.length) {
-      const sc = Math.min(tH * 0.95 / Math.max(1, y1 - y0), pw * 0.55 / Math.max(1, x1 - x0)), cx = px + pw * 0.06 - (x0 + x1) / 2 * sc, by = gy - 10;
-      const pnt = d.paint || { seed: d.name }; c.save(); c.translate(cx, by + y0 * sc); c.scale(sc, -sc);
-      for (const [q, def] of items) { c.save(); c.translate(q.x, q.y); window.OFGfx.drawPartR(c, def, q.rot || 0, { fx: q.fx, fy: q.fy, paint: q.col ? Object.assign({}, pnt, q.col) : pnt, ext: 0 }); c.restore(); }
-      c.restore();
-    }
+    // espaço: degradê escuro, brilho do Sol vindo de cima à esquerda e estrelas
+    let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#03050b'); g.addColorStop(1, '#070c18'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (const [x, y, rr, a, col] of hubStars(W, H)) { c.fillStyle = 'rgba(' + col + ',' + a + ')'; c.beginPath(); c.arc(x, y, rr, 0, 7); c.fill(); }
+    g = c.createRadialGradient(-W * 0.05, -H * 0.02, 0, -W * 0.05, -H * 0.02, Math.max(W, H) * 0.6); g.addColorStop(0, 'rgba(255,236,200,.28)'); g.addColorStop(1, 'rgba(255,236,200,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const land = W > H, cr = cv.getBoundingClientRect(), tb = document.querySelector('.hub-top'), cn = document.querySelector('.hub-con');
+    const top = tb ? tb.getBoundingClientRect().bottom - cr.top + 14 : 70, bot = !land && cn ? cn.getBoundingClientRect().top - cr.top - 14 : H - 20; // área livre entre a barra de cima e o painel
+    const cl = land && cn ? cn.getBoundingClientRect().left - cr.left : W * 0.45; // deitado: o globo fica no espaço à esquerda do painel
+    const R = land ? Math.max(60, Math.min(H * 0.4, cl * 0.6)) : Math.max(60, Math.min(W * 0.47, (bot - top) * 0.45)), cx = land ? Math.max(R * 0.55, cl / 2 - 6) : W * 0.5, cy = land ? H * 0.56 : (top + bot) / 2;
+    const lx = -0.62, ly = -0.55, ln = Math.hypot(lx, ly), ux = lx / ln, uy = ly / ln; // direção do Sol
+    // atmosfera por fora (mais forte do lado iluminado)
+    g = c.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.16); g.addColorStop(0, 'rgba(120,185,255,.55)'); g.addColorStop(0.35, 'rgba(90,160,255,.18)'); g.addColorStop(1, 'rgba(90,160,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.16, 0, 7); c.fill();
+    // o globo
+    const b = (cfg.bodies || []).find(q => q.id === 'terra') || bw.bodies[bw.rootId], tex = b && hubEarthTex(b, 2 * R * dpr);
+    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip();
+    if (tex) { c.save(); c.translate(cx, cy); c.rotate(-0.38); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(tex, -R * 1.002, -R * 1.002, R * 2.004, R * 2.004); c.restore(); } else { c.fillStyle = '#1d4c78'; c.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
+    // escurecimento da borda, brilho do mar onde o Sol bate, lado da noite e névoa azul no limbo
+    g = c.createRadialGradient(cx, cy, R * 0.55, cx, cy, R); g.addColorStop(0, 'rgba(4,14,32,0)'); g.addColorStop(1, 'rgba(4,14,32,.38)'); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    g = c.createRadialGradient(cx + ux * R * 0.42, cy + uy * R * 0.42, 0, cx + ux * R * 0.42, cy + uy * R * 0.42, R * 0.45); g.addColorStop(0, 'rgba(255,246,225,.22)'); g.addColorStop(1, 'rgba(255,246,225,0)'); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    g = c.createLinearGradient(cx + ux * R, cy + uy * R, cx - ux * R, cy - uy * R); g.addColorStop(0, 'rgba(2,5,14,0)'); g.addColorStop(0.52, 'rgba(2,5,14,.04)'); g.addColorStop(0.7, 'rgba(2,5,14,.62)'); g.addColorStop(0.86, 'rgba(2,5,14,.9)'); g.addColorStop(1, 'rgba(2,5,14,.96)'); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    g = c.createRadialGradient(cx, cy, R * 0.82, cx, cy, R); g.addColorStop(0, 'rgba(110,175,255,0)'); g.addColorStop(1, 'rgba(140,200,255,.42)'); c.fillStyle = g; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    c.restore();
+    // fio de luz na borda iluminada
+    c.strokeStyle = 'rgba(175,220,255,.55)'; c.lineWidth = Math.max(1, R * 0.008); c.beginPath(); const a0 = Math.atan2(uy, ux); c.arc(cx, cy, R * 0.998, a0 - 1.25, a0 + 1.25); c.stroke();
+    // a Luna, pequena, ao fundo
+    const lb = (cfg.bodies || []).find(q => q.id === 'luna'), lt = lb && window.OFGfx && OFGfx.planetTex(lb);
+    if (lt) { const mr = R * 0.11, mx = land ? W * 0.62 : W * 0.86, my = land ? H * 0.2 : cy - R * 0.98; c.save(); c.beginPath(); c.arc(mx, my, mr, 0, 7); c.clip(); c.drawImage(lt, mx - mr, my - mr, 2 * mr, 2 * mr);
+      g = c.createLinearGradient(mx + ux * mr, my + uy * mr, mx - ux * mr, my - uy * mr); g.addColorStop(0.45, 'rgba(2,5,14,0)'); g.addColorStop(0.8, 'rgba(2,5,14,.85)'); g.addColorStop(1, 'rgba(2,5,14,.95)'); c.fillStyle = g; c.fillRect(mx - mr, my - mr, 2 * mr, 2 * mr); c.restore(); }
   }
   function viewBuild(m) {
     const _ps = { i: (document.querySelector('.pitems') || {}).scrollLeft || 0, t: (document.querySelector('.ptabs') || {}).scrollLeft || 0, reset: ui.palReset }; ui.palReset = false;

@@ -48,7 +48,8 @@ chk(await vis('[data-act=undo]')&&await vis('[data-act=mirror]'),'Desfazer/Espel
   const cdp=await ctx.newCDPSession(p),T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
   const x=it.x+it.width/2,y=it.y+it.height/2;await T('touchStart',x,y);for(let i=1;i<=20;i++){await T('touchMove',x-i*3,y-i*22);await p.waitForTimeout(16);}await T('touchEnd');await p.waitForTimeout(300);
   chk(await p.evaluate(n=>__dev.save.designs[__dev.save.cur].parts.length>n,n1),'arrastar da paleta com o dedo não colocou a peça'); }
-await p.tap('.toolbar [data-go=hub]');await p.waitForTimeout(300);chk(await p.evaluate(()=>__dev.ui.screen==='hub'),'☰ do montador não voltou ao centro espacial');
+const why=await p.evaluate(()=>{const b=document.querySelector('.toolbar [data-go=hub]');if(!b)return 'sem botão';const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return 'tela='+__dev.ui.screen+' no ponto='+(e?e.tagName+'.'+e.className+'#'+e.id:'nada')+' overlay='+!!document.querySelector('.overlay')+' popm='+!!document.querySelector('.popm')+' pdrag='+!!document.querySelector('.pdrag')});
+await p.tap('.toolbar [data-go=hub]');await p.waitForTimeout(300);chk(await p.evaluate(()=>__dev.ui.screen==='hub'),'☰ do montador não voltou ao centro espacial ('+why+')');
 // luz lateral: a borda esquerda de um tanque fica mais escura que o meio
 const lt=await p.evaluate(()=>{const P=__dev.cfg.parts;const d=P.find(x=>x.id==='tank_s')||P.find(x=>x.type==='tank');if(!d)return null;
   const meas=on=>{OFGfx.setLight(on);OFGfx.clearArt();const c=document.createElement('canvas');c.width=200;c.height=200;const g=c.getContext('2d');g.translate(100,100);g.scale(60,-60);OFGfx.drawPartR(g,d,0,{});const im=g.getImageData(0,0,200,200).data;
