@@ -134,7 +134,7 @@
   }
   function popItems(key) {
     const v = F && F.w && F.w.active, d = ui.screen === 'build' ? design() : null;
-    if (key === 'proj') return [{ act: 'ddup', label: 'Duplicar projeto' }, { act: 'drename', label: 'Renomear' }, { act: 'bpshare', label: 'Compartilhar blueprint' }, { act: 'bpimport', label: 'Importar blueprint' }, { sep: 1 }, { act: 'ddel', label: 'Excluir projeto' }];
+    if (key === 'proj') return (ui2() ? [{ act: 'dana', label: 'Análise do foguete' }] : []).concat([{ act: 'ddup', label: 'Duplicar projeto' }, { act: 'drename', label: 'Renomear' }, { act: 'bpshare', label: 'Compartilhar blueprint' }, { act: 'bpimport', label: 'Importar blueprint' }, { sep: 1 }, { act: 'ddel', label: 'Excluir projeto' }]);
     if (key === 'stg') return [{ act: 'sdec', label: 'Estágio da peça −' }, { act: 'sinc', label: 'Estágio da peça +' }, { act: 'dauto', label: 'Estágios automáticos' }];
     if (key === 'man') return [{ act: 'node', label: F && F.node ? 'Remover nó de manobra' : 'Criar nó de manobra' }, { act: 'sasnode', label: 'Seguir a manobra (piloto)' }, { sep: 1 }, { act: 'wnd', label: 'Avançar até o nó' }, { act: 'wap', label: 'Avançar até o apoastro' }, { act: 'wpe', label: 'Avançar até o periastro' }];
     if (key === 'sas') return SAS.filter(m => (m !== 'target' || (v && Sim.nearestVessel(F.w, v, 5000))) && (m !== 'node' || F.node)).map(m => ({ act: 'sasset', label: SASN[m], on: v && v.sas === m, d: { m } }));
@@ -157,11 +157,12 @@
   }
   function render() { setTimeout(syncPop, 0);
     const m = $('#main'); stopLoops(); if (window.OFAudio) OFAudio.update({ active: false }); document.body.dataset.scr = ui.screen; if (ui.helpModal) ui.modal = helpModalHtml(); if (ui.screen !== 'flight' || ui.modal) hideCoach();
-    if (ui.screen === 'build') viewBuild(m); else if (ui.screen === 'flight') viewFlight(m); else if (ui.screen === 'shop') viewShop(m); else if (ui.screen === 'joaquim') viewJoaquim(m); else if (ui.screen === 'missions') viewMissions(m); else viewHelp(m);
+    if (ui.screen === 'hub') viewHub(m); else if (ui.screen === 'build') viewBuild(m); else if (ui.screen === 'flight') viewFlight(m); else if (ui.screen === 'shop') viewShop(m); else if (ui.screen === 'joaquim') viewJoaquim(m); else if (ui.screen === 'missions') viewMissions(m); else viewHelp(m);
+    if (ui2() && /^(missions|shop|joaquim|help)$/.test(ui.screen)) { const T = { missions: 'Missões', shop: 'Oficina', joaquim: 'Joaquim', help: 'Ajuda' }[ui.screen]; m.classList.add('u2pad'); m.insertAdjacentHTML('afterbegin', `<div class="u2hd"><button class="btn ib" data-go="hub" aria-label="Centro espacial" title="Centro espacial">‹</button><b>${T}</b></div>`); } else m.classList.remove('u2pad');
     if (ui.modal) m.insertAdjacentHTML('beforeend', ui.modal);
   }
   function pauseTabs(cur) { return '<div class="row ptabbar" style="justify-content:center;margin-bottom:8px"><button class="btn ' + (cur === 'p' ? 'pri' : '') + '" data-act="ptab" data-t="p">Pausa</button><button class="btn ' + (cur === 'help' ? 'pri' : '') + '" data-act="ptab" data-t="help">Ajuda</button></div>'; }
-  function pauseHtml() { return pauseTabs('p') + '<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p>' + (hudLean() ? '<div class="row" style="justify-content:center;margin-bottom:6px"><button class="btn" data-go="build">Montar</button><button class="btn" data-go="missions">Missões</button>' + (career() ? '' : '<button class="btn" data-go="shop">Oficina</button>') + '<button class="btn" data-go="menu">Menu inicial</button></div>' : '') + '<div class="row" style="justify-content:center;margin-bottom:6px"><button class="btn" data-act="hudmode">Interface: ' + (hudLean() ? 'enxuta (trocar para completa)' : 'completa (trocar para enxuta)') + '</button></div><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button>'+(canRecall()?'<button class="btn" data-act="recall">Recolher foguete (reembolso total)</button>':'')+'<button class="btn dng" data-act="endflight">Encerrar voo</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>'; }
+  function pauseHtml() { return pauseTabs('p') + '<h2>Pausado</h2><p>O voo foi salvo. Toque fora desta caixa para continuar.</p>' + (hudLean() ? '<div class="row" style="justify-content:center;margin-bottom:6px">' + (ui2() ? '<button class="btn pri" data-go="hub">Centro espacial</button>' : '') + '<button class="btn" data-go="build">Montar</button><button class="btn" data-go="missions">Missões</button>' + (career() ? '' : '<button class="btn" data-go="shop">Oficina</button>') + '<button class="btn" data-go="menu">Menu inicial</button></div>' : '') + '<div class="row" style="justify-content:center;margin-bottom:6px"><button class="btn" data-act="ui2">' + (ui2() ? 'Interface nova: ligada' : 'Interface nova: desligada') + '</button><button class="btn" data-act="hudmode">Interface: ' + (hudLean() ? 'enxuta (trocar para completa)' : 'completa (trocar para enxuta)') + '</button></div><div class="row" style="justify-content:center"><button class="btn pri" data-act="mclose">Continuar</button><button class="btn" data-act="tel">Telemetria</button><button class="btn" data-act="fleet">Frota</button>'+(canRecall()?'<button class="btn" data-act="recall">Recolher foguete (reembolso total)</button>':'')+'<button class="btn dng" data-act="endflight">Encerrar voo</button><button class="btn" data-act="clrdeb">Limpar detritos</button><button class="btn" data-act="fexit">Sair (voo salvo)</button><button class="btn dng" data-act="tobuild">Abandonar voo</button></div>'; }
   function helpModalHtml() { return '<div class="overlay" data-act="mclose"><div class="box helpbox" data-stop="1">' + pauseTabs('help') + helpHtml() + '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn pri" data-act="mclose">Continuar</button></div></div></div>'; }
   function hideCoach() { const c = document.getElementById('coach'); if (c) c.classList.remove('show'); }
   let raf = 0;
@@ -179,11 +180,46 @@
   function closeModal() { ui.helpModal = false; if (F && F.pauseModal) { F.pauseModal = false; F.paused = false; F.last = performance.now(); } ui.modal = null; const o = $('#main .overlay'); if (o) o.remove(); }
 
   // ═════════════════════════ MONTAGEM ═════════════════════════
+  /** centro espacial (interface nova): o foguete aberto em pé na plataforma e os caminhos do jogo em botões grandes */
+  function viewHub(m) {
+    const done = Object.keys(save.missions || {}).filter(k => save.missions[k]).length, tot = MISSIONS.length, fl = !!(F || savedFlight()), d = design();
+    m.innerHTML = `<canvas id="hubc"></canvas><div class="hub-top"><button class="btn ib" data-go="menu" aria-label="Menu inicial" title="Menu inicial"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="btn hub-chip" data-go="missions">⚑ Missões ${done}/${tot}${career() ? ' · ' + money(save.funds) : ''}</button></div>
+      <div class="hub-name">${esc(d.name)}</div>
+      <div class="hub-bot"><button class="btn pri hub-b" data-go="build">Montar foguete</button><button class="btn hub-b ${fl ? '' : 'off'}" data-act="hubres">${fl ? 'Retomar voo' : 'Nenhum voo em andamento'}</button>
+      <div class="hub-row"><button class="btn hub-b" data-go="missions">Missões</button><button class="btn hub-b" data-act="hubcrew">Tripulação${window.OFCrew && OFCrew.count() ? ' (' + OFCrew.count() + ')' : ''}</button>${career() ? '' : '<button class="btn hub-b" data-go="shop">Oficina</button>'}</div></div>`;
+    drawHub();
+  }
+  function drawHub() {
+    const cv = $('#hubc'); if (!cv) return; const c = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = cv.clientWidth || 360, H = cv.clientHeight || 640;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2c64b0'); g.addColorStop(0.62, '#86bdeb'); g.addColorStop(0.75, '#cfe4f3'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const gy = H * 0.74; // chão
+    c.fillStyle = 'rgba(255,255,255,.55)'; for (const [x, y, r] of [[0.18, 0.16, 26], [0.27, 0.15, 18], [0.72, 0.24, 30], [0.84, 0.23, 20]]) { c.beginPath(); c.ellipse(W * x, H * y, r * 1.8, r * 0.6, 0, 0, 7); c.fill(); }
+    // morros ao fundo e hangar (desenho próprio: galpão baixo de teto curvo com a porta listrada)
+    c.fillStyle = '#7fa58a'; c.beginPath(); c.moveTo(0, gy); c.quadraticCurveTo(W * 0.25, gy - H * 0.07, W * 0.5, gy - H * 0.02); c.quadraticCurveTo(W * 0.8, gy - H * 0.09, W, gy - H * 0.03); c.lineTo(W, gy); c.fill();
+    const hx = W * 0.03, hw = W * 0.36, hh = H * 0.1; g = c.createLinearGradient(hx, 0, hx + hw, 0); g.addColorStop(0, '#9aa3ad'); g.addColorStop(0.3, '#e9ecef'); g.addColorStop(1, '#8b939c'); c.fillStyle = g;
+    c.beginPath(); c.moveTo(hx, gy); c.lineTo(hx, gy - hh); c.quadraticCurveTo(hx + hw / 2, gy - hh * 1.55, hx + hw, gy - hh); c.lineTo(hx + hw, gy); c.fill();
+    c.fillStyle = '#3b4450'; c.fillRect(hx + hw * 0.3, gy - hh * 0.78, hw * 0.4, hh * 0.78); c.fillStyle = '#d9a441'; for (let i = 0; i < 6; i++) c.fillRect(hx + hw * 0.3 + i * hw * 0.4 / 6, gy - hh * 0.82, hw * 0.4 / 12, hh * 0.04);
+    c.fillStyle = '#1b2430'; c.font = `bold ${Math.round(hh * 0.22)}px system-ui`; c.textAlign = 'center'; c.fillText('ORBITFORGE', hx + hw / 2, gy - hh * 0.9);
+    g = c.createLinearGradient(0, gy, 0, H); g.addColorStop(0, '#5b7a44'); g.addColorStop(1, '#2f4527'); c.fillStyle = g; c.fillRect(0, gy, W, H - gy);
+    // plataforma e torre (treliça)
+    const px = W * 0.66, pw = W * 0.34; c.fillStyle = '#6f757c'; c.fillRect(px - pw / 2, gy - 10, pw, 10); c.fillStyle = '#4b5158'; c.fillRect(px - pw / 2, gy, pw, 6);
+    const d = design(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const items = [];
+    for (const q of d.parts) { const def = partDef(q.pid); if (!def) continue; const [w, h] = fp(def, q.rot || 0); items.push([q, def, w, h]); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x + w); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y + h); }
+    const tH = H * 0.5, tx = px - pw * 0.42; c.strokeStyle = '#8a6d3b'; c.lineWidth = 2; c.beginPath(); c.moveTo(tx - 7, gy - 10); c.lineTo(tx - 7, gy - 10 - tH); c.moveTo(tx + 7, gy - 10); c.lineTo(tx + 7, gy - 10 - tH);
+    for (let y = 0; y < tH; y += 14) { c.moveTo(tx - 7, gy - 10 - y); c.lineTo(tx + 7, gy - 24 - y); c.moveTo(tx + 7, gy - 10 - y); c.lineTo(tx - 7, gy - 24 - y); } c.stroke();
+    if (items.length) {
+      const sc = Math.min(tH * 0.95 / Math.max(1, y1 - y0), pw * 0.55 / Math.max(1, x1 - x0)), cx = px + pw * 0.06 - (x0 + x1) / 2 * sc, by = gy - 10;
+      const pnt = d.paint || { seed: d.name }; c.save(); c.translate(cx, by + y0 * sc); c.scale(sc, -sc);
+      for (const [q, def] of items) { c.save(); c.translate(q.x, q.y); window.OFGfx.drawPartR(c, def, q.rot || 0, { fx: q.fx, fy: q.fy, paint: q.col ? Object.assign({}, pnt, q.col) : pnt, ext: 0 }); c.restore(); }
+      c.restore();
+    }
+  }
   function viewBuild(m) {
     const _ps = { i: (document.querySelector('.pitems') || {}).scrollLeft || 0, t: (document.querySelector('.ptabs') || {}).scrollLeft || 0, reset: ui.palReset }; ui.palReset = false;
     const d = design(), valid = Sim.validateDesign(bw, d);
     m.innerHTML = `<canvas id="bc"></canvas>
-      <div class="toolbar">
+      <div class="toolbar">${ui2() ? `<button class="btn ib" data-go="hub" aria-label="Centro espacial" title="Centro espacial"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="btn u2name" data-act="drename" title="Renomear">${esc(d.name)} ✎</button><button class="btn" data-act="dlist">Salvos (${save.designs.length})</button><button class="btn" data-act="dnew">Novo</button><button class="btn ib sm" data-act="pop_proj" data-popbtn="1" aria-label="Projeto" title="Projeto">${IC.more}</button></div><div class="toolbar" style="display:none">` : ''}
         <select id="dsel" style="width:auto;max-width:46%">${save.designs.map((x, i) => `<option value="${i}" ${i === save.cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="dana">Análise</button><button class="btn ib sm" data-act="pop_proj" data-popbtn="1" aria-label="Projeto" title="Projeto">${IC.more}</button><button class="btn ib sm ${save.hide && save.hide.b ? '' : 'on'}" data-act="infob" aria-label="Mostrar ou ocultar informações" title="Informações">${IC.info}</button>
       </div>
@@ -611,8 +647,13 @@
     F.last = performance.now(); raf = requestAnimationFrame(loop);
   }
   const SAS = ['hold', 'pro', 'retro', 'radial', 'antiradial', 'target', 'node', 'off'], SASN = { node: 'MANOBRA', target: 'ALVO', hold: 'MANTER', pro: 'PRÓGRADO', retro: 'RETRÓGRADO', radial: 'RADIAL +', antiradial: 'RADIAL −', off: 'DESLIGADO' };
+  // interface nova (teste 0.35): centro espacial no lugar das abas, luz 3D nas peças, tripulação própria, montador com um foguete + lista de salvos.
+  // Vale para o aparelho (não para o mundo): fica no localStorage.
+  const UI2_DEFAULT = false;
+  const ui2 = () => { try { const v = localStorage.getItem('of.ui2'); return v == null ? UI2_DEFAULT : v === '1'; } catch (e) { return UI2_DEFAULT; } };
+  function applyUi2() { document.body.classList.toggle('ui2', ui2()); if (window.OFGfx && OFGfx.setLight) OFGfx.setLight(ui2()); }
   const HUD_DEFAULT = 'completa'; // interface de voo enxuta (teste 0.34): poucos botões, 2 números grandes, avisos no meio da tela; 'completa' = a de antes
-  const hudLean = () => (save.hudMode || HUD_DEFAULT) === 'limpa';
+  const hudLean = () => (save.hudMode || (ui2() ? 'limpa' : HUD_DEFAULT)) === 'limpa';
   function warpLevels() { return cfg.settings.warp || [1]; }
   function fmtWarp(x) { return x >= 1e6 ? +(x / 1e6).toFixed(1) + 'M' : x >= 1e5 ? Math.round(x / 1e3) + 'k' : String(x); } // ×2 000 000 vira x2M: cabe no botão
   const HINTS = [
@@ -1153,7 +1194,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.34.0 (build 207)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.35.0 (build 208)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
@@ -1243,7 +1284,12 @@
   function act(a, t) {
     const d = design();
     switch (a) {
-      case 'dnew': save.designs.push({ name: 'Novo projeto ' + (save.designs.length + 1), parts: [] }); save.cur = save.designs.length - 1; persist(); ui.sel = -1; return render();
+      case 'hubcrew': if (window.OFCrew) OFCrew.open(); return;
+      case 'hubres': if (F || savedFlight()) go('flight'); else toast('Nenhum voo em andamento'); return;
+      case 'ui2': { try { localStorage.setItem('of.ui2', ui2() ? '0' : '1'); } catch (e) { } applyUi2(); if (window.OFGfx && OFGfx.clearArt) OFGfx.clearArt(); closeModal(); go(ui2() ? 'hub' : 'build'); toast(ui2() ? 'Interface nova ligada' : 'Interface antiga'); return; }
+      case 'dlist': modal('<h2>Foguetes salvos</h2><p class="hint">Cada foguete fica salvo sozinho. Toque em Abrir para editar outro.</p><div class="u2list">' + save.designs.map((x, i) => `<div class="item${i === save.cur ? ' on' : ''}"><div class="meta"><b>${esc(x.name)}</b><small>${x.parts.length} peças${i === save.cur ? ' · aberto' : ''}</small></div><button class="btn${i === save.cur ? '' : ' pri'}" data-act="dopen" data-i="${i}">${i === save.cur ? 'Aberto' : 'Abrir'}</button></div>`).join('') + '</div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn" data-act="mclose">Fechar</button></div>'); return;
+      case 'dopen': { const i = +t.dataset.i; if (save.designs[i]) { save.cur = i; persist(); ui.sel = -1; closeModal(); render(); toast('Aberto: ' + save.designs[i].name); } return; }
+      case 'dnew': if (ui2()) toast('“' + d.name + '” ficou em Salvos'); save.designs.push({ name: 'Novo projeto ' + (save.designs.length + 1), parts: [] }); save.cur = save.designs.length - 1; persist(); ui.sel = -1; return render();
       case 'dpaint': return openPaint();
       case 'xray': save.xray = save.xray === false; persist(); if (t && t.classList) t.classList.toggle('on', save.xray !== false); return drawBuild();
       case 'pp': { paintSet(t.dataset.k, t.dataset.v); closeModal(); openPaint(); return drawBuild(); }
@@ -1410,11 +1456,11 @@
       case 'scrsave': userMod().script = $('#scr').value; delete userMod().scriptOff; persist(); rebuild(); return toast('Script salvo (vale no próximo voo)');
     }
   }
-  window.onBack = () => { if (window.OFMenu && OFMenu.isOpen()) return OFMenu.back(); if (ui.modal) { closeModal(); return true; } if (ui.screen === 'flight' && F && !F.over) { if (F.map) { F.map = false; return true; } if (!F.paused) { F.paused = true; return true; } } if (ui.screen !== 'build') { go('build'); return true; } return false; };
+  window.onBack = () => { if (window.OFMenu && OFMenu.isOpen()) return OFMenu.back(); if (ui.modal) { closeModal(); return true; } if (ui.screen === 'flight' && F && !F.over) { if (F.map) { F.map = false; return true; } if (!F.paused) { F.paused = true; return true; } } if (ui2() && ui.screen !== 'hub') { go('hub'); return true; } if (!ui2() && ui.screen !== 'build') { go('build'); return true; } return false; };
   if (window.OFAudio && !OFAudio._buzz) { const sfx0 = OFAudio.sfx; OFAudio.sfx = n => { buzz(n); sfx0(n); }; OFAudio._buzz = true; }
   window.onPauseApp = () => { if (F) { F.paused = true; saveFlight(); } try { window.OFAudio && OFAudio.suspend(); } catch (e) { } };
   window.onResumeApp = () => { try { window.OFAudio && OFAudio.resume(); } catch (e) { } };
-  window.addEventListener('resize', () => { if (ui.screen === 'build') drawBuild(); });
+  window.addEventListener('resize', () => { if (ui.screen === 'build') drawBuild(); else if (ui.screen === 'hub') drawHub(); });
   /* ───────────── erros: nunca congelar nem perder o salvamento ───────────── */
   let errShown = false, errLog = [];
   function showError(msg, stack) {
@@ -1443,12 +1489,13 @@
     b.classList.toggle('lefty', !!save.lefty); b.classList.toggle('bigtext', !!save.bigtext); b.classList.toggle('cb', !!save.cb);
     r.setProperty('--cs', CS[save.cs || 0]); r.setProperty('--co', CO[save.co || 0]);
   }
-  applyPrefs();
+  applyPrefs(); applyUi2();
   rebuild(); renderNav(); render();
   applyGfx();
   window.OF_VER = APP_VERSION;
   function afterEnter(then) {
     if (then === 'help') return go('help');
+    if (ui2() && then !== 'bp') { go('hub'); if (then === 'new') toast('Mundo criado: ' + W0.name); return; }
     if (then === 'bp') { go('build'); return act('bpimport'); }
     if (then === 'new') toast('Mundo criado: ' + W0.name);
     if (!save.tour && !savedFlight() && (!navigator.webdriver || /[?&]tour=1/.test(location.search))) { save.tour = 1; persist(); showTour(0); }

@@ -527,14 +527,21 @@
 
   // arte pré-renderizada por peça (cada peça é desenhada uma vez; o resto do tempo é só drawImage)
   const ART = new Map();
+  let LIGHT = false; // luz 3D nas peças (interface nova); ligada pela ui
   function artFor(def, w, h, o) {
     const P = resolvePaint(o && o.paint), key = [P.hull, P.acc, P.pat, P.emb, P.text, o && o.mark ? 1 : 0, def.id, def.type, def.shape, def.color, def.band, def.radial ? 1 : 0, def.port ? 1 : 0, def.genW ? 1 : 0, def.look || '', def.flat ? 1 : 0, o && o.ext != null ? Math.round(o.ext * 12) : 'u', o && o.anch || '', w, h, def.poly ? JSON.stringify(def.poly) : ''].join('|');
-    let cv = ART.get(key); if (cv) return cv;
+    const key2 = key + (LIGHT ? 'L' : ''); let cv = ART.get(key2); if (cv) return cv;
     const S = Math.max(24, Math.min(96, Math.floor(1100 / Math.max(w, h)))); // px por metro
     cv = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!cv) return null;
     cv.width = Math.max(2, Math.ceil(w * S)); cv.height = Math.max(2, Math.ceil(h * S));
     const k = cv.getContext('2d'); k.translate(0, cv.height); k.scale(S, -S); drawArt(k, def, w, h, o);
-    if (ART.size > 120) ART.clear(); ART.set(key, cv); return cv;
+    if (LIGHT && !def.wheel && def.type !== 'solar' && !def.legDrop) { // luz 3D (teste 0.35): degradê de cilindro com brilho à esquerda, só sobre os pixels da arte
+      k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-atop'; const g = k.createLinearGradient(0, 0, cv.width, 0);
+      g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(0.1, 'rgba(0,0,0,.14)'); g.addColorStop(0.28, 'rgba(255,255,255,.26)'); g.addColorStop(0.42, 'rgba(255,255,255,.06)'); g.addColorStop(0.7, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.5)');
+      k.fillStyle = g; k.fillRect(0, 0, cv.width, cv.height);
+      const v = k.createLinearGradient(0, 0, 0, cv.height); v.addColorStop(0, 'rgba(255,255,255,.08)'); v.addColorStop(0.08, 'rgba(0,0,0,0)'); v.addColorStop(0.92, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.25)'); // emendas: base mais escura
+      k.fillStyle = v; k.fillRect(0, 0, cv.width, cv.height); k.globalCompositeOperation = 'source-over'; }
+    if (ART.size > 120) ART.clear(); ART.set(key2, cv); return cv;
   }
   /** desenha a peça em metros, origem no canto inferior esquerdo, y para cima */
   function drawPart(c, def, w, h, o) {
@@ -1489,5 +1496,5 @@
     c.restore();
   }
 
-  root.OFGfx = { mergeRuns, planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, skirtPair, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
+  root.OFGfx = { setLight: b => { LIGHT = !!b; }, clearArt: () => ART.clear(), mergeRuns, planetTex, drawLua, PAINT: { hulls: HULLS, accs: ACCS, pats: PATS, embs: EMBS }, markIdx, resolvePaint, drawPart, drawPartR, skirts, skirtPair, fairings, buildBG, world, map, dial, emit, fxUpdate, shakePx, mix, shade, rgba, hash };
 })(typeof window !== 'undefined' ? window : this);

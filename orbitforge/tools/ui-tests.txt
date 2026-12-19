@@ -92,4 +92,5 @@ smokeorbit
 astrojump
 projdel
 leanhud
+ui2
 mk

@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.35.0
+
+- Interface nova em teste (desligada por padrão; Pausa → Interface nova): centro espacial sem abas, tripulação com botão próprio, montador com um foguete aberto e lista de salvos, luz lateral nas peças.
+
 ## Novidades 0.34.0
 
 - Teste: interface de voo enxuta, opcional (Pausa → Interface). Sem as abas no voo (Montar/Missões/Oficina ficam na pausa), só altitude e velocidade grandes no canto (tocar abre o painel completo), manobra dentro do ⋯ e avisos como frase grande no meio da tela. Medido num celular de 390 de largura: 16 botões em vez de 22, a interface cobre 21% da tela em vez de 45%. Estudo feito com prints públicos do Spaceflight Simulator. Teste `leanhud`.
