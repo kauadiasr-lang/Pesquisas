@@ -239,49 +239,52 @@
     c.fillStyle = '#7fa58a'; c.beginPath(); c.moveTo(0, gy); c.quadraticCurveTo(W * 0.25, gy - H * 0.07, W * 0.5, gy - H * 0.02); c.quadraticCurveTo(W * 0.8, gy - H * 0.09, W, gy - H * 0.03); c.lineTo(W, gy); c.fill();
     const g = c.createLinearGradient(0, gy, 0, H); g.addColorStop(0, '#5b7a44'); g.addColorStop(1, '#2f4527'); c.fillStyle = g; c.fillRect(0, gy, W, H - gy);
   }
+  // Complexo de montagem (desenho próprio): prédio grande ao fundo, fachada de chapas com luz do sol à esquerda,
+  // portão vertical alto, logotipo pintado na parede, anexo de vidro que reflete o céu e névoa de distância.
   function hubCampus(c, W, H, gy) {
-    const u = Math.min(W, H * 0.62) / 390, dx = 12 * u, dy = 7 * u; // profundidade (lado direito e teto à mostra)
-    // pátio
-    let g = c.createLinearGradient(0, gy, 0, gy + 18 * u); g.addColorStop(0, '#8d949b'); g.addColorStop(1, '#6e757c'); c.fillStyle = g; c.fillRect(0, gy, W * 0.52, 16 * u);
-    c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 6; i++) c.fillRect(W * 0.04 + i * 22 * u, gy + 5 * u, 12 * u, 2 * u);
-    const box = (x, y, w, h, front, side, top) => { // caixa com frente, lado e teto
-      c.fillStyle = side; c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w + dx, y - dy); c.lineTo(x + w + dx, y + h - dy); c.lineTo(x + w, y + h); c.fill();
-      c.fillStyle = top; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx, y - dy); c.lineTo(x + w + dx, y - dy); c.lineTo(x + w, y); c.fill();
-      c.fillStyle = front; c.fillRect(x, y, w, h); };
-    const faceG = (x, w, a, b, d) => { const f = c.createLinearGradient(x, 0, x + w, 0); f.addColorStop(0, d); f.addColorStop(0.3, a); f.addColorStop(1, b); return f; };
-    // ala de escritórios (atrás, à direita)
-    const ox = W * 0.27, ow = W * 0.17, oh = 58 * u, oy = gy - oh;
-    box(ox, oy, ow, oh, faceG(ox, ow, '#dfe4e8', '#aeb6be', '#c3cad1'), '#7d8790', '#eef1f4');
-    for (let r = 0; r < 3; r++) { const wy = oy + 9 * u + r * 16 * u; const wg = c.createLinearGradient(0, wy, 0, wy + 10 * u); wg.addColorStop(0, '#9fd0f2'); wg.addColorStop(1, '#3e6e9c'); c.fillStyle = wg; c.fillRect(ox + 5 * u, wy, ow - 10 * u, 10 * u);
-      c.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 3; k++) c.fillRect(ox + 5 * u + (k * 0.33 + r * 0.07) * (ow - 10 * u), wy, 3 * u, 10 * u);
-      c.fillStyle = '#5b6670'; for (let k = 1; k < 5; k++) c.fillRect(ox + 5 * u + k * (ow - 10 * u) / 5, wy, 1.2 * u, 10 * u); }
-    // antena parabólica no teto
-    const ax = ox + ow * 0.62, ay = oy - dy * 0.5; c.strokeStyle = '#5b6670'; c.lineWidth = 2 * u; c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax + 4 * u, ay - 12 * u); c.stroke();
-    c.save(); c.translate(ax + 4 * u, ay - 14 * u); c.rotate(-0.6); g = c.createLinearGradient(-9 * u, 0, 9 * u, 0); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#a9b2bb'); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 9 * u, 4 * u, 0, 0, 7); c.fill(); c.fillStyle = '#5b6670'; c.fillRect(-0.8 * u, -8 * u, 1.6 * u, 8 * u); c.restore();
-    // prédio de montagem (alto, na frente)
-    const bx = W * 0.03, bw = W * 0.26, bh = 132 * u, by = gy - bh;
-    box(bx, by, bw, bh, faceG(bx, bw, '#eef1f3', '#b3bbc3', '#c7ced4'), '#848e98', '#f6f8fa');
-    c.fillStyle = 'rgba(40,55,70,.07)'; for (let x = bx + 6 * u; x < bx + bw; x += 7 * u) c.fillRect(x, by + 4 * u, 1 * u, bh - 4 * u); // chapas
-    // faixa do logotipo
-    const lh = 15 * u, ly = by + 8 * u; c.fillStyle = '#1f3a5f'; c.fillRect(bx, ly, bw, lh); c.fillStyle = '#d9a441'; c.fillRect(bx, ly + lh, bw, 2.2 * u);
-    c.fillStyle = '#1f3a5f'; c.beginPath(); c.moveTo(bx + bw, ly); c.lineTo(bx + bw + dx, ly - dy); c.lineTo(bx + bw + dx, ly + lh - dy); c.lineTo(bx + bw, ly + lh); c.globalAlpha = 0.75; c.fill(); c.globalAlpha = 1;
-    const ex = bx + 11 * u, ey = ly + lh / 2; c.strokeStyle = '#d9a441'; c.lineWidth = 1.4 * u; c.beginPath(); c.ellipse(ex, ey, 7 * u, 3 * u, -0.4, 0, 7); c.stroke(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ex, ey, 2.6 * u, 0, 7); c.fill();
-    c.fillStyle = '#ffffff'; c.font = `800 ${Math.round(9.5 * u)}px system-ui,sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('ORBITFORGE', ex + 10 * u, ey + 0.5 * u, bw - 24 * u);
-    // porta alta segmentada com faixa de perigo
-    const dw = bw * 0.56, dx0 = bx + (bw - dw) / 2, dtop = ly + lh + 12 * u, dh = gy - dtop;
-    g = c.createLinearGradient(dx0, 0, dx0 + dw, 0); g.addColorStop(0, '#46505b'); g.addColorStop(0.35, '#6b7682'); g.addColorStop(1, '#3d4650'); c.fillStyle = g; c.fillRect(dx0, dtop, dw, dh);
-    c.fillStyle = 'rgba(0,0,0,.22)'; for (let y = dtop + 9 * u; y < gy; y += 9 * u) c.fillRect(dx0, y, dw, 1 * u); c.fillRect(dx0 + dw / 2 - 0.6 * u, dtop, 1.2 * u, dh);
-    c.save(); c.beginPath(); c.rect(dx0 - 2 * u, dtop - 5 * u, dw + 4 * u, 5 * u); c.clip(); c.fillStyle = '#1b2026'; c.fillRect(dx0 - 2 * u, dtop - 5 * u, dw + 4 * u, 5 * u); c.fillStyle = '#e8b632';
-    for (let x = dx0 - 10 * u; x < dx0 + dw + 4 * u; x += 7 * u) { c.beginPath(); c.moveTo(x, dtop); c.lineTo(x + 3.5 * u, dtop); c.lineTo(x + 8.5 * u, dtop - 5 * u); c.lineTo(x + 5 * u, dtop - 5 * u); c.fill(); } c.restore();
-    // porta de pessoas e luminária
-    c.fillStyle = '#2d3640'; c.fillRect(bx + 5 * u, gy - 14 * u, 7 * u, 14 * u); c.fillStyle = '#ffe9a8'; c.fillRect(bx + 6 * u, gy - 17 * u, 5 * u, 1.6 * u);
-    // luz de topo e mastro com bandeira
-    c.fillStyle = '#ff4d4d'; c.beginPath(); c.arc(bx + bw * 0.85 + dx * 0.5, by - dy * 0.5 - 3 * u, 2 * u, 0, 7); c.fill(); c.fillStyle = 'rgba(255,80,80,.25)'; c.beginPath(); c.arc(bx + bw * 0.85 + dx * 0.5, by - dy * 0.5 - 3 * u, 5 * u, 0, 7); c.fill();
-    c.strokeStyle = '#59626b'; c.lineWidth = 1.2 * u; c.beginPath(); c.moveTo(bx + bw * 0.2 + dx * 0.5, by - dy * 0.5); c.lineTo(bx + bw * 0.2 + dx * 0.5, by - dy * 0.5 - 20 * u); c.stroke();
-    c.fillStyle = '#d9a441'; c.beginPath(); const fx = bx + bw * 0.2 + dx * 0.5, fy = by - dy * 0.5 - 20 * u; c.moveTo(fx, fy); c.quadraticCurveTo(fx + 7 * u, fy + 1 * u, fx + 13 * u, fy - 1 * u); c.lineTo(fx + 13 * u, fy + 6 * u); c.quadraticCurveTo(fx + 7 * u, fy + 8 * u, fx, fy + 7 * u); c.fill();
-    // arbustos e postes
-    for (const [x, r] of [[0.015, 7], [0.3, 6], [0.345, 8], [0.455, 6]]) { const X = W * x, R = r * u; g = c.createRadialGradient(X - R * 0.4, gy - R * 1.2, R * 0.2, X, gy - R * 0.6, R * 1.3); g.addColorStop(0, '#6fae5c'); g.addColorStop(1, '#2f5a2c'); c.fillStyle = g; c.beginPath(); c.arc(X - R * 0.5, gy - R * 0.6, R * 0.8, 0, 7); c.arc(X + R * 0.4, gy - R * 0.7, R, 0, 7); c.fill(); }
-    c.strokeStyle = '#3c444c'; c.lineWidth = 1.5 * u; for (const x of [0.49]) { const X = W * x; c.beginPath(); c.moveTo(X, gy + 4 * u); c.lineTo(X, gy - 30 * u); c.lineTo(X - 5 * u, gy - 32 * u); c.stroke(); c.fillStyle = '#fff3c4'; c.fillRect(X - 8 * u, gy - 33 * u, 5 * u, 2 * u); }
+    const u = Math.min(W, H * 0.62) / 390;
+    let st = 5150; const rn = () => { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
+    const lin = (x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); for (const [o, col] of stops) g.addColorStop(o, col); return g; };
+    const bx = W * 0.025, bw = W * 0.4, bh = H * 0.27, by = gy - bh, sd = 14 * u; // sd: lado em sombra à direita
+    // lado direito (na sombra) e frente
+    c.fillStyle = lin(0, by, 0, gy, [[0, '#9aa3ac'], [1, '#7d868f']]); c.beginPath(); c.moveTo(bx + bw, by); c.lineTo(bx + bw + sd, by + sd * 0.35); c.lineTo(bx + bw + sd, gy); c.lineTo(bx + bw, gy); c.fill();
+    c.fillStyle = lin(bx, 0, bx + bw, 0, [[0, '#eef0f1'], [0.55, '#dde1e4'], [1, '#c9ced3']]); c.fillRect(bx, by, bw, bh);
+    // chapas: faixas horizontais finas + leve variação por painel
+    for (let y = by + 3 * u; y < gy; y += 3.2 * u) { c.fillStyle = 'rgba(70,80,90,.07)'; c.fillRect(bx, y, bw, 0.8 * u); }
+    for (let i = 0; i < 40; i++) { const x = bx + rn() * bw, y0 = by + rn() * bh * 0.3, l = (10 + rn() * 60) * u; c.fillStyle = lin(0, y0, 0, y0 + l, [[0, 'rgba(90,92,95,.1)'], [1, 'rgba(90,92,95,0)']]); c.fillRect(x, y0, (0.8 + rn() * 1.5) * u, l); } // escorridos de chuva
+    c.fillStyle = lin(0, by, 0, gy, [[0, 'rgba(255,255,255,.1)'], [0.7, 'rgba(80,75,70,0)'], [1, 'rgba(80,75,70,.14)']]); c.fillRect(bx, by, bw, bh);
+    for (let x = bx + bw / 6; x < bx + bw - 1; x += bw / 6) { c.fillStyle = 'rgba(70,80,90,.12)'; c.fillRect(x, by, 1 * u, bh); } // juntas verticais
+    // platibanda (borda do teto) e máquinas no teto
+    c.fillStyle = '#f6f7f8'; c.fillRect(bx - 1 * u, by - 3 * u, bw + 2 * u, 3 * u); c.fillStyle = '#a7afb6'; c.fillRect(bx - 1 * u, by, bw + 2 * u, 1 * u);
+    for (const [fx, w2, h2] of [[0.12, 0.1, 6], [0.27, 0.07, 4.5], [0.7, 0.12, 7]]) { const X = bx + bw * fx, Y = by - 3 * u - h2 * u; c.fillStyle = lin(X, 0, X + bw * w2, 0, [[0, '#d9dde0'], [1, '#a9b1b8']]); c.fillRect(X, Y, bw * w2, h2 * u); c.fillStyle = 'rgba(60,70,80,.25)'; for (let k = 1; k < 4; k++) c.fillRect(X + k * bw * w2 / 4, Y + 1 * u, 0.7 * u, h2 * u - 2 * u); }
+    const mx = bx + bw * 0.9, mt = by - 34 * u; c.strokeStyle = '#7a838c'; c.lineWidth = 1.2 * u; c.beginPath(); c.moveTo(mx, by - 3 * u); c.lineTo(mx, mt); c.moveTo(mx - 4 * u, mt + 8 * u); c.lineTo(mx + 4 * u, mt + 8 * u); c.stroke();
+    c.fillStyle = 'rgba(255,70,60,.22)'; c.beginPath(); c.arc(mx, mt, 4 * u, 0, 7); c.fill(); c.fillStyle = '#ff4a3d'; c.beginPath(); c.arc(mx, mt, 1.5 * u, 0, 7); c.fill();
+    // portão vertical alto (painéis, trilho e faixa de aviso)
+    const dw = bw * 0.22, dx0 = bx + bw * 0.56, dt = by + bh * 0.16;
+    c.fillStyle = '#b9c0c6'; c.fillRect(dx0 - 2.5 * u, dt - 2.5 * u, dw + 5 * u, gy - dt + 2.5 * u);
+    c.fillStyle = lin(dx0, 0, dx0 + dw, 0, [[0, '#5f6a74'], [0.3, '#7c8792'], [1, '#56606a']]); c.fillRect(dx0, dt, dw, gy - dt);
+    for (let y = dt + 7 * u; y < gy; y += 7 * u) { c.fillStyle = 'rgba(20,25,30,.28)'; c.fillRect(dx0, y, dw, 0.9 * u); c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(dx0, y + 0.9 * u, dw, 0.6 * u); }
+    c.fillStyle = 'rgba(20,25,30,.3)'; c.fillRect(dx0 + dw / 2 - 0.5 * u, dt, 1 * u, gy - dt);
+    c.save(); c.beginPath(); c.rect(dx0, gy - 4 * u, dw, 4 * u); c.clip(); c.fillStyle = '#23272b'; c.fillRect(dx0, gy - 4 * u, dw, 4 * u); c.fillStyle = '#d8a93a'; for (let x = dx0 - 6 * u; x < dx0 + dw; x += 6 * u) { c.beginPath(); c.moveTo(x, gy); c.lineTo(x + 3 * u, gy); c.lineTo(x + 7 * u, gy - 4 * u); c.lineTo(x + 4 * u, gy - 4 * u); c.fill(); } c.restore();
+    // logotipo pintado na parede (à esquerda do portão)
+    const lx = bx + bw * 0.08, ly = by + bh * 0.2, R = bh * 0.09;
+    c.strokeStyle = 'rgba(28,52,88,.9)'; c.lineWidth = 2.2 * u; c.beginPath(); c.ellipse(lx + R, ly + R, R * 1.25, R * 0.45, -0.35, 0, 7); c.stroke();
+    c.fillStyle = 'rgba(28,52,88,.92)'; c.beginPath(); c.arc(lx + R, ly + R, R * 0.6, 0, 7); c.fill(); c.fillStyle = '#c9952e'; c.beginPath(); c.arc(lx + R * 2.1, ly + R * 0.55, R * 0.18, 0, 7); c.fill();
+    c.fillStyle = 'rgba(28,52,88,.92)'; c.font = `800 ${Math.round(bh * 0.06)}px system-ui,sans-serif`; c.textAlign = 'left'; c.textBaseline = 'top';
+    c.fillText('ORBIT', lx, ly + R * 2.4, bw * 0.4); c.fillText('FORGE', lx, ly + R * 2.4 + bh * 0.07, bw * 0.4);
+    // anexo de vidro (escritórios) à direita, refletindo o céu
+    const ax = bx + bw * 0.03, aw = bw * 0.46, ah = H * 0.07, ay = gy - ah; // anexo na frente, embaixo à esquerda
+    c.fillStyle = 'rgba(30,35,40,.18)'; c.fillRect(ax + aw, ay + 2 * u, 4 * u, ah - 2 * u);
+    c.fillStyle = '#e4e7ea'; c.fillRect(ax, ay - 3 * u, aw, 3 * u);
+    c.fillStyle = lin(0, ay, 0, gy, [[0, '#b9d6ee'], [0.45, '#7fa8cf'], [1, '#3e5d7c']]); c.fillRect(ax, ay, aw, ah);
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(ax + aw * 0.15, ay); c.lineTo(ax + aw * 0.4, ay); c.lineTo(ax + aw * 0.2, gy); c.lineTo(ax - aw * 0.05, gy); c.fill(); // reflexo
+    c.fillStyle = 'rgba(50,60,70,.55)'; for (let x = ax; x <= ax + aw; x += aw / 6) c.fillRect(x, ay, 0.9 * u, ah); for (let y = ay; y < gy; y += ah / 3) c.fillRect(ax, y, aw, 0.9 * u);
+    // névoa de distância sobre o conjunto + sombra suave na base
+    c.fillStyle = 'rgba(200,220,236,.16)'; c.fillRect(bx, by - 3 * u, bw, bh + 3 * u); c.beginPath(); c.moveTo(bx + bw, by); c.lineTo(bx + bw + sd, by + sd * 0.35); c.lineTo(bx + bw + sd, gy); c.lineTo(bx + bw, gy); c.fill();
+    c.fillStyle = lin(0, gy - 10 * u, 0, gy, [[0, 'rgba(30,35,40,0)'], [1, 'rgba(30,35,40,.22)']]); c.fillRect(bx, gy - 10 * u, bw + sd, 10 * u);
+    // acesso: via até a plataforma e cerca baixa
+    c.fillStyle = lin(0, gy, 0, gy + 8 * u, [[0, '#7d8389'], [1, '#666c72']]); c.fillRect(0, gy, W * 0.6, 7 * u);
+    c.fillStyle = 'rgba(255,255,255,.35)'; for (let x = W * 0.03; x < W * 0.58; x += 16 * u) c.fillRect(x, gy + 3 * u, 8 * u, 1 * u);
   }
   function drawHub() {
     const cv = $('#hubc'); if (!cv) return; const c = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = cv.clientWidth || 360, H = cv.clientHeight || 640;
