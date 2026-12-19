@@ -443,7 +443,8 @@
     'Teste superlotado': 'Overcrowded test',
     'bônus + ': 'bonus + '
   });
-  const keys = Object.keys(FRAG).sort((a, b) => b.length - a.length);
+  let keys = [], nK = -1; // reordena quando FRAG ganha entradas (Object.assign mais abaixo)
+  const fragKeys = () => { const ks = Object.keys(FRAG); if (ks.length !== nK) { nK = ks.length; keys = ks.sort((a, b) => b.length - a.length); } return keys; };
   const norm = s => s.replace(/\s+/g, ' ').trim();
   const ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
   function tr(s) {
@@ -453,7 +454,7 @@
     const key = norm(dec);
     if (Object.prototype.hasOwnProperty.call(EXACT, key)) return m[1] + EXACT[key] + m[3];
     let out = dec, ch = false;
-    for (const k of keys) { if (out.indexOf(k) >= 0) { out = out.split(k).join(FRAG[k]); ch = true; } }
+    for (const k of fragKeys()) { if (out.indexOf(k) >= 0) { out = out.split(k).join(FRAG[k]); ch = true; } }
     if (!ch) return s;
     { const pre = 'Mission complete: '; if (out.startsWith(pre)) { const r = norm(out.slice(pre.length)); if (Object.prototype.hasOwnProperty.call(EXACT, r)) out = pre + EXACT[r]; } }
     return m[1] + out + m[3];
@@ -481,6 +482,8 @@
   api.tr = tr; // para atributos postos com setAttribute (aria-label), que não passam pelos interceptadores
   for (const f of ['alert', 'confirm', 'prompt']) { const o = window[f]; window[f] = function (m, ...r) { return o.call(window, tr(String(m)), ...r); }; }
   api.tr = tr; api.trHTML = trHTML;
+  Object.assign(EXACT, { 'Ver avisos': 'See warnings', 'Plataforma 1': 'Pad 1', 'PLATAFORMA 1': 'PAD 1', 'PRONTO': 'READY', 'INCOMPLETO': 'INCOMPLETE', 'FUNDOS': 'FUNDS', 'Hangar de montagem': 'Assembly hangar', 'Voo': 'Flight', 'Retomar voo': 'Resume flight', 'Voo em andamento': 'Flight in progress', 'Nenhum em andamento': 'None in progress', 'Contratar': 'Hire', 'Mods e ajustes': 'Mods and settings', 'Centro espacial': 'Space center', 'Foguetes salvos': 'Saved rockets', 'Abrir': 'Open', 'Aberto': 'Open now', 'Mais ferramentas': 'More tools', 'Detalhes do foguete': 'Rocket details', 'Cada foguete fica salvo sozinho. Toque em Abrir para editar outro.': 'Each rocket is saved on its own. Tap Open to edit another.', 'Interface nova: ligada': 'New interface: on', 'Interface nova: desligada': 'New interface: off', 'Interface nova ligada': 'New interface on', 'Interface antiga': 'Old interface', 'Nenhum voo em andamento': 'No flight in progress' });
+  Object.assign(FRAG, { 'Salvos (': 'Saved (', ' concluídas': ' done', ' astronautas': ' astronauts', ' astronauta': ' astronaut', ' peças · aberto': ' parts · open', 'ficou em Salvos': 'is in Saved', 'Aberto: ': 'Opened: ' });
   Object.assign(EXACT, { 'Naves salvas': 'Saved craft', 'Apagar todas as naves': 'Erase all craft', 'Apagar todas as naves?': 'Erase all craft?', 'Apagar tudo': 'Erase everything', 'Todas as naves foram apagadas': 'All craft were erased', 'Ao tocar em Lançar, a nova nave é adicionada ao voo e as suas naves continuam lá. Para começar do zero:': 'When you tap Launch, the new craft is added to the flight and your craft stay. To start from scratch:' });
   Object.assign(FRAG, { 'Isso remove <b>todas</b> as naves salvas do voo (satélites, estações, foguetes pousados…). Não dá para desfazer. Seus fundos, missões e projetos continuam.': 'This removes <b>all</b> saved craft from the flight (satellites, stations, landed rockets…). It cannot be undone. Your funds, missions and designs stay.' });
 
