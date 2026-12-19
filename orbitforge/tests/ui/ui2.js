@@ -32,6 +32,22 @@ chk(await p.evaluate(()=>__dev.save.cur===1&&!document.querySelector('.overlay')
 await p.tap('[data-act=dnew]');await p.waitForTimeout(300);
 chk(await p.evaluate(n=>__dev.save.designs.length===n+1&&__dev.save.cur===n,n0),'Novo não criou um foguete');
 chk(await p.evaluate(()=>/Salvos/.test((document.querySelector('#toast')||document.body).textContent)),'Novo sem aviso de que o anterior ficou salvo');
+// ferramentas de peça só com seleção; arrastar da paleta com o dedo
+await p.tap('[data-act=dlist]');await p.waitForTimeout(300);await p.tap('.u2list .item:nth-child(1) [data-act=dopen]');await p.waitForTimeout(500);
+await p.evaluate(()=>{__dev.ui.sel=-1;__dev.ui.tool=null;__dev.go('build')});await p.waitForTimeout(500);
+chk(!(await vis('[data-act=dup]'))&&!(await vis('[data-act=nu]'))&&!(await vis('[data-act=pdel]')),'Duplicar/setas/Remover visíveis sem seleção');
+chk(await vis('[data-act=undo]')&&await vis('[data-act=mirror]'),'Desfazer/Espelho sumiram sem seleção');
+{ const ok=await p.evaluate(()=>{const B=__dev.B,d=__dev.save.designs[__dev.save.cur];const q=d.parts[0];return !!q}); chk(ok,'foguete aberto vazio');
+  const cb=await p.locator('#bc').boundingBox(); const bx=await p.evaluate(()=>{const B=__dev.B,d=__dev.save.designs[__dev.save.cur],q=d.parts[d.parts.length-1],r=Math.min(devicePixelRatio,1.5);return [(B.ox/r)+(q.x+0.5)*B.cell,(B.oy/r)-(q.y+0.5)*B.cell]});
+  await p.tap('#bc',{position:{x:bx[0],y:bx[1]}});await p.waitForTimeout(200);
+  chk(await vis('[data-act=dup]')&&await vis('[data-act=nu]')&&await vis('[data-act=pdel]'),'ferramentas de peça não aparecem com seleção (sel='+await p.evaluate(()=>__dev.ui.sel)+')');
+  // o foguete começa dentro da área livre (entre a leitura e a paleta)
+  const fr=await p.evaluate(()=>{const B=__dev.B,r=Math.min(devicePixelRatio,1.5),d=__dev.save.designs[__dev.save.cur];let top=0;for(const q of d.parts){const P=__dev.cfg.parts.find(x=>x.id===q.pid);if(P)top=Math.max(top,q.y+((q.rot||0)&1?P.w:P.h));}const c=document.getElementById('bc').getBoundingClientRect();return{g:B.oy/r+c.top,t:B.oy/r-top*B.cell+c.top,pal:document.getElementById('pal').getBoundingClientRect().top,rd:document.getElementById('u2read').getBoundingClientRect().bottom}});
+  chk(fr.g<=fr.pal&&fr.t>=fr.rd-2,'foguete fora da área livre: '+JSON.stringify(fr));
+  const n1=await p.evaluate(()=>__dev.save.designs[__dev.save.cur].parts.length), it=await p.locator('.pitem').nth(1).boundingBox();
+  const cdp=await ctx.newCDPSession(p),T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+  const x=it.x+it.width/2,y=it.y+it.height/2;await T('touchStart',x,y);for(let i=1;i<=20;i++){await T('touchMove',x-i*3,y-i*22);await p.waitForTimeout(16);}await T('touchEnd');await p.waitForTimeout(300);
+  chk(await p.evaluate(n=>__dev.save.designs[__dev.save.cur].parts.length>n,n1),'arrastar da paleta com o dedo não colocou a peça'); }
 await p.tap('.toolbar [data-go=hub]');await p.waitForTimeout(300);chk(await p.evaluate(()=>__dev.ui.screen==='hub'),'☰ do montador não voltou ao centro espacial');
 // luz lateral: a borda esquerda de um tanque fica mais escura que o meio
 const lt=await p.evaluate(()=>{const P=__dev.cfg.parts;const d=P.find(x=>x.id==='tank_s')||P.find(x=>x.type==='tank');if(!d)return null;

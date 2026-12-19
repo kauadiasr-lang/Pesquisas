@@ -1,0 +1,23 @@
+// peças soltas no projeto: não impedem o lançamento, viram pedaços próprios e caem; o foguete fica na plataforma
+const path='../app/src/main/assets/www/';
+const D=require(path+'data.js'), S=require(path+'sim.js');
+let ok=true; const check=(c,m)=>{ if(!c) ok=false; console.log((c?'PASS ':'FAIL ')+m); };
+const cfg=S.buildConfig(D,[]);
+const rocket=[{pid:'eng_hawk',x:-1,y:0,stage:0},{pid:'tank_l',x:-1,y:1,stage:99},{pid:'pod',x:-1,y:5,stage:99}];
+const des={name:'L',parts:rocket.concat([{pid:'tank_s',x:6,y:6,stage:99},{pid:'tank_s',x:-9,y:0,stage:99}])};
+const w0=S.makeWorld(cfg);
+check(!S.validateDesign(w0,des).length,'projeto com peças soltas é válido ('+S.validateDesign(w0,des).join('; ')+')');
+check(S.designWarnings(w0,des).some(x=>/soltos/.test(x)),'aviso de peças soltas antes do lançamento');
+check(!S.designWarnings(w0,{name:'x',parts:rocket}).some(x=>/soltos/.test(x)),'sem aviso quando tudo está ligado');
+const w=S.makeWorld(cfg), v=S.launch(w,des);
+check(w.vessels.length===3,'3 naves: foguete + 2 peças soltas ('+w.vessels.length+')');
+check(w.active===v&&v.parts.some(p=>p.def.type==='pod'),'a nave ativa é a que tem a cápsula');
+check(v.landed,'o foguete continua na plataforma');
+const r0=Math.hypot(v.x,v.y), loose=w.vessels.filter(k=>k!==v), h0=loose.map(k=>Math.hypot(k.x,k.y));
+for(let i=0;i<200;i++) S.stepWorld(w,1/60,{rot:0,throttle:0});
+check(!v.dead&&v.landed&&Math.abs(Math.hypot(v.x,v.y)-r0)<0.3,'o foguete não se moveu ('+(Math.hypot(v.x,v.y)-r0).toFixed(2)+' m)');
+const hi=loose.findIndex(k=>k.parts.length===1&&h0[loose.indexOf(k)]===Math.max(...h0));
+check(Math.hypot(loose[hi].x,loose[hi].y)<h0[hi]-2,'a peça solta no alto caiu ('+(Math.hypot(loose[hi].x,loose[hi].y)-h0[hi]).toFixed(1)+' m)');
+check(loose.every(k=>k.name==='Peça solta'),'pedaços chamados "Peça solta"');
+check(Math.abs(v.m-S.launch(S.makeWorld(cfg),{name:'r',parts:rocket}).m)<1e-6,'a massa do foguete não inclui as peças soltas');
+console.log(ok?'OK':'FALHOU'); process.exit(ok?0:1);

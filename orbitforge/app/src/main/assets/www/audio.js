@@ -85,7 +85,7 @@
       if (n === 'land') { play('thud', 0.8); return; }
       if (n === 'chime') { play('ok', 0.7); return; }
       if (n === 'click') { play(['click', 'click2'], 0.6); return; }
-      if (n === 'deny') { play('deny', 0.6); return; }
+      if (n === 'deny') { const t = Date.now(); if (t - (sfx.denyT || 0) < 1500) return; sfx.denyT = t; play('click2', 0.35); return; } // recusa: só um toque discreto (o som de erro antigo incomodava), no máximo 1 a cada 1,5 s
       if (n === 'coin') { play('coin', 0.7); return; }
       if (n === 'alarm') { play('alarm', 0.6, 0.02); return; }
       if (n === 'dock') { play(['dock', 'lock'], 0.8); return; }
@@ -96,7 +96,7 @@
       if (n === 'snap') { play(['snap', 'snap2'], 0.55, 0.08); return; } // peça encaixando no construtor
     }
     if (n === 'chute') { burst(1800, 300, 'bandpass', 0.35, 0.4, 0.7); return; } if (n === 'legs' || n === 'solar') { burst(900, 500, 'bandpass', 0.6, 0.12, 4); return; } if (n === 'fairing') { burst(3000, 300, 'bandpass', 0.2, 0.6, 1.5); thump(140, 60, 0.15, 0.4); return; } if (n === 'snap') { burst(4000, 2500, 'bandpass', 0.04, 0.18, 4); return; }
-    if (n === 'deny') { burst(500, 200, 'bandpass', 0.15, 0.2, 2); return; } if (n === 'coin') { chime(); return; } if (n === 'dock') { thump(120, 60, 0.15, 0.5); return; } if (n === 'alarm') { chime(); return; }
+    if (n === 'deny') { burst(1400, 600, 'bandpass', 0.04, 0.08, 2); return; } if (n === 'coin') { chime(); return; } if (n === 'dock') { thump(120, 60, 0.15, 0.5); return; } if (n === 'alarm') { chime(); return; }
     if (n === 'stage') { burst(2200, 400, 'bandpass', 0.18, 0.5, 2); thump(90, 40, 0.25, 0.7); }
     else if (n === 'boom') { burst(2400, 60, 'lowpass', 1.8, 1.0, 0.5); thump(70, 25, 1.1, 0.9); }
     else if (n === 'land') { thump(110, 45, 0.3, 0.6); burst(800, 150, 'lowpass', 0.25, 0.3); }

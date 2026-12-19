@@ -657,3 +657,9 @@ body.ui2 #binfo{display:none}body.ui2.u2det-on #binfo{display:block;top:94px!imp
 body.ui2 .palette{background:rgba(8,10,14,.94);border-top:1px solid rgba(255,255,255,.1)}
 body.ui2 .ptab{background:#151a21;border:1px solid #2a323d;color:#9aa6b4;font:600 10.5px system-ui;letter-spacing:.06em;text-transform:uppercase}body.ui2 .ptab.on{border-color:var(--acc);color:#f0c46a;background:#211b10}
 body.ui2 .pitem{background:#12161c;border:1px solid #262d37;color:#aeb8c4}body.ui2 .pitem.on{border-color:var(--acc);color:#f0c46a;background:#1d1810}
+/* ferramentas de peça: só aparecem com algo selecionado (Girar também com uma peça da paleta escolhida) */
+.u2rail .rail-s{display:none}body.u2sel .u2rail .rail-s{display:grid;grid-template-columns:repeat(2,42px);grid-auto-rows:42px}
+body.u2tool:not(.u2sel) .u2rail .rail-s{display:grid;grid-template-columns:42px;grid-auto-rows:42px}body.u2tool:not(.u2sel) .u2rail .rail-s>:not([data-act=rot]){display:none}
+.u2rail .rail-s [data-act=pdel]{grid-column:1/-1;width:auto}
+/* peça sendo arrastada da paleta com o dedo */
+.pdrag{position:fixed;z-index:50;pointer-events:none;opacity:.85;transform:translate(-50%,-60%)}

@@ -263,8 +263,7 @@
       const a = ps[i], b = ps[j];
       if (Math.min(a.gx + a.w, b.gx + b.w) - Math.max(a.gx, b.gx) > 0 && Math.min(a.gy + a.h, b.gy + b.h) - Math.max(a.gy, b.gy) > 0) errs.push('Peças sobrepostas: ' + a.def.name + ' e ' + b.def.name);
     }
-    const comps = components(ps);
-    if (comps.length > 1) errs.push('Há ' + comps.length + ' grupos de peças soltos (precisam se tocar).');
+    // grupos soltos não impedem mais o lançamento: no voo eles viram pedaços próprios e caem (ver launch)
     if (!ps.some(p => (p.def.torque || 0) > 0 || p.def.type === 'pod')) errs.push('Falta uma cápsula (ou peça com controle).');
     return errs;
   }
@@ -274,6 +273,7 @@
     const eng = ps.filter(p => p.def.type === 'engine' && !p.def.rockCap);
     if (eng.length && !ps.some(p => (p.def.type === 'engine' || p.def.type === 'srb') && p.stage < 99)) out.push('Nenhum motor está em um estágio: o botão ESTÁGIO não vai acendê-los.');
     const v = { parts: ps };
+    { const n = components(ps).length - 1; if (n > 0) out.push(n === 1 ? 'Há 1 peça ou grupo solto, sem ligação com o foguete: vai cair na plataforma.' : 'Há ' + n + ' peças ou grupos soltos, sem ligação com o foguete: vão cair na plataforma.'); }
     const dry = eng.filter(e => !feedTanks(v, e).length);
     if (dry.length) out.push('Motor sem tanque ligado (' + dry.map(e => e.def.name).filter((n, i, a) => a.indexOf(n) === i).join(', ') + '): sem combustível não há empuxo.');
     return out;
@@ -371,6 +371,12 @@
         if (!bump) break; v.surf += ((v.b ? v.b.x1 - v.b.x0 : 4) + 8) / B.radius * (tries % 2 ? -1 : 1) * Math.ceil((tries + 1) / 2 + 0.5); placeLanded(w, v, B); }
     }
     w.vessels.push(v); w.active = v; v.holdAng = v.ang;
+    if (components(v.parts).length > 1) { // peças soltas no projeto: viram pedaços próprios, sem empurrão, e caem
+      const before = new Set(w.vessels); separate(w, v, { loose: true });
+      for (const k of w.vessels) if (!before.has(k)) { k.name = 'Peça solta'; k.landed = false; k.vx = v.vx; k.vy = v.vy; k.angVel = 0; }
+      v.landed = true; placeLanded(w, v, B);
+      w.active = v; v.holdAng = v.ang;
+    }
     return v;
   }
 
@@ -1430,7 +1436,7 @@
     const mainCom = comOld(comps[mainI]);
     const wasLanded = !!v.landed;
     const lowI = (() => { const mins = comps.map(c => Math.min(...c.map(p => p.ly - p.h / 2))); return mins.indexOf(Math.min(...mins)); })(); // pedaço mais baixo (antes de reposicionar as peças)
-    const push = Math.max(...v.parts.filter(p => p.def.type === 'decoupler' && p.fired).map(p => p.def.push || 2), 1);
+    const push = opt && opt.loose ? 0 : Math.max(...v.parts.filter(p => p.def.type === 'decoupler' && p.fired).map(p => p.def.push || 2), 1);
     comps.forEach((c, i) => {
       if (i === mainI) return;
       const [cx, cy, m] = comOld(c), [ox, oy] = rot(cx, cy, v.ang);

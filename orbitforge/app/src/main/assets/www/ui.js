@@ -315,9 +315,9 @@
         <button class="btn" data-act="dnew">Novo</button><button class="btn" data-act="dana">Análise</button><button class="btn ib sm" data-act="pop_proj" data-popbtn="1" aria-label="Projeto" title="Projeto">${IC.more}</button><button class="btn ib sm ${save.hide && save.hide.b ? '' : 'on'}" data-act="infob" aria-label="Mostrar ou ocultar informações" title="Informações">${IC.info}</button>
       </div>
       ${ui2() ? '<button class="u2read" id="u2read" data-act="u2det" aria-label="Detalhes do foguete"></button>' : ''}<div class="panel binfo" id="binfo" style="left:6px;top:50px;font-size:12px"></div>
-      ${ui2() ? `<div class="u2rail${ui.railOpen ? ' open' : ''}"><div class="rail-a">${ibtn('rot', 'rot', 'Girar')}${ibtn('mirror', 'mirror', 'Espelho', ui.mirror ? 'on' : '')}${ibtn('undo', 'undo', 'Desfazer')}${ibtn('redo', 'redo', 'Refazer')}${ibtn('dup', 'dup', 'Duplicar peça')}${ibtn('pdel', 'del', 'Remover', 'dng')}<button class="btn ib rail-x" data-act="railx" aria-label="Mais ferramentas" title="Mais ferramentas">${ui.railOpen ? '›' : '‹'}</button></div>
-        <div class="rail-b">${ibtn('multi', 'multi', ui.multi ? 'Selecionar vários (' + ui.ms.length + ')' : 'Selecionar vários', ui.multi ? 'on' : '')}<button class="btn ib" data-act="pop_stg" data-popbtn="1" aria-label="Estágios" title="Estágios">${IC.stage}</button>${ibtn('dep', 'dep', ui.dep ? 'Recolher painéis e pernas' : 'Abrir painéis e pernas', ui.dep ? 'on' : '')}${ibtn('flipx', 'flipx', 'Inverter na horizontal')}${ibtn('flipy', 'flipy', 'Inverter na vertical')}<button class="btn ib" data-act="psep" aria-label="Força de separação da porta" title="Força de separação da porta">⇅</button><button class="btn ib" data-act="pop_bmore" data-popbtn="1" aria-label="Mais" title="Mais">${IC.more}</button>
-        <button class="btn ib" data-act="nu" aria-label="Subir">▲</button><button class="btn ib" data-act="nd" aria-label="Descer">▼</button><button class="btn ib" data-act="nl" aria-label="Esquerda">◀</button><button class="btn ib" data-act="nr" aria-label="Direita">▶</button></div></div><div style="display:none">` : ''}<div class="panel tpanel" style="right:6px;top:50px;bottom:112px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+      ${ui2() ? `<div class="u2rail${ui.railOpen ? ' open' : ''}"><div class="rail-a">${ibtn('mirror', 'mirror', 'Espelho', ui.mirror ? 'on' : '')}${ibtn('undo', 'undo', 'Desfazer')}${ibtn('redo', 'redo', 'Refazer')}<button class="btn ib rail-x" data-act="railx" aria-label="Mais ferramentas" title="Mais ferramentas">${ui.railOpen ? '›' : '‹'}</button></div>
+        <div class="rail-s">${ibtn('rot', 'rot', 'Girar')}${ibtn('dup', 'dup', 'Duplicar peça')}${ibtn('flipx', 'flipx', 'Inverter na horizontal')}${ibtn('flipy', 'flipy', 'Inverter na vertical')}<button class="btn ib" data-act="nu" aria-label="Subir">▲</button><button class="btn ib" data-act="nd" aria-label="Descer">▼</button><button class="btn ib" data-act="nl" aria-label="Esquerda">◀</button><button class="btn ib" data-act="nr" aria-label="Direita">▶</button>${ibtn('pdel', 'del', 'Remover', 'dng')}</div>
+        <div class="rail-b">${ibtn('multi', 'multi', ui.multi ? 'Selecionar vários (' + ui.ms.length + ')' : 'Selecionar vários', ui.multi ? 'on' : '')}<button class="btn ib" data-act="pop_stg" data-popbtn="1" aria-label="Estágios" title="Estágios">${IC.stage}</button>${ibtn('dep', 'dep', ui.dep ? 'Recolher painéis e pernas' : 'Abrir painéis e pernas', ui.dep ? 'on' : '')}<button class="btn ib" data-act="psep" aria-label="Força de separação da porta" title="Força de separação da porta">⇅</button><button class="btn ib" data-act="pop_bmore" data-popbtn="1" aria-label="Mais" title="Mais">${IC.more}</button></div></div><div style="display:none">` : ''}<div class="panel tpanel" style="right:6px;top:50px;bottom:112px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
         <div class="ibar">${ibtn('rot', 'rot', 'Girar')}${ibtn('mirror', 'mirror', 'Espelho', ui.mirror ? 'on' : '')}${ibtn('dep', 'dep', ui.dep ? 'Recolher painéis e pernas' : 'Abrir painéis e pernas', ui.dep ? 'on' : '')}${ibtn('flipx', 'flipx', 'Inverter na horizontal')}${ibtn('flipy', 'flipy', 'Inverter na vertical')}${ibtn('undo', 'undo', 'Desfazer')}${ibtn('redo', 'redo', 'Refazer')}</div>
         <div class="ibar">${ibtn('multi', 'multi', ui.multi ? 'Selecionar vários (' + ui.ms.length + ')' : 'Selecionar vários', ui.multi ? 'on' : '')}<button class="btn ib" data-act="pop_stg" data-popbtn="1" aria-label="Estágios" title="Estágios">${IC.stage}</button>${ibtn('dup', 'dup', 'Duplicar peça')}<button class="btn ib" data-act="psep" aria-label="Força de separação da porta" title="Força de separação da porta">⇅</button>${ibtn('pdel', 'del', 'Remover', 'dng')}<button class="btn ib" data-act="pop_bmore" data-popbtn="1" aria-label="Mais" title="Mais">${IC.more}</button></div>
         <div class="nudge"><button class="btn" data-act="nu" aria-label="Subir">▲</button><button class="btn" data-act="nl" aria-label="Esquerda">◀</button><button class="btn" data-act="nd" aria-label="Descer">▼</button><button class="btn" data-act="nr" aria-label="Direita">▶</button></div>
@@ -340,6 +340,7 @@
       const t = document.createElement('div'); t.textContent = (isLocked(p.id) ? '🔒 ' : '') + p.name; el.appendChild(t); items.appendChild(el);
       const c = cv.getContext('2d'), s = Math.min(140 / p.w, 60 / p.h); c.translate((168 - p.w * s) / 2, 64); c.scale(s, -s); drawPartShape(c, p, p.w, p.h);
     });
+    palDrag(items);
     { const on = tabs.querySelector('.ptab.on'); items.scrollLeft = _ps.reset ? 0 : _ps.i; tabs.scrollLeft = _ps.reset && on ? Math.max(0, on.offsetLeft - 48) : _ps.t; }
     const cv = $('#bc');
     if (!B.init) { B.init = true; B.cell = cfg.settings.cellPx || 26; }
@@ -358,6 +359,15 @@
     const availH = Math.max(80, H - topRes - 104 - strip);
     B.cell = clamp(availH / (top + 2), 2.5, cfg.settings.cellPx || 26);
     B.ox = (narrow ? (ui2() ? (W - 58) / 2 : W / 2) : (196 + (W - 112)) / 2) * d; B.oy = (H - 104 - strip - 6) * d;
+    if (ui2()) { // interface nova: o foguete nasce no meio da área livre (entre a leitura e a paleta, à esquerda do trilho)
+      let x0 = 1e9, x1 = -1e9, y1 = 0; for (const p of design().parts) { const q = pbox(p); if (q) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x + q.w); y1 = Math.max(y1, q.y + q.h); } }
+      if (x0 > x1) { x0 = -1; x1 = 1; y1 = 4; }
+      const cr = cv.getBoundingClientRect(), pe = document.getElementById('pal'), re = document.querySelector('.u2rail .rail-a'), he = document.getElementById('u2read');
+      const top = he ? he.getBoundingClientRect().bottom - cr.top + 8 : 96, bot = pe ? pe.getBoundingClientRect().top - cr.top - 8 : H - 110, right = re ? re.getBoundingClientRect().left - cr.left - 8 : W - 58;
+      const aw = Math.max(60, right - 8), ah = Math.max(80, bot - top);
+      B.cell = clamp(Math.min(ah * 0.86 / Math.max(2, y1), aw * 0.8 / Math.max(2, x1 - x0)), 2.5, cfg.settings.cellPx || 26);
+      B.ox = ((8 + right) / 2 - (x0 + x1) / 2 * B.cell) * d; B.oy = ((top + bot) / 2 + y1 / 2 * B.cell) * d;
+    }
   }
   const dpr = () => Math.min(window.devicePixelRatio || 1, ui.q || QDEF);
   function cellAt(x, y) { const d = dpr(); return [Math.floor((x * d - B.ox) / (B.cell * d)), Math.floor((B.oy - y * d) / (B.cell * d))]; }
@@ -435,8 +445,12 @@
       for (const [x0, pen] of xs) { tryc(x0, q.y + q.h, pen); tryc(x0, q.y - h, pen); }
       for (const [y0, pen] of ys) { tryc(q.x + q.w, y0, pen); tryc(q.x - w, y0, pen); }
     }
+    if (best && bd <= 3.5) return best; // perto de outra peça: encaixa
+    { const fx = cx - Math.floor(w / 2), fy = Math.max(0, cy - Math.floor(h / 2)); if (freeAt(d, w, h, fx, fy, excl)) return [fx, fy]; } // longe: fica onde o dedo soltou (peça solta cai no lançamento)
     return bd > 12 ? null : best;
   }
+  /** espaço livre (sem sobrepor nada), encostado ou não */
+  function freeAt(d, w, h, x0, y0, excl) { if (y0 < 0) return false; for (let i = 0; i < d.parts.length; i++) { if (i === excl) continue; const b = pbox(d.parts[i]); if (b && Math.min(x0 + w, b.x + b.w) - Math.max(x0, b.x) > 0 && Math.min(y0 + h, b.y + b.h) - Math.max(y0, b.y) > 0) return false; } return true; }
   const curRot = () => ui.toolRot || 0;
   function selectPart(i) { ui.sel = i; ui.tool = null; document.querySelectorAll('.pitem').forEach(e => e.classList.remove('on')); }
   function placeAt(def, rk, gx, gy) {
@@ -452,6 +466,27 @@
     const [cx, cy] = cellAt(x, y), d = design(), hit = partAt(d, cx, cy);
     if (hit >= 0) { selectPart(hit); return drawBuild(); }
     ui.sel = -1; drawBuild();
+  }
+  /** arrastar uma peça da paleta direto para o foguete com o dedo (puxar para cima; deslizar para o lado continua rolando a lista) */
+  function palDrag(items) {
+    let st = null;
+    const end = () => { if (st && st.fl) st.fl.remove(); st = null; };
+    items.addEventListener('pointerdown', e => { const it = e.target.closest('.pitem'); if (!it || isLocked(it.dataset.part) || ui.multi) return; st = { id: it.dataset.part, x: e.clientX, y: e.clientY, pid: e.pointerId, on: false, it }; });
+    items.addEventListener('pointermove', e => {
+      if (!st || e.pointerId !== st.pid) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.on) { if (Math.hypot(dx, dy) < 12) return; if (!(dy < 0 && -dy > Math.abs(dx) * 1.1)) { st = null; return; } /* rolagem lateral: deixa o navegador rolar */
+        st.on = true; try { items.setPointerCapture(e.pointerId); } catch (_) { } ui.tool = st.id; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool));
+        const src = st.it.querySelector('canvas'), fl = document.createElement('canvas'); fl.width = src.width; fl.height = src.height; fl.getContext('2d').drawImage(src, 0, 0); fl.className = 'pdrag'; fl.style.width = '96px'; document.body.appendChild(fl); st.fl = fl; }
+      const cv = $('#bc'); if (!cv) return end(); const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top - 34; /* a peça fica um pouco acima do dedo, para dar para ver onde encaixa */
+      const pr = $('#pal').getBoundingClientRect(), over = e.clientY < pr.top - 4;
+      st.fl.style.left = e.clientX + 'px'; st.fl.style.top = e.clientY + 'px'; st.fl.style.display = over ? 'none' : '';
+      const def = partDef(st.id); if (over && def) { const [cx, cy] = cellAt(x, y); B.ghost = { def, rk: curRot(), pos: snapFor(def, curRot(), cx, cy, -1) }; } else B.ghost = null;
+      drawBuild();
+    });
+    const up = e => {
+      if (!st || e.pointerId !== st.pid) return; const was = st.on; if (was) { ui.palDragT = Date.now(); const g = B.ghost; B.ghost = null; if (g && g.pos) placeAt(g.def, g.rk, g.pos[0], g.pos[1]); else if (g) toast('Sem espaço aqui'); drawBuild(); } end();
+    };
+    items.addEventListener('pointerup', up); items.addEventListener('pointercancel', e => { if (st && st.on) { B.ghost = null; drawBuild(); } end(); });
   }
   function bDragStart(x, y) {
     const d = design(), [cx, cy] = cellAt(x, y);
@@ -472,8 +507,8 @@
     const d = design();
     if (B.mdrag) { const g = B.mdrag; B.mdrag = null; if (!moved) { const k = ui.ms.indexOf(g.hit); if (k >= 0) ui.ms.splice(k, 1); else ui.ms.push(g.hit); return drawBuild(); } if (!ui.ms.includes(g.hit)) { ui.ms = [g.hit]; } groupDragEnd(g, x, y); return drawBuild(); }
     if (B.box) { const bx = B.box; B.box = null; if (moved) { const [ax, ay] = cellAt(bx.a[0], bx.a[1]), [bx2, by2] = cellAt(x, y), x0 = Math.min(ax, bx2), x1 = Math.max(ax, bx2) + 1, y0 = Math.min(ay, by2), y1 = Math.max(ay, by2) + 1; const add = []; d.parts.forEach((p, i) => { const q = pbox(p); if (q && q.x < x1 && q.x + q.w > x0 && q.y < y1 && q.y + q.h > y0 && !ui.ms.includes(i)) add.push(i); }); ui.ms = ui.ms.concat(add); } return drawBuild(); }
-    if (B.ghost) { const g = B.ghost; B.ghost = null; if (g.pos) { placeAt(g.def, g.rk, g.pos[0], g.pos[1]); } else toast('Sem encaixe aqui — aproxime de uma peça'); return drawBuild(); }
-    if (B.drag) { const g = B.drag; B.drag = null; if (g.on && g.pos) { const p = d.parts[g.idx]; if (p.x !== g.pos[0] || p.y !== g.pos[1]) { pushUndo(d); p.x = g.pos[0]; p.y = g.pos[1]; window.OFAudio && OFAudio.sfx('snap'); persist(); } } else if (g.on) toast('Sem encaixe aqui'); return drawBuild(); }
+    if (B.ghost) { const g = B.ghost; B.ghost = null; if (g.pos) { placeAt(g.def, g.rk, g.pos[0], g.pos[1]); } else toast('Sem espaço aqui'); return drawBuild(); }
+    if (B.drag) { const g = B.drag; B.drag = null; if (g.on && g.pos) { const p = d.parts[g.idx]; if (p.x !== g.pos[0] || p.y !== g.pos[1]) { pushUndo(d); p.x = g.pos[0]; p.y = g.pos[1]; window.OFAudio && OFAudio.sfx('snap'); persist(); } } else if (g.on) toast('Sem espaço aqui'); return drawBuild(); }
   }
   /** força de separação das portas de acoplamento selecionadas (m/s; padrão 1 = a parte de cima sobe devagar) */
   function openSep() {
@@ -625,9 +660,10 @@
       c.save(); c.strokeStyle = '#7fd68a'; c.fillStyle = 'rgba(127,214,138,.14)'; c.lineWidth = 2; c.setLineDash([7, 5]); c.fillRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.strokeRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.restore();
     };
     if (B.ghost && B.ghost.pos) { const g = B.ghost; ghostDraw(g.def, g.rk, g.pos, 0.7); const [gw] = fp(g.def, g.rk), mx = -(g.pos[0] + gw); if (ui.mirror && mx !== g.pos[0] && okAt(dd, ...fp(g.def, g.rk), mx, g.pos[1], -1)) ghostDraw(g.def, (4 - g.rk) % 4, [mx, g.pos[1]], 0.4, anchOf(g.def, mx, (4 - g.rk) % 4) === undefined ? 1 : 0); }
-    else if (B.ghost) { c.fillStyle = 'rgba(217,83,79,.9)'; c.font = '13px system-ui'; c.textAlign = 'center'; c.fillText('Sem encaixe — chegue mais perto de uma peça', W / 2, 70 * d); }
+    else if (B.ghost) { c.fillStyle = 'rgba(217,83,79,.9)'; c.font = '13px system-ui'; c.textAlign = 'center'; c.fillText('Sem espaço aqui', W / 2, 70 * d); }
     if (B.drag && B.drag.on && B.drag.pos) { const p = dd.parts[B.drag.idx]; ghostDraw(partDef(p.pid), p.rot || 0, B.drag.pos, 0.9); }
     if (ui.tool && !B.ghost) { c.fillStyle = 'rgba(157,178,202,.85)'; c.font = `${12 * d}px system-ui`; c.textAlign = 'center'; c.fillText(`${(partDef(ui.tool) || {}).name} (giro ${curRot() * 90}°) — toque ou arraste para ver o encaixe; solte para colocar`, W / 2, 62 * d); }
+    { const hasSel = ui.sel >= 0 || (ui.multi && ui.ms.length > 0); document.body.classList.toggle('u2sel', hasSel); document.body.classList.toggle('u2tool', !!ui.tool); }
     const s = stats(), errs = Sim.validateDesign(bw, dd), info = $('#binfo'), rd = $('#u2read');
     if (rd) rd.innerHTML = `<i class="hk-led ${errs.length ? 'a' : 'g'}"></i><span>Δv</span><b>${s.dv.toFixed(0)}</b><span>TWR</span><b class="${s.twr < 1 ? 'bad' : ''}">${s.twr.toFixed(2)}</b><span>t</span><b>${(s.m / 1000).toFixed(1)}</b>${career() ? `<span>$</span><b class="${s.cost > save.funds ? 'bad' : ''}">${money(s.cost).replace(/^\$\s?/, '')}</b>` : ''}<em>${document.body.classList.contains('u2det-on') ? '▴' : '▾'}</em>`;
     if (info) info.innerHTML = `${(s.m / 1000).toFixed(2)} t · comb. ${(s.fuel / 1000).toFixed(2)} t<br>${(s.F0 / 1000).toFixed(0)} kN · TWR ${s.twr.toFixed(2)} · Δv ${s.dv.toFixed(0)}<br>Bat ${s.bat} Wh · Solar ${s.sol} W` + (career() ? `<br>Custo ${money(s.cost)} · Fundos <span style="color:${s.cost > save.funds ? 'var(--bad,#ff6b6b)' : 'var(--good)'}">${money(save.funds)}</span>` : '') + (ui.sel >= 0 && dd.parts[ui.sel] ? `<br><span style="color:var(--acc)">${esc((partDef(dd.parts[ui.sel].pid) || {}).name)} · est. ${dd.parts[ui.sel].stage >= 99 ? '—' : dd.parts[ui.sel].stage}${(dd.parts[ui.sel].rot || 0) ? ' · ' + (dd.parts[ui.sel].rot * 90) + '°' : ''}</span>` : '') + (dd.parts.some(q => { const t = (partDef(q.pid) || {}).type; return t === 'engine' || t === 'srb'; }) && !dd.parts.some(q => { const t = (partDef(q.pid) || {}).type; return (t === 'engine' || t === 'srb') && q.stage < 99; }) ? '<br><span class="err">Nenhum motor está em um estágio: use Est + ou Auto est.</span>' : '') + (!s.staged && !errs.length && dd.parts.some(q => { const t = (partDef(q.pid) || {}).type; return (t === 'engine' || t === 'srb') && q.stage < 99; }) ? '<br><span class="err">Motor sem combustível: ligue um tanque a ele</span>' : '') + (s.staged ? (s.dv >= 4500 ? '<br><span style="color:var(--good)">Δv suficiente para órbita baixa</span>' : `<br><span style="color:var(--mut,#9db2ca)">Órbita baixa pede ≈4500 m/s: faltam ${Math.round(4500 - s.dv)}</span>`) : '') + (s.staged && s.twr < 1 ? '<br><span class="err">TWR abaixo de 1: não sai do chão</span>' : s.staged && s.twr < 1.25 ? '<br><span class="warn">TWR baixo: decolagem muito lenta</span>' : '') + (an ? (an.tips ? '<br><span class="err">Vai tombar (peso fora da base)</span>' : '') + (an.F && an.offset > 0.25 ? `<br><span class="warn">Empuxo ${an.offset.toFixed(1)} m fora do CM</span>` : '') + (an.cop && an.aeroMargin < -0.3 && !an.hasFin ? '<br><span class="warn">Instável: CP à frente do CM</span>' : '') + '<br><span class="lg"><i style="background:#fff"></i>CM <i style="background:#5aaaff;border-radius:0"></i>CP <i style="background:var(--acc);border-radius:0"></i>Empuxo</span>' : '') + (errs.length ? `<br><span class="err">${esc(errs[0])}</span>` : '<br><span class="ok">Pronto para lançar</span>');
@@ -1299,7 +1335,7 @@
     <p><b>Aerodinâmica:</b> com o CP à frente do CM a nave é instável na atmosfera e tende a girar de lado. <b>Aletas</b> na base puxam o CP para trás e estabilizam. Ângulo de ataque grande em alta velocidade gera carga lateral enorme: acima de ~14 g a nave se desintegra.</p>
     <p><b>Combustível por estágio:</b> cada motor só gasta dos tanques ligados a ele, e o desacoplador corta a ligação. O primeiro estágio não esvazia os tanques do segundo.</p>
     <p><b>Vetoração:</b> motores como o Hawk movem o bocal e ajudam a controlar a nave enquanto queimam.</p></div>
-    <div class="card"><h2>Como jogar</h2><p><b>Montar:</b> escolha uma peça na barra de baixo e toque na grade (a célula tocada é o centro da base). Peças precisam se tocar. <b>Arraste</b> uma peça da paleta: uma sombra verde mostra onde ela vai encaixar; solte para colocar. <b>Arraste uma peça já colocada</b> para movê-la. <b>Girar ⟳</b> gira a peça selecionada (ou a da paleta) 90° — motores girados empurram para o lado. Dois dedos: mover e dar zoom. "Espelho" cria o par simétrico. <b>Booster sólido:</b> prenda-o ao lado com o <i>Desacoplador radial</i> (estágio maior que o do booster) e acione o estágio para soltá-lo. <b>Paraquedas:</b> coloque em cima da cápsula (ou use o pequeno e gire para o lado). Selecione uma peça e use <i>Est −/＋</i> para definir em que estágio ela ativa (motores acendem, desacopladores soltam, paraquedas armam). Estágio “—” = nunca.</p>
+    <div class="card"><h2>Como jogar</h2><p><b>Montar:</b> escolha uma peça na barra de baixo e toque na grade (a célula tocada é o centro da base). Peças longe do foguete ficam soltas e caem no lançamento. <b>Arraste</b> uma peça da paleta: uma sombra verde mostra onde ela vai encaixar; solte para colocar. <b>Arraste uma peça já colocada</b> para movê-la. <b>Girar ⟳</b> gira a peça selecionada (ou a da paleta) 90° — motores girados empurram para o lado. Dois dedos: mover e dar zoom. "Espelho" cria o par simétrico. <b>Booster sólido:</b> prenda-o ao lado com o <i>Desacoplador radial</i> (estágio maior que o do booster) e acione o estágio para soltá-lo. <b>Paraquedas:</b> coloque em cima da cápsula (ou use o pequeno e gire para o lado). Selecione uma peça e use <i>Est −/＋</i> para definir em que estágio ela ativa (motores acendem, desacopladores soltam, paraquedas armam). Estágio “—” = nunca.</p>
     <p><b>Voar:</b> arraste a barra GÁS, use as setas circulares para girar, <b>ESTÁGIO</b> para o próximo estágio. <b>SAS</b> alterna manter/prógrado/retrógrado/radial/alvo/manobra (ALVO e MANOBRA só aparecem quando há outra nave por perto / um nó criado). Mapa abre o mapa (órbita, Ap, Pe). Tempo + acelera o tempo (acima de x5 só no espaço, sem motor); em ⋯ há <b>Ir ao Apoastro / Ir ao Periastro</b>, que aceleram sozinhos e param perto do ponto. 🛰 troca de nave (estágios soltos). Teclado: A/D girar, W/S gás, Shift/Ctrl máx/corta, Espaço estágio, M mapa, T SAS, ,/. warp.</p>
     <p><b>Comunicações:</b> a telemetria (apoastro, periastro, combustível, Δv e energia) só aparece enquanto a nave tem sinal até o centro de controle na Terra. Toda nave com energia tem um rádio básico (~1 500 km); a Antena de rádio (2 500 km) e a Antena parabólica (30 000 km) ampliam o alcance e gastam bateria (6 W e 30 W). Naves com antena ligada servem de relé: monte uma estação em órbita (módulos acoplados pela porta), deixe um satélite perto da Luna e a sonda lunar fala com a Terra pela cadeia. Sem energia, ou com a Terra ou a Luna no meio do caminho, o elo cai e a tela mostra SEM SINAL (altitude e velocidade continuam, como instrumentos locais). O mapa desenha os elos; a regra pode ser desligada na Oficina (commsMode).</p>
     <p><b>Encontro e acoplamento:</b> peças <b>RCS</b> dão giro sem energia e um direcional ▲◀▶▼ (teclas I/J/K/L) para empurrar a nave sem ligar o motor. Com a <b>Porta de acoplamento</b> em duas naves alinhadas (mesma direção, uma sobre a outra, menos de 2,5 m/s) aparece <b>ACOPLAR</b>; <b>DESACOPLAR</b> separa de novo. A linha <b>ALVO</b> do painel mostra distância e Δv relativo da nave mais próxima.</p>
@@ -1369,7 +1405,7 @@
     if (t.dataset.go) return go(t.dataset.go);
     if (t.dataset.shop) { ui.shop = t.dataset.shop; ui.edit = null; return render(); }
     if (t.dataset.cat) { ui.palCat = t.dataset.cat; ui.palReset = true; render(); return; }
-    if (t.dataset.part) { if (isLocked(t.dataset.part)) return toast(lockMsg(t.dataset.part)); ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
+    if (t.dataset.part) { if (ui.palDragT && Date.now() - ui.palDragT < 500) return; if (isLocked(t.dataset.part)) return toast(lockMsg(t.dataset.part)); ui.tool = ui.tool === t.dataset.part ? null : t.dataset.part; ui.sel = -1; ui.toolRot = 0; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('on', x.dataset.part === ui.tool)); return drawBuild(); }
     act(t.dataset.act, t, e);
   });
   document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('nslide')) { if (F) F.nsliding = false; const p = $('#nodepan'); if (p) p.dataset.sig = ''; } });
