@@ -484,10 +484,21 @@
       c.fillStyle = cyl(c, w * 0.3, w * 0.7, mix(col, PAL.cream, 0.3)); c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.74); c.strokeRect(w * 0.3, h * 0.12, w * 0.4, h * 0.74);
       c.fillStyle = cyl(c, w * 0.38, w * 0.62, PAL.gold); c.fillRect(w * 0.38, h * 0.12, w * 0.24, h * 0.34); c.strokeRect(w * 0.38, h * 0.12, w * 0.24, h * 0.34);
       c.fillStyle = cyl(c, 0, w, PAL.ink); c.beginPath(); c.moveTo(w * 0.05, 0); c.lineTo(w * 0.95, 0); c.lineTo(w * 0.8, h * 0.13); c.lineTo(w * 0.2, h * 0.13); c.closePath(); c.fill(); c.stroke();
-    } else if (t === 'shield') {
-      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#201a16'); g.addColorStop(1, mix(col, '#1b1613', 0.4)); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 0.025; for (let x = 0; x < w; x += 0.42) line(c, x, 0, x, h, 'rgba(255,255,255,.16)', 0.025); for (let y = 0; y < h; y += 0.42) line(c, 0, y, w, y, 'rgba(255,255,255,.16)', 0.025); c.restore();
-      c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.strokeRect(0, 0, w, h);
+    } else if (t === 'shield') { /* escudo fino: prato ablativo curvo colado na peça de cima, apoiado em hastes leves sobre um anel de fixação (antes: bloco cheio com grade) */
+      const st = '#8e949d', ey = h * 0.84, cy = h * 0.5, dy = u => { const q = 1 - u; return q * q * ey + 2 * u * q * (2 * cy - ey) + u * u * ey; };
+      { const k0 = w * 0.1, k1 = w * 0.9, hc = shade(col, -0.62); /* adaptador liso em tronco de cone por baixo do prato (antes: hastes soltas) */
+        c.beginPath(); c.moveTo(k0, 0); c.lineTo(k1, 0); c.lineTo(w * 0.985, ey); c.lineTo(w * 0.015, ey); c.closePath(); c.fillStyle = cyl(c, 0, w, '#5d636c'); c.fill(); c.stroke();
+        c.save(); c.clip(); line(c, 0, h * 0.42, w, h * 0.42, 'rgba(10,14,20,.45)', 0.02); line(c, 0, h * 0.435, w, h * 0.435, 'rgba(255,255,255,.12)', 0.012);
+        c.fillStyle = cyl(c, 0, w, '#454a52'); c.fillRect(0, 0, w, h * 0.08); c.restore();
+        bolts(c, [w * 0.2, w * 0.4, w * 0.6, w * 0.8], h * 0.25, 0.022); void hc; }
+      c.beginPath(); c.moveTo(0, h); c.lineTo(w, h); c.lineTo(w, ey); c.quadraticCurveTo(w * 0.5, cy * 2 - ey, 0, ey); c.closePath();
+      const g = c.createLinearGradient(0, h * 0.5, 0, h); g.addColorStop(0, shade(col, -0.55)); g.addColorStop(0.45, shade(col, -0.25)); g.addColorStop(1, shade(col, 0.08)); c.fillStyle = g; c.fill();
+      c.save(); c.clip(); const R = 0.085, dxh = R * 1.732; c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.016;
+      for (let r = 0, y = h * 0.47; y < h + R; r++, y += R * 1.5) { c.beginPath(); for (let x = (r % 2) * dxh / 2 - dxh; x < w + dxh; x += dxh) for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3, px = x + R * Math.cos(an), py = y + R * Math.sin(an); k ? c.lineTo(px, py) : c.moveTo(px, py); if (k === 5) c.closePath(); } c.stroke(); }
+      c.fillStyle = 'rgba(255,190,120,.07)'; c.fillRect(0, 0, w, h); c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h);
+      c.fillStyle = cyl(c, 0, w, st); c.fillRect(0, h * 0.91, w, h * 0.09); c.restore();
+      c.beginPath(); c.moveTo(0, h); c.lineTo(w, h); c.lineTo(w, ey); c.quadraticCurveTo(w * 0.5, cy * 2 - ey, 0, ey); c.closePath(); c.stroke();
+      line(c, 0, h * 0.91, w, h * 0.91, 'rgba(16,20,28,.6)', 0.02); bolts(c, [w * 0.12, w * 0.37, w * 0.63, w * 0.88], h * 0.955, 0.024);
     } else if (t === 'claw') {
       const sg = '#8d8478', sd = shade(sg, -0.3);
       c.fillStyle = cyl(c, 0, w, sg); rr(c, w * 0.15, 0, w * 0.7, h * 0.32, 0.08); c.fill(); c.stroke();
