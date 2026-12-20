@@ -1,5 +1,5 @@
 /* Orbitforge — Tripulação (PROTÓTIPO de menus): contratar, equipe e personalizar astronautas.
-   Dados próprios em localStorage (orbitforge.crew.proto); só usa save.funds para pagar. O traje, os acessórios e algumas habilidades valem na caminhada (walker/gearOf). */
+   Dados próprios em localStorage (orbitforge.crew.proto); só usa save.funds para pagar. O traje, os acessórios e as habilidades valem na caminhada (walker/gearOf) e no voo (skills → v.sk). */
 (function () {
 'use strict';
 const FAM = { P: { n: 'Piloto', c: '#ec8a3a' }, E: { n: 'Engenheiro', c: '#7fd0f0' }, X: { n: 'Explorador', c: '#7bd88f' }, C: { n: 'Comandante', c: '#b78cf0' }, G: { n: 'Geral', c: '#f2d36b' }, N: { n: 'Neutro', c: '#8e98a8' } };
@@ -8,15 +8,15 @@ const XPN = [0, 100, 300]; // XP acumulado para os níveis 1, 2 e 3
 const PRICE = { P: 25000, E: 25000, X: 25000, C: 32000, G: 25000 }, VETXP = 50;
 // as 15 habilidades: família principal (conta 1) e afinidade secundária (conta 0,5)
 const SK = [
-  { id: 1, n: 'Mão firme', f: 'P', s: 'E', d: 'Giro da nave 30% mais suave' },
-  { id: 7, n: 'Mestre da órbita', f: 'P', s: 'X', d: 'Manobras com Δv detalhado por etapa' },
+  { id: 1, n: 'Mão firme', f: 'P', s: 'E', d: 'Giro suave no toque e SAS 30% mais firme' },
+  { id: 7, n: 'Mestre da órbita', f: 'P', s: 'X', d: 'Mapa mostra o Δv de cada estágio restante' },
   { id: 8, n: 'Acoplador', f: 'P', s: 'E', d: 'Acoplagem com alcance e tolerância +40%' },
-  { id: 9, n: 'Piloto de rover', f: 'P', s: 'X', d: 'Rover 25% mais estável, −20% de energia' },
-  { id: 12, n: 'Poupador', f: 'E', s: 'C', d: '−10% de combustível nas manobras' },
+  { id: 9, n: 'Piloto de rover', f: 'P', s: 'X', d: 'Rover sobe rampas 25% mais íngremes, −20% de energia' },
+  { id: 12, n: 'Poupador', f: 'E', s: 'C', d: 'Motores gastam 10% menos combustível' },
   { id: 14, n: 'Transferência rápida', f: 'E', s: 'P', d: 'Passa combustível 2× mais rápido' },
   { id: 15, n: 'Painel solar esperto', f: 'E', s: 'X', d: 'Painéis rendem +20% de energia' },
-  { id: 16, n: 'Soldador', f: 'E', s: 'C', d: 'Juntas 25% mais fortes na decolagem' },
-  { id: 25, n: 'Astrônomo', f: 'X', s: 'P', d: 'Mostra as janelas de transferência' },
+  { id: 16, n: 'Soldador', f: 'E', s: 'C', d: 'Nave aguenta 25% mais carga lateral no ar' },
+  { id: 25, n: 'Astrônomo', f: 'X', s: 'P', d: 'Mapa mostra as janelas para outros planetas' },
   { id: 28, n: 'Coletor', f: 'X', s: 'E', d: 'Carrega 2× mais amostras' },
   { id: 31, n: 'Pulmão de ferro', f: 'X', s: 'C', d: '+35% de oxigênio no traje' },
   { id: 34, n: 'Saltador', f: 'X', s: 'P', d: 'Pula 50% mais alto' },
@@ -236,6 +236,8 @@ function close() { if (anim) cancelAnimationFrame(anim); if (ov) ov.remove(); ov
 window.OFCrew = { count() { load(); return S.board.length; }, /** astronauta que saiu da nave morreu: sai da tripulação e do elenco; devolve o nome */ lose(info) { load(); const id = S.board[0]; if (id == null) return null; const a = S.roster.find(x => x.id === id); S.board = S.board.filter(x => x !== id); S.roster = S.roster.filter(x => x.id !== id); if (a && !a.neutral) { info = info || {}; S.memorial = Array.isArray(S.memorial) ? S.memorial : []; S.memorial.unshift({ id: a.id, name: a.name, prof: a.prof, lv: a.lv, cause: info.cause || 'na caminhada', bodyName: info.bodyName || BODYN[info.body] || '', date: new Date().toISOString().slice(0, 10), rec: a.rec || null, body: a.body, acc: a.acc, suit: a.suit, acs: a.acs, vis: a.vis || {} }); S.memorial = S.memorial.slice(0, 60); } persist(); return a ? a.name : null; },
   /** astronauta que sai da nave (o 1º embarcado) e o efeito real do traje, dos acessórios e das habilidades na caminhada */ walker() { load(); const a = S.roster.find(x => x.id === S.board[0]); if (!a) return null; return { a, name: a.name, opts: opts(a), gear: gearOf(a) }; },
   /** altera o astronauta que está fora da nave e grava */ update(fn) { load(); const a = S.roster.find(x => x.id === S.board[0]); if (a) { fn(a); persist(); } },
+  /** habilidades liberadas de quem está embarcado: { id: nome } */ skills() { load(); const o = {}; for (const id of S.board) { const a = S.roster.find(x => x.id === id); if (a && !a.neutral) for (const k of unlocked(a)) if (SKI[k]) o[k] = SKI[k].n; } return o; },
+  /** XP de voo para todos os embarcados (Líder: +25%); devolve as mensagens de nível */ flightXp(n) { load(); const out = []; for (const id of S.board) { const a = S.roster.find(x => x.id === id); if (a) out.push(...addXp(a, n)); } persist(); return out; },
   /** algum embarcado leva o acessório k (ex.: 'ant' aumenta o rádio da nave) */ anyAcc(k) { load(); return S.board.some(id => { const a = S.roster.find(x => x.id === id); return a && a.acs.includes(k); }); }, gearOf, SUITS, ACS, open, close, SK, FAM, profOf, candidate, addXp, CAP, mount(m, save, h) { ctx = { save, money: h.money, persist: h.persist }; const c = m.querySelector('.card'); if (!c || c.querySelector('#crew-entry')) return; const d = document.createElement('div'); d.id = 'crew-entry'; d.style.cssText = 'margin:0 0 10px'; d.innerHTML = '<button class="btn" style="padding:8px 14px;font-size:13px" data-crew="1">Tripulação</button>'; c.insertBefore(d, c.firstChild); d.querySelector('button').addEventListener('click', () => { open(); }); },
   setCtx(save, h) { ctx = { save, money: h.money, persist: h.persist }; }, state: () => S };
 })();

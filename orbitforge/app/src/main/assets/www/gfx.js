@@ -1549,6 +1549,12 @@
           if (el.pe > focus.radius + (focus.atmo.height || 0)) for (const moon of w.list.filter(C => C.parent === focus.id && C.orbit)) { const rm = moon.orbit.a, at = (el.pe + rm) / 2; L.push(['Δv → ' + moon.name + ' (no Pe)', (va(el.pe, at) - va(el.pe, el.a)).toFixed(0) + ' m/s']); const tw = Sim.transferWindow(w, v, moon); if (tw != null) L.push(['Janela → ' + moon.name, '~' + T(tw)]); }
         }
       } else L.push(['Dica', 'toque em “Nave”']);
+      if (!blind && X.F) { /* habilidades da tripulação: o essencial logo depois de Vel. (telas baixas cortam o fim da lista); o resto no fim */
+        const top = [], wn = X.F.wins, dr = X.F.dvRows, ts = t => t >= 86400 ? Math.floor(t / 86400) + 'd ' + Math.floor(t % 86400 / 3600) + 'h' : t >= 3600 ? Math.floor(t / 3600) + 'h ' + Math.floor(t % 3600 / 60) + 'm' : Math.ceil(t / 60) + 'm'; /* curto: cabe no cartão */
+        if (wn && wn.length) top.push(['Janela → ' + wn[0].name, '~' + ts(wn[0].t)]); // Astrônomo a bordo
+        if (dr && dr.length) top.push([dr.length > 1 ? 'Δv estágios' : 'Δv estágio', (dr.length > 3 ? 'Σ ' + dr.reduce((a, r) => a + r.dv, 0).toFixed(0) : dr.map(r => r.dv.toFixed(0)).join('+')) + (dr.length === 3 ? '' : ' m/s')]); // Mestre da órbita a bordo
+        const iv = L.findIndex(r => r[0] === 'Vel.'); L.splice(iv < 0 ? L.length : iv + 1, 0, ...top);
+        if (wn) for (const x of wn.slice(1)) L.push(['Janela → ' + x.name, '~' + ts(x.t)]); }
       if (!document.body.classList.contains('nohud')) { const maxRows = Math.max(6, Math.floor((H - 108 * d - 22 * d - (H > W && W < 700 * d ? 54 * d : 0)) / (16 * d))); const cap = (H > W && W < 700 * d) ? Math.min(maxRows, 6) : maxRows; if (L.length > cap) L.length = cap; } // não invade a barra de foco do mapa em telas baixas
       const lh = 16 * d, pw = 168 * d, ph = (L.length * lh + 14 * d), x0 = 8 * d, y0 = (H > W && W < 700 * d ? 62 : 8) * d;
       c.fillStyle = 'rgba(10,18,32,.8)'; c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = d; c.beginPath(); if (c.roundRect) c.roundRect(x0 + 0.5 * d, y0 + 0.5 * d, pw, ph, 12 * d); else c.rect(x0, y0, pw, ph); c.fill(); c.stroke(); // mesmo cartão arredondado dos painéis do voo
