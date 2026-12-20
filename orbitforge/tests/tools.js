@@ -35,7 +35,7 @@ chk(part('grid_fin').lift > part('fin') .lift, 'aleta de grade sustenta mais que
   chk(fuel() - f0 > 10, 'ISRU produz combustível: +' + Math.round(fuel() - f0) + ' kg'); chk(v.rocks < 100 && v.refining !== undefined, 'consome rocha (' + Math.round(v.rocks) + ' restantes)');
   const ratio = (fuel() - f0) / (100 - v.rocks); chk(Math.abs(ratio - 0.4) < 0.02, 'rendimento 0,4 (medido ' + ratio.toFixed(3) + ')'); } }
 // antena-espelho: alcance ×4 pousada
-{ const w = mkw(); const v = S.launch(w, { name: 'm', parts: [mk('tank_l', -1, 0), mk('battery', -1, 4), mk('pod', -1, 5), mk('ant_mirror', 1, 5)] });
+{ const w = mkw(); const v = S.launch(w, { name: 'm', parts: [mk('tank_l', -1, 0), mk('battery', -1, 4), mk('pod', -1, 5), mk('ant_mirror', -1.5, 7) /* antena presa pela base (0.35.1) */] });
   v.charge = v.batCap; v.landed = false; const air = S.commsRange(w, v); landLuna(w, v); const gnd = S.commsRange(w, v);
   chk(air >= 1e7 && Math.abs(gnd / air - 4) < 1e-6, 'antena-espelho: ' + (air / 1e6) + ' Mm no ar, ' + (gnd / 1e6) + ' Mm pousada'); }
 // guincho: garra com alcance de 60 m

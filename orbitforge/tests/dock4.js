@@ -1,7 +1,7 @@
 // Motor ainda apagado de uma nave acoplada continua com estágio e pode ser aceso depois
 const D = require('../app/src/main/assets/www/data.js'), S = require('../app/src/main/assets/www/sim.js');
 const cfg = S.buildConfig(D, []), w = S.makeWorld(cfg);
-const V = S.launch(w, { name: 'Duo', parts: [{ pid: 'pod', x: 0, y: 0, stage: 99 }, { pid: 'tank_l', x: 0, y: 2, stage: 99 }, { pid: 'port', x: 0, y: 6, stage: 99 }, { pid: 'port', x: 0, y: 7, stage: 99 }, { pid: 'tank_l', x: 0, y: 8, stage: 99 }, { pid: 'eng_vac', x: 0, y: 12, stage: 1 }] });
+const V = S.launch(w, { name: 'Duo', parts: [{ pid: 'eng_vac', x: 0, y: 0, stage: 1 }, { pid: 'tank_l', x: 0, y: 1, stage: 99 }, { pid: 'port', x: 0, y: 5, stage: 99 }, { pid: 'port', x: 0, y: 6, stage: 99 }, { pid: 'tank_l', x: 0, y: 7, stage: 99 }, { pid: 'pod', x: 0, y: 11, stage: 99 }] /* motor embaixo do tanque: o bocal não prende em nada (0.35.1) */ });
 const r0 = w.bodies[w.rootId].radius + 300000, vc = Math.sqrt(w.bodies[w.rootId].mu / r0);
 V.landed = false; V.ang = 0; V.angVel = 0; V.sas = 'off'; V.x = 0; V.y = r0; V.vx = -vc; V.vy = 0;
 const un = S.undock(w, V), K = w.vessels.find(v => v !== V && !v.dead);

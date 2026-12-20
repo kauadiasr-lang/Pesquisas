@@ -6,7 +6,7 @@ const step = (w, n, dt, ctl) => { for (let i = 0; i < n; i++) S.stepWorld(w, dt 
 const orbitAt = (w, v, alt) => { const B = w.bodies[v.body], r = B.radius + alt, sp = Math.sqrt(B.mu / r); v.landed = false; v.x = 0; v.y = r; v.vx = sp; v.vy = 0; v.ang = 0; v.angVel = 0; };
 const solid = [{ pid: 'pod', x: -1, y: 2, stage: 99 }];
 // 1) antena passiva: sem bateria, só a Sussurro mantém contato
-{ const w = mk(); const a = S.launch(w, { name: 'a', parts: [{ pid: 'tank_s', x: -1, y: 0, stage: 99 }, { pid: 'pod', x: -1, y: 2, stage: 99 }, { pid: 'ant_w', x: 1, y: 2, stage: 99 }] });
+{ const w = mk(); const a = S.launch(w, { name: 'a', parts: [{ pid: 'tank_s', x: -1, y: 0, stage: 99 }, { pid: 'pod', x: -1, y: 2, stage: 99 }, { pid: 'ant_w', x: -0.5, y: 4, stage: 99 } /* antena presa pela base, em cima da cápsula (0.35.1) */] });
   orbitAt(w, a, 300000); a.charge = 0; step(w, 20); ck(S.hasSignal(w, a) === true || (S.commsNet(w).info[a.id] && S.commsNet(w).info[a.id].hops >= 0), 'antena Sussurro liga sem bateria (órbita 300 km)');
   const w2 = mk(); const b = S.launch(w2, { name: 'b', parts: [{ pid: 'tank_s', x: -1, y: 0, stage: 99 }, { pid: 'pod', x: -1, y: 2, stage: 99 }] }); orbitAt(w2, b, 6.2e6); b.charge = 0; step(w2, 5);
   ck(!S.hasSignal(w2, b), 'sem antena passiva e sem bateria: sem sinal'); }
@@ -15,7 +15,7 @@ const solid = [{ pid: 'pod', x: -1, y: 2, stage: 99 }];
   step(w, 200); const eng = v.parts.find(p => p.def.id === 'eng_rock'); ck(eng.fuel > 50, 'funil enche pousado (' + eng.fuel.toFixed(0) + ' kg)');
   S.stage(w, v); v.throttle = 1; const f0 = eng.fuel; step(w, 1); ck(v.thrustN > 1000 && eng.fuel < f0 && !v.dead, 'queima pedra e gera empuxo (' + Math.round(v.thrustN) + ' N)'); }
 // 3) escudo Casca-Rocha: queima e solta
-{ const w = mk(); const v = S.launch(w, { name: 's', parts: [{ pid: 'shield_rock', x: -1, y: 0, stage: 99 }, { pid: 'pod', x: -1, y: 1, stage: 99 }] });
+{ const w = mk(); const v = S.launch(w, { name: 's', parts: [{ pid: 'shield_rock', x: -1, y: 0, stage: 99 }, { pid: 'pod', x: -1, y: 0.25, stage: 99 }] });
   const sh0 = v.shield; v.landed = false; v.x = 0; v.y = w.bodies.terra.radius + 38000; v.vx = 3000; v.vy = -1500; v.ang = Math.PI; v.T = 300; v.heatTol = 1e9;
   step(w, 200); const sp = v.parts.find(p => p.def.ablative); ck(sp && sp.abl < 1 && v.shield < sh0, 'placas queimam (abl ' + (sp ? sp.abl.toFixed(2) : '?') + ', escudo ' + sh0.toFixed(2) + '→' + v.shield.toFixed(2) + ')');
   const T0 = v.T; ck(S.jettison(w, v) && v.T < T0 && !v.parts.some(p => p.def.ablative), 'soltar leva calor (' + Math.round(T0) + '→' + Math.round(v.T) + ' K)'); }

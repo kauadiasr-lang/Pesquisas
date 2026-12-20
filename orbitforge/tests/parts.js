@@ -46,7 +46,7 @@ function fn(id) {
       const { w, v } = inOrbit([P('probe', -0.5, 0), P(id, -d.w / 2, 1)]); const cap = v.batCap; if (d.battery) return [cap >= d.battery, 'capacidade ' + cap + ' Wh'];
       if (d.plug) return [v.hasPlug, 'nave fica com tomada de recarga'];
       v.charge = 0; run(w, 300, 1); return [v.charge > 0, 'gera energia sozinho (' + v.charge.toFixed(2) + ' Wh em 300 s)']; }
-    case 'solar': { const { w, v } = inOrbit([P('probe', -0.5, 0), P('battery', -1, 1), P(id, -d.w / 2, 2)]); v.solarWant = true; let best = 0;
+    case 'solar': { const { w, v } = inOrbit([P('probe', -0.5, 0), P('battery', -1, 1), P(id, 1, 1)]); /* painel preso de lado (0.35.1) */ v.solarWant = true; let best = 0;
       for (const ph of [0, 1.5, 3, 4.5]) { orbit(v, w.bodies.terra, 300000); const r = Math.hypot(v.x, v.y); v.x = r * Math.cos(ph); v.y = r * Math.sin(ph); v.vx = -Math.sin(ph) * Math.hypot(0, 1) * Math.sqrt(w.bodies.terra.mu / r); v.vy = Math.cos(ph) * Math.sqrt(w.bodies.terra.mu / r); v.charge = v.batCap * 0.2; const c0 = v.charge; run(w, 200, 0.5); best = Math.max(best, v.charge - c0); }
       return [best > 0, 'carrega a bateria ao sol (+' + best.toFixed(2) + ' Wh)']; }
     case 'leg': {
@@ -70,8 +70,8 @@ function fn(id) {
       return [b.aeroMargin > a.aeroMargin && b.aeroMargin > 0 && tq < 0, 'margem ' + a.aeroMargin.toFixed(2) + '→' + b.aeroMargin.toFixed(2) + ', torque a 3° ' + (tq / 1e3).toFixed(1) + ' kN·m (corrige)']; }
     case 'antenna': { const { w, v } = inOrbit([P('probe', -0.5, 0), P('battery', -1, 1), P(id, -d.w / 2, 2)]); v.charge = v.batCap; const base = w.S.basicRange || 1.5e6; const r = S.commsRange(w, v); return [r > base || d.passR > 0 || d.mirror, 'alcance ' + (r / 1e3).toFixed(0) + ' km (rádio básico ' + (base / 1e3).toFixed(0) + ' km)']; }
     case 'shield': {
-      if (d.ablative) { const { w, v } = inOrbit([P(id, -1, 0), P('pod', -1, 1)]); v.T = 1200; const m = v.m; return [S.jettison(w, v) && v.m < m, 'placas soltam e levam calor']; }
-      const reent = withS => { const parts = withS ? [P(id, -d.w / 2, 0), P('pod', -1, 1), P('chute', -1, 3, 1)] : [P('pod', -1, 0), P('chute', -1, 2, 1)]; const { w, v } = mk({ name: 'r', parts }), B = w.bodies.terra; v.landed = false; v.age = 10; v.sas = 'pro';
+      if (d.ablative) { const { w, v } = inOrbit([P(id, -1, 0), P('pod', -1, d.h)]); v.T = 1200; const m = v.m; return [S.jettison(w, v) && v.m < m, 'placas soltam e levam calor']; }
+      const reent = withS => { const parts = withS ? [P(id, -d.w / 2, 0), P('pod', -1, d.h), P('chute', -1, d.h + 2, 1)] : [P('pod', -1, 0), P('chute', -1, 2, 1)]; const { w, v } = mk({ name: 'r', parts }), B = w.bodies.terra; v.landed = false; v.age = 10; v.sas = 'pro';
         const r0 = B.radius + 120000, rp = B.radius + 20000, a = (r0 + rp) / 2; v.x = r0; v.y = 0; v.vx = 0; v.vy = Math.sqrt(B.mu * (2 / r0 - 1 / a)); v.ang = Math.PI; S.stage(w, v); let mx = 0;
         for (let i = 0; i < 400000 && !v.dead && !v.landed; i++) { S.stepWorld(w, 0.05, { rot: 0 }); mx = Math.max(mx, v.T); } return { v, mx }; };
       const a = reent(true); return [!a.v.dead, 'reentrada a 20 km sobrevive com o escudo (pico ' + a.mx.toFixed(0) + ' K)']; }

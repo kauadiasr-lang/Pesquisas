@@ -42,7 +42,8 @@ const FAM = { U: ['eng_vac', 'tank_l'], H: ['eng_hawk', 'tank_l'], M: ['eng_big'
 function build(stg, pay) {
   const parts = []; let y = 0; const put = (pid, h) => { const d = w.parts[pid]; parts.push({ pid, x: -d.w / 2, y, stage: 99 }); y += h != null ? h : d.h; };
   stg.forEach(([k, n], i) => { if (i) put('dec'); put(FAM[k][0]); for (let j = 0; j < n; j++) put(FAM[k][1]); });
-  for (const p of pay) put(p);
+  let side = 0; const top = parts[parts.length - 1], tw = w.parts[top.pid].w; /* lados de fixação (0.35.1): perna só prende de lado, escudo só sobre desacoplador */
+  for (const p of pay) { if (p === 'leg') { parts.push({ pid: p, x: side % 2 ? -tw / 2 - 1 : tw / 2, y: top.y, stage: 99 }); side++; continue; } if (p === 'shield') put('dec'); put(p); }
   const des = { name: 'ref', parts }; S.autoStage(w, des); return des;
 }
 const cost = des => des.parts.reduce((a, p) => a + (w.parts[p.pid].cost || 0), 0);

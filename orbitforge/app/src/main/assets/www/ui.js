@@ -19,11 +19,12 @@
 
   // ───────────── dados salvos ─────────────
   function userMod() { let m = save.mods.find(x => x.id === 'user'); if (!m) { m = { id: 'user', name: 'Minhas alterações', enabled: true, settings: {}, bodies: [], parts: [], script: '' }; save.mods.unshift(m); } m.settings = m.settings || {}; m.bodies = m.bodies || []; m.parts = m.parts || []; return m; }
-  const SAVE_VER = 2; let loadNote = '';
+  const SAVE_VER = 3; let loadNote = '';
   /** migrações em ordem: cada passo leva a versão n para n+1 (o arquivo sem versão é a 1) */
   function migrate(s) {
     let v = s.ver || 1;
     if (v < 2) { if (!s.alien || typeof s.alien !== 'object') s.alien = {}; v = 2; } // 1→2: itens alienígenas e Joaquim
+    if (v < 3) { if (Array.isArray(s.designs)) for (const d of s.designs) Sim.shieldFix(d); v = 3; } // 2→3: escudo térmico com ¼ de célula: o que estava em cima desce ¾
     s.ver = v; return s;
   }
   function validate(s) {
@@ -359,12 +360,17 @@
   const fp = (def, rk) => (rk & 1) ? [def.h, def.w] : [def.w, def.h];
   const pbox = p => { const def = partDef(p.pid); if (!def) return null; const [w, h] = fp(def, p.rot || 0); return { def, x: p.x, y: p.y, w, h }; };
   function partAt(d, cx, cy) { for (let i = d.parts.length - 1; i >= 0; i--) { const b = pbox(d.parts[i]); if (b && cx >= b.x && cx < b.x + b.w && cy >= b.y && cy < b.y + b.h) return i; } return -1; }
-  function okAt(d, w, h, x0, y0, excl) {
+  /** peça como a simulação a vê (para os lados de fixação, Sim.joinable) */
+  const instAt = (def, rk, x, y, fl) => { rk = ((rk || 0) % 4 + 4) % 4; const [w, h] = fp(def, rk); return { def, rotK: rk, fx: fl && fl.fx ? 1 : 0, fy: fl && fl.fy ? 1 : 0, fa: fl && fl.fa ? 1 : 0, gx: x, gy: y, w, h }; };
+  /** a peça (def, giro rk, inversões fl) em (x0,y0) fica PRESA a alguma outra? (encostar pelo lado errado não prende: ponta de cone, lateral de antena, curva do escudo…) */
+  function joinedAt(d, def, rk, x0, y0, excl, fl) { const a = instAt(def, rk, x0, y0, fl); for (let i = 0; i < d.parts.length; i++) { if (i === excl) continue; const q = d.parts[i], qd = partDef(q.pid); if (qd && Sim.joinable(a, instAt(qd, q.rot || 0, q.x, q.y, q))) return true; } return false; }
+  function okAt(d, w, h, x0, y0, excl, def, rk, fl) {
     if (y0 < 0) return false; let touch = true, any = false;
     for (let i = 0; i < d.parts.length; i++) { if (i === excl) continue; const b = pbox(d.parts[i]); if (!b) continue; if (!any) { any = true; touch = false; }
       const ox = Math.min(x0 + w, b.x + b.w) - Math.max(x0, b.x), oy = Math.min(y0 + h, b.y + b.h) - Math.max(y0, b.y);
       if (ox > 0 && oy > 0) return false;
       if ((ox > 0 && (y0 + h === b.y || b.y + b.h === y0)) || (oy > 0 && (x0 + w === b.x || b.x + b.w === x0))) touch = true; }
+    if (touch && any && def) return joinedAt(d, def, rk, x0, y0, excl, fl); // encosta, mas só vale se prender
     return touch;
   }
   /** junções verticais entre peças empilhadas: "bad" = salto de largura grande sem peça de transição */
@@ -380,7 +386,7 @@
   // ── seleção múltipla / movimento em grupo ──
   const EPS = 1e-6;
   const selList = () => { const d = design(); const l = ui.multi ? ui.ms.filter(i => d.parts[i]) : (ui.sel >= 0 && d.parts[ui.sel] ? [ui.sel] : []); return l; };
-  const half = v => Math.round(v * 2) / 2;
+  const half = v => Math.round(v * 4) / 4; /* passo de ¼: o escudo térmico tem ¼ de célula de altura */
   function bboxOf(d, list) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const i of list) { const b = pbox(d.parts[i]); if (!b) continue; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); } return { x0, y0, x1, y1 }; }
   /** a posição proposta (lista de [i,x,y,rot]) cabe? (sem sobrepor peças fora do grupo, sem entrar no chão) */
   function fitsGroup(d, moves) {
@@ -413,12 +419,12 @@
     if (!dx && !dy) return; applyMoves(d, g.list.map(i => [i, d.parts[i].x + dx, d.parts[i].y + dy, d.parts[i].rot || 0]));
   }
   /** encaixe automático: melhor posição colada nas peças existentes, perto de (cx,cy) */
-  function snapFor(def, rk, cx, cy, excl) {
+  function snapFor(def, rk, cx, cy, excl, fl) {
     const d = design(), [w, h] = fp(def, rk); let best = null, bd = 1e9; const seen = new Set();
     const others = d.parts.map((p, i) => i === excl ? null : pbox(p)).filter(Boolean);
     if (!others.length) return cy >= 0 ? [-Math.floor(w / 2), Math.max(0, cy - Math.floor(h / 2))] : [-Math.floor(w / 2), 0];
     const tx = cx + 0.5, ty = cy + 0.5;
-    const tryc = (x0, y0, pen) => { const k = x0 + ',' + y0; if (seen.has(k)) return; seen.add(k); if (!okAt(d, w, h, x0, y0, excl)) return; const dist = pen + Math.hypot(x0 + w / 2 - tx, y0 + h / 2 - ty); if (dist < bd) { bd = dist; best = [x0, y0]; } };
+    const tryc = (x0, y0, pen) => { const k = x0 + ',' + y0; if (seen.has(k)) return; seen.add(k); if (!okAt(d, w, h, x0, y0, excl, def, rk, fl)) return; const dist = pen + Math.hypot(x0 + w / 2 - tx, y0 + h / 2 - ty); if (dist < bd) { bd = dist; best = [x0, y0]; } };
     for (const q of others) {
       const xs = [[q.x + (q.w - w) / 2, -0.7] /* centro exato (meia célula): paraquedas/antena de 1 célula sobre peça de 2 */, [Math.floor(q.x + (q.w - w) / 2), 0], [Math.ceil(q.x + (q.w - w) / 2), 0.2], [-Math.floor(w / 2), 0.1], [-Math.ceil(w / 2), 0.3], [q.x, 0.8], [q.x + q.w - w, 0.8], [cx - Math.floor(w / 2), 1.6]];
       const ys = [[q.y, 0.4], [q.y + q.h - h, 0.4], [Math.floor(q.y + (q.h - h) / 2), 0.2], [Math.ceil(q.y + (q.h - h) / 2), 0.3], [cy - Math.floor(h / 2), 0.9]];
@@ -433,7 +439,7 @@
     return bd > 12 ? null : best;
   }
   /** a caixa (x0,y0,w,h) encosta em alguma peça (lado com lado, com trecho em comum)? */
-  function touching(d, w, h, x0, y0, excl) { for (let i = 0; i < d.parts.length; i++) { if (i === excl) continue; const b = pbox(d.parts[i]); if (!b) continue; const ox = Math.min(x0 + w, b.x + b.w) - Math.max(x0, b.x), oy = Math.min(y0 + h, b.y + b.h) - Math.max(y0, b.y); if ((ox > 0 && Math.abs(oy) < 1e-6) || (oy > 0 && Math.abs(ox) < 1e-6)) return true; } return false; }
+  function touching(d, w, h, x0, y0, excl, def, rk, fl) { if (def) return joinedAt(d, def, rk, x0, y0, excl, fl); for (let i = 0; i < d.parts.length; i++) { if (i === excl) continue; const b = pbox(d.parts[i]); if (!b) continue; const ox = Math.min(x0 + w, b.x + b.w) - Math.max(x0, b.x), oy = Math.min(y0 + h, b.y + b.h) - Math.max(y0, b.y); if ((ox > 0 && Math.abs(oy) < 1e-6) || (oy > 0 && Math.abs(ox) < 1e-6)) return true; } return false; }
   /** espaço livre (sem sobrepor nada), encostado ou não */
   function freeAt(d, w, h, x0, y0, excl) { if (y0 < 0) return false; for (let i = 0; i < d.parts.length; i++) { if (i === excl) continue; const b = pbox(d.parts[i]); if (b && Math.min(x0 + w, b.x + b.w) - Math.max(x0, b.x) > 0 && Math.min(y0 + h, b.y + b.h) - Math.max(y0, b.y) > 0) return false; } return true; }
   const curRot = () => ui.toolRot || 0;
@@ -487,7 +493,7 @@
     if (B.mdrag) { B.mdrag.cur = [cx, cy]; B.mdrag.on = moved; return drawBuild(); }
     if (B.box) { B.box.b = [x, y]; return drawBuild(); }
     if (B.ghost) { B.ghost.pos = snapFor(B.ghost.def, B.ghost.rk, cx, cy, -1); return drawBuild(); }
-    if (B.drag && moved) { const p = d.parts[B.drag.idx], def = partDef(p.pid); B.drag.pos = snapFor(def, p.rot || 0, cx - B.drag.gx + Math.floor(fp(def, p.rot || 0)[0] / 2), cy - B.drag.gy + Math.floor(fp(def, p.rot || 0)[1] / 2), B.drag.idx); B.drag.on = true; drawBuild(); }
+    if (B.drag && moved) { const p = d.parts[B.drag.idx], def = partDef(p.pid); B.drag.pos = snapFor(def, p.rot || 0, cx - B.drag.gx + Math.floor(fp(def, p.rot || 0)[0] / 2), cy - B.drag.gy + Math.floor(fp(def, p.rot || 0)[1] / 2), B.drag.idx, p); B.drag.on = true; drawBuild(); }
   }
   function bDragEnd(x, y, moved) {
     const d = design();
@@ -652,12 +658,12 @@
       const extg = ui.dep == null ? undefined : (def.type === 'solar' || (def.id === 'leg' || def.tele)) ? (ui.dep ? 1 : 0) : undefined;
       const [gw, gh] = fp(def, rk), ok = !!pos; const gx0 = ok ? pos[0] : 0, gy0 = ok ? pos[1] : 0; if (!ok) return;
       c.save(); c.globalAlpha = alpha; c.translate(B.ox + gx0 * cell, B.oy - gy0 * cell); c.scale(cell, -cell); window.OFGfx.drawPartR(c, def, rk, { fx: fxg, ext: extg, img: spriteImg(def), paint: pnt, anch: anchOf(def, gx0, rk) }); c.restore();
-      const att = touching(dd, gw, gh, gx0, gy0, B.drag ? B.drag.idx : -1); c.save(); c.strokeStyle = att ? '#7fd68a' : '#e0a240'; c.fillStyle = att ? 'rgba(127,214,138,.14)' : 'rgba(224,162,64,.12)'; c.lineWidth = 2; c.setLineDash(att ? [] : [7, 5]); c.fillRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.strokeRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.restore();
+      const att = touching(dd, gw, gh, gx0, gy0, B.drag ? B.drag.idx : -1, def, rk, B.drag ? dd.parts[B.drag.idx] : { fx: fxg }); c.save(); c.strokeStyle = att ? '#7fd68a' : '#e0a240'; c.fillStyle = att ? 'rgba(127,214,138,.14)' : 'rgba(224,162,64,.12)'; c.lineWidth = 2; c.setLineDash(att ? [] : [7, 5]); c.fillRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.strokeRect(B.ox + gx0 * cell, B.oy - (gy0 + gh) * cell, gw * cell, gh * cell); c.restore();
     };
     const hintY = (() => { const rd = document.getElementById('u2read'), r = rd && rd.getBoundingClientRect(); return r && r.height ? (r.bottom - cv.getBoundingClientRect().top + 18) * d : 62 * d; })(); // abaixo da barra de leitura (interface nova)
     if ((B.ghost && B.ghost.pos) || (B.drag && B.drag.on && B.drag.pos)) { const g = B.ghost || { def: partDef(dd.parts[B.drag.idx].pid), rk: dd.parts[B.drag.idx].rot || 0, pos: B.drag.pos }, [gw, gh] = fp(g.def, g.rk), gx = B.ox + g.pos[0] * cell, gy = B.oy - (g.pos[1] + gh) * cell, ax = B.ox; // eixo do foguete e aviso de peça solta
       c.save(); c.strokeStyle = 'rgba(157,178,202,.35)'; c.lineWidth = 1; c.setLineDash([4, 6]); c.beginPath(); c.moveTo(ax, 0); c.lineTo(ax, H); c.stroke(); c.restore();
-      if (!touching(dd, gw, gh, g.pos[0], g.pos[1], B.drag ? B.drag.idx : -1) && dd.parts.length > (B.drag ? 1 : 0)) { c.save(); c.font = `600 ${11 * d}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#e0a240'; const tw = c.measureText('solta: cai no lançamento').width / 2 + 6 * d; c.fillText('solta: cai no lançamento', Math.min(W - tw, Math.max(tw, gx + gw * cell / 2)), gy - 4 * d); c.restore(); } }
+      if (!touching(dd, gw, gh, g.pos[0], g.pos[1], B.drag ? B.drag.idx : -1, g.def, g.rk, B.drag ? dd.parts[B.drag.idx] : null) && dd.parts.length > (B.drag ? 1 : 0)) { c.save(); c.font = `600 ${11 * d}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#e0a240'; const tw = c.measureText('solta: cai no lançamento').width / 2 + 6 * d; c.fillText('solta: cai no lançamento', Math.min(W - tw, Math.max(tw, gx + gw * cell / 2)), gy - 4 * d); c.restore(); } }
     if (B.ghost && B.ghost.pos) { const g = B.ghost; ghostDraw(g.def, g.rk, g.pos, 0.7); const [gw] = fp(g.def, g.rk), mx = -(g.pos[0] + gw); if (ui.mirror && mx !== g.pos[0] && okAt(dd, ...fp(g.def, g.rk), mx, g.pos[1], -1)) ghostDraw(g.def, (4 - g.rk) % 4, [mx, g.pos[1]], 0.4, anchOf(g.def, mx, (4 - g.rk) % 4) === undefined ? 1 : 0); }
     else if (B.ghost) { c.fillStyle = 'rgba(217,83,79,.9)'; c.font = '13px system-ui'; c.textAlign = 'center'; c.fillText('Sem espaço aqui', W / 2, hintY + 8 * d); }
     if (B.drag && B.drag.on && B.drag.pos) { const p = dd.parts[B.drag.idx]; ghostDraw(partDef(p.pid), p.rot || 0, B.drag.pos, 0.9); }
@@ -1338,7 +1344,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.35.1 (build 209)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.36.0 (build 210)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="hudmode" data-o="1">${hudModeLbl()}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
@@ -1461,9 +1467,9 @@
       case 'bpcopy': return copyText(ui.bpMsg || '');
       case 'bpsend': { const m = ui.bpMsg || ''; if (N && N.share) N.share(m); else if (navigator.share) navigator.share({ text: m }).catch(() => { }); else copyText(m); return; }
       case 'bpimport': { const pre = N && N.paste ? N.paste() : ''; modal(`<h2>Importar blueprint</h2><textarea id="bpbox" style="min-height:130px" placeholder="Cole aqui o código do blueprint">${esc(/OFBP1:/.test(pre) ? pre : '')}</textarea><div id="bpsum" class="bpmeta" aria-live="polite"></div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="bpok">Importar</button><button class="btn" data-act="mclose">Cancelar</button></div>`); bpSummary(); return; }
-      case 'bpok': { const r = OFBlueprint.decode(($('#bpbox') || {}).value, new Set(cfg.parts.map(q => q.id))); if (!r.ok) return toast(r.error); save.designs.push(r.design); save.cur = save.designs.length - 1; persist(); closeModal(); render(); toast(r.dropped ? 'Importado (' + r.dropped + ' peça(s) ignorada(s))' : 'Blueprint importado'); return; }
+      case 'bpok': { const r = OFBlueprint.decode(($('#bpbox') || {}).value, new Set(cfg.parts.map(q => q.id))); if (!r.ok) return toast(r.error); if (r.legacy) Sim.shieldFix(r.design); save.designs.push(r.design); save.cur = save.designs.length - 1; persist(); closeModal(); render(); toast(r.dropped ? 'Importado (' + r.dropped + ' peça(s) ignorada(s))' : 'Blueprint importado'); return; }
       case 'dcopy': return copyText(JSON.stringify(d));
-      case 'dpaste': return askPaste('Colar projeto', txt => { const r = OFBlueprint.decode(txt, new Set(cfg.parts.map(q => q.id))); if (!r.ok) throw new Error(r.error); save.designs.push(r.design); save.cur = save.designs.length - 1; persist(); render(); if (r.dropped) toast('Importado (' + r.dropped + ' peça(s) ignorada(s))'); });
+      case 'dpaste': return askPaste('Colar projeto', txt => { const r = OFBlueprint.decode(txt, new Set(cfg.parts.map(q => q.id))); if (!r.ok) throw new Error(r.error); if (r.legacy) Sim.shieldFix(r.design); save.designs.push(r.design); save.cur = save.designs.length - 1; persist(); render(); if (r.dropped) toast('Importado (' + r.dropped + ' peça(s) ignorada(s))'); });
       case 'rot': if (ui.multi && ui.ms.length) return rotGroup(); return rotateSel();
       case 'multi': ui.multi = !ui.multi; ui.ms = ui.multi && ui.sel >= 0 ? [ui.sel] : []; ui.tool = null; if (ui.multi) ui.sel = -1; return render();
       case 'mall': ui.ms = design().parts.map((p, i) => i); return render();

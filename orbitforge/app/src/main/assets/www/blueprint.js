@@ -14,7 +14,7 @@
     for (const k of Object.keys(p || {})) {
       if (BAD[k] || k.length > 16) continue;
       const v = p[k];
-      if (typeof v === 'number' && isFinite(v)) o[k] = k === 'x' || k === 'y' ? clampI(v, -300, 300) : Math.round(v * 1000) / 1000;
+      if (typeof v === 'number' && isFinite(v)) o[k] = k === 'x' || k === 'y' ? Math.round(Math.max(-300, Math.min(300, v)) * 4) / 4 /* passo de ¼ (escudo fino) */ : Math.round(v * 1000) / 1000;
       else if (typeof v === 'boolean') o[k] = v;
       else if (typeof v === 'string' && v.length <= 40) o[k] = v;
       else if (k === 'paint' && v && typeof v === 'object') { const q = {}; for (const kk of Object.keys(v)) if (!BAD[kk] && typeof v[kk] === 'string' && v[kk].length <= 24) q[kk] = v[kk]; o[k] = q; }
@@ -23,7 +23,7 @@
   }
   const cleanName = s => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) || 'Importado';
   function encode(design) {
-    const j = { n: cleanName(design.name), p: (design.parts || []).slice(0, MAX_PARTS).map(cleanPart) };
+    const j = { n: cleanName(design.name), s: 2 /* versão do escudo: 2 = escudo de ¼ de célula */, p: (design.parts || []).slice(0, MAX_PARTS).map(cleanPart) };
     if (design.paint && typeof design.paint === 'object') j.c = cleanPart({ paint: design.paint }).paint;
     return TAG + b64e(JSON.stringify(j));
   }
@@ -48,7 +48,7 @@
       if (j.p.length > MAX_PARTS) dropped += j.p.length - MAX_PARTS;
       if (!parts.length) return { ok: false, error: 'Nenhuma peça reconhecida (mods diferentes?)' };
       const d = { name: cleanName(j.n), parts }; if (j.c && typeof j.c === 'object') d.paint = cleanPart({ paint: j.c }).paint;
-      return { ok: true, design: d, dropped };
+      return { ok: true, design: d, dropped, legacy: j.s !== 2 /* código de antes do escudo fino: quem importa ajusta com Sim.shieldFix */ };
     } catch (e) { return { ok: false, error: 'Código inválido ou cortado' }; }
   }
   const api = { encode, decode, TAG };

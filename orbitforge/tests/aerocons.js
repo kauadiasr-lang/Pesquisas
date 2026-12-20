@@ -6,15 +6,15 @@
 const D = require('../app/src/main/assets/www/data.js'), S = require('../app/src/main/assets/www/sim.js');
 const cfg = S.buildConfig(D, []); let ok = true; const check = (c, m) => { if (!c) ok = false; console.log((c ? 'PASS ' : 'FAIL ') + m); };
 const P = (pid, x, y, stage = 99, fx) => ({ pid, x, y, stage, fx });
-const H = [P('eng_hawk', -1, 0, 1), P('tank_l', -1, 1), P('pod', -1, 5)], big = [P('eng_big', 1, 1, 1), P('eng_big', -5, 1, 1, true)];
-const cases = { 'foguete simples': H, 'com aletas': H.concat([P('fin', 1, 1), P('fin', -2, 1, 99, true)]), 'motores laterais': H.concat(big), 'motores laterais + aletas': H.concat(big, [P('fin', 5, 1), P('fin', -6, 1, 99, true)]), 'aletas na base': H.concat([P('fin', 1, 0), P('fin', -2, 0, 99, true)]) };
+const H = [P('eng_hawk', -1, 0, 1), P('tank_l', -1, 1), P('pod', -1, 5)], big = [P('dec_r', 1, 3, 99), P('eng_big', 2, 3, 1), P('dec_r', -2, 3, 99), P('eng_big', -6, 3, 1, true)]; /* motor só prende pelo topo: de lado vai em desacoplador radial (0.35.1) */
+const cases = { 'foguete simples': H, 'com aletas': H.concat([P('fin', 1, 1), P('fin', -2, 1, 99, true)]), 'motores laterais': H.concat(big), 'motores laterais + aletas': H.concat(big, [P('fin', 1, 0), P('fin', -2, 0, 99, true)]), 'aletas na base': H.concat([P('fin', 1, 0), P('fin', -2, 0, 99, true)]) };
 for (const [n, parts] of Object.entries(cases)) {
   const w = S.makeWorld(cfg), v = S.launch(w, { name: n, parts }), B = w.bodies.terra, an = S.analyze(w, { name: n, parts }); v.landed = false; const r = B.radius + 2000; v.x = 0; v.y = r;
   const tq = a => { v.ang = a * Math.PI / 180; v.vx = -B.omega * r; v.vy = 300; v.angVel = 0; return S.aeroLoads(w, v, B, S.densityAt(B, 2000)).tau; };
   const stableFlight = tq(3) < 0 && tq(-3) > 0, stableEditor = an.aeroMargin > 0;
   check(stableFlight === stableEditor, n + ': editor diz ' + (stableEditor ? 'estável' : 'instável') + ' (margem ' + an.aeroMargin.toFixed(2) + ') e o voo ' + (stableFlight ? 'estabiliza' : 'desestabiliza'));
 }
-{ const w = S.makeWorld(cfg), parts = H.concat(big, [P('fin', 5, 1), P('fin', -6, 1, 99, true)]), v = S.launch(w, { name: 'f', parts }); w.active = v; v.sas = 'radial'; v.throttle = 1; S.stage(w, v); let mx = 0;
+{ const w = S.makeWorld(cfg), parts = H.concat(big, [P('fin', 1, 0), P('fin', -2, 0, 99, true)]), v = S.launch(w, { name: 'f', parts }); w.active = v; v.sas = 'radial'; v.throttle = 1; S.stage(w, v); let mx = 0;
   for (let i = 0; i < 300 && !v.dead; i++) { S.stepWorld(w, 0.02, { rot: 0 }); mx = Math.max(mx, Math.abs(Math.atan2(Math.sin(v.ang - Math.atan2(v.y, v.x) + Math.PI / 2), Math.cos(v.ang - Math.atan2(v.y, v.x) + Math.PI / 2)))); }
   check(!v.dead && mx < 5 * Math.PI / 180, 'motores laterais + aletas, empuxo 20× o peso: sobe reto (inclinação máx ' + (mx * 57.3).toFixed(1) + '°)' + (v.dead ? ' — ' + v.reason : '')); }
 const crash = (mA, mBparts, rel) => { const w = S.makeWorld(cfg), T = w.bodies.terra, a = S.launch(w, { name: 'A', parts: mA }), b = mBparts.some(q => q.pid === 'pod') ? S.launch(w, { name: 'B', parts: mBparts }) : (() => { const k = S.newVessel(w, S.instParts(w, { parts: mBparts }), 'Anel'); w.vessels.push(k); return k; })(); w.active = a;

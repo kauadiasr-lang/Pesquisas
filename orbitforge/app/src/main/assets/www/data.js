@@ -160,7 +160,7 @@
       { id: 'eng_spark', impactTol: 6.5, name: 'Motor Fagulha', type: 'engine', gimbal: 7, w: 1, h: 1, dryMass: 90, thrust: 28000, ispSL: 230, ispVac: 310, cost: 650, color: '#8d7a62', shape: 'trap', throttleable: true, stage: 1, desc: 'Motor compacto e ágil para sondas e pouso.' },
       { id: 'leg', legDrop: 2.0, legAng: 38, impactTol: 16, name: 'Perna de pouso', type: 'leg', w: 1, h: 2, dryMass: 45, cost: 150, color: '#8f969f', shape: 'rect', crashBonus: 4, stage: 99, desc: 'Abre em diagonal e o pé desce 2 m abaixo da peça. Absorve impacto: +4 m/s de tolerância por perna.' },
       { id: 'solar_l', impactTol: 2.5, name: 'Painel grande', type: 'solar', w: 5, h: 1, dryMass: 70, cost: 420, color: '#243a6e', shape: 'rect', watts: 620, stage: 99 },
-      { id: 'shield', name: 'Escudo térmico', type: 'shield', w: 2, h: 1, dryMass: 200, cost: 350, color: '#6b4f3a', shape: 'trap', heatResist: 0.9, stage: 99 },
+      { id: 'shield', name: 'Escudo térmico', type: 'shield', w: 2, h: 0.25, dryMass: 200, cost: 350, color: '#6b4f3a', shape: 'trap', heatResist: 0.9, stage: 99 },
       /* ── variantes de módulos (0.25.0): cápsula de topo plano, tanques de outras texturas/tamanhos, motores laterais, adaptadores e anéis de junção ── */
       { id: 'pod_flat', impactTol: 10, crew: true, name: 'Cápsula modular', type: 'pod', flat: true, w: 2, h: 2, dryMass: 950, cost: 1900, color: '#d9dfec', shape: 'rect', torque: 4500, battery: 500, drawW: 28, torqueW: 130, heatTol: 1500, stage: 99, desc: 'Sem cone aerodinâmico: topo plano com anel de encaixe, para continuar a construção por cima (laboratório, adaptador, outra cápsula).' },
       { id: 'tank_slim', impactTol: 8, name: 'Tanque fino', type: 'tank', w: 1, h: 3, dryMass: 90, fuel: 520, cost: 180, color: '#e8eaf0', shape: 'rect', stage: 99, desc: 'Largura 1: para sondas e estágios leves.' },
@@ -182,7 +182,7 @@
       { id: 'tank_pump', alien: true, price: 28000, impactTol: 8, name: 'Tanque-Bomba', type: 'tank', w: 1, h: 3, dryMass: 200, fuel: 1000, cost: 2800, color: '#2c8f8a', shape: 'rect', stage: 99, pump: true, pumpRate: 60, drawW: 0, pumpW: 40, desc: 'Bomba embutida: transfere combustível para outra nave a menos de 50 m (botão Bombear). Gasta 40 W bombeando.' },
       { id: 'ant_w', alien: true, price: 18000, impactTol: 4, name: 'Antena Sussurro', type: 'antenna', shape: 'whip', w: 1, h: 2, dryMass: 25, cost: 1800, color: '#b69bff', antenna: 4000000, passive: true, drawW: 0, stage: 99, desc: 'Funciona sem energia: mesmo com a bateria vazia a nave continua sendo nó da rede e repassa o sinal dos outros. Alcance 4 000 km.' },
       { id: 'solar_beam', alien: true, price: 24000, impactTol: 3, name: 'Painel Raio-de-Cristal', type: 'solar', w: 3, h: 1, dryMass: 60, cost: 2400, color: '#4cc9b0', shape: 'rect', watts: 260, beamW: 150, beamRange: 20000, stage: 99, desc: 'Painel solar que também emite um feixe: manda até 150 W para outra nave a menos de 20 km (perde 20%). Botão Raio.' },
-      { id: 'shield_rock', alien: true, price: 15000, impactTol: 6, name: 'Escudo Casca-Rocha', type: 'shield', w: 2, h: 1, dryMass: 150, cost: 1500, color: '#7a5a44', shape: 'trap', heatResist: 0.95, ablative: true, stage: 99, desc: 'As placas queimam na reentrada (a proteção cai de 95% para ~60%). Com o botão Soltar escudo, as placas levam o calor embora.' },
+      { id: 'shield_rock', alien: true, price: 15000, impactTol: 6, name: 'Escudo Casca-Rocha', type: 'shield', w: 2, h: 0.25, dryMass: 150, cost: 1500, color: '#7a5a44', shape: 'trap', heatResist: 0.95, ablative: true, stage: 99, desc: 'As placas queimam na reentrada (a proteção cai de 95% para ~60%). Com o botão Soltar escudo, as placas levam o calor embora.' },
       { id: 'leg_anchor', alien: true, price: 12000, impactTol: 20, name: 'Pata-Âncora', type: 'leg', w: 1, h: 2, dryMass: 80, cost: 1200, color: '#8d8478', shape: 'rect', crashBonus: 9, anchor: true, mineRate: 2, stage: 99, desc: 'Crava garras no solo (botão Ancorar): a nave não escorrega nem tomba e colhe Pedras (2 kg/s). Solta sozinha quando você acelera para decolar.' },
       { id: 'probe_cyc', alien: true, price: 22000, impactTol: 9, name: 'Núcleo Ciclope', type: 'pod', w: 1, h: 1, dryMass: 100, cost: 2200, color: '#cfd3da', shape: 'poly', poly: [[0.05,0],[0.95,0],[1,0.55],[0.75,1],[0.25,1],[0,0.55]], torque: 960, battery: 400, genW: 20, drawW: 8, torqueW: 20, heatTol: 1500, assist: true, assistW: 35, stage: 99, desc: 'Sonda alienígena: gira mais, tem bateria e gera 20 W. Botão Pouso assistido segura a velocidade de descida sozinho (abaixo de 30 km, gasta 35 W).' },
       { id: 'claw', alien: true, price: 32000, impactTol: 6, name: 'Garra de Pedra', type: 'claw', w: 2, h: 2, dryMass: 110, cost: 3200, color: '#8d8478', shape: 'rect', clawRange: 30, clawSpeed: 1, stage: 99, desc: 'Captura qualquer nave a menos de 30 m e menos de 1 m/s, sem precisar de porta, e a leva junto. Botão Capturar/Soltar.' },
@@ -238,8 +238,8 @@
         { pid: 'tank_l', x: -1, y: 15, stage: 99 },
         { pid: 'battery', x: -1, y: 19, stage: 99 },
         { pid: 'probe', x: -1, y: 20, stage: 99 },
-        { pid: 'ant_l', x: -1, y: 21, stage: 99 },
-        { pid: 'port', x: -1, y: 22, stage: 99 },
+        { pid: 'ant_l', x: 1, y: 16, rot: 3, stage: 99 }, // antena presa pela base, de lado no tanque (0.35.1: a antena não segura peça em cima)
+        { pid: 'port', x: -1, y: 21, stage: 99 },
         { pid: 'solar', x: 1, y: 19, stage: 99 },
         { pid: 'fin', x: 1, y: 0, stage: 99 },
         { pid: 'fin', x: -2, y: 0, stage: 99 }

@@ -484,21 +484,12 @@
       c.fillStyle = cyl(c, w * 0.3, w * 0.7, mix(col, PAL.cream, 0.3)); c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.74); c.strokeRect(w * 0.3, h * 0.12, w * 0.4, h * 0.74);
       c.fillStyle = cyl(c, w * 0.38, w * 0.62, PAL.gold); c.fillRect(w * 0.38, h * 0.12, w * 0.24, h * 0.34); c.strokeRect(w * 0.38, h * 0.12, w * 0.24, h * 0.34);
       c.fillStyle = cyl(c, 0, w, PAL.ink); c.beginPath(); c.moveTo(w * 0.05, 0); c.lineTo(w * 0.95, 0); c.lineTo(w * 0.8, h * 0.13); c.lineTo(w * 0.2, h * 0.13); c.closePath(); c.fill(); c.stroke();
-    } else if (t === 'shield') { /* escudo fino: prato ablativo curvo colado na peça de cima, apoiado em hastes leves sobre um anel de fixação (antes: bloco cheio com grade) */
-      const st = '#8e949d', ey = h * 0.84, cy = h * 0.5, dy = u => { const q = 1 - u; return q * q * ey + 2 * u * q * (2 * cy - ey) + u * u * ey; };
-      { const k0 = w * 0.1, k1 = w * 0.9, hc = shade(col, -0.62); /* adaptador liso em tronco de cone por baixo do prato (antes: hastes soltas) */
-        c.beginPath(); c.moveTo(k0, 0); c.lineTo(k1, 0); c.lineTo(w * 0.985, ey); c.lineTo(w * 0.015, ey); c.closePath(); c.fillStyle = cyl(c, 0, w, '#5d636c'); c.fill(); c.stroke();
-        c.save(); c.clip(); line(c, 0, h * 0.42, w, h * 0.42, 'rgba(10,14,20,.45)', 0.02); line(c, 0, h * 0.435, w, h * 0.435, 'rgba(255,255,255,.12)', 0.012);
-        c.fillStyle = cyl(c, 0, w, '#454a52'); c.fillRect(0, 0, w, h * 0.08); c.restore();
-        bolts(c, [w * 0.2, w * 0.4, w * 0.6, w * 0.8], h * 0.25, 0.022); void hc; }
-      c.beginPath(); c.moveTo(0, h); c.lineTo(w, h); c.lineTo(w, ey); c.quadraticCurveTo(w * 0.5, cy * 2 - ey, 0, ey); c.closePath();
-      const g = c.createLinearGradient(0, h * 0.5, 0, h); g.addColorStop(0, shade(col, -0.55)); g.addColorStop(0.45, shade(col, -0.25)); g.addColorStop(1, shade(col, 0.08)); c.fillStyle = g; c.fill();
+    } else if (t === 'shield') { /* escudo térmico: só o meio círculo ablativo (colmeia marrom), reto em cima e curvo embaixo */
+      const q = Math.min(0.025, h * 0.1), dish = () => { c.beginPath(); c.moveTo(q, h - q); c.lineTo(w - q, h - q); c.ellipse(w / 2, h - q, w / 2 - q, h - 2 * q, 0, 0, Math.PI, true); c.closePath(); }; /* recuado meia linha: o contorno não sai da peça fina */
+      dish(); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, shade(col, -0.55)); g.addColorStop(0.5, shade(col, -0.22)); g.addColorStop(1, shade(col, 0.1)); c.fillStyle = g; c.fill();
       c.save(); c.clip(); const R = 0.085, dxh = R * 1.732; c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.016;
-      for (let r = 0, y = h * 0.47; y < h + R; r++, y += R * 1.5) { c.beginPath(); for (let x = (r % 2) * dxh / 2 - dxh; x < w + dxh; x += dxh) for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3, px = x + R * Math.cos(an), py = y + R * Math.sin(an); k ? c.lineTo(px, py) : c.moveTo(px, py); if (k === 5) c.closePath(); } c.stroke(); }
-      c.fillStyle = 'rgba(255,190,120,.07)'; c.fillRect(0, 0, w, h); c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h);
-      c.fillStyle = cyl(c, 0, w, st); c.fillRect(0, h * 0.91, w, h * 0.09); c.restore();
-      c.beginPath(); c.moveTo(0, h); c.lineTo(w, h); c.lineTo(w, ey); c.quadraticCurveTo(w * 0.5, cy * 2 - ey, 0, ey); c.closePath(); c.stroke();
-      line(c, 0, h * 0.91, w, h * 0.91, 'rgba(16,20,28,.6)', 0.02); bolts(c, [w * 0.12, w * 0.37, w * 0.63, w * 0.88], h * 0.955, 0.024);
+      for (let r = 0, y = 0; y < h + R; r++, y += R * 1.5) { c.beginPath(); for (let x = (r % 2) * dxh / 2 - dxh; x < w + dxh; x += dxh) for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3, px = x + R * Math.cos(an), py = y + R * Math.sin(an); k ? c.lineTo(px, py) : c.moveTo(px, py); if (k === 5) c.closePath(); } c.stroke(); }
+      c.fillStyle = 'rgba(255,190,120,.07)'; c.fillRect(0, 0, w, h); c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h); c.restore(); dish(); c.save(); c.lineWidth = Math.min(c.lineWidth, 2 * q); c.stroke(); c.restore();
     } else if (t === 'claw') {
       const sg = '#8d8478', sd = shade(sg, -0.3);
       c.fillStyle = cyl(c, 0, w, sg); rr(c, w * 0.15, 0, w * 0.7, h * 0.32, 0.08); c.fill(); c.stroke();
@@ -812,6 +803,12 @@
       let sh = null; // carenagem sobre o motor acima do conector
       if (r.upj && r.upj.up.def.type === 'engine') { const eng = r.upj.up, j0 = js.find(q => q.down === eng); if (j0) { sh = { eng, y0: j0.y, y1: r.upj.y, iv: [Math.min(j0.a[0], j0.b[0], r.upj.a[0]), Math.max(j0.a[1], j0.b[1], r.upj.a[1])] }; } }
       if (sh) { r.top = sh.iv; r.yT = sh.y1; if (!r.bot) r.bot = sh.iv; if (r.yB == null) r.yB = r.yT - p.h; }
+      // escudo térmico logo acima, alinhado (mesma largura e posição): o conector sobe como carenagem até o topo do escudo, onde começa a peça presa nele (0.35.1)
+      let sd = null; if (!sh && r.upj && r.upj.up.def.type === 'shield' && !((r.upj.up.rotK || 0) % 2)) { const s = r.upj.up; if (Math.abs(s.gx - p.gx) < 1e-6 && Math.abs(s.w - p.w) < 1e-6) sd = { s, y1: r.upj.y, y0: r.upj.y + s.h, iv: r.upj.b }; }
+      if (sd) { r.top = sd.iv; drawn.add(p); const [x0, x1] = sd.iv, hh = sd.y0 - sd.y1, Pn = resolvePaint(p.paint);
+        c.save(); c.globalAlpha = xr ? 0.34 : 1; const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, shade(Pn.hull, -0.3)); g.addColorStop(0.3, Pn.hull); g.addColorStop(0.55, shade(Pn.hull, 0.16)); g.addColorStop(1, shade(Pn.hull, -0.36));
+        c.fillStyle = xr ? '#9fd0ff' : g; c.fillRect(x0, sd.y1 - 0.01, x1 - x0, hh + 0.01); c.strokeStyle = xr ? 'rgba(235,245,255,.7)' : 'rgba(14,18,34,.4)'; c.lineWidth = 0.03; c.strokeRect(x0, sd.y1, x1 - x0, hh);
+        line(c, x0, sd.y0 - hh * 0.35, x1, sd.y0 - hh * 0.35, xr ? 'rgba(235,245,255,.5)' : 'rgba(255,255,255,.14)', 0.015); c.restore(); }
       if (!r.top || !r.bot) continue; const wt = r.top[1] - r.top[0], wb = r.bot[1] - r.bot[0]; if (!sh && Math.abs(wt - p.w) < 0.3 && Math.abs(wb - p.w) < 0.3) continue;
       drawn.add(p); if (sh) { hide.add(sh.eng); drawn.add(sh.eng); }
       if (sh) { // casco oco com nervuras entre o fundo do tanque e o conector
@@ -1563,7 +1560,7 @@
 
   // ───────────── mostrador de atitude ─────────────
   function dial(c, S, v) {
-    c.clearRect(0, 0, S, S); const r = S / 2 - 4; c.save(); c.translate(S / 2, S / 2);
+    c.clearRect(0, 0, S, S); if (!(S > 12)) return; /* tela ainda sem tamanho (layout carregando): raio daria negativo */ const r = S / 2 - 4; c.save(); c.translate(S / 2, S / 2);
     const radAng = Math.atan2(-v.x, v.y), dd = v.ang - radAng;
     c.save(); c.beginPath(); c.arc(0, 0, r, 0, 7); c.clip(); c.rotate(dd);
     let g = c.createLinearGradient(0, -r, 0, 0); g.addColorStop(0, '#2c4a6e'); g.addColorStop(1, '#6c8db0'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, r);

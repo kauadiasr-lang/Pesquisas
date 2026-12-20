@@ -44,12 +44,12 @@ const small = cfg.bodies.filter(b => b.parent && b.radius <= 30000 && !(b.atmo &
   orbit(a, T, 300000); orbit(b, T, 300000); b.x = a.x + 3; b.vx = a.vx + 5; check(S.capture(w, a).ok === false, 'garra recusa velocidade relativa alta (5 m/s)'); }
 
 // ── placas ablativas: soltar leva massa e calor
-{ const w = S.makeWorld(cfg), v = L(w, [P('shield_rock', -1, 0), P('pod', -1, 1)]); orbit(v, w.bodies.terra, 300000); v.T = 1200; const m = v.m;
+{ const w = S.makeWorld(cfg), v = L(w, [P('shield_rock', -1, 0), P('pod', -1, 0.25)]); orbit(v, w.bodies.terra, 300000); v.T = 1200; const m = v.m;
   check(S.jettison(w, v) && v.m < m && v.T < 1200 && !v.parts.some(p => p.def.ablative), 'placas soltas: massa ' + (m | 0) + '→' + (v.m | 0) + ' kg, ' + 1200 + '→' + (v.T | 0) + ' K');
   check(S.jettison(w, v) === false, 'sem placas: soltar não faz nada'); }
 
 // ── painéis solares: alternar
-{ const w = S.makeWorld(cfg), v = L(w, [P('probe', 0, 0), P('solar', -1, 1)]); const s1 = S.toggleSolar(w, v), s2 = S.toggleSolar(w, v);
+{ const w = S.makeWorld(cfg), v = L(w, [P('probe', 0, 0), P('solar', 1, 0)]) /* painel preso de lado */; const s1 = S.toggleSolar(w, v), s2 = S.toggleSolar(w, v);
   check(s1 !== s2 && typeof s1 === 'boolean', 'painel solar alterna abrir/fechar'); const u = L(S.makeWorld(cfg), [P('probe', 0, 0)]); check(S.toggleSolar(w, u) === null, 'sem painel: nada a alternar'); }
 
 // ── janela de transferência: esperar o tempo indicado e queimar Hohmann leva ao encontro com a Luna

@@ -122,7 +122,7 @@
     eng_spark: [[0,1],[0,0.58],[0.08,0.42],[0,0.17],[0,0],[1,0],[1,0.17],[0.92,0.42],[1,0.58],[1,1]],
     leg: [[0,1],[0,0.58],[0.13,0.58],[0.13,0.54],[0.31,0.5],[0.13,0.21],[0,0.17],[0,0.04],[1,0.04],[1,0.17],[0.92,0.17],[0.69,0.46],[0.77,0.54],[0.88,0.54],[0.88,0.58],[1,0.58],[1,1]],
     ant_w: [[0.06,1],[0.06,0.71],[0.15,0.71],[0.15,0.63],[0.46,0.63],[0.46,0.38],[0.27,0.38],[0.27,0.29],[0.46,0.29],[0.46,0.25],[0.35,0.25],[0.33,0.21],[0.33,0.17],[0.38,0.17],[0.31,0.08],[0.33,0],[0.71,0],[0.65,0.25],[0.54,0.25],[0.54,0.29],[0.73,0.29],[0.73,0.38],[0.54,0.38],[0.54,0.63],[0.85,0.63],[0.85,0.71],[0.94,0.71],[0.94,1]],
-    shield_rock: [[0,1],[0,0],[1,0],[1,1]],
+    shield_rock: [[0,1],[0.017,0.741],[0.067,0.5],[0.146,0.293],[0.25,0.134],[0.371,0.034],[0.5,0.0],[0.629,0.034],[0.75,0.134],[0.854,0.293],[0.933,0.5],[0.983,0.741],[1,1]],
     leg_anchor: [[0,1],[0,0.79],[0.27,0.79],[0.27,0.17],[0.17,0.17],[0.17,0.13],[0.13,0.13],[0.08,0.04],[0,0.04],[0,0],[1,0],[1,0.04],[0.92,0.04],[0.83,0.17],[0.73,0.17],[0.73,0.79],[1,0.79],[1,1]],
     claw: [[0.36,1],[0.36,0.96],[0.31,0.96],[0.25,0.83],[0.19,0.79],[0.1,0.54],[0.14,0],[0.86,0],[0.86,0.29],[0.9,0.29],[0.91,0.46],[0.85,0.71],[0.69,0.96],[0.64,0.96],[0.64,1]],
     leg_t1: [[0.06,1],[0.06,0.92],[0.17,0.92],[0.15,0.61],[0.25,0.61],[0.23,0.31],[0.31,0.31],[0.31,0.08],[0,0.08],[0,0],[1,0],[1,0.08],[0.67,0.08],[0.67,0.31],[0.77,0.31],[0.75,0.61],[0.85,0.61],[0.83,0.92],[0.94,0.92],[0.94,1]],
@@ -154,7 +154,7 @@
     probe_cyc: [[0.29,1],[0.29,0.92],[0.21,0.92],[0.21,0.83],[0.13,0.83],[0.08,0.67],[0.04,0.67],[0,0.5],[0,0],[1,0],[1,0.5],[0.88,0.83],[0.81,0.83],[0.81,0.92],[0.71,0.92],[0.71,1]],
     adp_up: [[0,1],[0.15,0.42],[0.15,0.38],[0.11,0.38],[0.11,0.17],[0.21,0.17],[0.24,0],[0.76,0],[1,1]],
     solar_s: [[0.05,1],[0.05,0.75],[0,0.75],[0,0.25],[0.05,0.25],[0.05,0],[1,0],[1,1]],
-    shield: [[0,1],[0,0],[1,0],[1,1]],
+    shield: [[0,1],[0.017,0.741],[0.067,0.5],[0.146,0.293],[0.25,0.134],[0.371,0.034],[0.5,0.0],[0.629,0.034],[0.75,0.134],[0.854,0.293],[0.933,0.5],[0.983,0.741],[1,1]], /* meio círculo, igual à arte */
     chute: [[0.33,1],[0.33,0.92],[0.16,0.92],[0.16,0.83],[0.04,0.83],[0.04,0.75],[0,0.75],[0,0],[1,0],[1,0.75],[0.96,0.75],[0.96,0.83],[0.84,0.83],[0.84,0.92],[0.67,0.92],[0.67,1]],
     chute_s: [[0.33,1],[0.33,0.92],[0.15,0.92],[0.15,0.83],[0.04,0.83],[0.04,0.75],[0,0.75],[0,0],[1,0],[1,0.75],[0.96,0.75],[0.96,0.83],[0.85,0.83],[0.85,0.92],[0.67,0.92],[0.67,1]],
     chute_l: [[0.33,1],[0.33,0.92],[0.16,0.92],[0.16,0.83],[0,0.83],[0,0.75],[0,0],[1,0],[1,0.75],[0.96,0.75],[0.96,0.83],[0.84,0.83],[0.84,0.92],[0.67,0.92],[0.67,1]],
@@ -230,6 +230,30 @@
     const oy = Math.min(a.gy + a.h, b.gy + b.h) - Math.max(a.gy, b.gy);
     return (ox > 0 && (a.gy + a.h === b.gy || b.gy + b.h === a.gy)) || (oy > 0 && (a.gx + a.w === b.gx || b.gx + b.w === a.gx));
   }
+  /** lados de fixação (0.35.1): cada peça só prende pelos lados feitos para prender, como encaixes de verdade.
+   *  2 = prende em qualquer peça; 1 = só em desacoplador/porta (ex.: a curva do escudo térmico); 0 = não prende (ponta de cone, bocal do motor, lateral de antena).
+   *  No referencial da peça (antes de girar e inverter): T topo, B base, L esquerda, R direita. Mods podem trazer def.mounts. null = prende por todos os lados. */
+  const ANCH = d => d.type === 'solar' || d.id === 'fin' || d.id === 'leg' || !!d.tele; // lado de fixação automático: o lado virado para o eixo (igual à arte)
+  function mountsOf(d) {
+    if (d.mounts) return d.mounts;
+    const t = d.type, s = d.shape;
+    if (t === 'shield') return { T: 2, B: 1, L: 0, R: 0 };
+    if (t === 'antenna' || t === 'chute') return { T: 0, B: 2, L: 0, R: 0 };
+    if (t === 'engine' && d.id !== 'eng_side') return { T: 2, B: 1, L: 1, R: 1 }; /* bocal e lateral: só em desacoplador (estágio ou radial) */
+    if ((s === 'cone' || s === 'ogive') && t !== 'pod') return { T: 0, B: 2, L: 0, R: 0 };
+    if (t === 'aero' && (s === 'taper' || s === 'poly')) return { T: 2, B: 2, L: 0, R: 0 };
+    return null;
+  }
+  const DIR = { T: [0, 1], B: [0, -1], L: [-1, 0], R: [1, 0] }, OPP = { T: 'B', B: 'T', L: 'R', R: 'L' };
+  function anchSide(p) { const k = ((p.rotK || 0) % 4 + 4) % 4, c = p.gx + p.w / 2; let a = (k === 0 ? c >= 0 : k === 2 ? c < 0 : true) ? 'L' : 'R'; if (p.fa) a = a === 'L' ? 'R' : 'L'; return a; }
+  function localSide(p, ws) { let [x, y] = DIR[ws]; const k = ((p.rotK || 0) % 4 + 4) % 4; for (let i = 0; i < k; i++) [x, y] = [y, -x]; if (!ANCH(p.def)) { if (p.fx) x = -x; if (p.fy) y = -y; } return y > 0 ? 'T' : y < 0 ? 'B' : x < 0 ? 'L' : 'R'; }
+  function mountMode(p, ws) { const ls = localSide(p, ws); if (ANCH(p.def)) return ls === anchSide(p) ? 2 : 0; const m = mountsOf(p.def); return !m || m[ls] == null ? 2 : m[ls]; }
+  /** a e b encostados E presos: cada um precisa aceitar o outro no lado em que se tocam */
+  function joinable(a, b) {
+    if (!rects(a, b)) return false;
+    const ws = a.gy + a.h === b.gy ? 'T' : b.gy + b.h === a.gy ? 'B' : a.gx + a.w === b.gx ? 'R' : 'L', ok = (p, s, o) => { const m = mountMode(p, s); return m === 2 || (m === 1 && o.def.type === 'decoupler'); };
+    return ok(a, ws, b) && ok(b, OPP[ws], a);
+  }
   function instParts(w, design) {
     const ps = instParts0(w, design); let mi = -1, best = -1;
     ps.forEach((p, i) => { const sc = p.def.type === 'tank' ? p.def.w * p.def.h : p.def.type === 'pod' ? 0.5 : 0; if (sc > best) { best = sc; mi = i; } });
@@ -242,6 +266,16 @@
       return { def, rotK: rk, fx: d.fx ? 1 : 0, fy: d.fy ? 1 : 0, fa: d.fa ? 1 : 0 /* peça de lado automático (aleta) invertida à mão */, gx: d.x, gy: d.y, w: sw ? def.h : def.w, h: sw ? def.w : def.h, stage: d.stage != null ? d.stage : (def.stage != null ? def.stage : 99),
         fuel: (def.fuel || 0) * w.S.fuelMul, active: false, fired: false, deployed: false, ext: def.type === 'solar' ? 0 : undefined, sep: d.sep != null ? d.sep : undefined };
     });
+  }
+  /** escudo térmico ficou fino (0.35.1: 1 → ¼ de célula). Projetos antigos: o que estava apoiado em cima de cada escudo desce ¾ para continuar encostado
+   *  (escudo deitado: o que estava à direita vem ¾ para a esquerda). Muda o projeto no lugar; devolve quantos escudos ajustou. */
+  const THIN = { shield: 1, shield_rock: 1 };
+  function shieldFix(design) {
+    if (!design || !Array.isArray(design.parts)) return 0; const sh = design.parts.filter(p => p && THIN[p.pid] && isFinite(p.x) && isFinite(p.y)), e = 1e-6; let n = 0;
+    sh.sort((a, b) => ((b.rot || 0) % 2 ? b.x - a.x : b.y - a.y));
+    for (const s of sh) { const side = ((s.rot || 0) % 4 + 4) % 4 % 2 === 1, lim = (side ? s.x : s.y) + 1 - e;
+      for (const q of design.parts) { if (!q || q === s) continue; if (side ? q.x >= lim : q.y >= lim) { if (side) q.x -= 0.75; else q.y -= 0.75; } } n++; }
+    return n;
   }
   /** checagem estrutural (dados colados/importados): devolve mensagem clara em vez de TypeError lá dentro */
   function designError(design) {
@@ -294,7 +328,7 @@
       const comp = [], q = [i]; seen[i] = true;
       while (q.length) {
         const k = q.pop(); comp.push(ps[k]);
-        for (let j = 0; j < n; j++) if (!seen[j] && rects(ps[k], ps[j]) && !cut(ps[k], ps[j])) { seen[j] = true; q.push(j); }
+        for (let j = 0; j < n; j++) if (!seen[j] && joinable(ps[k], ps[j]) && !cut(ps[k], ps[j])) { seen[j] = true; q.push(j); }
       }
       out.push(comp);
     }
@@ -488,7 +522,7 @@
     while (q.length) {
       const a = q.pop();
       for (const b of ps) {
-        if (seen.has(b) || !rects(a, b)) continue;
+        if (seen.has(b) || !joinable(a, b)) continue;
         if (b.def.type === 'decoupler' && !(b.docked && !b.fired)) continue; // porta acoplada conduz combustível
         seen.add(b); q.push(b); if (b.def.type === 'tank' && !b.def.mono) out.push(b); // tanque de monopropelente alimenta só o RCS
       }
@@ -1690,6 +1724,6 @@
   }
   function surfaceSpeed(w, v) { const B = w.bodies[v.body]; return Math.hypot(v.vx + B.omega * v.y, v.vy - B.omega * v.x); }
 
-  const api = { domeOf, domeLocal, domeHit, legGeom, setLegs, contactCircles, diagnose, designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
+  const api = { joinable, mountMode, shieldFix, domeOf, domeLocal, domeHit, legGeom, setLegs, contactCircles, diagnose, designWarnings, terrainH, groundR, groundAlt, hasTerrain: B => !!TERRAIN[B.id] && !B.star, collideVessels, solarDistFactor, flowExposure, sunAngleAt, fairingShells, jettisonFairing, toggleSolar, jettison, capture, releaseClaw, clawCandidate, commsNet, commsRange, railLaunch, harpoonFire, hasSignal, commsChain, transferWindow, joints, eventTimes, nearestVessel, dockCandidate, dock, undock, autoStage, currentDv, elementsFrom, stateAtNu, applyNode, predictNode, serialize, restore, stageAnalysis, speedOfSound, machFactor, windVec, relVel, hullOf, partPts, feedTanks, analyze, aeroLoads, buildConfig, makeWorld, launch, stepWorld, stage, elements, surfaceSpeed, validateDesign, computeProps, instParts, bodyRel, bodyAbs, densityAt, fine, clamp, wrap, rot, clone, TAU, destroy, newVessel, soi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OFSim = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -6,7 +6,7 @@ const cfg=S.buildConfig(D,[]);
 function run(parts,pe){ const w=S.makeWorld(cfg), v=S.launch(w,{name:'r',parts}), T=w.bodies.terra; v.landed=false; v.age=10; v.sas='pro';
   const r0=T.radius+120000, rp=T.radius+pe, a=(r0+rp)/2; v.x=r0; v.y=0; v.vx=0; v.vy=Math.sqrt(T.mu*(2/r0-1/a)); v.ang=Math.PI; S.stage(w,v);
   let maxT=0; for(let i=0;i<400000&&!v.dead&&!v.landed;i++){ S.stepWorld(w,0.05,{rot:0}); maxT=Math.max(maxT,v.T); } return {dead:v.dead,reason:v.reason,landed:v.landed,maxT}; }
-const sh=[{pid:'shield',x:-1,y:0,stage:99},{pid:'pod',x:-1,y:1,stage:99},{pid:'chute',x:-1,y:3,stage:1}], ns=[{pid:'pod',x:-1,y:0,stage:99},{pid:'chute',x:-1,y:2,stage:1}];
+const sh=[{pid:'shield',x:-1,y:0,stage:99},{pid:'pod',x:-1,y:0.25,stage:99},{pid:'chute',x:-1,y:2.25,stage:1}], ns=[{pid:'pod',x:-1,y:0,stage:99},{pid:'chute',x:-1,y:2,stage:1}];
 // pe 20 km: reentrada normal. (Antes usava 40 km, mas isso só "matava" a cápsula por causa do degrau de densidade em 45 km, corrigido na 0.32.24: a atmosfera agora some suavemente.)
 const a=run(sh,20000), b=run(ns,20000);
 console.log(JSON.stringify(a),JSON.stringify(b));

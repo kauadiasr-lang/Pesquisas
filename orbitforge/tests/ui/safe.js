@@ -5,7 +5,7 @@ const URL='file://'+path.resolve(__dirname,'../../app/src/main/assets/www/index.
 const mk=async()=>{const c=await b.newContext({viewport:{width:412,height:800},isMobile:true,hasTouch:true,locale:'pt-BR'});const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));return p};
 const good=JSON.stringify({designs:[{name:'Antigo',parts:[{pid:'pod',x:-1,y:0}]}],mods:[],cur:0,funds:12345,missions:{m_alt1:1}}); // salvamento “v1”: sem ver e sem alien
 let p=await mk();await p.goto(URL);await p.evaluate(g=>{localStorage.setItem('orbitforge.v1',g)},good);await p.reload();await p.waitForTimeout(500);
-ck(await p.evaluate(()=>__dev.save.ver===2&&!!__dev.save.alien&&__dev.save.funds===12345&&__dev.save.designs[0].name==='Antigo'),'salvamento antigo (v1) migra para v2 sem perder nada');
+ck(await p.evaluate(()=>__dev.save.ver===3&&!!__dev.save.alien&&__dev.save.funds===12345&&__dev.save.designs[0].name==='Antigo'),'salvamento antigo (v1) migra até a versão atual (3: escudo fino) sem perder nada');
 await p.evaluate(()=>{__dev.save.mode='career';__dev.save.funds=900000});
 // persiste duas vezes para criar o backup
 await p.evaluate(()=>{__dev.act('abuy',(()=>{const e=document.createElement('b');e.setAttribute('data-id','claw');return e})())});await p.evaluate(()=>{__dev.save.funds+=1;__dev.act('abuy',(()=>{const e=document.createElement('b');e.setAttribute('data-id','tank_pump');return e})())});
