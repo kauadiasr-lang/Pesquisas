@@ -1638,7 +1638,7 @@
     v.landed = true; v.tilt = wrap(v.ang - (Math.atan2(v.y, v.x) - Math.PI / 2)); v.surf = Math.atan2(v.y, v.x) - B.omega * w.t; v.throttle = 0; v.angVel = 0; placeLanded(w, v, B);
     w.events.push({ t: w.t, kind: 'land', msg: 'Arpão fixou a nave em ' + B.name, vid: v.id }); return { ok: true };
   }
-  function commsRange(w, v) { if (v.dead) return 0; if (!(v.charge > 0.001)) return v.passR > 0 ? v.passR : 0; return Math.max(w.S.basicRange || 1.5e6, (v.antR || 0) * (v.landed && v.mirrorA ? v.mirrorA : 1)); }
+  function commsRange(w, v) { if (v.dead) return 0; if (!(v.charge > 0.001)) return v.passR > 0 ? v.passR : 0; return Math.max((w.S.basicRange || 1.5e6) * (v.crewRadio || 1) /* antena longa de um astronauta a bordo: +40% (0.36.1) */, (v.antR || 0) * (v.landed && v.mirrorA ? v.mirrorA : 1)); }
   /** raio que bloqueia sinal: com relevo, naves em vales/crateras ficam abaixo do raio médio e não podem ficar presas dentro da esfera */
   const commsBlockR = C => C.radius * (TERRAIN[C.id] && !C.star ? 0.975 : 0.999); // com relevo: margem de 2,5% do raio, mais funda que qualquer cratera
   function segBlocked(w, ax, ay, bx, by, bpos, skip) {

@@ -94,6 +94,13 @@
       if (n === 'solar') { play(['solar', 'solar2'], 0.5, 0.06); return; } // painéis: servo
       if (n === 'fairing') { play('lock', 0.35); play('fairing', 0.9, 0.05); return; } // carenagem: estouro dos parafusos e as conchas se soltando
       if (n === 'snap') { play(['snap', 'snap2'], 0.55, 0.08); return; } // peça encaixando no construtor
+      if (n === 'sample') { play(['snap', 'snap2'], 0.45, 0.12); return; } // caminhada: pá raspando o chão (gravações reaproveitadas)
+      if (n === 'flag') { play('clank', 0.6, 0.05); play('snap', 0.4, 0.08); return; } // haste da bandeira cravada
+      if (n === 'photo') { play('click', 0.8); play('click2', 0.5, 0.05); return; } // obturador
+      if (n === 'leak') { play('hiss', 0.6, 0.06); return; } // ar vazando do traje
+      if (n === 'repair') { play('lock', 0.55, 0.06); return; } // remendo travando
+      if (n === 'box') { play('thud', 0.6); play('clank', 0.35, 0.06); return; } // caixa de O₂ no chão
+      if (n === 'faint') { play('thud', 0.45, 0.05); return; } // astronauta caindo
     }
     if (n === 'chute') { burst(1800, 300, 'bandpass', 0.35, 0.4, 0.7); return; } if (n === 'legs' || n === 'solar') { burst(900, 500, 'bandpass', 0.6, 0.12, 4); return; } if (n === 'fairing') { burst(3000, 300, 'bandpass', 0.2, 0.6, 1.5); thump(140, 60, 0.15, 0.4); return; } if (n === 'snap') { burst(4000, 2500, 'bandpass', 0.04, 0.18, 4); return; }
     if (n === 'deny') { burst(1400, 600, 'bandpass', 0.04, 0.08, 2); return; } if (n === 'coin') { chime(); return; } if (n === 'dock') { thump(120, 60, 0.15, 0.5); return; } if (n === 'alarm') { chime(); return; }

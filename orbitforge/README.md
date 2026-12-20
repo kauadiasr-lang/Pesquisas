@@ -3,6 +3,10 @@ Simulador de foguetes 2D (jogo original, inspirado em jogos de órbita), WebView
 Mod: `{"name","settings":{},"parts":[{id,...}],"bodies":[{id,...}],"script":"corpo de function(v,dt,api)"}`; itens com mesmo `id` mesclam, `"remove":true` apaga.
 Build: `ANDROID_HOME=/opt/android-sdk gradle assembleDebug`. Teste físico: `node tests/ascent.js`.
 
+## Novidades 0.36.1
+
+- Tripulantes na caminhada: traje e acessórios com efeito real (oxigênio, velocidade, pulo, bolsa, lanterna, câmera, rádio, consertos; traje Térmico novo); saúde com dano de queda; desmaio sem ar (perto da nave ou de uma caixa de O₂ ele acorda) e desmaio por força G no voo (8 G, 10 G com o traje Piloto G); amostras de solo pagas no pouso na Terra (3 por corpo valem cheio); bandeira no primeiro pouso tripulado de cada corpo; foto panorâmica com a Câmera; calor em Vulcano e Cinza, frio em Gelo, Nevo e Titã; traje rasgado com kit de reparo; caixa de oxigênio deixada no chão; noite escura sem lanterna; Memorial dos astronautas perdidos e recordes pessoais na Tripulação.
+
 ## Novidades 0.36.0
 
 - Escudo térmico fino: só o meio círculo ablativo em colmeia, com ¼ da altura antiga. Saves e códigos de projeto antigos são ajustados sozinhos.

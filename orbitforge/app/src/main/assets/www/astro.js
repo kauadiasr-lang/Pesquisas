@@ -1,6 +1,6 @@
-/* Orbitforge — astronauta "Escafandrinho" (PROTÓTIPO visual, sem mecânica).
+/* Orbitforge — astronauta "Escafandrinho" e a caminhada fora da nave.
    Desenhado só com curvas, no estilo definido em .claude/skills/2d-art-direction.
-   Só aparece se OFAstro.on for verdadeiro; não altera física, colisão nem controles. */
+   Só aparece se OFAstro.on for verdadeiro; a caminhada usa o traje e os acessórios do astronauta (OFCrew.walker). */
 (function () {
 'use strict';
 let OL='#12151f',CREAM='#e8eaee',CREAMd='#c3c8d1',OR='#ec8a3a',ORd='#c9691f',DK='#3c3f4c',DKd='#2a2c36',GLASS='#10182a',MITR=0.095;
@@ -125,6 +125,7 @@ function unit(c,st,t,o){o=o||{};setPal(o);const AC=o.acs||[],has=k=>AC.indexOf(k
    part(c,[[-0.4,0.44],[-0.39,0.3],[-0.2,0.29],[-0.19,0.44]],{base:'#7f5032',dark:'#5a3720',tex:'leather',ta:0.5,w:0.035,dx:-0.03})}
   c.restore()}
  c.strokeStyle=OL;c.lineWidth=0.045;body();c.stroke();
+ if(suit==='ter'){c.save();body();c.clip();c.strokeStyle='rgba(40,52,72,.38)';c.lineWidth=0.024;for(const y of [0.6,0.72,0.84,0.96]){c.beginPath();c.moveTo(-0.7,y);c.lineTo(0.7,y);c.stroke()}c.fillStyle='rgba(205,214,226,.45)';c.fillRect(-0.7,0.6,1.4,0.04);c.restore()} /* traje térmico: acolchoado em faixas */
  if(suit==='pil'){c.save();body();c.clip();c.fillStyle=OR;c.fillRect(-0.6,0.74,0.34,0.06);c.fillRect(-0.6,0.86,0.34,0.06);c.fillRect(-0.6,0.98,0.3,0.06);c.restore()}
  if(suit==='tec'||has('tool')){c.fillStyle=DKd;c.strokeStyle=OL;c.lineWidth=0.045;c.beginPath();c.roundRect(-0.47,0.4,0.94,0.1,0.04);c.fill();c.stroke();c.beginPath();c.roundRect(0.2,0.28,0.2,0.18,0.05);c.fill();c.stroke();
   if(has('tool')){c.strokeStyle=OL;c.lineWidth=0.1;c.lineCap='round';c.beginPath();c.moveTo(-0.3,0.38);c.lineTo(-0.3,0.22);c.stroke();c.strokeStyle='#cfd3e0';c.lineWidth=0.045;c.stroke();c.lineCap='butt'}}
@@ -189,30 +190,59 @@ function unit(c,st,t,o){o=o||{};setPal(o);const AC=o.acs||[],has=k=>AC.indexOf(k
  mitten(c,P.nh,false);
  c.restore();c.restore()}
 const HM = 0.9; // metros por unidade do desenho (corpo ~0,9 m de largura)
-// PROTÓTIPO (valores de teste): ver README/TESTE; no jogo final o oxigênio dura minutos e o alcance é de centenas de metros
 const HATCH = 2.0; // altura da escotilha (m)
 const ez = u => u * u * (3 - 2 * u);
-const CFG = { near: 4.5, safe: 9, speed: 1.6, drain: 11, refill: 30 };
-const A = window.OFAstro = { on: false, T: null, live: false, cfg: CFG, phase: 'out', sx: 3.2, face: 1, dir: 0, o2: 100, k: 1, ph0: 0, camSx: 0, camDy: 0, follow: false, lt: null, wt: 0 };
+// caminhada (0.36.1): o traje gasta oxigênio o tempo todo fora da nave (sem ar), ~2,5 min com o tanque padrão; recarrega perto da escotilha ou de uma caixa de O₂
+const CFG = { near: 4.5, speed: 1.6, o2Time: 150, refill: 30, heal: 6, suffoc: 5, boxR: 3, boxO2: 150, boxCost: 400, fallV: 3.5, fallK: 14, slope: 0.9, kit: 4, heatTear: 25 };
+// valor de uma amostra de solo por corpo (paga na volta à Terra); bandeira vale 2×, foto panorâmica 1×. Terra não tem: amostra de casa não vale nada
+const SAMPLEV = { luna: 2500, mira: 2000, nix: 3000, eos: 2000, vulc: 9000, rusta: 6000, foba: 5000, dimo: 5000, cinza: 10000, gelo: 10000, titan: 11000, nevo: 13000 };
+const PAID = 3; // amostras pagas por corpo; as seguintes valem 10%
+const HOT = { vulc: 430, cinza: 140 }, COLD = { gelo: -170, nevo: -210, titan: -180 }; // °C na superfície; só o traje Térmico protege
+const CAUSE = { oxigenio: 'sem oxigênio', queda: 'na queda', calor: 'com o calor', frio: 'de frio' };
+const DEFGEAR = { o2Cap: 1, speed: 1, jump: 1, jet: false, bag: 2, lamp: false, cam: false, ant: false, repair: 1, thermal: false, gTol: 8 };
+const A = window.OFAstro = { on: false, T: null, live: false, cfg: CFG, phase: 'out', sx: 3.2, face: 1, dir: 0, o2: 100, hp: 100, k: 1, ph0: 0, camSx: 0, camDy: 0, follow: false, lt: null, wt: 0, G: DEFGEAR, bag: [], kits: 1, boxes: 1, SAMPLEV, HOT, COLD };
+A.causeTxt = k => CAUSE[k] || 'na caminhada';
 function place(c, X, toS, z, sx, fn) {
   const { w, v, Sim } = X, B = w.bodies[v.body], R = B.radius, phi = Math.atan2(v.y, v.x), a = phi - sx / R, r = Sim.groundR(w, B, a), p = toS(r * Math.cos(a), r * Math.sin(a));
   c.save(); c.translate(p[0], p[1]); c.rotate(phi - a); c.scale(1 / z, -1 / z); fn(c); c.restore();
 }
+// ponto fixo no corpo (ângulo preso à superfície s): bandeiras e caixas de oxigênio
+function placeAbs(c, X, toS, z, s, fn) {
+  const { w, v, Sim } = X, B = w.bodies[v.body], phi = Math.atan2(v.y, v.x), a = s + (B.omega || 0) * w.t, r = Sim.groundR(w, B, a), p = toS(r * Math.cos(a), r * Math.sin(a));
+  c.save(); c.translate(p[0], p[1]); c.rotate(phi - a); c.scale(1 / z, -1 / z); fn(c); c.restore();
+}
+const surfS = (X, sx) => { const B = X.w.bodies[X.v.body]; return Math.atan2(X.v.y, X.v.x) - sx / B.radius - (B.omega || 0) * X.w.t; }; // ângulo preso ao corpo sob o astronauta
+const wrapA = a => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
 // só uma nave com cápsula (ou núcleo tripulado) pode receber o astronauta
 A.unit = unit; A.draw = function (cv, opts, st, t) { const c = cv.getContext('2d'), w = cv.width, h = cv.height, sc = Math.min(w / 1.9, h / 2.45) /* escala fixa: com chapéu o boneco não encolhe mais */; c.clearRect(0, 0, w, h); c.save(); c.translate(w * 0.52, h * 0.93); c.scale(sc, -sc); unit(c, st || 'idle', t || 0, opts || {}); c.restore(); };
 A.hasPod = v => !!v && v.parts.some(p => p.def && p.def.crew && !p.fired && !p.dead);
+// dados do mundo (save.eva): bandeiras, fotos e amostras entregues por corpo, caixas de oxigênio deixadas no chão
+function evaData() { const s = A.getSave ? A.getSave() : null; if (!s) return null; if (!s.eva || typeof s.eva !== 'object') s.eva = {}; const e = s.eva; for (const k of ['flags', 'photos', 'samp']) if (!e[k] || typeof e[k] !== 'object') e[k] = {}; if (!Array.isArray(e.boxes)) e.boxes = []; return e; }
+const keep = () => { if (A.persist) A.persist(); };
+function pay(n) { const s = A.getSave ? A.getSave() : null; if (s && n > 0 && isFinite(s.funds)) s.funds += n; }
+const money = n => A.money ? A.money(n) : '$ ' + Math.round(n);
+const sfx = n => { if (window.OFAudio) OFAudio.sfx(n); };
+const crewDo = fn => { if (window.OFCrew && OFCrew.update) OFCrew.update(fn); };
+/** entrega das amostras guardadas na nave (pouso na Terra): as 3 primeiras de cada corpo pagam o valor cheio, as outras 10% */
+A.deliver = function (v) { const L = v && Array.isArray(v.samples) ? v.samples : []; if (!L.length) return null; const e = evaData() || { samp: {} }; let pay = 0; const per = {};
+  for (const b of L) { const n = e.samp[b] || 0, val = SAMPLEV[b] || 0; pay += n < PAID ? val : Math.round(val * 0.1); e.samp[b] = n + 1; per[b] = (per[b] || 0) + 1; }
+  v.samples = []; return { n: L.length, pay, per }; };
 // ---------- interface (HTML) ----------
 let ui = null;
 function css() { const st = document.createElement('style'); st.textContent = `
 #astro-ui{position:fixed;inset:0;pointer-events:none;z-index:30;font-family:inherit;color:#e6ecf7}
 body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #dial,body.astro-out #abar,body.astro-out #fuelbar,body.astro-out #coach,body.astro-out #nf,body.astro-out #toast,body.astro-out #danger,body.astro-out .rotpan,body.astro-out #main .btn.ib:not(#ctl *){visibility:hidden!important}
-.as-card{position:absolute;left:8px;top:107px;width:226px;padding:7px 10px 8px;border-radius:3px;background:rgba(10,13,18,.82);border:1px solid #232b35;display:none}
-.as-card h4{margin:0 0 6px;font:600 10px/1 system-ui;letter-spacing:.06em;color:#7d8794}
+.as-card{position:absolute;left:8px;top:107px;width:236px;padding:7px 10px 8px;border-radius:3px;background:rgba(10,13,18,.82);border:1px solid #232b35;display:none}
+.as-card h4{margin:0 0 6px;font:600 10px/1 system-ui;letter-spacing:.06em;color:#7d8794;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-l2{display:grid;grid-template-columns:40px 1fr 38px;align-items:center;gap:6px;margin-top:4px;font:600 10px system-ui;color:#7d8794}
+.as-l2 b{font:700 13px system-ui;color:#e6ebf2;text-align:right}
 .as-bar{height:6px;border-radius:1px;background:#1a2029;overflow:hidden}
 .as-bar i{display:block;height:100%;width:100%;background:#8fc3d8}
-.as-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font:500 12px system-ui;color:#c9d1dc}
-.as-row b{font:700 15px system-ui;color:#e6ebf2}
-.as-msg{margin-top:3px;font:500 11px system-ui;color:#7d8794;min-height:13px}
+.as-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font:600 12px system-ui;color:#c9d1dc}
+.as-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.as-chips span{font:600 10px system-ui;padding:2px 5px;border-radius:2px;background:#1a2029;color:#aeb8c6;border:1px solid #2a3340}
+.as-chips span.hot{color:#ffb38a;border-color:#7a3b22}.as-chips span.cold{color:#9fd4ff;border-color:#24507a}.as-chips span.bad{color:#ffd0c8;border-color:#a8453a;background:#3a1714}.as-chips span.ok{color:#bfe8c9;border-color:#2f6b43}
+.as-msg{margin-top:4px;font:500 11px system-ui;color:#7d8794}.as-msg:empty{display:none}
 .as-pill{position:absolute;left:8px;top:198px;padding:5px 9px;border-radius:3px;background:rgba(10,13,18,.82);border:1px solid #232b35;font:600 12px system-ui;color:#c9d1dc;display:none}
 .as-btn{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;font:700 13px system-ui;letter-spacing:.04em;color:#dfe5ee;background:rgba(10,13,18,.82);border:1px solid #2c3542;border-radius:8px}
 .as-btn:active{background:#1d2530}
@@ -225,16 +255,26 @@ body.astro-out #hud,body.astro-out #bstage,body.astro-out #thr,body.astro-out #d
 #as-col{font-size:12px}
 #as-end{right:14px;bottom:180px;width:120px;height:40px;font-size:11px;display:none}
 #as-act.in,#as-act.up{right:14px;bottom:104px;width:120px;height:52px}
+.as-acts{position:absolute;left:14px;bottom:102px;right:146px;display:flex;flex-wrap:wrap-reverse;gap:6px;pointer-events:none}
+.as-acts .as-btn{position:static;height:44px;min-width:96px;padding:0 10px;font-size:11px;display:none}
+.as-acts .as-btn:disabled{opacity:.45}
+.as-busy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 14px;border-radius:3px;background:rgba(10,13,18,.86);border:1px solid #2c3542;font:600 12px system-ui;color:#dfe5ee;display:none;min-width:150px;text-align:center}
+.as-busy i{display:block;height:4px;margin-top:6px;background:#8fc3d8;width:0}
+.as-note{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);max-width:86%;padding:7px 12px;border-radius:3px;background:rgba(10,13,18,.9);border:1px solid #3a4656;font:600 12px system-ui;color:#e6ebf2;text-align:center;display:none}
+.as-night{position:absolute;inset:0;pointer-events:none;display:none;background-repeat:no-repeat}
+.as-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .as-hint{position:absolute;left:0;right:0;bottom:104px;text-align:center;font:500 12px system-ui;color:#7d8794;display:none}`; document.head.appendChild(st); }
-// pulo com física: mesma velocidade de impulso em todo lugar; a altura e o tempo no ar vêm da gravidade da superfície (h = v0²/2g)
+// pulo com física: mesma velocidade de impulso em todo lugar; a altura e o tempo no ar vêm da gravidade da superfície (h = v0²/2g). Jato-pack e Saltador multiplicam a altura
 const JUMP = { v0: 3, crouch: 0.12, land: 0.35, maxAir: 10, airCtl: 4 }; // m/s; s; s; s (teto do tempo no ar em luas minúsculas); rapidez (1/s) com que, no ar, a velocidade segue o botão de andar
-A.jumpPlan = function (g) { const ge = Math.max(g || 9.81, 2 * JUMP.v0 / JUMP.maxAir), T = 2 * JUMP.v0 / ge; return { v0: JUMP.v0, g: ge, T, h: JUMP.v0 * JUMP.v0 / (2 * ge) }; };
-A.jump = function () { if (A.phase !== 'out' || A.o2 <= 0 || A.jt != null) return; const P = A.jumpPlan(A.g); A.jt = 0; A.jT = P.T; A.jg = P.g; A.jvx = null; A.jy = 0; };
+A.jumpPlan = function (g) { const v0 = JUMP.v0 * Math.sqrt((A.G && A.G.jump) || 1), ge = Math.max(g || 9.81, 2 * v0 / JUMP.maxAir), T = 2 * v0 / ge; return { v0, g: ge, T, h: v0 * v0 / (2 * ge) }; };
+const free = () => A.phase === 'out' && A.deadT == null && A.faint == null && !A.busy;
+A.jump = function () { if (!free() || A.o2 <= 0 || A.jt != null || A.falling) return; const P = A.jumpPlan(A.g); A.jt = 0; A.jT = P.T; A.jg = P.g; A.jv0 = P.v0; A.jvx = null; A.jy = 0; };
 function jumpStage() { if (A.jt == null) return null; const a = A.jt - JUMP.crouch; return A.jt < JUMP.crouch ? 'crouch' : a < A.jT ? 'air' : 'land'; }
 function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; ui.innerHTML = `
-<div class="as-card" id="as-card"><h4>TRAJE · OXIGÊNIO</h4><div class="as-bar"><i id="as-bar"></i></div><div class="as-row"><span id="as-st">Tudo certo</span><b id="as-o2">100%</b></div><div class="as-msg" id="as-msg"></div></div>
+<div class="as-night" id="as-night"></div><div class="as-card" id="as-card"><h4 id="as-nm">TRAJE</h4><div class="as-l2"><span>O₂</span><div class="as-bar"><i id="as-bar"></i></div><b id="as-o2">100%</b></div><div class="as-l2"><span>SAÚDE</span><div class="as-bar"><i id="as-hpb"></i></div><b id="as-hp">100</b></div><div class="as-row"><span id="as-st">Tudo certo</span></div><div class="as-chips" id="as-chips"></div><div class="as-msg" id="as-msg"></div></div>
 <div class="as-pill" id="as-pill"></div>
-<div class="as-hint" id="as-hint"></div>
+<div class="as-hint" id="as-hint"></div><div class="as-note" id="as-note"></div><div class="as-busy" id="as-busy"><span id="as-busyt"></span><i id="as-busyb"></i></div><div class="as-flash" id="as-flash"></div>
+<div class="as-acts" id="as-acts"><button class="as-btn" id="as-smp" aria-label="Coletar amostra de solo">AMOSTRA</button><button class="as-btn" id="as-flag" aria-label="Fincar bandeira">BANDEIRA</button><button class="as-btn" id="as-cam" aria-label="Foto panorâmica">FOTO</button><button class="as-btn" id="as-fix" aria-label="Consertar o traje">CONSERTAR</button><button class="as-btn" id="as-box" aria-label="Deixar caixa de oxigênio">CAIXA O₂</button></div>
 <button class="as-btn" id="as-l" aria-label="Andar para a esquerda">◀</button><button class="as-btn" id="as-r" aria-label="Andar para a direita">▶</button><button class="as-btn" id="as-j" aria-label="Pular">PULAR</button>
 <button class="as-btn" id="as-act">ENTRAR</button><button class="as-btn" id="as-col">ENTRAR NA COLÔNIA</button><button class="as-btn" id="as-end">VOLTAR AO VOO</button>`; document.body.appendChild(ui);
   const hold = (id, d) => { const e = ui.querySelector(id); let pid = null; const dn = ev => { ev.preventDefault(); pid = ev.pointerId; A.hold = d; A.dir = d; }, up = ev => { if (pid == null || (ev && ev.pointerId !== pid)) return; pid = null; if (A.hold === d) { A.hold = 0; A.dir = 0; } }; e.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); };
@@ -243,74 +283,158 @@ function mk() { css(); ui = document.createElement('div'); ui.id = 'astro-ui'; u
   ui.querySelector('#as-act').addEventListener('click', () => { if (A.phase === 'out' && A.canEnter) A.enter(); else if (A.phase === 'in') A.exit(); });
   ui.querySelector('#as-col').addEventListener('click', () => { if (A.phase === 'out' && A.colDoor && A.onColony) A.onColony(); });
   ui.querySelector('#as-end').addEventListener('click', () => { if (A.phase === 'in') { A.stop(); if (A.onEnd) A.onEnd(); } });
+  for (const [id, k] of [['as-smp', 'sample'], ['as-flag', 'flag'], ['as-cam', 'photo'], ['as-fix', 'repair'], ['as-box', 'box']]) ui.querySelector('#' + id).addEventListener('click', () => A.act(k));
   window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') A.dir = -1; if (e.key === 'ArrowRight') A.dir = 1; if ((e.key === ' ' || e.key === 'ArrowUp') && A.on && A.phase === 'out') { e.preventDefault(); A.jump(); } }); window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A.dir = A.hold || 0; });
 }
 const $ = id => ui.querySelector('#' + id);
-A.start = function () { if (!ui) mk(); A.jt = null; A.deadT = null; A.deadDone = false; A.jy = 0; A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.k = 1; A.lt = null; document.body.classList.add('astro-out'); ui.style.display = ''; };
-A.stop = function () { A.on = false; A.live = false; document.body.classList.remove('astro-out'); if (ui) ui.style.display = 'none'; };
+A.say = function (msg, ms) { A.note = msg; A.noteT = (A.lt || 0) + (ms || 3200) / 1000; if (ui) { const n = $('as-note'); n.textContent = msg; n.style.display = 'block'; } };
+A.start = function () { if (!ui) mk(); const W = window.OFCrew && OFCrew.walker ? OFCrew.walker() : null; A.W = W; A.G = W ? W.gear : DEFGEAR;
+  A.jt = null; A.deadT = null; A.deadDone = false; A.jy = 0; A.on = true; A.live = true; A.follow = true; A.phase = 'out'; A.o2 = 100; A.hp = W && isFinite(W.a.hp) ? Math.max(20, W.a.hp) : 100; A.k = 1; A.lt = null;
+  A.faint = null; A.cause = null; A.tear = false; A.kits = 1; A.boxes = 1; A.bag = []; A.busy = null; A.heatT = 0; A.falling = false; A.fy = 0; A.fvy = 0; A.ft = null; A.note = ''; A.firstSeen = false;
+  A.ses = { walk: 0, far: 0, jump: 0, fall: 0 }; document.body.classList.add('astro-out'); ui.style.display = ''; if (ui) $('as-note').style.display = 'none'; };
+// grava o que foi feito na caminhada nos recordes do astronauta (e a saúde)
+function commit() { const s = A.ses; if (!s) return; crewDo(a => { const r = a.rec = a.rec || {}; r.walk = (r.walk || 0) + s.walk; r.far = Math.max(r.far || 0, s.far); r.jump = Math.max(r.jump || 0, s.jump); r.fall = Math.max(r.fall || 0, s.fall); if (A.deadT == null) a.hp = Math.round(A.hp); }); A.ses = { walk: 0, far: s.far, jump: s.jump, fall: s.fall }; }
+A.stop = function () { if (A.on) commit(); if (A.busy && A.busy.kind === 'photo') endPhoto(); A.on = false; A.live = false; document.body.classList.remove('astro-out'); if (ui) ui.style.display = 'none'; };
 A.enter = function () { if (A.phase !== 'out') return; A.phase = 'entering'; A.ph0 = A.lt; A.sx0 = A.sx; A.dir = 0; A.door = 0; A.dy = 0; A.fl = 1; };
 A.exit = function () { if (A.phase !== 'in') return; A.phase = 'exiting'; A.ph0 = A.lt; A.sx = 0; A.face = 1; A.k = 1; A.door = 0; A.dy = HATCH; A.fl = 0; };
 function setTxt(el, t) { if (el.textContent !== t) el.textContent = t; }
 function setShow(el, on, disp) { const d = on ? (disp || 'block') : 'none'; if (el.style.display !== d) el.style.display = d; }
+// ---------- saúde, desmaio, morte ----------
+function hurt(d, cause) { if (A.deadT != null || !(d > 0)) return; A.hp = Math.max(0, A.hp - d); A.lastCause = cause; if (A.hp <= 0) die(cause); else if (A.hp <= 10 && A.faint == null) faint(5, cause); }
+function faint(sec, cause) { A.faint = { t0: A.lt, until: A.lt + sec, cause }; A.dir = 0; A.jt = null; A.jy = 0; A.busy = null; sfx('faint'); A.say(cause === 'oxigenio' ? 'Desmaiou sem ar! A saúde cai: só volta perto da nave ou de uma caixa de O₂' : 'Desmaiou! Fica caído alguns segundos'); }
+function die(cause) { if (A.deadT != null) return; A.deadT = A.lt; A.cause = cause || 'oxigenio'; A.dir = 0; A.jt = null; A.jy = 0; A.jvx = 0; A.busy = null; A.o2 = cause === 'oxigenio' ? 0 : A.o2; }
+function tear(msg) { if (A.tear) return; A.tear = true; sfx('leak'); A.say(msg + (A.kits > 0 ? ': conserte com o kit (CONSERTAR)' : ': volte para a nave, o ar vaza 3× mais rápido')); }
+function impact(v) { let vv = v; if (A.G.jet) vv *= 0.6; /* jato-pack freia a queda */ if (vv <= CFG.fallV) { if (vv > 2) sfx('land'); return; } const dmg = (vv - CFG.fallV) * CFG.fallK; sfx('land'); hurt(dmg, 'queda'); if (A.deadT == null) { if (dmg >= 15 && !A.tear) tear('A queda rasgou o traje'); else A.say('Queda feia: −' + Math.round(dmg) + ' de saúde'); } }
+// ---------- ações (botões) ----------
+function canDo(k, X) { const id = X.v.body, e = evaData(), onGround = A.jt == null && !A.falling, ok = free() && onGround && A.o2 > 0;
+  if (k === 'sample') return ok && SAMPLEV[id] != null && A.bag.length < A.G.bag;
+  if (k === 'flag') return ok && SAMPLEV[id] != null && !!e && !e.flags[id] && Math.abs(A.sx) > 3;
+  if (k === 'photo') return ok && SAMPLEV[id] != null && A.G.cam && !!e && !e.photos[id];
+  if (k === 'repair') return ok && A.tear && A.kits > 0;
+  if (k === 'box') return ok && A.boxes > 0 && !(X.w.bodies[id] || {}).breathable && !!e && !nearBox(X, 4);
+  return false; }
+A.act = function (k) { const X = A.X; if (!X || !canDo(k, X)) { sfx('deny'); return; }
+  if (k === 'box') { const s = A.getSave ? A.getSave() : null; if (s && isFinite(s.funds) && s.funds < CFG.boxCost) { A.say('Sem dinheiro para a caixa (' + money(CFG.boxCost) + ')'); sfx('deny'); return; } if (s) s.funds -= CFG.boxCost; const e = evaData(); e.boxes.push({ b: X.v.body, s: surfS(X, A.sx), o2: CFG.boxO2 }); if (e.boxes.length > 40) { const i = e.boxes.findIndex(x => x.o2 <= 0); e.boxes.splice(i >= 0 ? i : 0, 1); } A.boxes--; keep(); sfx('box'); A.say('Caixa de oxigênio no chão (−' + money(CFG.boxCost) + '): recarrega o traje a até ' + CFG.boxR + ' m dela'); return; }
+  const T = { sample: 1.8, flag: 2.2, photo: 3, repair: CFG.kit * A.G.repair }[k]; A.busy = { kind: k, t0: A.lt, T }; A.dir = 0; A.hold = 0;
+  if (k === 'photo') { A.follow = false; A.z0 = X.F ? X.F.zoom : null; A.sx0p = A.sx; } sfx(k === 'repair' ? 'repair' : k === 'photo' ? 'click' : 'sample'); };
+function endPhoto() { const X = A.X; if (X && X.F && A.z0) X.F.zoom = A.z0; A.z0 = null; A.follow = true; }
+function finish(b, X) { const id = X.v.body, B = X.w.bodies[id], e = evaData(), nm = B ? B.name : id, who = A.W ? A.W.name : 'O astronauta'; A.busy = null;
+  if (b.kind === 'sample') { A.bag.push(id); crewDo(a => { const r = a.rec = a.rec || {}; r.samples = (r.samples || 0) + 1; }); sfx('sample'); const n = e ? (e.samp[id] || 0) : 0; A.say('Amostra de ' + nm + ' na bolsa (' + A.bag.length + '/' + A.G.bag + ')' + (n >= PAID ? ' · já temos ' + PAID + ' daqui: vale 10%' : ' · paga ' + money(SAMPLEV[id]) + ' na volta à Terra')); }
+  else if (b.kind === 'flag') { const v = SAMPLEV[id] * 2; e.flags[id] = { s: surfS(X, A.sx), name: who, d: new Date().toISOString().slice(0, 10) }; pay(v); keep(); sfx('flag'); crewDo(a => { const r = a.rec = a.rec || {}; r.flags = (r.flags || 0) + 1; if (window.OFCrew) OFCrew.addXp(a, 40); }); A.say('Bandeira fincada em ' + nm + '! +' + money(v) + ' · +40 XP'); }
+  else if (b.kind === 'photo') { const v = SAMPLEV[id]; e.photos[id] = { name: who, d: new Date().toISOString().slice(0, 10) }; pay(v); keep(); endPhoto(); sfx('photo'); if (ui) { const f = $('as-flash'); f.style.transition = 'none'; f.style.opacity = '0.85'; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = '0'; }); } crewDo(a => { const r = a.rec = a.rec || {}; r.photos = (r.photos || 0) + 1; if (window.OFCrew) OFCrew.addXp(a, 20); }); A.say('Foto panorâmica de ' + nm + ' publicada! +' + money(v) + ' · +20 XP'); }
+  else if (b.kind === 'repair') { A.tear = false; A.kits--; A.heatT = 0; sfx('repair'); A.say('Traje consertado'); } }
+function nearBox(X, rad) { const e = evaData(); if (!e) return null; const B = X.w.bodies[X.v.body], s0 = surfS(X, A.sx); let best = null, bd = rad; for (const b of e.boxes) { if (b.b !== X.v.body) continue; const d = Math.abs(wrapA(b.s - s0)) * B.radius; if (d < bd) { bd = d; best = b; } } return best; }
+// ---------- desenho de bandeiras e caixas (sempre, também em voo pousado) ----------
+A.decor = function (c, X, toS, z) { const e = evaData(); if (!e || z > 0.6) return; const id = X.v.body, B = X.w.bodies[id], phi = Math.atan2(X.v.y, X.v.x), near = s => Math.abs(wrapA(s + (B.omega || 0) * X.w.t - phi)) * B.radius < 4000;
+  const f = e.flags[id]; if (f && near(f.s)) placeAbs(c, X, toS, z, f.s, c2 => { const t = (X.now || 0) / 1000; c2.lineCap = 'round'; c2.strokeStyle = '#12151f'; c2.lineWidth = 0.13; c2.beginPath(); c2.moveTo(0, 0); c2.lineTo(0, 2.6); c2.stroke(); c2.strokeStyle = '#d7dbe3'; c2.lineWidth = 0.07; c2.stroke();
+    const wv = (u, k) => 0.06 * Math.sin(t * 3 + u * 5 + k) * u; c2.beginPath(); c2.moveTo(0.04, 2.55); for (let i = 1; i <= 6; i++) { const u = i / 6; c2.lineTo(0.04 + 1.15 * u, 2.55 + wv(u, 0)); } for (let i = 6; i >= 0; i--) { const u = i / 6; c2.lineTo(0.04 + 1.15 * u, 1.85 + wv(u, 0.6)); } c2.closePath(); c2.fillStyle = '#f2f4f7'; c2.fill(); c2.lineWidth = 0.045; c2.strokeStyle = '#12151f'; c2.stroke();
+    c2.fillStyle = '#ec8a3a'; c2.beginPath(); c2.moveTo(0.3, 1.98 + wv(0.25, 0.3)); c2.lineTo(0.62, 2.42 + wv(0.5, 0.3)); c2.lineTo(0.94, 1.98 + wv(0.8, 0.3)); c2.closePath(); c2.fill(); c2.fillStyle = '#12151f'; c2.beginPath(); c2.arc(0.62, 2.14 + wv(0.5, 0.3), 0.07, 0, 6.3); c2.fill(); });
+  for (const b of e.boxes) { if (b.b !== id || !near(b.s)) continue; placeAbs(c, X, toS, z, b.s, c2 => { c2.lineJoin = 'round'; c2.strokeStyle = '#12151f'; c2.lineWidth = 0.05; c2.fillStyle = '#e6e9ee'; c2.beginPath(); c2.roundRect(-0.38, 0, 0.76, 0.56, 0.06); c2.fill(); c2.stroke(); c2.fillStyle = '#ec8a3a'; c2.fillRect(-0.38, 0.4, 0.76, 0.08);
+    c2.fillStyle = '#1a2029'; c2.fillRect(-0.26, 0.1, 0.52, 0.12); const q = Math.max(0, Math.min(1, b.o2 / CFG.boxO2)); c2.fillStyle = q > 0.25 ? '#8fc3d8' : '#e0574a'; c2.fillRect(-0.25, 0.11, 0.5 * q, 0.1); c2.strokeRect(-0.26, 0.1, 0.52, 0.12); }); } };
+// ---------- noite: sem lanterna só se enxerga perto do astronauta ----------
+function night(c, X, toS, z) { const el = ui && $('as-night'); if (!el) return; const day = A.forceDay != null ? A.forceDay : X.day == null ? 1 : X.day; /* forceDay: gancho de teste */
+  if (day >= 0.35 || A.phase !== 'out') { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  const k = (0.35 - day) / 0.35, rc = c.canvas.getBoundingClientRect(), sc = rc.width / (c.canvas.width || 1); /* toS e z estão em pixels do canvas (com dpr) */
+  const pos = (sx, h) => { const { w, v, Sim } = X, B = w.bodies[v.body], phi = Math.atan2(v.y, v.x), a = phi - sx / B.radius, r = Sim.groundR(w, B, a) + h, q = toS(r * Math.cos(a), r * Math.sin(a)); return [rc.left + q[0] * sc, rc.top + q[1] * sc]; };
+  const lamp = A.G.lamp && A.deadT == null, q = pos(A.sx + (lamp ? A.face * 8 : 0), 1.2), r0 = Math.round((lamp ? 2.5 : 1.2) / z * sc), r1 = Math.round((lamp ? 11 : 5) / z * sc), al = (0.88 * k).toFixed(2), X0 = Math.round(q[0]), Y0 = Math.round(q[1]);
+  const bg = (lamp ? `radial-gradient(circle ${r1}px at ${X0}px ${Y0}px, rgba(255,232,180,${(0.14 * k).toFixed(2)}) 0, rgba(255,232,180,0) ${r1}px), ` : '') + `radial-gradient(circle ${r1}px at ${X0}px ${Y0}px, rgba(2,4,10,0) ${r0}px, rgba(2,4,10,${al}) ${r1}px, rgba(2,4,10,${al}) 100%)`;
+  if (el.style.display !== 'block') el.style.display = 'block'; if (A.nightBg !== bg) { A.nightBg = bg; el.style.background = bg; } }
 A.world = function (c, X, toS, z) {
-  if (!A.on) return; const modal = typeof document !== 'undefined' && !!document.querySelector('.overlay'); // janela aberta (loja da colônia, pausa): o astronauta congela e a interface dele some
+  if (!A.on) return; A.X = X; const modal = typeof document !== 'undefined' && !!document.querySelector('.overlay'); // janela aberta (loja da colônia, pausa): o astronauta congela e a interface dele some
   if (ui) { const vis = modal ? 'hidden' : ''; if (ui.style.visibility !== vis) ui.style.visibility = vis; }
   const t = A.T != null ? A.T : X.now / 1000, dt = modal || A.lt == null ? 0 : Math.min(0.1, Math.max(0, t - A.lt)); A.lt = t; if (A.ph0 == null) A.ph0 = t;
-  const pod = A.hasPod(X.v);
-  // física do protótipo (andar, oxigênio)
+  const pod = A.hasPod(X.v), B = X.w.bodies[X.v.body] || {}, bid = X.v.body, air = !!B.breathable, hot = HOT[bid], cold = COLD[bid], prot = !!A.G.thermal;
+  A.g = B.mu ? B.mu / (B.radius * B.radius) : 9.81; // gravidade da superfície onde a nave está
   if (A.phase === 'out') {
-    // sem oxigênio o astronauta morre: cai, não anda nem pula, e depois de 3 s a caminhada termina (ui tira ele da tripulação)
-    if (A.o2 <= 0 && A.deadT == null) { A.deadT = t; A.dir = 0; A.jt = null; A.jy = 0; A.jvx = 0; }
-    const dead = A.deadT != null; if (dead && !A.deadDone && t - A.deadT > 3) { A.deadDone = true; if (A.onDeath) setTimeout(A.onDeath, 0); }
-    let sp = dead ? 0 : CFG.speed; const js = jumpStage();
+    const dead = A.deadT != null; if (dead && !A.deadDone && t - A.deadT > 3) { A.deadDone = true; commit(); if (A.onDeath) setTimeout(A.onDeath, 0); }
+    if (!A.firstSeen && !dead && SAMPLEV[bid] != null) { A.firstSeen = true; let first = false; crewDo(a => { const r = a.rec = a.rec || {}; r.bodies = Array.isArray(r.bodies) ? r.bodies : []; r.evas = (r.evas || 0) + 1; if (!r.bodies.includes(bid)) { r.bodies.push(bid); first = true; if (window.OFCrew) OFCrew.addXp(a, 30); } }); if (first) A.say('Primeira caminhada em ' + (B.name || bid) + ': +30 XP'); }
+    if (A.busy && t - A.busy.t0 >= A.busy.T) finish(A.busy, X);
+    if (A.faint && A.deadT == null && A.o2 > 15 && A.hp > 0 && t >= A.faint.until) { A.faint = null; A.hp = Math.max(A.hp, 12); A.say('Acordou'); }
+    const still = dead || A.faint != null || !!A.busy;
+    const sp = still ? 0 : CFG.speed * A.G.speed * (cold && !prot ? 0.7 : 1); const js = jumpStage(), x0 = A.sx;
     if (js === 'air') { if (A.jvx == null) A.jvx = (A.dir || 0) * sp; A.jvx += ((A.dir || 0) * sp - A.jvx) * Math.min(1, dt * JUMP.airCtl); A.sx += A.jvx * dt; if (A.dir) A.face = A.dir; } // pula na direção em que andava; no ar o botão ainda guia
-    else if (A.dir) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
+    else if (A.dir && sp) { A.sx += A.dir * sp * dt; A.face = A.dir; A.wt += dt; }
     // cúpula da colônia: o vidro barra o astronauta; na borda fica a eclusa (botão ENTRAR NA COLÔNIA)
-    A.colDoor = 0; { const B0 = X.w.bodies[X.v.body], D = X.Sim.domeOf && X.Sim.domeOf(B0); if (D) { let u = X.Sim.domeLocal(X.w, B0, X.v.x, X.v.y)[0] - A.sx * (X.Sim.groundR(X.w, B0, Math.atan2(X.v.y, X.v.x)) / B0.radius); const lim = D.w + 0.5;
+    A.colDoor = 0; { const D = X.Sim.domeOf && X.Sim.domeOf(B); if (D) { let u = X.Sim.domeLocal(X.w, B, X.v.x, X.v.y)[0] - A.sx * (X.Sim.groundR(X.w, B, Math.atan2(X.v.y, X.v.x)) / B.radius); const lim = D.w + 0.5;
       if (Math.abs(u) < D.w + 200) { if (Math.abs(u) < lim) { const s = A.colSide || (u >= 0 ? 1 : -1); A.sx += u - s * lim; u = s * lim; A.jvx = 0; } else A.colSide = u >= 0 ? 1 : -1; if (Math.abs(u) < D.w + D.door) A.colDoor = A.colSide; } } }
-    const d = Math.abs(A.sx), near = pod && d < CFG.near && !dead; A.canEnter = near; A.air = !!(X.w.bodies[X.v.body] || {}).breathable; // ar respirável (Terra): o traje não gasta oxigênio
-    if (dead) A.o2 = 0; else if (A.air) A.o2 = Math.min(100, A.o2 + CFG.refill * dt); else if (d > CFG.safe) A.o2 = Math.max(0, A.o2 - CFG.drain * dt); else if (d < CFG.near) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
+    // queda: descendo uma encosta mais íngreme que ~42° o astronauta sai do chão e cai com a gravidade do corpo; pousa com dano acima de 3,5 m/s
+    if (B.radius) { const gh = X.Sim.groundR(X.w, B, Math.atan2(X.v.y, X.v.x) - A.sx / B.radius) - B.radius, step = Math.abs(A.sx - x0);
+      if (A.ft == null || A.jt != null) { A.ft = gh; A.fy = 0; A.falling = false; }
+      else if (A.falling) { A.fvy -= A.g * dt; A.ft += A.fvy * dt; if (A.ft <= gh) { const v = -A.fvy, h = A.ftop - gh; A.ft = gh; A.fy = 0; A.falling = false; impact(v); if (A.deadT == null) A.ses.fall = Math.max(A.ses.fall, h); } else A.fy = A.ft - gh; }
+      else if (A.ft - gh > Math.max(0.06, step * CFG.slope)) { A.falling = true; A.fvy = 0; A.ftop = A.ft; A.fy = A.ft - gh; } else { A.ft = gh; A.fy = 0; } }
+    A.ses.walk += Math.abs(A.sx - x0);
+    const d = Math.abs(A.sx), near = pod && d < CFG.near && A.deadT == null && A.faint == null; A.canEnter = near; A.air = air; A.ses.far = Math.max(A.ses.far, d);
+    // oxigênio: ar respirável (Terra) não gasta; perto da escotilha ou de uma caixa recarrega; senão gasta (3× com o traje rasgado, 1,5× no calor sem traje térmico)
+    const box = !dead && !air ? nearBox(X, CFG.boxR) : null; A.boxNear = !!(box && box.o2 > 0);
+    if (A.deadT != null) { if (A.cause === 'oxigenio') A.o2 = 0; }
+    else if (air) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
+    else if (pod && d < CFG.near) A.o2 = Math.min(100, A.o2 + CFG.refill * dt);
+    else if (box && box.o2 > 0) { const take = Math.min(CFG.refill * dt, 100 - A.o2, box.o2); A.o2 += take; box.o2 -= take; if (take > 0) A.boxDirty = true; }
+    else { let rate = 100 / (CFG.o2Time * A.G.o2Cap); if (A.tear) rate *= 3; if (hot && !prot) rate *= 1.5; A.o2 = Math.max(0, A.o2 - rate * dt); }
+    if (A.boxDirty && (!box || A.o2 >= 100)) { A.boxDirty = false; keep(); }
+    // sem ar: desmaia e a saúde cai; perto da nave ou de uma caixa o oxigênio volta e ele acorda
+    if (A.deadT == null && A.o2 <= 0) { if (A.faint == null) faint(0, 'oxigenio'); hurt(CFG.suffoc * dt, 'oxigenio'); }
+    // temperatura: calor (Vulcano, Cinza) e frio (Gelo, Nevo, Titã) machucam sem o traje Térmico; no calor a costura do traje cede depois de 25 s
+    if (A.deadT == null && !air && !prot) { if (hot) { hurt(1.5 * dt, 'calor'); A.heatT += dt; if (A.heatT > CFG.heatTear && !A.tear) tear('O calor abriu uma costura do traje'); } else if (cold) hurt(1 * dt, 'frio'); }
   } else if (A.phase === 'entering') {
-    const d = t - A.ph0; A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.fl = 1; A.pose = 'walk';
+    const d = t - A.ph0; A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.fl = 1; A.pose = 'walk'; A.jy = 0; A.fy = 0;
     if (d < 0.7) { const u = ez(d / 0.7); A.sx = A.sx0 * (1 - u); A.face = A.sx0 > 0 ? -1 : 1; A.wt += dt; A.dy = 0; A.k = 1; A.door = 0; A.alpha = 1; A.pose = 'walk'; }
     else if (d < 1.05) { A.sx = 0; A.dy = 0; A.door = ez((d - 0.7) / 0.35); A.pose = 'idle'; A.mood = 'happy'; }
     else if (d < 1.75) { const q = (d - 1.05) / 0.7; A.sx = 0; A.dy = HATCH * ez(q) + 0.45 * Math.sin(Math.PI * q); A.k = 1 - 0.5 * ez(q); A.alpha = 1 - Math.max(0, (q - 0.75) / 0.25); A.door = 1; A.pose = 'air'; }
     else if (d < 2.1) { A.k = 0; A.door = 1 - (d - 1.75) / 0.35; A.alpha = 0; }
-    else { A.phase = 'in'; A.sx = 0; A.k = 0; A.door = 0; }
-  } else if (A.phase === 'in') { A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.k = 0; A.canEnter = false; A.door = 0; }
+    else { A.phase = 'in'; A.sx = 0; A.k = 0; A.door = 0; A.ft = null;
+      // dentro da nave: traje consertado, kit e caixa repostos; as amostras da bolsa vão para o compartimento da nave (pagas no pouso na Terra)
+      if (A.tear) A.say('Traje consertado na nave'); A.tear = false; A.kits = 1; A.boxes = 1; A.heatT = 0;
+      if (A.bag.length) { X.v.samples = (Array.isArray(X.v.samples) ? X.v.samples : []).concat(A.bag); A.say(A.bag.length + (A.bag.length > 1 ? ' amostras guardadas' : ' amostra guardada') + ' na nave: pagam no pouso na Terra'); A.bag = []; }
+      commit(); }
+  } else if (A.phase === 'in') { A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.hp = Math.min(100, A.hp + CFG.heal * dt); A.k = 0; A.canEnter = false; A.door = 0; }
   else if (A.phase === 'exiting') {
     const d = t - A.ph0; A.o2 = Math.min(100, A.o2 + CFG.refill * dt); A.fl = 1;
     if (d < 0.3) { A.door = ez(d / 0.3); A.k = 0; A.alpha = 0; A.pose = 'idle'; }
     else if (d < 1.0) { const q = (d - 0.3) / 0.7; A.door = 1; A.sx = 0; A.dy = HATCH * (1 - ez(q)) + 0.45 * Math.sin(Math.PI * q); A.k = 0.5 + 0.5 * ez(q); A.alpha = Math.min(1, q / 0.25); A.pose = 'air'; A.face = 1; }
     else if (d < 1.3) { A.door = 1 - (d - 1.0) / 0.3; A.dy = 0; A.k = 1; A.alpha = 1; A.sx = 0; A.pose = 'idle'; A.mood = 'happy'; }
     else if (d < 1.9) { const u = ez((d - 1.3) / 0.6); A.sx = 2.8 * u; A.wt += dt; A.pose = 'walk'; A.face = 1; A.door = 0; A.dy = 0; }
-    else { A.phase = 'out'; A.sx = 2.8; A.dy = 0; A.k = 1; A.alpha = 1; A.door = 0; }
+    else { A.phase = 'out'; A.sx = 2.8; A.dy = 0; A.k = 1; A.alpha = 1; A.door = 0; A.ft = null; }
   }
-  { const B = X.w.bodies[X.v.body]; A.g = B ? B.mu / (B.radius * B.radius) : 9.81; } // gravidade da superfície onde a nave está
-  if (A.jt != null) { A.jt += dt; const ta = A.jt - JUMP.crouch; A.jy = ta > 0 && ta < A.jT ? JUMP.v0 * ta - A.jg * ta * ta / 2 : 0; if (A.jt >= JUMP.crouch + A.jT + JUMP.land) { A.jt = null; A.jy = 0; } }
+  if (A.jt != null) { A.jt += dt; const ta = A.jt - JUMP.crouch, v0 = A.jv0 || JUMP.v0; A.jy = ta > 0 && ta < A.jT ? v0 * ta - A.jg * ta * ta / 2 : 0; if (A.jy > A.ses.jump) A.ses.jump = A.jy; if (A.jt >= JUMP.crouch + A.jT + JUMP.land) { A.jt = null; A.jy = 0; } }
+  if (A.busy && A.busy.kind === 'photo' && X.F) { const u = Math.min(1, (t - A.busy.t0) / A.busy.T), b = Math.sin(Math.PI * u); A.camSx = A.sx0p + 28 * Math.sin(2 * Math.PI * u); if (A.z0) X.F.zoom = A.z0 * (1 + 1.8 * b); } // panorâmica: a câmera se afasta e varre o horizonte
   const inside = A.phase === 'in';
   if (A.follow) A.camSx = inside ? A.camSx + (0 - A.camSx) * Math.min(1, dt * 5) : A.sx;
   if (document.body.classList.contains('astro-out') === inside) document.body.classList.toggle('astro-out', !inside);
   // interface
-  if (ui) { const o = Math.round(A.o2), d = Math.abs(A.sx), far = d > CFG.safe, low = A.o2 < 40, crit = A.o2 < 20;
-    setShow($('as-card'), !inside, 'block'); setTxt($('as-o2'), o + '%'); const bar = $('as-bar'); bar.style.width = A.o2 + '%'; bar.style.background = crit ? '#e0574a' : low ? '#d98a3d' : '#8fc3d8';
-    setTxt($('as-st'), A.deadT != null ? 'MORREU SEM OXIGÊNIO' : A.air ? 'Ar respirável' : A.o2 <= 0 ? 'SEM OXIGÊNIO' : crit ? 'CRÍTICO' : far ? 'Oxigênio caindo' : (low && d >= CFG.near) ? 'Oxigênio baixo' : d < CFG.near ? 'Recarregando' : 'Tudo certo');
-    setTxt($('as-msg'), A.deadT != null ? 'O traje ficou sem ar.' : A.air ? '' : far ? 'Longe da nave: volte para recarregar' : (d < CFG.near && A.phase === 'out' ? 'Perto da nave' : ''));
-    $('as-card').style.borderColor = crit ? '#e0574a' : low ? '#d98a3d' : '#232b35';
-    setShow($('as-pill'), !inside && d > 6 && A.deadT == null, 'block'); setTxt($('as-pill'), (A.sx > 0 ? '◀ ' : '▶ ') + 'Nave ' + Math.round(d) + ' m');
-    const jb = $('as-j'); setShow(jb, !inside && A.deadT == null, 'flex'); jb.disabled = A.o2 <= 0 || A.jt != null;
-    const act = $('as-act'); const showAct = (A.phase === 'out' && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); setShow($('as-end'), A.phase === 'in', 'flex'); act.classList.toggle('in', A.phase === 'in'); act.classList.toggle('up', showAct && A.phase === 'out');
-    setShow($('as-col'), A.phase === 'out' && !!A.colDoor && A.deadT == null, 'flex');
-    setShow($('as-l'), !inside && A.deadT == null, 'flex'); setShow($('as-r'), !inside && A.deadT == null, 'flex');
-    setShow($('as-hint'), A.phase === 'out' && A.deadT == null && !A.canEnter && !A.colDoor && !far && d >= CFG.near, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
+  if (ui) { const o = Math.round(A.o2), d = Math.abs(A.sx), dead = A.deadT != null, fn = A.faint != null, low = A.o2 < 40, crit = A.o2 < 20, out = A.phase === 'out', hpLow = A.hp < 35;
+    const rate = 100 / (CFG.o2Time * A.G.o2Cap) * (A.tear ? 3 : 1) * (hot && !prot ? 1.5 : 1), secs = Math.ceil(A.o2 / rate), mm = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+    const refilling = out && !dead && (air || (pod && d < CFG.near) || A.boxNear);
+    setShow($('as-card'), !inside, 'block'); setTxt($('as-nm'), 'TRAJE · ' + (A.W ? A.W.name : 'ASTRONAUTA').toUpperCase()); setTxt($('as-o2'), o + '%'); const bar = $('as-bar'); bar.style.width = A.o2 + '%'; bar.style.background = crit ? '#e0574a' : low ? '#d98a3d' : '#8fc3d8';
+    setTxt($('as-hp'), String(Math.ceil(A.hp))); const hb = $('as-hpb'); hb.style.width = A.hp + '%'; hb.style.background = A.hp < 20 ? '#e0574a' : hpLow ? '#d98a3d' : '#7bd88f';
+    setTxt($('as-st'), dead ? (A.cause === 'oxigenio' ? 'MORREU SEM OXIGÊNIO' : 'MORREU ' + A.causeTxt(A.cause).toUpperCase()) : fn ? 'DESMAIADO' : air ? 'Ar respirável' : A.o2 <= 0 ? 'SEM OXIGÊNIO' : refilling ? (A.boxNear && !(pod && d < CFG.near) ? 'Recarregando na caixa' : 'Recarregando') : crit ? 'CRÍTICO · ar para ' + mm : low ? 'Oxigênio baixo · ' + mm : 'Ar para ' + mm);
+    const chips = []; if (hot) chips.push(prot ? '<span class="ok">' + hot + ' °C · traje térmico</span>' : '<span class="hot">Calor ' + hot + ' °C</span>'); if (cold) chips.push(prot ? '<span class="ok">' + cold + ' °C · traje térmico</span>' : '<span class="cold">Frio ' + cold + ' °C</span>');
+    if (A.tear) chips.push('<span class="bad">Traje rasgado</span>'); if (SAMPLEV[bid] != null || A.bag.length) chips.push('<span>Bolsa ' + A.bag.length + '/' + A.G.bag + '</span>'); chips.push('<span>Kit ' + A.kits + '</span>'); if (!air) chips.push('<span>Caixa O₂ ' + A.boxes + '</span>');
+    const ch = chips.join(''); if (A.chipsH !== ch) { A.chipsH = ch; $('as-chips').innerHTML = ch; }
+    setTxt($('as-msg'), dead ? (A.cause === 'oxigenio' ? 'O traje ficou sem ar.' : '') : fn ? (A.faint.cause === 'oxigenio' ? 'Sem ar a saúde cai. Perto da nave ou de uma caixa de O₂ ele acorda.' : 'Caído: levanta em instantes.') : air ? '' : (crit && !refilling ? 'Volte para a nave ou para uma caixa de O₂' : (d < CFG.near && out ? 'Perto da nave' : '')));
+    $('as-card').style.borderColor = crit || A.hp < 20 || A.tear ? '#e0574a' : low || hpLow ? '#d98a3d' : '#232b35';
+    const cardB = 107 + $('as-card').offsetHeight + 6; const pill = $('as-pill'); if (pill.style.top !== cardB + 'px') pill.style.top = cardB + 'px';
+    setShow(pill, !inside && d > 6 && !dead, 'block'); setTxt(pill, (A.sx > 0 ? '◀ ' : '▶ ') + 'Nave ' + Math.round(d) + ' m');
+    const live = !inside && !dead && !fn; const jb = $('as-j'); setShow(jb, live, 'flex'); jb.disabled = A.o2 <= 0 || A.jt != null || !!A.busy;
+    const act = $('as-act'); const showAct = (out && A.canEnter) || A.phase === 'in'; setShow(act, showAct, 'flex'); setTxt(act, A.phase === 'in' ? 'SAIR' : 'ENTRAR'); setShow($('as-end'), A.phase === 'in', 'flex'); act.classList.toggle('in', A.phase === 'in'); act.classList.toggle('up', showAct && out);
+    setShow($('as-col'), out && !!A.colDoor && !dead && !fn, 'flex');
+    setShow($('as-l'), live, 'flex'); setShow($('as-r'), live, 'flex');
+    const e = evaData(); for (const [id, k, vis] of [['as-smp', 'sample', SAMPLEV[bid] != null], ['as-flag', 'flag', SAMPLEV[bid] != null && !!e && !e.flags[bid]], ['as-cam', 'photo', SAMPLEV[bid] != null && A.G.cam && !!e && !e.photos[bid]], ['as-fix', 'repair', A.tear && A.kits > 0], ['as-box', 'box', A.boxes > 0 && !air]]) { const el = $(id); setShow(el, live && out && vis, 'flex'); el.disabled = !canDo(k, X); }
+    setTxt($('as-smp'), A.bag.length >= A.G.bag ? 'BOLSA CHEIA' : 'AMOSTRA'); let anyAct = false; for (const el of $('as-acts').children) if (el.style.display !== 'none') anyAct = true;
+    const bz = $('as-busy'); setShow(bz, !!A.busy, 'block'); if (A.busy) { const u = Math.min(1, (t - A.busy.t0) / A.busy.T); setTxt($('as-busyt'), { sample: 'Coletando amostra…', flag: 'Fincando a bandeira…', photo: 'Foto panorâmica…', repair: 'Consertando o traje…' }[A.busy.kind]); $('as-busyb').style.width = Math.round(u * 100) + '%'; }
+    if (A.note && t > A.noteT) { A.note = ''; setShow($('as-note'), false); }
+    setShow($('as-hint'), out && !anyAct && !dead && !fn && !A.busy && !A.canEnter && !A.colDoor && d >= CFG.near && d < 9, 'block'); setTxt($('as-hint'), pod ? 'Aproxime-se da cápsula para entrar' : 'Esta nave não tem cápsula');
   }
   if (A.door > 0.001) place(c, X, toS, z, 0, c2 => { c2.translate(0, HATCH); const w = 0.72, h = 0.95; c2.lineJoin = 'round'; c2.strokeStyle = OL; c2.lineWidth = 0.06;
     c2.fillStyle = '#f7d9a0'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, w, h, 0.2); c2.fill(); c2.stroke(); // interior aceso
     const pw = w * (1 - A.door); if (pw > 0.02) { c2.fillStyle = '#b9ad8f'; c2.beginPath(); c2.roundRect(-w / 2, -h / 2, pw, h, 0.2); c2.fill(); c2.stroke(); } });
+  night(c, X, toS, z);
   if (A.k <= 0.001) return;
   const js = jumpStage(), jtp = js === 'crouch' ? 0.3 * A.jt / JUMP.crouch : js === 'land' ? 1.05 + 0.65 * Math.min(1, (A.jt - JUMP.crouch - A.jT) / JUMP.land) : 0; // agacha e amortece com a pose 'jump'; no ar, braços para cima
-  const pose = A.phase === 'out' ? (js === 'air' ? 'air' : js ? 'jump' : (A.dir && A.o2 > 0) ? 'walk' : 'idle') : (A.pose || 'idle'), st = A.phase === 'out' && A.o2 <= 0 ? 'sit' : pose, mood = A.phase === 'out' ? (A.o2 <= 0 ? 'blink' : A.o2 < 25 ? 'scared' : undefined) : (A.mood || 'happy');
-  const fall = A.phase === 'out' && A.deadT != null ? ez(Math.min(1, (t - A.deadT) / 0.6)) : 0; // morto: tomba de lado
-  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, A.dy || 0); if (fall) { c2.translate(0, 0.28 * fall); c2.rotate(-A.face * fall * Math.PI / 2); } /* deitado sobre o chão, não enterrado */ c2.globalAlpha = A.phase === 'out' ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : st === 'jump' ? jtp : t + 1.1, { spec: SPEC.pil, mood, lift: A.phase === 'out' && A.jy ? A.jy / (HM * A.k) : 0 }); });
+  const out = A.phase === 'out', down = out && (A.deadT != null || A.faint != null);
+  const pose = out ? (A.busy && A.busy.kind !== 'photo' ? 'sample' : js === 'air' || A.falling ? 'air' : js ? 'jump' : (A.dir && A.o2 > 0 && !A.busy) ? 'walk' : 'idle') : (A.pose || 'idle'), st = down ? 'sit' : pose, mood = out ? (down ? 'blink' : A.o2 < 25 || A.hp < 25 ? 'scared' : undefined) : (A.mood || 'happy');
+  const fall = down ? ez(Math.min(1, (t - (A.deadT != null ? A.deadT : A.faint.t0)) / 0.6)) : 0; // morto ou desmaiado: tomba de lado
+  const look = A.W ? A.W.opts : { spec: SPEC.pil };
+  place(c, X, toS, z, A.sx, c2 => { c2.translate(0, (A.dy || 0) + (A.fy || 0)); if (fall) { c2.translate(0, 0.28 * fall); c2.rotate(-A.face * fall * Math.PI / 2); } /* deitado sobre o chão, não enterrado */ c2.globalAlpha = out ? 1 : (A.alpha == null ? 1 : A.alpha); c2.scale(HM * A.face * A.k, HM * A.k); unit(c2, st, st === 'walk' ? A.wt * 1.8 : st === 'jump' ? jtp : t + 1.1, Object.assign({}, look, { mood, lift: out && A.jy ? A.jy / (HM * A.k) : 0 })); });
 };
 })();

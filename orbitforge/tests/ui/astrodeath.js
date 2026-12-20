@@ -1,4 +1,4 @@
-// Astronauta sem oxigênio morre: tomba, não anda nem pula, a caminhada termina e ele sai da tripulação.
+// Astronauta sem oxigênio desmaia e, com a saúde zerada, morre: tomba, não anda nem pula, a caminhada termina e ele sai da tripulação.
 // Em corpo com ar respirável (Terra) o traje não gasta oxigênio, mesmo longe da nave.
 const {chromium}=require('playwright');
 const URL='file://'+require('path').resolve(__dirname,'../../app/src/main/assets/www/index.html')+'?warn=0&guide=0';
@@ -16,7 +16,8 @@ const n0=await p.evaluate(()=>OFCrew.count());
 await p.evaluate(()=>{const F=__dev.F,w=F.w,v=w.active,S=__dev.Sim,B=w.bodies.luna;v.body='luna';v.age=100;v.throttle=0;
  const ph=0.4,r=S.groundR(w,B,ph)+3;v.x=r*Math.cos(ph);v.y=r*Math.sin(ph);v.vx=-B.omega*v.y;v.vy=B.omega*v.x;v.ang=ph-Math.PI/2;v.landed=false;
  for(let i=0;i<600&&!v.landed;i++)S.stepWorld(w,0.02,{rot:0});__dev.act('a_astro',document.body);});await p.waitForTimeout(2300);
-await p.evaluate(()=>{OFAstro.phase='out';OFAstro.sx=20;OFAstro.o2=0.5;OFAstro.dir=1});await p.waitForTimeout(600);
+// 0.36.1: sem ar ele desmaia e a saúde cai 5/s; com a saúde no fim, morre em instantes
+await p.evaluate(()=>{OFAstro.phase='out';OFAstro.sx=20;OFAstro.o2=0;OFAstro.hp=1;OFAstro.dir=1});await p.waitForTimeout(600);
 const s1=await p.evaluate(()=>({dead:OFAstro.deadT!=null,sx:OFAstro.sx,st:document.querySelector('#as-st').textContent,l:getComputedStyle(document.querySelector('#as-l')).display,j:getComputedStyle(document.querySelector('#as-j')).display}));
 chk(s1.dead&&/MORREU/.test(s1.st),'sem oxigênio não morreu: '+JSON.stringify(s1));
 chk(s1.l==='none'&&s1.j==='none','morto ainda tem botões de andar/pular: '+JSON.stringify(s1));

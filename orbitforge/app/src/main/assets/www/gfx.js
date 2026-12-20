@@ -1071,8 +1071,9 @@
     // partículas atrás da nave
     fxDraw(c, X, toS, z, d, day);
     // naves
+    X.day = day; if (window.OFAstro && OFAstro.decor) OFAstro.decor(c, X, toS, z); // bandeiras e caixas de oxigênio deixadas no chão
     for (const q of w.vessels) if (q.body === v.body && !q.dead) vessel(c, q, toS, z, camAng, q === v, d, X);
-    if (window.OFAstro && window.OFAstro.on) window.OFAstro.world(c, X, toS, z); // protótipo: astronauta (só com OFAstro.on)
+    if (window.OFAstro && window.OFAstro.on) window.OFAstro.world(c, X, toS, z); // astronauta fora da nave (só com OFAstro.on)
     for (const q of w.vessels) if (q.chargeTo != null && q.body === v.body && !q.dead) { const o = w.vessels.find(x => x.id === q.chargeTo); if (!o) continue; const a = toS(q.x, q.y), e = toS(o.x, o.y); c.save(); c.strokeStyle = 'rgba(120,255,170,.85)'; c.lineWidth = Math.max(1.5, 0.09 / z); c.setLineDash([8 * d, 6 * d]); c.lineDashOffset = -(now / 40) % 28; c.beginPath(); c.moveTo(a[0], a[1] - 0.6 / z); c.quadraticCurveTo((a[0] + e[0]) / 2, Math.max(a[1], e[1]) + 1.2 / z, e[0], e[1] - 0.6 / z); c.stroke(); c.restore(); }
     // indicador do alvo (nave mais próxima): marcador na tela ou seta na borda com distância
     { const o = Sim.nearestVessel ? Sim.nearestVessel(w, v, 5000) : null;

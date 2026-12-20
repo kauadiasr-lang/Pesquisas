@@ -33,7 +33,7 @@
     s.designs = s.designs.filter(d => d && Array.isArray(d.parts)); if (!s.designs.length) return null;
     s.designs.forEach(d => { d.name = String(d.name || 'Projeto'); d.parts = d.parts.filter(p => p && typeof p.pid === 'string' && isFinite(p.x) && isFinite(p.y)); });
     if (!Array.isArray(s.mods)) s.mods = []; s.mods = s.mods.filter(m => m && typeof m === 'object');
-    if (!(s.cur >= 0 && s.cur < s.designs.length)) s.cur = 0; if (!isObj(s.missions)) s.missions = {}; if (!isFinite(s.funds)) s.funds = 60000;
+    if (!(s.cur >= 0 && s.cur < s.designs.length)) s.cur = 0; if (!isObj(s.missions)) s.missions = {}; if (!isObj(s.eva)) s.eva = {}; if (!isFinite(s.funds)) s.funds = 60000;
     return s;
   }
   function load() {
@@ -153,6 +153,7 @@
   function applyInfoVis() { document.body.classList.toggle('nobinfo', !!(save.hide && save.hide.b)); document.body.classList.toggle('nohud', !!(save.hide && save.hide.f)); if (F) F.hideInfo = !!(save.hide && save.hide.f); }
   function go(s) {
     if (window.OFAstro && OFAstro.on) { OFAstro.stop(); if (F && F._zoom0) { F.zoom = F._zoom0; F._zoom0 = 0; } }
+    { const gf = document.getElementById('gfaint'); if (gf) gf.style.opacity = '0'; } // véu do desmaio por G não fica fora do voo
     if (s === 'menu') { if (F && ui.screen === 'flight' && !F.over) { F.paused = true; saveFlight(); } if (window.OFMenu) OFMenu.show('main'); return; }
     if (s === 'shop' && career()) { toast('A Oficina só existe no Modo Livre'); s = 'build'; }
     if (s === 'flight' && !F) { if (savedFlight()) { if (!resumeFlight() && !startFlight()) return; } else if (!startFlight()) return; } // aba VOAR com voo salvo: retoma (não cria um voo novo por cima do satélite)
@@ -832,6 +833,16 @@
     return true;
   }
   // telemetria: amostras a cada 0,5 s de simulação (decimadas se passar de 1200), mostradas em gráficos depois do voo
+  // força G sentida pela tripulação (aceleração própria = variação da velocidade menos a gravidade do corpo), média de 0,5 s. Acima do limite
+  // do piloto (8 G; 10 G com o traje Piloto G) por 1,5 s, a tripulação desmaia 5 s: os comandos de giro e RCS não respondem (o SAS segue)
+  const NOIN = { rot: 0, drive: 0, tx: 0, ty: 0 };
+  function gTrack(w, v, h) { const B = w.bodies[v.body], r = Math.hypot(v.x, v.y) || 1, k = B.mu / (r * r * r); let g = F.gst; if (!g || g.id !== v.id || g.body !== v.body) { F.gst = { id: v.id, body: v.body, vx: v.vx, vy: v.vy, e: 0, over: 0, faint: (g && g.faint) || 0 }; return; }
+    const ax = (v.vx - g.vx) / h + k * v.x, ay = (v.vy - g.vy) / h + k * v.y; g.vx = v.vx; g.vy = v.vy; const G = Math.min(40, Math.hypot(ax, ay) / 9.81); g.e += (G - g.e) * Math.min(1, h / 0.5);
+    if (g.faint > 0) { g.faint -= h; if (g.faint <= 0) { g.faint = 0; toast('A tripulação acordou'); } return; }
+    const crewed = !!F.crewOn, tol = F.gTol || 8; if (crewed && g.e > tol) { g.over += h; if (g.over > 1.5) { g.over = 0; g.faint = 5; F.input.rot = 0; F.input.tx = 0; F.input.ty = 0; toast('Tripulação desmaiou com ' + g.e.toFixed(1).replace('.', ',') + ' G: sem controle por 5 s'); window.OFAudio && OFAudio.sfx('alarm'); buzz('boom'); } } else g.over = Math.max(0, g.over - h); }
+  // uma vez por segundo: quem está a bordo (cápsula com tripulação), limite de G do piloto e antena longa (+40% no alcance básico do rádio da nave)
+  function crewTick(w, now) { const a = w.active; if (!a) return; if (!F.crewT || now - F.crewT > 1000) { F.crewT = now; const C = window.OFCrew, pod = !!(window.OFAstro && OFAstro.hasPod(a)), on = pod && !!C && C.count() > 0; F.crewOn = on; const W = on && C.walker ? C.walker() : null; F.gTol = W ? W.gear.gTol : 8; const ant = on && C.anyAcc && C.anyAcc('ant'); if (ant) a.crewRadio = 1.4; else if (a.crewRadio) delete a.crewRadio; }
+    let el = document.getElementById('gfaint'); const g = F.gst, tol = F.gTol || 8, k = !g || !F.crewOn ? 0 : g.faint > 0 ? 0.88 : clamp((g.e - 0.7 * tol) / (0.3 * tol), 0, 1) * 0.5; if (!el && k > 0) { el = document.createElement('div'); el.id = 'gfaint'; el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:25;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 25%,rgba(0,0,0,.95) 75%);opacity:0;transition:opacity .25s'; document.body.appendChild(el); } if (el) { const o = k.toFixed(2); if (el.style.opacity !== o) el.style.opacity = o; } }
   function sampleTel(w, v) {
     const T = F.tel = F.tel || { t: [], alt: [], spd: [], g: [], last: -1e9, step: 0.5, t0: w.t };
     if (w.t - T.last < T.step) return; T.last = w.t; const Bd = w.bodies[v.body];
@@ -911,14 +922,14 @@
       }
       // Passo fixo (1/60 s) com acumulador: a física avança em passos idênticos qualquer que seja o FPS; o desenho interpola entre o passo anterior e o atual.
       const stp = F.stp || (F.stp = OFStep.create());
-      const adv = OFStep.advance(stp, w, dtRaw, h => { Sim.stepWorld(w, h * warp, F.input); if (w.active && !w.active.dead) sampleTel(w, w.active); });
+      crewTick(w, now); const adv = OFStep.advance(stp, w, dtRaw, h => { Sim.stepWorld(w, h * warp, F.gst && F.gst.faint > 0 ? NOIN : F.input); if (warp <= 1.5 && w.active && !w.active.dead) gTrack(w, w.active, h); if (w.active && !w.active.dead) sampleTel(w, w.active); });
       if (!(w.active && !w.active.dead) || warp > 5) stp.haveNext = false; // sem interpolação em warp alto ou sem nave viva
       else { viewA = adv.alpha; viewDt = stp.h * warp; }
       if (w.active) { // efeitos e partículas usam a vista interpolada (posição suave); a lógica de jogo abaixo usa o estado real
         const X = gx(now), rv = OFStep.view(stp, w, viewA, viewDt);
         try { window.OFGfx.emit(X, dt, warp); window.OFGfx.fxUpdate(X, dt * (warp > 1.5 ? 0 : 1)); } finally { rv(); }
       }
-      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.5); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; if (e.snd && w.active && e.vid === w.active.id && window.OFAudio) OFAudio.sfx(e.snd); }
+      for (const e of w.events.splice(0)) { F.msgs.push({ t: now, text: e.msg }); if (e.kind === 'crash' && w.active && e.vid === w.active.id) F.over = { title: 'Nave destruída', text: e.msg }; if (e.kind === 'land' && e.vid === (w.active && w.active.id)) { toast(e.msg); if (career() && !F.recovered && w.active.body === w.rootId && !w.active.dead) { F.recovered = true; const rec = Math.round(partsValue(w.active) * 0.5); save.funds += rec; persist(); F.msgs.push({ t: now, text: 'Recuperado: +' + money(rec) }); toast('Nave recuperada: +' + money(rec)); } if (w.active.body === w.rootId && !w.active.dead && window.OFAstro && OFAstro.deliver) { const r = OFAstro.deliver(w.active); if (r) { save.funds += r.pay; persist(); const t2 = (r.n > 1 ? r.n + ' amostras de solo entregues' : 'Amostra de solo entregue') + ': +' + money(r.pay); F.msgs.push({ t: now, text: t2 }); setTimeout(() => toast(t2), 1600); window.OFAudio && OFAudio.sfx('coin'); } } window.OFAudio && OFAudio.sfx('land'); } if (e.kind === 'stage') F.S.stages++; if (e.kind === 'dock') F.S.docked = true; if (e.snd && w.active && e.vid === w.active.id && window.OFAudio) OFAudio.sfx(e.snd); }
       { const ca = w.active, A = save.alien;
         if (ca && !ca.dead) {
           const Bc = w.bodies[ca.body];
@@ -1344,7 +1355,7 @@
   }
 
   // ═════════════════════════ AJUDA ═════════════════════════
-  const APP_VERSION = '0.36.0 (build 210)'; // manter igual ao app/build.gradle
+  const APP_VERSION = '0.36.1 (build 211)'; // manter igual ao app/build.gradle
   function viewHelp(m) { m.innerHTML = '<div class="scroll">' + helpHtml() + '</div>'; }
   function helpHtml() {
     return `<div class="card"><div class="row helprow" style="justify-content:flex-end"><button class="btn" data-act="mode">${career() ? 'Modo: Carreira' : 'Modo: Livre'}</button><button class="btn" data-act="gfxq">${save.gfx === 'low' ? 'Gráficos: Baixo' : save.gfx === 'high' ? 'Gráficos: Alto' : 'Gráficos: Auto'}</button><button class="btn" data-act="alarm">${save.alarm === 'off' ? 'Alarmes: Desligados' : save.alarm === 'vis' ? 'Alarmes: Só faixa' : 'Alarmes: Som + faixa'}</button><button class="btn" data-act="hudmode" data-o="1">${hudModeLbl()}</button><button class="btn" data-act="vib">${save.vib === false ? 'Vibração: Desligada' : 'Vibração: Ligada'}</button><button class="btn" data-act="lefty">${save.lefty ? 'Mão: Esquerda' : 'Mão: Direita'}</button><button class="btn" data-act="csz">${['Controles: Normais', 'Controles: Grandes', 'Controles: Pequenos'][save.cs || 0]}</button><button class="btn" data-act="cop">${['Opacidade: Total', 'Opacidade: Média', 'Opacidade: Baixa'][save.co || 0]}</button><button class="btn" data-act="btxt">${save.bigtext ? 'Texto: Grande' : 'Texto: Normal'}</button><button class="btn" data-act="cblind">${save.cb ? 'Cores: Daltonismo' : 'Cores: Padrão'}</button><button class="btn" data-act="sexp">Exportar progresso</button><button class="btn" data-act="simp">Importar progresso</button><button class="btn" data-act="tour">Tutorial</button><button class="btn" data-act="lang">Português / English</button></div><div class="row" style="align-items:center;gap:10px;margin:6px 0"><span>Volume</span><input type="range" id="volr" min="0" max="100" value="${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}" style="flex:1"><span id="volv">${Math.round((window.OFAudio ? OFAudio.getVolume() : 0.7) * 100)}%</span></div><h2>Orbitforge</h2><p>Simulador de foguetes 2D inspirado em jogos de órbita, com <b>tudo editável</b>: peças, planetas, física, regras e até scripts.</p></div>
@@ -1555,7 +1566,7 @@
       case 'a_recover': { if (!canRecover()) return toast('Só dá para recuperar pousado e parado no planeta de origem'); const v = F.w.active, g = recoverValue(v); if (career() && g > 0) { save.funds += g; persist(); toast('Foguete recuperado: ' + money(g) + ' (metade do valor)'); } else toast('Foguete recuperado'); PAID = 0;
         // só essa nave sai do voo: satélites e estações que ficaram no espaço continuam salvos
         F.w.vessels = F.w.vessels.filter(q => q !== v); const rest = F.w.vessels.find(q => !q.dead && q.parts.length); if (rest) { F.w.active = rest; saveFlight(); } else clearFlight(); F = null; closeModal(); return go('build'); }
-      case 'a_astro': { const v = F.w.active; if (!v || !v.landed) return toast('Pouse a nave primeiro'); F._zoom0 = F.zoom; F.zoom = 0.035; F.map = false; OFAstro.camDy = -0.1; OFAstro.sx = 2.8; OFAstro.camSx = 2.8; OFAstro.onEnd = () => { if (F && F._zoom0) { F.zoom = F._zoom0; F._zoom0 = 0; } OFAstro.camDy = 0; OFAstro.camSx = 0; }; OFAstro.onDeath = () => { const n = window.OFCrew && OFCrew.lose ? OFCrew.lose() : null; OFAstro.stop(); if (OFAstro.onEnd) OFAstro.onEnd(); window.OFAudio && OFAudio.sfx('deny'); buzz('boom'); toast((n || 'O astronauta') + ' morreu sem oxigênio.'); renderNav(); }; OFAstro.onColony = () => { OFAstro.o2 = 100; OFAstro.dir = 0; OFAstro.hold = 0; enterColony('astro'); }; OFAstro.start(); return; }
+      case 'a_astro': { const v = F.w.active; if (!v || !v.landed) return toast('Pouse a nave primeiro'); F._zoom0 = F.zoom; F.zoom = 0.035; F.map = false; OFAstro.camDy = -0.1; OFAstro.sx = 2.8; OFAstro.camSx = 2.8; OFAstro.onEnd = () => { if (F && F._zoom0) { F.zoom = F._zoom0; F._zoom0 = 0; } OFAstro.camDy = 0; OFAstro.camSx = 0; }; OFAstro.onDeath = () => { const ca = OFAstro.cause || 'oxigenio', Bd = F.w.bodies[v.body], n = window.OFCrew && OFCrew.lose ? OFCrew.lose({ cause: OFAstro.causeTxt(ca), body: v.body, bodyName: Bd ? Bd.name : '' }) : null; OFAstro.stop(); if (OFAstro.onEnd) OFAstro.onEnd(); window.OFAudio && OFAudio.sfx('deny'); buzz('boom'); toast((n || 'O astronauta') + ' morreu ' + OFAstro.causeTxt(ca) + '.'); renderNav(); }; OFAstro.onColony = () => { OFAstro.o2 = 100; OFAstro.dir = 0; OFAstro.hold = 0; enterColony('astro'); }; OFAstro.start(); return; }
       case 'a_legs': { const v = F.w.active; if (v) { const lo = !!v.legsWant; if (lo && v.landed) { toast('Pousada, a nave se apoia nas pernas: decole para recolher'); window.OFAudio && OFAudio.sfx('deny'); return; } Sim.setLegs(F.w, v, !lo); toast(v.legsWant ? 'Pernas abrindo…' : 'Pernas recolhendo…'); } return; }
       case 'a_solar': { const v = F.w.active; if (v) { const r = Sim.toggleSolar(F.w, v); toast(r ? 'Painéis abrindo…' : 'Painéis recolhendo…'); window.OFAudio && OFAudio.sfx('solar'); } return; }
       case 'a_jet': { const v = F.w.active; if (v && Sim.jettison(F.w, v)) { toast('Placas soltas: levaram o calor'); window.OFAudio && OFAudio.sfx('stage'); } return; }
@@ -1647,6 +1658,7 @@
   rebuild(); renderNav(); render();
   applyGfx();
   window.OF_VER = APP_VERSION;
+  if (window.OFAstro) { OFAstro.getSave = () => save; OFAstro.persist = persist; OFAstro.money = money; }
   function afterEnter(then) {
     if (then === 'help') return go('help');
     if (ui2() && then !== 'bp') { go('hub'); if (then === 'new') toast('Mundo criado: ' + W0.name); return; }
