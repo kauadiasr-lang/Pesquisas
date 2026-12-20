@@ -714,6 +714,7 @@
     const S = w.S, out = { tau: 0, fx: 0, fy: 0, lat: 0, damp: 0 };
     if (rho <= 0) return out;
     const [rvx, rvy] = relVel(w, B, v.x, v.y, v.vx, v.vy), sp = Math.hypot(rvx, rvy), q = 0.5 * rho * sp * sp, mul = S.aeroTorque == null ? 1 : S.aeroTorque;
+    v.airVx = rvx; v.airVy = rvy; // velocidade em relação ao ar (com vento): o desenho do paraquedas usa a mesma direção da física
     if (sp > 1) {
       const [ux, uy] = rot(rvx / sp, rvy / sp, -v.ang); // direção do movimento no referencial da nave
       let sumW = 0; const ws = v.parts.map(p => { const k = (p.w * Math.abs(uy) + p.h * Math.abs(ux) * (p.def.latMul || 1)) * (p.def.dragMul || 1); sumW += k; return k; });

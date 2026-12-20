@@ -1394,7 +1394,7 @@
     if (p._t0 == null) { p._t0 = now; p._ca = null; p._ct = now; }
     const k = clamp((now - p._t0) / 1700, 0, 1), ez = 1 - Math.pow(1 - k, 3), dt = clamp((now - p._ct) / 1000, 0, 0.1); p._ct = now;
     // direção do vento relativo no referencial da nave (copa fica "a barlavento": puxa para cima)
-    const Bw = v.w && v.w.bodies[v.body], om = (Bw && Bw.omega) || 0, rvx = v.vx + om * v.y, rvy = v.vy - om * v.x, sp = Math.hypot(rvx, rvy); let dx, dy; if (sp > 3) { dx = -rvx / sp; dy = -rvy / sp; } else { const rr = Math.hypot(v.x, v.y) || 1; dx = v.x / rr; dy = v.y / rr; }
+    const Bw = v.w && v.w.bodies[v.body], om = (Bw && Bw.omega) || 0, rvx = v.airVx != null ? v.airVx : v.vx + om * v.y, rvy = v.airVy != null ? v.airVy : v.vy - om * v.x, sp = Math.hypot(rvx, rvy); let dx, dy; /* ar relativo com vento, igual à física (sem o vento a copa ficava torta com a nave em pé) */ if (sp > 3) { dx = -rvx / sp; dy = -rvy / sp; } else { const rr = Math.hypot(v.x, v.y) || 1; dx = v.x / rr; dy = v.y / rr; }
     const lx = dx * Math.cos(v.ang) + dy * Math.sin(v.ang), ly = -dx * Math.sin(v.ang) + dy * Math.cos(v.ang);
     let tg = Math.atan2(-lx, ly); if (p._ca == null) p._ca = Math.atan2(0, 1);
     let da = tg - p._ca; da = Math.atan2(Math.sin(da), Math.cos(da)); p._ca += da * (1 - Math.exp(-dt * 2.4)); // inércia: a copa demora a acompanhar
@@ -1402,9 +1402,11 @@
     const L = r * (0.6 + 2.5 * ez), cx = ax - Math.sin(ang) * L, cy = ay + Math.cos(ang) * L, H = r * (0.45 + 0.35 * ez), W = r * (0.35 + 0.65 * ez), n = 8;
     // linhas
     c.lineWidth = Math.max(0.045, 1.4 * (z || 0)); c.strokeStyle = 'rgba(235,235,235,.8)';
+    // cápsula com paraquedas: as linhas saem da própria ponta listrada (um domo), não da borda reta da peça
+    const tipY = dx => p.ly - p.h / 2 + p.h * (0.95 - 0.09 * Math.pow(dx / (0.2 * p.w), 2));
     const tips = []; for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n; tips.push([u * W, 0]); }
     const toW = (x, y) => [cx + x * Math.cos(ang) - y * Math.sin(ang), cy + x * Math.sin(ang) + y * Math.cos(ang)];
-    for (let i = 0; i <= n; i += 2) { const t = toW(tips[i][0], 0), bx = ax + (i / n - 0.5) * Math.min(p.w, 1.2), by = ay, mx = (t[0] + bx) / 2 + Math.cos(ang) * 0.12 * (i - n / 2) * 0.1, my = (t[1] + by) / 2; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(mx, my, t[0], t[1]); c.stroke(); }
+    for (let i = 0; i <= n; i += 2) { const t = toW(tips[i][0], 0), bx = ax + (i / n - 0.5) * (p.def.chuteTip ? p.w * 0.34 : Math.min(p.w, 1.2)), by = p.def.chuteTip ? tipY(bx - ax) : ay, mx = (t[0] + bx) / 2 + Math.cos(ang) * 0.12 * (i - n / 2) * 0.1, my = (t[1] + by) / 2; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(mx, my, t[0], t[1]); c.stroke(); }
     c.save(); c.translate(cx, cy); c.rotate(ang);
     const breath = 1 + 0.025 * Math.sin(now / 430);
     c.scale(breath, 1 / breath);
