@@ -21,6 +21,11 @@ check(c.dead, 'sem paraquedas a queda é fatal');
   for (let i = 0; i < 400 && !v.landed && !v.dead; i++) S.stepWorld(w, 0.05, { rot: 0 });
   const tilt = Math.abs(Math.atan2(Math.sin(v.ang + Math.PI / 2), Math.cos(v.ang + Math.PI / 2))) * 180 / Math.PI;
   check(tilt < 20, 'de cabeça para baixo exata, o paraquedas vira a nave em 20 s (inclinação ' + tilt.toFixed(0) + '°)'); }
+{ // cápsula com paraquedas na ponta: funciona como paraquedas (abre sozinha, freia e pousa), custa cápsula + paraquedas + 10%
+  const P = id => D.parts.find(x => x.id === id), pc = P('pod_chute');
+  check(pc && pc.cost === Math.round((P('pod').cost + P('chute').cost) * 1.1), 'preço da cápsula com paraquedas = (cápsula + paraquedas) × 1,1 (' + (pc && pc.cost) + ')');
+  const r = drop([{ pid: 'tank_s', x: -1, y: 0, stage: 99 }, { pid: 'pod_chute', x: -1, y: 2, stage: 99 }], false);
+  check(r.opened && r.landed && !r.dead, 'cápsula com paraquedas abre sozinha e pousa viva ' + JSON.stringify(r)); }
 const big = drop(D.designs[1].parts, true, -Math.PI / 2); // cai de cauda (nariz para cima), paraquedas no topo
 const big_ = big; console.log(JSON.stringify(big)); check(big.opened && big.landed && !big.dead && big.finite, 'Foguete Beta com paraquedas grande pousa');
 process.exit(ok ? 0 : 1);

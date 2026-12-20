@@ -363,7 +363,7 @@
       c.fillStyle = '#3b4048'; c.beginPath(); c.arc(cx, cy, r * 1.3, 0, 7); c.fill(); c.stroke();
       const g = c.createLinearGradient(cx - r, cy + r, cx + r, cy - r); g.addColorStop(0, '#07101c'); g.addColorStop(0.55, '#1b3a5c'); g.addColorStop(1, '#6aa0cf'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
     } else if (t === 'pod') {
-      const hc = P.hull;
+      const hc = P.hull, ctip = !!def.chuteTip; c.save(); if (ctip) { c.beginPath(); c.moveTo(-0.1, -0.1); c.lineTo(w + 0.1, -0.1); c.lineTo(w + 0.1, h * 0.86); c.quadraticCurveTo(w * 0.5, h * 0.8, -0.1, h * 0.86); c.closePath(); c.clip(); } // cápsula com paraquedas: casco até onde começa a ponta
       c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, h * 0.38); c.quadraticCurveTo(w * 0.98, h * 0.72, w * 0.7, h * 0.92); c.quadraticCurveTo(w * 0.5, h * 1.02, w * 0.3, h * 0.92); c.quadraticCurveTo(w * 0.02, h * 0.72, 0, h * 0.38); c.closePath();
       c.fillStyle = cyl(c, 0, w, hc); c.fill(); c.save(); c.clip();
       // calota do nariz em cor de sinal
@@ -378,7 +378,9 @@
       c.fillStyle = '#3b4048'; c.beginPath(); c.arc(cx, cy, r * 1.32, 0, 7); c.fill(); c.stroke();
       const g = c.createLinearGradient(cx - r, cy + r, cx + r, cy - r); g.addColorStop(0, '#07101c'); g.addColorStop(0.55, '#1b3a5c'); g.addColorStop(1, '#6aa0cf'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
       c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 0.03; c.beginPath(); c.arc(cx, cy, r * 0.66, 3.5, 4.6); c.stroke();
-      line(c, w / 2, h * 0.97, w / 2, h * 1.07, 'rgba(20,24,40,.9)', 0.04);
+      c.restore(); if (ctip) { // ponta com a textura do paraquedas (gomos creme e laranja fixos: não seguem a pintura do foguete)
+      c.save(); c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, h * 0.38); c.quadraticCurveTo(w * 0.98, h * 0.72, w * 0.7, h * 0.92); c.quadraticCurveTo(w * 0.5, h * 1.02, w * 0.3, h * 0.92); c.quadraticCurveTo(w * 0.02, h * 0.72, 0, h * 0.38); c.closePath(); c.clip(); c.beginPath(); c.moveTo(-0.1, h * 1.2); c.lineTo(w + 0.1, h * 1.2); c.lineTo(w + 0.1, h * 0.86); c.quadraticCurveTo(w * 0.5, h * 0.8, -0.1, h * 0.86); c.closePath(); c.clip(); c.fillStyle = cyl(c, 0, w, PAL.cream); c.fillRect(0, 0, w, h * 1.2); for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? PAL.cream : PAL.orange; c.fillRect(w * k / 8, 0, w / 8 + 0.01, h * 1.2); } c.fillStyle = cylOver(c, 0, w); c.fillRect(0, 0, w, h * 1.2); c.restore();
+      c.strokeStyle = OL; c.lineWidth = 0.06; c.save(); c.beginPath(); c.moveTo(-0.1, h * 1.2); c.lineTo(w + 0.1, h * 1.2); c.lineTo(w + 0.1, h * 0.86); c.quadraticCurveTo(w * 0.5, h * 0.8, -0.1, h * 0.86); c.closePath(); c.clip(); c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, h * 0.38); c.quadraticCurveTo(w * 0.98, h * 0.72, w * 0.7, h * 0.92); c.quadraticCurveTo(w * 0.5, h * 1.02, w * 0.3, h * 0.92); c.quadraticCurveTo(w * 0.02, h * 0.72, 0, h * 0.38); c.closePath(); c.stroke(); c.restore(); c.save(); c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, h * 0.38); c.quadraticCurveTo(w * 0.98, h * 0.72, w * 0.7, h * 0.92); c.quadraticCurveTo(w * 0.5, h * 1.02, w * 0.3, h * 0.92); c.quadraticCurveTo(w * 0.02, h * 0.72, 0, h * 0.38); c.closePath(); c.clip(); c.beginPath(); c.moveTo(0, h * 0.86); c.quadraticCurveTo(w * 0.5, h * 0.8, w, h * 0.86); c.stroke(); c.restore(); } // contorno só da ponta (o do casco já foi feito; contorno duplo engrossa a borda)
     } else if (t === 'aero' && sh === 'truss') { // treliça de aço vazada: banzos de tubo quadrado, montantes, diagonais na frente e no plano de trás, chapas de nó rebitadas e placas de fixação aparafusadas nas pontas
       const vert = h > w, L = vert ? h : w, T = vert ? w : h, n = Math.max(L >= 2 ? 2 : 1, Math.round(L / Math.min(T, 1.6))), seg = L / n, ch = Math.max(0.07, Math.min(T >= 2 ? 0.17 : 0.13, T * 0.13)), fl = Math.min(0.11, L * 0.07);
       const A = (u, v) => vert ? [v, u] : [u, v], steel = '#a3adc0', back = '#58627a', v0 = ch / 2, v1 = T - ch / 2;
@@ -862,7 +864,7 @@
     c.globalCompositeOperation = 'source-over';
     const MR = mergedOf(v, X);
     for (const [pi, p] of v.parts.entries()) {
-      if (p.deployed && p.def.type === 'chute') drawCanopy(c, p, v, now, z);
+      if (p.deployed && (p.def.type === 'chute' || p.def.chuteTip)) drawCanopy(c, p, v, now, z);
       if (MR.hide.has(pi)) continue; { const m = MR.lead.get(pi); if (m) { c.save(); c.translate(m.x, m.y); drawPartR(c, m.def, m.rotK, { fx: m.fx, fy: m.fy, paint: p.paint, mark: m.mark }); c.restore(); continue; } } // fileira de tanques/vigas: um desenho só
       c.save(); c.translate(p.lx - p.w / 2, p.ly - p.h / 2); drawPartR(c, p.def, p.rotK, { fired: p.fired, fx: p.fx, fy: p.fy, img: X.imgFor ? X.imgFor(p.def) : null, paint: p.paint, mark: p.mark, ext: p.def.type === 'solar' ? (p.ext == null ? 1 : p.ext) : (p.def.id === 'leg' || p.def.tele) ? legExt(p, v, alt, now) : p.def.wheel ? (((v.odo && v.odo[v.body]) || 0) / (Math.PI * Math.min(p.def.w, p.def.h) * 0.92) % 1 + 1) % 1 : undefined, anch: (p.def.type === 'solar' || p.def.id === 'fin' || p.def.id === 'leg' || p.def.tele) ? (((p.rotK || 0) === 0 ? p.gx + p.w / 2 >= 0 : (p.rotK === 2 ? p.gx + p.w / 2 < 0 : true)) !== !!p.fa ? 'L' : 'R') : undefined }); c.restore();
     }

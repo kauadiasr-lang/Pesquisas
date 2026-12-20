@@ -90,6 +90,8 @@
     parts: [
       { id: 'pod', impactTol: 11, crew: true, name: 'Cápsula', type: 'pod', w: 2, h: 2, dryMass: 800, cost: 1500, color: '#d9dfec', shape: 'cone',
         torque: 4000, battery: 400, drawW: 25, torqueW: 120, heatTol: 1700, stage: 99, desc: 'Controle, bateria e rodas de reação.' },
+      { id: 'pod_chute', impactTol: 11, crew: true, name: 'Cápsula com paraquedas', type: 'pod', w: 2, h: 2, dryMass: 870, cost: 1870, color: '#d9dfec', shape: 'cone', chuteTip: true, chuteArea: 1000, deployAlt: 6000,
+        torque: 4000, battery: 400, drawW: 25, torqueW: 120, heatTol: 1700, stage: 99, desc: 'Cápsula com paraquedas embutido na ponta: abre sozinho ao cair no ar. Preço: cápsula + paraquedas + 10%.' },
       { id: 'port', impactTol: 6, name: 'Porta de acoplamento', type: 'decoupler', port: true, w: 2, h: 1, dryMass: 90, cost: 500, color: '#b8c0d4', shape: 'rect', stage: 99, push: 0.6, desc: 'Acopla duas naves em órbita (as duas precisam ter uma porta, alinhadas e devagar). Também desacopla.' },
       { id: 'rcs', impactTol: 4, name: 'Propulsores RCS', type: 'rcs', w: 1, h: 1, dryMass: 30, cost: 400, color: '#9aa3b8', shape: 'rect', rcsTorque: 6000, rcsFlow: 0.4, rcsThrust: 1500, stage: 99, desc: 'Giro extra sem energia elétrica e empuxo linear (botões RCS no voo) para aproximar e alinhar naves. Gasta combustível dos tanques.' },
       { id: 'rcs_mini', impactTol: 4, name: 'RCS mini', type: 'rcs', look: 'mini', w: 1, h: 1, dryMass: 12, cost: 220, color: '#b8c0d0', shape: 'rect', rcsTorque: 2200, rcsFlow: 0.15, rcsThrust: 500, stage: 99, desc: 'Bico RCS leve para sondas e satélites: pouco empuxo, quase nenhum peso.' },

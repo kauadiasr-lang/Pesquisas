@@ -673,7 +673,7 @@
   function launchWarnings(d) {
     const defs = d.parts.map(q => partDef(q.pid)).filter(Boolean), out = [], s = stats();
     try { Sim.designWarnings(bw, d).forEach(m => out.push(m)); } catch (e) { }
-    if (!defs.some(q => q.type === 'chute')) out.push('Seu foguete não tem paraquedas.');
+    if (!defs.some(q => q.type === 'chute' || q.chuteTip)) out.push('Seu foguete não tem paraquedas.');
     if (!defs.some(q => q.type === 'shield')) out.push('Seu foguete não tem escudo térmico.');
     if (defs.some(q => q.type === 'engine' || q.type === 'srb') && s.twr < 1) out.push('Empuxo insuficiente para decolar (TWR ' + s.twr.toFixed(2) + ').');
     try { const an = Sim.analyze(bw, d); if (an && an.cop && an.aeroMargin < -0.3 && !an.hasFin) out.push('Instável: CP à frente do CM.'); } catch (e) { }
@@ -792,7 +792,7 @@
   const HINTS = [
     ['h_maxq', (v, el) => !v.landed && v.heatTol && el.alt > 2000 && el.alt < 22000 && Math.hypot(v.vx, v.vy) > 350 && v.throttle > 0.85 && v.T > 0.45 * v.heatTol && v.T > 350, 'Pressão máxima: o ar esquenta a cápsula. Reduza um pouco a aceleração até passar de ~25 km, depois volte ao máximo.'],
     ['h_heat', (v, el) => !v.landed && v.heatTol && v.T > 0.75 * v.heatTol && v.T > 600, 'Superaquecendo! Reduza a aceleração (barra ACEL.) até a TEMP. cair, ou a nave será destruída.'],
-    ['h_land', (v, el) => { if (v.landed || el.alt > 2500 || el.alt < 30 || v.parts.some(p => p.def.type === 'chute')) return false; const r = Math.hypot(v.x, v.y) || 1; return (v.vx * v.x + v.vy * v.y) / r < -30 && v.parts.some(p => p.def.type === 'engine' && p.active !== false); }, 'Chão chegando rápido: use SAS “RETRÓGRADO”, acenda o motor e freie até ficar abaixo de ~8 m/s antes de tocar o solo.'],
+    ['h_land', (v, el) => { if (v.landed || el.alt > 2500 || el.alt < 30 || v.parts.some(p => (p.def.type === 'chute' || !!p.def.chuteTip))) return false; const r = Math.hypot(v.x, v.y) || 1; return (v.vx * v.x + v.vy * v.y) / r < -30 && v.parts.some(p => p.def.type === 'engine' && p.active !== false); }, 'Chão chegando rápido: use SAS “RETRÓGRADO”, acenda o motor e freie até ficar abaixo de ~8 m/s antes de tocar o solo.'],
     ['h_empty', (v, el) => !v.landed && v.stageIdx < 99 && v.age > 5 && Sim.currentDv(F.w, v) === 0, 'Combustível do estágio acabou: toque em ESTÁGIO para soltar o estágio vazio e seguir para o próximo.'],
     ['h_nosig', (v, el) => v.age > 4 && v.body !== F.w.rootId && F.w.S.commsMode !== false && !Sim.hasSignal(F.w, v), 'SEM SINAL: o alcance entre duas naves é √(alcance A × alcance B). Longe da Terra, ponha um relé em órbita com antena grande (Antena parabólica) e uma antena grande nesta nave. Corpos no meio bloqueiam o sinal.'],
     ['h_stage', (v, el) => v.landed && v.age < 3 && v.stageIdx < 99, 'Toque em ESTÁGIO (botão redondo) para acender o motor e decolar.'],
@@ -802,7 +802,7 @@
     ['h_dock', (v, el) => !!Sim.dockCandidate(F.w, v), 'Portas alinhadas e devagar: toque em ACOPLAR para unir as naves.'],
     ['h_near', (v, el) => { const o = Sim.nearestVessel(F.w, v, 300); return !!o && !v.landed && v.parts.some(p => p.def.port) && o.parts.some(p => p.def.port); }, 'Outra nave com porta por perto: use SAS “ALVO” para alinhar e o direcional RCS (▲◀▶▼) para aproximar devagar.'],
     ['h_orbit', (v, el) => el.stable, 'Órbita estável! Abra MISSÕES para coletar recompensas, ou use MAPA para planejar a viagem à Lua.'],
-    ['h_chute', (v, el) => !v.landed && el.alt < 9000 && v.vy * v.y / Math.max(1, Math.hypot(v.x, v.y)) + v.vx * v.x / Math.max(1, Math.hypot(v.x, v.y)) < -40 && v.parts.some(p => p.def.type === 'chute'), 'Descendo rápido: o paraquedas abre sozinho abaixo da altitude dele. Reduza a velocidade para pousar a menos de 8 m/s.']
+    ['h_chute', (v, el) => !v.landed && el.alt < 9000 && v.vy * v.y / Math.max(1, Math.hypot(v.x, v.y)) + v.vx * v.x / Math.max(1, Math.hypot(v.x, v.y)) < -40 && v.parts.some(p => (p.def.type === 'chute' || !!p.def.chuteTip)), 'Descendo rápido: o paraquedas abre sozinho abaixo da altitude dele. Reduza a velocidade para pousar a menos de 8 m/s.']
   ];
   // tutorial guiado: anel de destaque no controle certo e avanço automático quando o jogador faz a ação
   const GUIDE = [
@@ -889,7 +889,7 @@
       }
       let warp = warpLevels()[F.warpI] || 1;
       // Paraquedas aberto e inflado, sem empuxo: a descida é lenta e estável, então o tempo pode ser acelerado até ×100 (a física não muda: só o limite de warp).
-      const chuteOpen = !!(a && !a.dead && !a.landed && !(a.throttle > 0) && a.parts.some(p => p.def.type === 'chute' && p.deployed && (p.infl == null || p.infl > 0.99)));
+      const chuteOpen = !!(a && !a.dead && !a.landed && !(a.throttle > 0) && a.parts.some(p => (p.def.type === 'chute' || !!p.def.chuteTip) && p.deployed && (p.infl == null || p.infl > 0.99)));
       const chuteMax = Math.max(...warpLevels().filter(x => x <= 100));
       if (a && warp > 5 && (Sim.fine(w, a) || a.throttle > 0) && !(chuteOpen && warp <= chuteMax)) { F.warpI = chuteOpen ? warpLevels().indexOf(chuteMax) : Math.max(0, warpLevels().findIndex(x => x > 5) - 1); warp = warpLevels()[F.warpI]; toast('Warp alto só no espaço, sem empuxo (ou com paraquedas aberto)'); }
       if (warp > 10 && a) { a.throttle = 0; }
@@ -1017,7 +1017,7 @@
     const liquid = tk.reduce((s, p) => s + p.fuel, 0), cap = tk.reduce((s, p) => s + (p.def.fuel || 0) * cfg.settings.fuelMul, 0) || v.tankCap || 1;
     const orb = v.landed ? ['POUSADO', 'g'] : el.stable ? ['ÓRBITA', 'g'] : el.bound ? (el.peAlt < 0 ? ['SUBORBITAL', 'a'] : (alt < (B0.atmo.height || 0) && (v.vx * v.x + v.vy * v.y) < 0) ? ['REENTRADA', 'a'] : ['ÓRBITA INSTÁVEL', 'a']) : ['FUGA', 'a'];
     const vs = (v.vx * v.x + v.vy * v.y) / Math.max(1, el.r), warp = warpLevels()[F.warpI] || 1, stg = v.stageIdx >= 99 ? '—' : v.stageIdx;
-    const chutes = v.parts.filter(p => p.def.type === 'chute'), chs = !chutes.length ? '—' : chutes.some(p => p.deployed) ? 'ABERTO' : chutes.some(p => p.fired || cfg.settings.autoChutes !== false) ? 'ARMADO' : 'OFF';
+    const chutes = v.parts.filter(p => (p.def.type === 'chute' || !!p.def.chuteTip)), chs = !chutes.length ? '—' : chutes.some(p => p.deployed) ? 'ABERTO' : chutes.some(p => p.fired || cfg.settings.autoChutes !== false) ? 'ARMADO' : 'OFF';
     let aoa = '—'; { const Bq = w.bodies[v.body], rvx = v.vx + Bq.omega * v.y, rvy = v.vy - Bq.omega * v.x, sq = Math.hypot(rvx, rvy); if (sq > 20 && Sim.densityAt(Bq, el.alt) > 1e-4) { const dif = Math.abs(((v.ang + Math.PI / 2 - Math.atan2(rvy, rvx)) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); aoa = (dif * 180 / Math.PI).toFixed(0) + '°'; } }
     let mach = '—', qdyn = '—'; { const Bq = w.bodies[v.body]; if (Bq.atmo && Bq.atmo.height) { const rv = Sim.relVel(w, Bq, v.x, v.y, v.vx, v.vy), sq = Math.hypot(rv[0], rv[1]), rho = Sim.densityAt(Bq, el.alt); if (rho > 1e-5) { mach = (sq / Sim.speedOfSound(el.alt)).toFixed(2); qdyn = (0.5 * rho * sq * sq / 1000).toFixed(1) + ' kPa'; } } }
     const fp = liquid / cap * 100, bp = v.batCap ? v.charge / v.batCap * 100 : 0, hot = v.T / v.heatTol > 0.8;
